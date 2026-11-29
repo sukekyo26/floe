@@ -1,63 +1,62 @@
 # An example of the structure: pick the parts from floe part list, and floe part show <part> schema.json prints a part's keys.
 template: report
 lang: en
-title: 'Moving the team wiki'
-eyebrow: 'Plan · 2030-04'
-lead: 'The wiki moves to the new host in two weekends, with the old one read-only in between.'
+title: 'Splitting customer addresses'
+eyebrow: 'Report · 2030-05'
+lead: 'Each customer''s address is now three columns, region, city and street: 12,311 split automatically and 169 by hand.'
 sections:
-  - heading: 'The move'
+  - heading: 'The migration'
     parts:
-      - text: 'The pages move over **two weekends**; the old wiki stays readable until the new one opens.'
+      - text: 'It ran on the night of 2030-05-16 and took **15 minutes**, the checks included. Adding columns needs no restart: the new version of the app, which writes the three columns, was deployed after the migration and checked.'
       - terminal:
           shell: bash
           steps:
-            - run: 'wiki export --all --out pages/'
-              out: '1840 pages written to pages/'
-            - run: 'linkcheck pages/'
+            - run: 'curl -fsS localhost:8080/health'
+              out: 'ok'
     sections:
-      - heading: 'The old wiki'
+      - heading: 'The new columns'
         parts:
-          - text: 'It answers until the new one opens, with edits turned off.'
+          - text: 'The free-text column `address` stays beside them until 2030-06-28, but the app no longer writes it.'
           - code:
-              file: old-wiki.conf
+              file: add-address-columns.sql
               text: |
-                # Read-only from the first Friday evening
-                read_only = true
-                banner = "This wiki is moving to the new host and is read-only until then."
-  - heading: 'Who does what'
+                -- region, city and street replace the free-text address
+                ALTER TABLE customers
+                  ADD COLUMN region text, ADD COLUMN city text, ADD COLUMN street text;
+  - heading: 'Who did what'
     parts:
       - entries:
-          - title: Copy
-            tags: ['First weekend', { pill: ready, tone: good }]
-            text: 'Copies the pages and keeps a list of what failed.'
-          - title: Links
-            tags: ['Second weekend', { pill: 'waits on the copy', tone: warn }]
-            text: 'Runs the link check and fixes what it finds.'
-  - heading: Risks
+          - title: Migration
+            tags: ['2030-05-16', { pill: done, tone: good }]
+            text: 'Added the three columns and split the 12,480 addresses; 169 could not be split.'
+          - title: 'Hand fixes'
+            tags: ['Sales operations', { pill: 'done by 2030-05-22', tone: good }]
+            text: 'Fixed the 169 addresses with no region, or written in another order, by hand.'
+  - heading: Results
     parts:
       - table:
           columns:
-            - Risk
-            - { title: Pages, num: true }
-            - 'What we do'
-            - { title: State, pills: { watching: warn, covered: good, open: accent } }
+            - Customers
+            - { title: Count, num: true }
+            - 'What happened'
+            - { title: State, pills: { done: good, 'until 2030-06-28': warn } }
           rows:
-            - ['Broken links', '120', 'A link check after the copy', watching]
-            - ['Lost attachments', '8', 'Keep the old host for **a month** under another address, and move the missing ones by hand', covered]
-            - ['Slow search', '-', 'Rebuild the index with `wiki reindex`', open]
+            - ['Split automatically', '12,311', 'Region, city and street filled by the migration', done]
+            - ['Could not be split', '169', 'No region, or written in another order; fixed by hand by **2030-05-22**', done]
+            - ['All customers', '12,480', 'The old `address` column kept, no longer written by the app, then dropped', 'until 2030-06-28']
       - note:
           tone: warn
           title: 'Heads up'
-          text: 'Edits not saved before the freeze are lost.'
+          text: '`address` is dropped on 2030-06-28: anything that still reads it stops working then.'
   - heading: 'What changes for whom'
     parts:
       - columns:
-          - title: Readers
+          - title: 'Sales operations'
             parts:
-              - text: 'Nothing to do. Bookmarks still work, as the old address **redirects** to the new host.'
-          - title: Scripts
+              - text: 'Orders can now be sorted and counted by **region**, and each field can be copied into the delivery company''s form one by one.'
+          - title: 'Queries and reports'
             parts:
-              - text: 'Point the wiki''s API at the new host.'
+              - text: 'Read `region`, `city` and `street` instead of `address`.'
               - code:
-                  file: wiki.env
-                  text: 'WIKI_HOST=new.example.com'
+                  file: customers-by-region.sql
+                  text: 'SELECT region, count(*) FROM customers GROUP BY region ORDER BY region;'
