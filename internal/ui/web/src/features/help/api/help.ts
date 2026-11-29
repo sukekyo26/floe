@@ -13,14 +13,15 @@ export interface HelpRead {
   drawing?: { mistakes?: Mistake[]; failure?: string };
 }
 
-// IconSet is an icon set as the server holds it: said is why its icons cannot be read ('' when they can), not fetched
-// with how to fetch it
+// IconSet is an icon set as the server holds it: said is why its icons cannot be read ('' when they can), absent when
+// it is not fetched, said then telling how to fetch it
 export interface IconSet {
   set: string;
   about: string;
   builtin: boolean;
   version: string;
   count: number;
+  absent: boolean;
   said: string;
 }
 
@@ -31,9 +32,15 @@ export interface IconsFound {
   none?: string;
 }
 
-// searchIcons searches a set for the icons whose names hold words, throwing the server's words when it refuses
+// searchIcons searches a set for the icons whose names hold words, throwing the server's words when it refuses, and
+// a failure said as such when there is no answer
 export async function searchIcons(client: Client, set: string, words: string): Promise<IconsFound> {
-  const res = await client.api(`/api/icons?${new URLSearchParams({ set, q: words }).toString()}`);
+  let res: Response;
+  try {
+    res = await client.api(`/api/icons?${new URLSearchParams({ set, q: words }).toString()}`);
+  } catch (err) {
+    throw new Error(t('ui_help_icons_failed', err instanceof Error ? err.message : String(err)), { cause: err });
+  }
   if (!res.ok) throw new Error(await res.text());
   return (await res.json()) as IconsFound;
 }

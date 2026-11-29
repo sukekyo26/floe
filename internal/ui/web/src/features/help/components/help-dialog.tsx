@@ -122,10 +122,12 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
         return (
           <>
             <p className={LEAD}>{t('ui_help_floe_text')}</p>
+            <Part title="ui_help_start">
+              <p className={LEAD}>{t('ui_help_start_text')}</p>
+            </Part>
             <Part title="ui_help_can">
               <Terms
                 rows={[
-                  ['ui_help_start', t('ui_help_start_text')],
                   ['ui_help_can_read', t('ui_help_can_read_text')],
                   ['ui_help_can_versions', t('ui_help_can_versions_text', getBoot().keepVersions)],
                   ['ui_view_new', t('ui_help_can_unread_text')],
@@ -135,12 +137,14 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
                   ['ui_help_can_look', t('ui_help_can_look_text')],
                   ['ui_add_link_short', t('ui_help_can_link_text')],
                   ['ui_download', t('ui_help_can_download_text')],
-                  ['ui_help_repo', t('ui_help_repo_text')],
                 ]}
               />
             </Part>
             <Part title="ui_help_made">
               <Flow />
+            </Part>
+            <Part title="ui_help_other">
+              <Terms rows={[['ui_help_repo', t('ui_help_repo_text')]]} />
             </Part>
           </>
         );
@@ -232,7 +236,13 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
             <p className={LEAD}>{t('ui_help_settings_text')}</p>
             <Terms
               rows={[
-                ['ui_settings_theme', t('ui_help_settings_theme_text')],
+                [
+                  'ui_settings_theme',
+                  <>
+                    <span className="block">{t('ui_settings_theme_about')}</span>
+                    <span className="block">{t('ui_help_theme_text')}</span>
+                  </>,
+                ],
                 [
                   'ui_task_mode',
                   <>

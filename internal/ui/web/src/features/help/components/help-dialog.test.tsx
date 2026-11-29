@@ -17,8 +17,8 @@ const READ: HelpRead = {
   parts: [{ name: 'table', about: 'A table', dir: '' }],
   themes: [{ name: 'ink', about: 'Ink on paper', dir: '' }],
   icons: [
-    { set: 'lucide', about: 'Line icons', builtin: true, version: '1.72.0', count: 2052, said: '' },
-    { set: 'aws', about: 'AWS', builtin: false, version: '', count: 0, said: 'run floe icons fetch aws' },
+    { set: 'lucide', about: 'Line icons', builtin: true, version: '1.72.0', count: 2052, absent: false, said: '' },
+    { set: 'aws', about: 'AWS', builtin: false, version: '', count: 0, absent: true, said: 'run floe icons fetch aws' },
   ],
   dirs: { templates: '/t/templates', parts: '/t/parts', themes: '/t/themes' },
 };
@@ -82,7 +82,7 @@ describe(HelpDialog, () => {
     expect.assertions(4);
     const settings = draw('settings');
     expect(settings).toMatch(/ui_task_mode:.*ui_task_mode_about.*ui_task_mode_more/s);
-    expect(settings).toContain('ui_help_settings_theme_text');
+    expect(settings).toMatch(/ui_settings_theme:.*ui_settings_theme_about.*ui_help_theme_text/s);
     const tasks = draw('tasks', 'taskList');
     expect(tasks).not.toContain('ui_task_mode');
     expect(tasks).toMatch(/ui_help_task_urls:.*ui_help_task_urls_text:10/s);
@@ -101,7 +101,9 @@ describe(HelpDialog, () => {
     expect.assertions(3);
     const html = draw('icons');
     expect(html).toMatch(/data-name="lucide".*ui_help_icons_builtin.*ui_help_icons_count:2,052/s);
-    expect(html).toMatch(/data-name="aws".*data-testid="icons-said"[^>]*>run floe icons fetch aws/s);
+    expect(html).toMatch(
+      /data-name="aws".*ui_help_icons_absent.*data-testid="icons-said" class="[^"]*text-faint[^"]*">run floe icons fetch aws/s,
+    );
     expect(html).toContain('ui_help_icons_hint');
   });
 
@@ -110,7 +112,7 @@ describe(HelpDialog, () => {
     const icon = { name: 'lucide/user', category: 'account', svg: 'data:image/svg+xml;base64,PHN2Zy8+' };
     const got = (search: Parameters<typeof IconsGot>[0]['got']) => renderToString(<IconsGot got={search} />);
     expect(got({ kind: 'found', found: { total: 1, icons: [icon] } })).toMatch(
-      /ui_help_icons_found:1.*<img src="data:image\/svg\+xml;base64,PHN2Zy8\+" alt="lucide\/user"/s,
+      /ui_help_icons_found:1.*<img src="data:image\/svg\+xml;base64,PHN2Zy8\+" alt="" [^>]*>.*lucide\/user/s,
     );
     expect(got({ kind: 'found', found: { total: 61, icons: [icon] } })).toContain('ui_help_icons_more:61');
     expect(got({ kind: 'found', found: { total: 0, icons: [], none: 'no icon holds "zz"' } })).toMatch(
@@ -133,7 +135,9 @@ describe(HelpDialog, () => {
 
   it('tells how to start, the … menu, the sandbox, and what to do when something goes wrong', () => {
     expect.assertions(4);
-    expect(draw('floe')).toMatch(/ui_help_start:.*ui_help_repo_text/s);
+    expect(draw('floe')).toMatch(
+      /ui_help_start:.*ui_help_start_text.*ui_help_can:.*ui_help_other:.*ui_help_repo_text/s,
+    );
     expect(draw('pages')).toContain('ui_help_menu_text');
     expect(draw('page')).toContain('ui_help_safe_text');
     expect(draw('trouble')).toMatch(

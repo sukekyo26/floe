@@ -284,13 +284,22 @@ const galleryHelp = createHelpLists({
             ],
             themes: THEMES,
             icons: [
-              { set: 'lucide', about: 'Line icons', builtin: true, version: '1.72.0', count: 2052, said: '' },
+              {
+                set: 'lucide',
+                about: 'Line icons',
+                builtin: true,
+                version: '1.72.0',
+                count: 2052,
+                absent: false,
+                said: '',
+              },
               {
                 set: 'aws',
                 about: 'AWS services',
                 builtin: false,
                 version: '',
                 count: 0,
+                absent: true,
                 said: 'run floe icons fetch aws',
               },
             ],

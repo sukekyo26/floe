@@ -12,7 +12,7 @@ import (
 )
 
 // Kept tells every set floe knows, the built-in first, then in the order of Sets: lucide built in with as many icons as its index holds, a set
-// not fetched and a set whose index is broken each with why; and NoMatch tells a search that found nothing from the
+// not fetched (absent) and a set whose index is broken each with why; and NoMatch tells a search that found nothing from the
 // mistakes of a set.
 func TestKept(t *testing.T) {
 	t.Parallel()
@@ -46,7 +46,8 @@ func TestKept(t *testing.T) {
 				t.Errorf("lucide: %+v, its index %d icons of %s", k, len(index.Icons), index.Version)
 			}
 		case "aws", "gcp", "azure":
-			if k.Builtin || k.Count != 0 || k.Err == nil {
+			// gcp's index is broken, the others are not fetched
+			if k.Builtin || k.Count != 0 || k.Err == nil || k.Absent == (k.Set == "gcp") {
 				t.Errorf("%s: %+v", k.Set, k)
 			}
 		}

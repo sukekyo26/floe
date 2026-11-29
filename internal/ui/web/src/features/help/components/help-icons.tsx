@@ -1,21 +1,17 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 
 import { Button } from '@/components/button';
 import { TEXT } from '@/components/fields';
 import { PickSelect } from '@/components/pick-select';
-import { searchIcons as searchIconsOf, type HelpRead, type IconsFound } from '@/features/help/api/help';
+import { searchIcons as searchIconsOf, type HelpRead, type IconSet, type IconsFound } from '@/features/help/api/help';
+import { createIconSearch, type Search } from '@/features/help/stores/icon-search';
+import { useStore } from '@/hooks/use-store';
 import { client } from '@/lib/api-client';
 import { t } from '@/lib/t';
+import type { MessageKey } from '@/types/messages.gen';
 
 const H4 = 'mt-1 mb-0 text-small font-semibold text-muted';
 const PILL = 'rounded-full px-1.75 py-px text-label font-semibold';
-
-// What a search has come to: none sent, sent and not answered, found, or the server's words of why not
-export type Search =
-  | { kind: 'none' }
-  | { kind: 'going' }
-  | { kind: 'found'; found: IconsFound }
-  | { kind: 'failed'; said: string };
 
 interface HelpIconsProps {
   readonly read: HelpRead | null;
@@ -28,25 +24,10 @@ export function HelpIcons({ read, search = (set, words) => searchIconsOf(client,
   const sets = read?.icons ?? [];
   const [set, setSet] = useState('');
   const [words, setWords] = useState('');
-  const [got, setGot] = useState<Search>({ kind: 'none' });
-  // Each search's number: an answer of one since gone is dropped
-  const asked = useRef(0);
-  const chosen = set || (sets.find((s) => s.builtin)?.set ?? '');
+  const [searching] = useState(() => createIconSearch(search));
+  const got = useStore(searching.state);
+  const chosen = set || (sets[0]?.set ?? '');
   if (!read || read.drawing) return null;
-
-  const submit = () => {
-    if (!words.trim()) return;
-    const at = ++asked.current;
-    setGot({ kind: 'going' });
-    search(chosen, words).then(
-      (found) => {
-        if (asked.current === at) setGot({ kind: 'found', found });
-      },
-      (err: unknown) => {
-        if (asked.current === at) setGot({ kind: 'failed', said: err instanceof Error ? err.message : String(err) });
-      },
-    );
-  };
 
   return (
     <>
@@ -61,27 +42,7 @@ export function HelpIcons({ read, search = (set, words) => searchIconsOf(client,
               data-name={s.set}
               className="grid content-start gap-1 rounded-menu border border-line bg-frame-bg px-3.5 py-2.5"
             >
-              <span className="flex flex-wrap items-center gap-1.5">
-                <b className="font-mono text-small">{s.set}</b>
-                {s.said ? null : (
-                  <span className={`${PILL} bg-sel text-muted`}>
-                    {t(s.builtin ? 'ui_help_icons_builtin' : 'ui_help_icons_fetched')}
-                  </span>
-                )}
-              </span>
-              <span className="text-small text-muted">{s.about}</span>
-              {s.said ? (
-                <span
-                  data-testid="icons-said"
-                  className="font-mono text-label wrap-anywhere whitespace-pre-wrap text-danger"
-                >
-                  {s.said}
-                </span>
-              ) : (
-                <span data-testid="icons-count" className="text-label text-faint">
-                  {t('ui_help_icons_count', s.count.toLocaleString(), s.version)}
-                </span>
-              )}
+              <SetCard set={s} />
             </li>
           ))}
         </ul>
@@ -94,7 +55,7 @@ export function HelpIcons({ read, search = (set, words) => searchIconsOf(client,
           className="flex flex-wrap items-center gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            submit();
+            void searching.ask(chosen, words);
           }}
         >
           <PickSelect
@@ -126,8 +87,44 @@ export function HelpIcons({ read, search = (set, words) => searchIconsOf(client,
             {t('ui_help_icons_search')}
           </Button>
         </form>
-        <IconsGot got={got} />
+        <div aria-live="polite" className="grid gap-2.5">
+          <IconsGot got={got} />
+        </div>
       </section>
+    </>
+  );
+}
+
+// setState is the mark of a set: built in, fetched, not fetched, or none for one whose index cannot be read
+function setState(s: IconSet): MessageKey | null {
+  if (s.absent) return 'ui_help_icons_absent';
+  if (s.said) return null;
+  return s.builtin ? 'ui_help_icons_builtin' : 'ui_help_icons_fetched';
+}
+
+// SetCard is a set's name, built in, fetched or not, what it holds, and how many of which version, or how to fetch it
+// (said as the server words it, in the words' colour), or why its index cannot be read (in the colour of a mistake)
+function SetCard({ set: s }: { readonly set: IconSet }) {
+  const state = setState(s);
+  return (
+    <>
+      <span className="flex flex-wrap items-center gap-1.5">
+        <b className="font-mono text-small">{s.set}</b>
+        {state ? <span className={`${PILL} bg-sel text-muted`}>{t(state)}</span> : null}
+      </span>
+      <span className="text-small text-muted">{s.about}</span>
+      {s.said ? (
+        <span
+          data-testid="icons-said"
+          className={`text-label wrap-anywhere whitespace-pre-wrap ${s.absent ? 'text-faint' : 'font-mono text-danger'}`}
+        >
+          {s.said}
+        </span>
+      ) : (
+        <span data-testid="icons-count" className="text-label text-faint">
+          {t('ui_help_icons_count', s.count.toLocaleString(), s.version)}
+        </span>
+      )}
     </>
   );
 }
@@ -166,9 +163,9 @@ export function IconsGot({ got }: { readonly got: Search }) {
               <li
                 key={icon.name}
                 data-name={icon.name}
-                className="grid justify-items-center gap-1.5 rounded-small border border-line bg-frame-bg p-2"
+                className="grid content-start justify-items-center gap-1.5 rounded-small border border-line bg-frame-bg p-2"
               >
-                <img src={icon.svg} alt={icon.name} className="size-10 object-contain" />
+                <img src={icon.svg} alt="" className="size-10 object-contain" />
                 <code className="font-mono text-label wrap-anywhere text-muted select-all">{icon.name}</code>
               </li>
             ))}

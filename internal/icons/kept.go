@@ -7,13 +7,14 @@ import (
 	"floe/internal/usererr"
 )
 
-// SetKept is an icon set as a store holds it: its version and how many icons it has, or Err, why they cannot be read
-// (a set not fetched, told with how to fetch it, or an index that is broken).
+// SetKept is an icon set as a store holds it: its version and how many icons it has, or Err, why they cannot be read:
+// Absent, not fetched, told with how to fetch it, or an index that is broken.
 type SetKept struct {
 	Set     string
 	Builtin bool
 	Version string
 	Count   int
+	Absent  bool
 	Err     error
 }
 
@@ -22,10 +23,13 @@ type SetKept struct {
 func (s *Store) Kept() []SetKept {
 	out := make([]SetKept, 0, len(kits))
 	for _, k := range slices.SortedStableFunc(slices.Values(kits), compareBuiltin) {
-		got := SetKept{Set: k.name, Builtin: k.builtin, Version: "", Count: 0, Err: nil}
-		if idx, err := s.loadIndex(k); err != nil {
+		got := SetKept{Set: k.name, Builtin: k.builtin, Version: "", Count: 0, Absent: false, Err: nil}
+		switch idx, err := s.readIndex(k); {
+		case err != nil:
 			got.Err = err
-		} else {
+		case idx == nil:
+			got.Absent, got.Err = true, s.notFetched(k)
+		default:
 			got.Version, got.Count = idx.Version, len(idx.Icons)
 		}
 		out = append(out, got)

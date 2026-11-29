@@ -121,11 +121,11 @@ func TestAPIHelp(t *testing.T) {
 				t.Errorf("lucide: %+v", h)
 			}
 		case "aws":
-			if h.Count != 0 || !strings.Contains(h.Said, "floe icons fetch aws") {
+			if h.Count != 0 || !h.Absent || !strings.Contains(h.Said, "floe icons fetch aws") {
 				t.Errorf("aws not fetched: %+v", h)
 			}
 		case "gcp":
-			if h.Count != 0 || !strings.Contains(h.Said, "index.json") {
+			if h.Count != 0 || h.Absent || !strings.Contains(h.Said, "index.json") {
 				t.Errorf("gcp broken: %+v", h)
 			}
 		}

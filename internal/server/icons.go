@@ -11,7 +11,7 @@ import (
 )
 
 // HelpIcons is an icon set as the help lists it: built in, or fetched with its version and how many icons it has, or
-// Said, why its icons cannot be read (not fetched, told with how to fetch it, or broken); About in the reader's
+// Said, why its icons cannot be read (Absent, not fetched, told with how to fetch it, or broken); About in the reader's
 // language.
 type HelpIcons struct {
 	Set     string `json:"set"`
@@ -19,6 +19,7 @@ type HelpIcons struct {
 	Builtin bool   `json:"builtin"`
 	Version string `json:"version"`
 	Count   int    `json:"count"`
+	Absent  bool   `json:"absent"`
 	Said    string `json:"said"`
 }
 
@@ -29,7 +30,7 @@ func iconSets(store *icons.Store, c *i18n.Catalog) []HelpIcons {
 	for _, k := range kept {
 		h := HelpIcons{
 			Set: k.Set, About: c.Msg("help_icons_" + k.Set), Builtin: k.Builtin, Version: k.Version, Count: k.Count,
-			Said: "",
+			Absent: k.Absent, Said: "",
 		}
 		if k.Err != nil {
 			h.Said = usererr.Tell(c, k.Err).Render("")

@@ -973,6 +973,9 @@ var messagesJA = map[string]string{
 	"ui_help_own_text":             "テンプレート・部品・テーマは、エージェントに頼んで作れます。例えば「議事録のテンプレートを作って」と頼むと、エージェントが次の手引きを読んで作り、検証まで行います。",
 	"ui_help_own_guides":           "エージェントが読む手引き",
 	"ui_help_own_dirs":             "このサーバーが自作のものを読むフォルダ",
+	"ui_help_other":                "ほかの使い方",
+	"ui_help_icons_failed":         "アイコンの検索に失敗しました：%s",
+	"ui_help_icons_absent":         "未取得",
 	"ui_help_keys_task_back":       "タスク一覧へ戻る（タスクのページ）",
 	"ui_keys_star":                 "お気に入りに追加・外す",
 	"ui_help_larger":               "大きく見る",
@@ -1007,6 +1010,5 @@ var messagesJA = map[string]string{
 	"ui_help_start":                "始め方",
 	"ui_help_task_urls_text":       "タスクに、作業の外にある置き場所へのリンク（GitHub の PR、JIRA などのチケット）を %d 個まで付けられます。一覧の行とタスクのページの頭にリンクで出て、そこから開けます。タスクのページの「編集」で足す・外す・並べ替えができ、エージェントは floe task --url で付けます。",
 	"ui_help_task_urls":            "タスクの URL",
-	"ui_help_settings_theme_text":  "これから保存するページに使います。今あるページは変わりません。ページごとのテーマは、ページのメニューの「テーマ」で選びます。",
 	"ui_help_settings_text":        "ヘッダーの右の歯車で開きます。ここで選んだものは、このサーバーのページとエージェントに効きます。",
 }
