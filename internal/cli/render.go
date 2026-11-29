@@ -71,7 +71,7 @@ func (a *app) renderPages(given []arg, out arg, check bool) error {
 	case err != nil:
 		return err
 	case check:
-		return checkPages(pages, a.commandHead()+" render")
+		return checkPages(pages)
 	default:
 		return a.writePages(pages, out)
 	}
@@ -258,21 +258,21 @@ func (a *app) writePages(pages []rendered, out arg) error {
 	return found.Err()
 }
 
-// checkPages returns a mistake for each page that is missing or is not what its data file draws, which command
-// writes.
-func checkPages(pages []rendered, command string) error {
+// checkPages returns a mistake for each page that is missing or is not what its data file draws. It does not say
+// to draw them again: whether to is the user's, or the guide's, as for a page of a document not asked to change.
+func checkPages(pages []rendered) error {
 	var found usererr.List
 	for _, p := range pages {
 		old, _, err := files.Read(p.real)
 		switch {
 		case errors.Is(err, fs.ErrNotExist):
-			found = append(found, usererr.New("cli_render_missing", p.to, p.from, command))
+			found = append(found, usererr.New("cli_render_missing", p.to, p.from))
 		case err != nil:
 			if failed := found.Add(usererr.CannotRead(p.to, err)); failed != nil {
 				return failed
 			}
 		case !bytes.Equal(old, p.page):
-			found = append(found, usererr.New("cli_render_stale", p.to, p.from, command))
+			found = append(found, usererr.New("cli_render_stale", p.to, p.from))
 		}
 	}
 	return found.Err()

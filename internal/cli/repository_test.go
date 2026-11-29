@@ -140,8 +140,8 @@ func TestRepositoryCheck(t *testing.T) {
 				t.Fatal(err)
 			}
 			code, _, stderr = run(dir, "repository", "check")
-			if code != 1 || strings.Count(stderr, "\n") != 1 || !strings.Contains(stderr, want[0]+" is missing") ||
-				!strings.Contains(stderr, "with floe repository render") {
+			if code != 1 || strings.Count(stderr, "\n") != 1 || !strings.Contains(stderr, want[0]) ||
+				strings.Contains(stderr, "floe repository render") {
 				t.Errorf("floe repository check without %s = %d, %q", want[0], code, stderr)
 			}
 		})
