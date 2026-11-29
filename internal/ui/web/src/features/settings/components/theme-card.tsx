@@ -1,3 +1,4 @@
+import { SampleShot, sampleHref } from '@/components/sample-shot';
 import { t } from '@/lib/t';
 import type { Card } from '@/features/settings/utils/settings-view';
 
@@ -9,8 +10,7 @@ interface ThemeCardProps {
 
 const PILL = 'rounded-full px-1.75 py-px text-label font-semibold';
 
-// ThemeCard is a theme to choose: its sample, drawn by the server in the sandbox and never used, shrunk to the card
-// (useShrink)
+// ThemeCard is a theme to choose: its sample (SampleShot)
 export function ThemeCard({ card, checked, onPick }: ThemeCardProps) {
   return (
     <label
@@ -25,20 +25,7 @@ export function ThemeCard({ card, checked, onPick }: ThemeCardProps) {
         onChange={onPick}
         className="absolute opacity-0"
       />
-      <span
-        data-testid="theme-shot"
-        className="relative aspect-[900/640] overflow-hidden rounded-small border border-line bg-subtle"
-      >
-        <iframe
-          src={`/api/themes/${encodeURIComponent(card.name)}/sample`}
-          loading="lazy"
-          tabIndex={-1}
-          title={card.name}
-          sandbox=""
-          aria-hidden="true"
-          className="pointer-events-none absolute top-0 left-0 h-[640px] w-[900px] origin-top-left scale-(--shrink,0.25) border-0"
-        />
-      </span>
+      <SampleShot src={sampleHref('themes', card.name)} title={card.name} />
       <span data-testid="nm" className="flex flex-wrap items-center gap-1.5 text-body font-semibold">
         {card.name}
         {card.now ? <span className={`${PILL} bg-ink text-on-ink`}>{t('ui_theme_now')}</span> : null}

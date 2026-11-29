@@ -4,6 +4,7 @@ import { Dialog, DialogActions, DialogClose, DialogHead } from '@/components/dia
 import { HelpIcon } from '@/components/icons';
 import { PickSelect } from '@/components/pick-select';
 import { getBoot } from '@/config/boot';
+import { HelpIcons } from '@/features/help/components/help-icons';
 import { HelpKeys } from '@/features/help/components/help-keys';
 import { HelpList, HelpOwn, ListsWhy } from '@/features/help/components/help-lists';
 import { helpLists as pageLists, type HelpLists } from '@/features/help/stores/help';
@@ -124,6 +125,7 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
             <Part title="ui_help_can">
               <Terms
                 rows={[
+                  ['ui_help_start', t('ui_help_start_text')],
                   ['ui_help_can_read', t('ui_help_can_read_text')],
                   ['ui_help_can_versions', t('ui_help_can_versions_text', getBoot().keepVersions)],
                   ['ui_view_new', t('ui_help_can_unread_text')],
@@ -133,6 +135,7 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
                   ['ui_help_can_look', t('ui_help_can_look_text')],
                   ['ui_add_link_short', t('ui_help_can_link_text')],
                   ['ui_download', t('ui_help_can_download_text')],
+                  ['ui_help_repo', t('ui_help_repo_text')],
                 ]}
               />
             </Part>
@@ -153,6 +156,7 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
                   ['ui_help_shelf', t('ui_help_pages_shelf_text')],
                   ['ui_help_search', t('ui_help_search_text')],
                   ['ui_help_row', t('ui_help_pages_row_text')],
+                  ['ui_help_menu', t('ui_help_menu_text')],
                   ['ui_help_beside', t('ui_help_beside_text')],
                   ['ui_help_bulk', t('ui_help_bulk_text')],
                   ['ui_help_news', t('ui_help_news_text')],
@@ -187,7 +191,6 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
                   ['ui_help_shelf', t('ui_help_tasks_shelf_text', ...states)],
                   ['ui_help_row', t('ui_help_tasks_row_text')],
                   ['ui_help_task_page', t('ui_help_task_page_text')],
-                  ['ui_task_mode', t('ui_help_task_mode_text')],
                 ]}
               />
             </Part>
@@ -196,6 +199,7 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
                 rows={[
                   ['ui_project', t('ui_help_project_tasks_text')],
                   ['ui_help_task', t('ui_help_task_text')],
+                  ['ui_help_task_urls', t('ui_help_task_urls_text', getBoot().maxURLs)],
                   ['ui_help_state', t('ui_help_state_text', ...states)],
                   ['ui_task_category', t('ui_help_category_text')],
                   ['ui_pins', t('ui_help_pin_text')],
@@ -217,9 +221,39 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
                 ['ui_help_diff', t('ui_help_diff_text')],
                 ['ui_theme_item', t('ui_help_theme_text')],
                 ['ui_download', t('ui_help_download_text')],
+                ['ui_help_safe', t('ui_help_safe_text')],
               ]}
             />
           </>
+        );
+      case 'settings':
+        return (
+          <>
+            <p className={LEAD}>{t('ui_help_settings_text')}</p>
+            <Terms
+              rows={[
+                ['ui_settings_theme', t('ui_help_settings_theme_text')],
+                [
+                  'ui_task_mode',
+                  <>
+                    <span className="block">{t('ui_task_mode_about')}</span>
+                    <span className="block">{t('ui_task_mode_more')}</span>
+                  </>,
+                ],
+              ]}
+            />
+          </>
+        );
+      case 'trouble':
+        return (
+          <Terms
+            rows={[
+              ['ui_help_trouble_data', t('ui_help_trouble_data_text')],
+              ['ui_help_trouble_own', t('ui_help_trouble_own_text')],
+              ['ui_help_trouble_missing', t('ui_help_trouble_missing_text')],
+              ['ui_help_trouble_server', t('ui_help_trouble_server_text')],
+            ]}
+          />
         );
       case 'templates':
       case 'parts':
@@ -229,6 +263,14 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
             <p className={LEAD}>{t(LIST_TEXT[s])}</p>
             <ListsWhy state={state} />
             <HelpList of={s} read={state.read} />
+          </>
+        );
+      case 'icons':
+        return (
+          <>
+            <p className={LEAD}>{t('ui_help_icons_text')}</p>
+            <ListsWhy state={state} />
+            <HelpIcons read={state.read} />
           </>
         );
       case 'own':

@@ -283,6 +283,17 @@ const galleryHelp = createHelpLists({
               { name: 'card', about: 'My own card', dir: '~/.config/floe/parts/card' },
             ],
             themes: THEMES,
+            icons: [
+              { set: 'lucide', about: 'Line icons', builtin: true, version: '1.72.0', count: 2052, said: '' },
+              {
+                set: 'aws',
+                about: 'AWS services',
+                builtin: false,
+                version: '',
+                count: 0,
+                said: 'run floe icons fetch aws',
+              },
+            ],
             dirs: {
               templates: '~/.config/floe/templates',
               parts: '~/.config/floe/parts',

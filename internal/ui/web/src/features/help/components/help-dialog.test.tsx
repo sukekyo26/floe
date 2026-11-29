@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { testBoot } from '@/components/test-boot';
 import { HelpDialog } from '@/features/help/components/help-dialog';
+import { IconsGot } from '@/features/help/components/help-icons';
 import type { HelpRead } from '@/features/help/api/help';
 import { createHelpLists } from '@/features/help/stores/help';
 import type { Section } from '@/features/help/utils/sections';
@@ -13,8 +14,12 @@ const READ: HelpRead = {
     { name: 'report', about: 'A page of sections', dir: '' },
     { name: 'memo', about: '', dir: '/t/templates/memo' },
   ],
-  parts: [],
-  themes: [],
+  parts: [{ name: 'table', about: 'A table', dir: '' }],
+  themes: [{ name: 'ink', about: 'Ink on paper', dir: '' }],
+  icons: [
+    { set: 'lucide', about: 'Line icons', builtin: true, version: '1.72.0', count: 2052, said: '' },
+    { set: 'aws', about: 'AWS', builtin: false, version: '', count: 0, said: 'run floe icons fetch aws' },
+  ],
   dirs: { templates: '/t/templates', parts: '/t/parts', themes: '/t/themes' },
 };
 
@@ -71,5 +76,59 @@ describe(HelpDialog, () => {
       drawing: { mistakes: [{ file: 'parts/x/part.html', text: 'bad' }] },
     });
     expect(html).toMatch(/ui_help_lists_broken.*parts\/x\/part\.html: bad/s);
+  });
+
+  it('tells the task mode among the settings, not on the task list, and what a task’s URLs are for', () => {
+    expect.assertions(4);
+    const settings = draw('settings');
+    expect(settings).toMatch(/ui_task_mode:.*ui_task_mode_about.*ui_task_mode_more/s);
+    expect(settings).toContain('ui_help_settings_theme_text');
+    const tasks = draw('tasks', 'taskList');
+    expect(tasks).not.toContain('ui_task_mode');
+    expect(tasks).toMatch(/ui_help_task_urls:.*ui_help_task_urls_text:10/s);
+  });
+
+  it('shows the samples of templates and themes, each with a link to it larger, and none of parts', () => {
+    expect.assertions(3);
+    expect(draw('templates')).toMatch(
+      /data-name="report".*data-testid="sample-shot".*src="\/api\/templates\/report\/sample".*href="\/api\/templates\/report\/sample" target="_blank"/s,
+    );
+    expect(draw('themes')).toMatch(/data-name="ink".*data-testid="sample-shot".*src="\/api\/themes\/ink\/sample"/s);
+    expect(draw('parts')).not.toContain('sample-shot');
+  });
+
+  it('lists the icon sets as the server holds them, and how to search them', () => {
+    expect.assertions(3);
+    const html = draw('icons');
+    expect(html).toMatch(/data-name="lucide".*ui_help_icons_builtin.*ui_help_icons_count:2,052/s);
+    expect(html).toMatch(/data-name="aws".*data-testid="icons-said"[^>]*>run floe icons fetch aws/s);
+    expect(html).toContain('ui_help_icons_hint');
+  });
+
+  it('tells what a search came to: the icons, how many of how many, or the server’s words', () => {
+    expect.assertions(4);
+    const icon = { name: 'lucide/user', category: 'account', svg: 'data:image/svg+xml;base64,PHN2Zy8+' };
+    const got = (search: Parameters<typeof IconsGot>[0]['got']) => renderToString(<IconsGot got={search} />);
+    expect(got({ kind: 'found', found: { total: 1, icons: [icon] } })).toMatch(
+      /ui_help_icons_found:1.*<img src="data:image\/svg\+xml;base64,PHN2Zy8\+" alt="lucide\/user"/s,
+    );
+    expect(got({ kind: 'found', found: { total: 61, icons: [icon] } })).toContain('ui_help_icons_more:61');
+    expect(got({ kind: 'found', found: { total: 0, icons: [], none: 'no icon holds "zz"' } })).toMatch(
+      /data-testid="icons-none"[^>]*>no icon holds &quot;zz&quot;/,
+    );
+    expect(got({ kind: 'failed', said: 'run floe icons fetch aws' })).toMatch(
+      /data-testid="icons-failed"[^>]*>run floe/,
+    );
+  });
+
+  it('names f as the star it puts on or takes off, and the new rows and sections', () => {
+    expect.assertions(5);
+    expect(draw('keys')).toMatch(/<kbd[^>]*>f<\/kbd>.*ui_keys_star/s);
+    expect(draw('floe')).toMatch(/ui_help_start:.*ui_help_repo_text/s);
+    expect(draw('pages')).toContain('ui_help_menu_text');
+    expect(draw('page')).toContain('ui_help_safe_text');
+    expect(draw('trouble')).toMatch(
+      /ui_help_trouble_data_text.*ui_help_trouble_own_text.*ui_help_trouble_missing_text.*ui_help_trouble_server_text/s,
+    );
   });
 });

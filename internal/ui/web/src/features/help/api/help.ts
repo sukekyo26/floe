@@ -8,8 +8,34 @@ export interface HelpRead {
   templates: KitEntry[];
   parts: KitEntry[];
   themes: KitEntry[];
+  icons: IconSet[];
   dirs: { templates: string; parts: string; themes: string };
   drawing?: { mistakes?: Mistake[]; failure?: string };
+}
+
+// IconSet is an icon set as the server holds it: said is why its icons cannot be read ('' when they can), not fetched
+// with how to fetch it
+export interface IconSet {
+  set: string;
+  about: string;
+  builtin: boolean;
+  version: string;
+  count: number;
+  said: string;
+}
+
+// IconsFound is GET /api/icons: the first icons of total, or none, why there are none
+export interface IconsFound {
+  total: number;
+  icons: { name: string; category: string; svg: string }[];
+  none?: string;
+}
+
+// searchIcons searches a set for the icons whose names hold words, throwing the server's words when it refuses
+export async function searchIcons(client: Client, set: string, words: string): Promise<IconsFound> {
+  const res = await client.api(`/api/icons?${new URLSearchParams({ set, q: words }).toString()}`);
+  if (!res.ok) throw new Error(await res.text());
+  return (await res.json()) as IconsFound;
 }
 
 // readHelp reads the help's lists, throwing what keeps them from being read

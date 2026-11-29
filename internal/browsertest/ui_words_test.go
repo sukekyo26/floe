@@ -117,7 +117,7 @@ func TestUIHelpSections(t *testing.T) { //nolint:paralleltest // the browser tes
 		}{
 			screens[0]: {
 				said: []string{
-					"¶ " + msg("ui_help_pages_text"), msg("ui_help_shelf"), msg("ui_help_search"), msg("ui_help_row"), msg("ui_help_beside"),
+					"¶ " + msg("ui_help_pages_text"), msg("ui_help_shelf"), msg("ui_help_search"), msg("ui_help_row"), msg("ui_help_menu"), msg("ui_help_beside"),
 					msg("ui_help_bulk"), msg("ui_help_news"), msg("ui_add_link_short"),
 					msg("ui_view_new"), msg("ui_view_favorites"), msg("ui_state_archived"), msg("ui_project"), msg("ui_tags"),
 				},
@@ -125,8 +125,8 @@ func TestUIHelpSections(t *testing.T) { //nolint:paralleltest // the browser tes
 			},
 			screens[1]: {
 				said: []string{
-					"¶ " + msg("ui_help_tasks_text"), msg("ui_help_shelf"), msg("ui_help_row"), msg("ui_help_task_page"), msg("ui_task_mode"),
-					msg("ui_project"), msg("ui_help_task"), msg("ui_help_state"), msg("ui_task_category"), msg("ui_pins"), msg("ui_help_children"),
+					"¶ " + msg("ui_help_tasks_text"), msg("ui_help_shelf"), msg("ui_help_row"), msg("ui_help_task_page"),
+					msg("ui_project"), msg("ui_help_task"), msg("ui_help_task_urls"), msg("ui_help_state"), msg("ui_task_category"), msg("ui_pins"), msg("ui_help_children"),
 				},
 				project: msg("ui_help_project_tasks_text"), tab: msg("ui_screen_tasks"),
 			},
