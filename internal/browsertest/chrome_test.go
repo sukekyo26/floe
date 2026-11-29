@@ -86,6 +86,8 @@ type browser struct {
 	base string
 	// faked is the script (*browser).stub added to every page this tab opens, "" for none.
 	faked page.ScriptIdentifier
+	// fail fails the test on ids written twice: t.Fatalf, but for the test of that check
+	fail func(format string, args ...any)
 }
 
 // The tests share one Chrome and run one after another. Started per test and in parallel, six Chromes on a
@@ -177,7 +179,10 @@ func newBrowser(t *testing.T, base string, lang i18n.Lang) *browser {
 	if _, err := chromedp.Call(ctx, network.SetExtraHTTPHeaders, headers); err != nil {
 		t.Fatalf("set Accept-Language: %v", err)
 	}
-	b := &browser{t: t, ctx: ctx, base: base}
+	b := &browser{t: t, ctx: ctx, base: base, fail: func(format string, args ...any) {
+		t.Helper()
+		t.Fatalf(format, args...)
+	}}
 	b.unsize()
 	b.addScript("window.thrown = []; for (const type of ['error', 'unhandledrejection']) addEventListener(type, (e) => window.thrown.push(String(e.error ?? e.reason ?? e.message)));")
 	return b
@@ -243,6 +248,21 @@ const topsJS = `((box) => [...box.querySelectorAll('[data-testid]:not([data-test
 // roleJS is a function of an element giving its role where the tests read one: an output is a status without the attribute.
 const roleJS = "((e) => (e.matches('output, [role=status]') ? 'status' : String(e.getAttribute('role'))))"
 
+// twiceJS tells, on the management page (its boot script, as ui.go's bootMark), the ids two elements or more hold and the
+// elements, "" when none. A frame's document is the page's own, not floe's: not read. An empty id names nothing.
+const twiceJS = `(() => {
+	if (document.querySelector('script#boot[type="application/json"]') === null) return '';
+	const all = [...document.querySelectorAll('[id]:not([id=""])')];
+	if (new Set(all.map((e) => e.id)).size === all.length) return '';
+	const by = Map.groupBy(all, (e) => e.id);
+	const tag = (e) => {
+		const role = e.getAttribute('role');
+		const up = e.parentElement?.closest('dialog');
+		return '<' + e.localName + ' id=' + JSON.stringify(e.id) + (role === null ? '' : ' role=' + JSON.stringify(role)) + '>' + (up ? ' in dialog#' + up.id : '');
+	};
+	return 'on ' + location.pathname + location.search + ': ' + [...by].filter(([, l]) => l.length > 1).map(([id, l]) => 'id ' + JSON.stringify(id) + ' is on ' + l.length + ' elements: ' + l.map(tag).join('; ')).join('; ');
+})()`
+
 // waitLimit is how long a test waits for the page to change. Only a wait that fails takes that long.
 const waitLimit = 10 * time.Second
 
@@ -263,12 +283,31 @@ func (b *browser) untilWithin(limit time.Duration, what, expr string) string {
 	// after its first draw, a task after load. The state is read in the same evaluation as expr: read apart, the page
 	// could be replaced between the two.
 	// LIMIT: interactive comes before the DOMContentLoaded handlers (contents.js, zoom.js); wait for what they make itself.
-	loaded := "document.readyState !== 'loading' && (document.getElementById('boot') === null || document.documentElement.hasAttribute('data-loads-begun')) ? (0, eval)(" + js(expr) + ") : false"
+	// The ids written twice are read in the same evaluation, with no await between when expr is no promise, and fail the test
+	// only once expr holds: between two waits a page may be redrawn.
+	// LIMIT: only what an until waited for is checked: a read by eval or try alone, a wait that polls try itself (hover),
+	// chromedp called direct, a shadow root, and what is drawn only between two waits are not. Route a new wait through until.
+	loaded := "(async () => { const ready = document.readyState !== 'loading' && (document.getElementById('boot') === null || document.documentElement.hasAttribute('data-loads-begun'));" +
+		" if (!ready) return JSON.stringify(['false', '']); const v = (0, eval)(" + js(expr) + ");" +
+		" return JSON.stringify([String(v instanceof Promise ? await v : v), " + twiceJS + "]); })()"
 	var last string
 	var err error
 	for deadline := time.Now().Add(limit); time.Now().Before(deadline); {
-		if last, err = b.try(loaded); err == nil && truthy(last) {
-			return last
+		var got string
+		got, err = b.try(loaded)
+		last = "" // as before: an evaluation that failed tells no value
+		if err == nil {
+			var read [2]string
+			if err = json.Unmarshal([]byte(got), &read); err != nil {
+				b.t.Fatalf("waiting for %s: %v", what, err)
+			}
+			last = read[0]
+			if truthy(last) {
+				if read[1] != "" {
+					b.fail("once %s was waited for, %s", what, read[1])
+				}
+				return last
+			}
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
