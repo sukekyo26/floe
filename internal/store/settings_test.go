@@ -10,6 +10,7 @@ import (
 
 	"floe/internal/drawhere"
 	"floe/internal/i18n"
+	"floe/internal/icons"
 	"floe/internal/kit"
 	floepublish "floe/internal/publish"
 	"floe/internal/store"
@@ -24,7 +25,7 @@ func floeDrawing(t *testing.T) store.Drawing {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return store.Drawing{Kit: k, Icons: nil, Draw: drawhere.Here(k, nil), Err: nil}
+	return store.Drawing{Kit: k, Icons: icons.Without(nil), Draw: drawhere.Here(k, nil), Err: nil}
 }
 
 // report is a page of floe's report, in theme when it names one.

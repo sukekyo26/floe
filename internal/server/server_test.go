@@ -19,6 +19,7 @@ import (
 	"floe/internal/dirs"
 	"floe/internal/drawhere"
 	"floe/internal/files"
+	"floe/internal/icons"
 	"floe/internal/kit"
 	"floe/internal/link"
 	"floe/internal/server"
@@ -72,7 +73,8 @@ func newEnv(t *testing.T) env {
 		if err != nil {
 			return store.Drawing{}, err //nolint:exhaustruct // none
 		}
-		return store.Drawing{Kit: k, Icons: nil, Draw: drawhere.Here(k, nil), Err: nil}, nil
+		kept := icons.New(filepath.Join(tmp, "icons"), false, "")
+		return store.Drawing{Kit: k, Icons: kept, Draw: drawhere.Here(k, kept), Err: nil}, nil
 	}
 	e.srv = server.New(server.Config{
 		Store: store.New(e.root), Port: port, Build: "test", Drawing: drawing, Templates: e.tpl, Parts: "", Themes: "",

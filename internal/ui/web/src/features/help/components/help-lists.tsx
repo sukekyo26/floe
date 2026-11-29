@@ -1,5 +1,10 @@
+import { useRef } from 'react';
+
+import { SampleShot, sampleHref } from '@/components/sample-shot';
+import { TextLink } from '@/components/text-link';
 import type { HelpRead } from '@/features/help/api/help';
 import type { HelpState } from '@/features/help/stores/help';
+import { useShrink } from '@/hooks/use-shrink';
 import { t } from '@/lib/t';
 import type { KitEntry } from '@/types/kit';
 import type { MessageKey } from '@/types/messages.gen';
@@ -26,25 +31,48 @@ export function ListsWhy({ state }: { readonly state: HelpState }) {
   );
 }
 
-// Cards are entries, a card each: its name and what it is
-const Cards = ({ entries }: { readonly entries: readonly KitEntry[] }) => (
-  <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-2.5 p-0">
-    {entries.map((e) => (
-      <li
-        key={e.name}
-        data-name={e.name}
-        className="grid content-start gap-1 rounded-menu border border-line bg-frame-bg px-3.5 py-2.5"
-      >
-        <b className="font-mono text-small">{e.name}</b>
-        {e.about ? (
-          <span title={e.about} className="line-clamp-3 text-small text-muted">
-            {e.about}
+// Shown is a list whose entries have a sample the server draws: each card shows it shrunk, with a link to it larger
+const SHOWN: Readonly<Record<Listed, 'themes' | 'templates' | null>> = {
+  templates: 'templates',
+  themes: 'themes',
+  parts: null,
+};
+
+// Cards are entries, a card each: its sample if it has one, its name and what it is. Each list watches its own samples'
+// widths, as a section is drawn only when it is chosen
+function Cards({ entries, of }: { readonly entries: readonly KitEntry[]; readonly of: Listed }) {
+  const box = useRef<HTMLUListElement>(null);
+  useShrink(box, entries);
+  const kind = SHOWN[of];
+  return (
+    <ul ref={box} className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-2.5 p-0">
+      {entries.map((e) => (
+        <li
+          key={e.name}
+          data-name={e.name}
+          className="grid content-start gap-1 rounded-menu border border-line bg-frame-bg px-3.5 py-2.5"
+        >
+          {kind ? <SampleShot src={sampleHref(kind, e.name)} title={e.name} /> : null}
+          <span className="flex items-baseline gap-2">
+            <b className="font-mono text-small">{e.name}</b>
+            {kind ? (
+              <span className="ml-auto text-label">
+                <TextLink href={sampleHref(kind, e.name)} target="_blank" rel="noopener" data-testid="sample-larger">
+                  {t('ui_help_larger')} ↗
+                </TextLink>
+              </span>
+            ) : null}
           </span>
-        ) : null}
-      </li>
-    ))}
-  </ul>
-);
+          {e.about ? (
+            <span title={e.about} className="line-clamp-3 text-small text-muted">
+              {e.about}
+            </span>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 // HelpList is one of the lists in two: the built-in ones, and one's own, or where to read how to have them made
 export function HelpList({ of, read }: { readonly of: Listed; readonly read: HelpRead | null }) {
@@ -58,14 +86,14 @@ export function HelpList({ of, read }: { readonly of: Listed; readonly read: Hel
         <h4 id={`help-${of}-builtin`} className={H4}>
           {t('ui_help_builtin_list', builtin.length)}
         </h4>
-        <Cards entries={builtin} />
+        <Cards entries={builtin} of={of} />
       </section>
       <section data-testid="help-own" aria-labelledby={`help-${of}-own`} className="grid gap-2.5">
         <h4 id={`help-${of}-own`} className={H4}>
           {t('ui_help_own_list', own.length)}
         </h4>
         {own.length > 0 ? (
-          <Cards entries={own} />
+          <Cards entries={own} of={of} />
         ) : (
           <p data-testid="help-own-none" className="m-0 text-small text-muted">
             {t('ui_help_own_none')}

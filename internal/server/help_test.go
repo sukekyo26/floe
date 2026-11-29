@@ -12,6 +12,7 @@ import (
 
 	"floe/internal/drawhere"
 	"floe/internal/i18n"
+	"floe/internal/icons"
 	"floe/internal/kit"
 	"floe/internal/server"
 	"floe/internal/store"
@@ -68,10 +69,13 @@ func TestAPIHelp(t *testing.T) {
 	if err != nil {
 		t.Fatal(usererr.Tell(i18n.EnglishCatalog(), err).Render(""))
 	}
+	// gcp's index broken, aws and azure not fetched
+	kept := t.TempDir()
+	writeFiles(t, kept, map[string]string{"gcp/index.json": "{"})
 	srv := server.New(server.Config{
 		Store: store.New(filepath.Join(t.TempDir(), "store")), Port: port, Build: "test", Templates: "/t/templates",
-		Parts: "/t/parts", Themes: "/t/themes", Icons: "", Home: t.TempDir(), Drawing: func() (store.Drawing, error) {
-			return store.Drawing{Kit: k, Icons: nil, Draw: drawhere.Here(k, nil), Err: nil}, nil
+		Parts: "/t/parts", Themes: "/t/themes", Icons: kept, Home: t.TempDir(), Drawing: func() (store.Drawing, error) {
+			return store.Drawing{Kit: k, Icons: icons.New(kept, false, ""), Draw: drawhere.Here(k, nil), Err: nil}, nil
 		},
 	})
 	e := env{srv: srv, h: srv.Handler(), root: "", home: "", tpl: ""}
@@ -104,6 +108,31 @@ func TestAPIHelp(t *testing.T) {
 	if got.Dirs != (server.HelpDirs{Templates: "/t/templates", Parts: "/t/parts", Themes: "/t/themes"}) || got.Drawing != nil {
 		t.Errorf("dirs %+v, drawing %+v", got.Dirs, got.Drawing)
 	}
+	lucide := icons.Without(nil).Kept()[0]
+	sets := make([]string, 0, len(got.Icons))
+	for _, h := range got.Icons {
+		sets = append(sets, h.Set)
+		if h.About == "" || h.About == "help_icons_"+h.Set {
+			t.Errorf("%s: about %q", h.Set, h.About)
+		}
+		switch h.Set {
+		case "lucide":
+			if !h.Builtin || h.Count != lucide.Count || h.Version != lucide.Version || h.Said != "" {
+				t.Errorf("lucide: %+v", h)
+			}
+		case "aws":
+			if h.Count != 0 || !h.Absent || h.Said != "" || h.Title != "AWS" {
+				t.Errorf("aws not fetched: %+v", h)
+			}
+		case "gcp":
+			if h.Count != 0 || h.Absent || !strings.Contains(h.Said, "index.json") {
+				t.Errorf("gcp broken: %+v", h)
+			}
+		}
+	}
+	if want := []string{"lucide", "aws", "gcp", "azure"}; !slices.Equal(sets, want) {
+		t.Errorf("icon sets %v, want %v", sets, want)
+	}
 }
 
 // One's own that cannot be read is told in drawing, the lists empty, answered 200 for the help's other parts.
@@ -118,7 +147,7 @@ func TestAPIHelpBroken(t *testing.T) {
 	})
 	e := env{srv: srv, h: srv.Handler(), root: "", home: "", tpl: ""}
 	got := helpOf(t, e, "en")
-	if got.Drawing == nil || len(got.Drawing.Mistakes) == 0 || len(got.Templates)+len(got.Parts)+len(got.Themes) != 0 {
+	if got.Drawing == nil || len(got.Drawing.Mistakes) == 0 || len(got.Templates)+len(got.Parts)+len(got.Themes)+len(got.Icons) != 0 {
 		t.Errorf("a drawing that cannot be read: %+v", got)
 	}
 }
