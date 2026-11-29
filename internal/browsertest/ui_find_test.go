@@ -413,11 +413,11 @@ func TestUIKeys(t *testing.T) { //nolint:paralleltest // the browser tests share
 	b.until("the search closed", "!document.getElementById('find').open")
 	b.size(1440, 900, false)
 	out = append(out, b.eval(ways))
-	// A whole page: only what works there; / finds, as there is no search; f presses the star shown, not one hidden.
+	// A whole page: its group first; / finds, as there is no search; f presses the star shown, not one hidden.
 	keyDown(b, "key: '?', shiftKey: true")
 	out = append(out, b.eval(shown))
 	// Each row's keys on one line, whatever the word between them.
-	out = append(out, b.eval("[...document.querySelectorAll('#keys-frame dt')].every((d) => d.getBoundingClientRect().height < 32)"))
+	out = append(out, b.eval("[...document.querySelectorAll('#keys dt')].every((d) => d.getBoundingClientRect().height < 32)"))
 	b.pressKey(kb.Escape)
 	b.until("the help closed", "!document.getElementById('keys').open")
 	b.eval("document.activeElement.blur()")
@@ -444,11 +444,14 @@ func TestUIKeys(t *testing.T) { //nolint:paralleltest // the browser tests share
 	// On a Mac, the keys as written there.
 	b.addScript("Object.defineProperty(navigator, 'platform', { get: () => 'MacIntel' })")
 	b.navigate("/")
-	out = append(out, b.eval("document.querySelector('#keys-list [data-testid=mod]').textContent + ' ' + document.getElementById('keys-note-list').textContent.includes('⌘K')"))
+	keyDown(b, "key: '?', shiftKey: true")
+	b.until("the help", "document.getElementById('keys').open")
+	out = append(out, b.eval("document.querySelector('#keys [data-testid=mod]').textContent + ' ' + document.getElementById('keys-note-list').textContent.includes('⌘K')"))
 	check(t, "keys", out, strings.Join([]string{
-		"false", "true", "false true j↓k↑Enterxf/CtrlK?Esc",
+		// every screen's groups, none hidden, the screen's first
+		"false", "true", "false false false j↓k↑Enterxfd/j↓k↑Enterhf/jkhfdnp/CtrlK?Esc",
 		"false", "true false", "true", "true false", "false false", "false true", "true", "false false",
-		"true false jkhf/CtrlK?Esc", "true", "true", "1", "q false", "0", "⌘ true",
+		"false false false jkhfdnp/j↓k↑Enterxfd/j↓k↑Enterhf/CtrlK?Esc", "true", "true", "1", "q false", "0", "⌘ true",
 	}, "|"))
 }
 
@@ -826,7 +829,12 @@ func TestUIBackKey(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	// A page missing goes back too; the row in the window of the keys is of a page whole alone.
 	b.navigate("/a/no-such/")
 	b.until("the search", "!document.getElementById('search').hidden")
+	keyDown(b, "key: '?', shiftKey: true")
+	b.until("the help", "document.getElementById('keys').open")
 	out = append(out, b.eval("[...document.querySelectorAll('#keys-frame kbd')].some((k) => k.textContent === 'h') + ' ' + [...document.querySelectorAll('#keys-list kbd')].some((k) => k.textContent === 'h')"))
+	b.pressKey(kb.Escape)
+	b.until("the help closed", "!document.getElementById('keys').open")
+	b.eval("document.activeElement.blur()")
 	keyDown(b, "key: 'h'")
 	b.until("the list", "location.pathname === '/'")
 	check(t, "back", out, strings.Join([]string{"/?kind=page", "/?kind=page", "?kind=page", "/a/d/", "?kind=page", "true false"}, "|"))
@@ -945,9 +953,9 @@ func TestUIModalShape(t *testing.T) { //nolint:paralleltest // the browser tests
 	b.pressKey(kb.Escape)
 	b.until("the filters closed", "!document.getElementById('filter-dialog').open")
 
-	// The shortcuts say in their head the note of where they are.
+	// The shortcuts say, in the group of the screen, the note of where they are.
 	b.size(1440, 800, false)
-	const note = `['list', 'frame'].map((w) => document.getElementById('keys-note-' + w).getBoundingClientRect().height > 0).join(' ')`
+	const note = `document.querySelector('[data-testid=keys-part][data-now] p').id`
 	b.navigate("/")
 	keyDown(b, "key: '?', shiftKey: true")
 	b.until("the help", "document.getElementById('keys').open")
@@ -958,7 +966,7 @@ func TestUIModalShape(t *testing.T) { //nolint:paralleltest // the browser tests
 	b.until("the bar", "document.getElementById('frame-title').textContent")
 	keyDown(b, "key: '?', shiftKey: true")
 	b.until("the help", "document.getElementById('keys').open")
-	check(t, "notes", []string{list, b.eval(note)}, "true false|false true")
+	check(t, "notes", []string{list, b.eval(note)}, "keys-note-list|keys-note-frame")
 }
 
 // TestUIFindPress leaves the focus in the field after a press on what does nothing, so that the arrows still move over the rows;

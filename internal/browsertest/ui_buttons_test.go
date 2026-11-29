@@ -85,7 +85,7 @@ func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests sh
 			if (r.left < c.left - 0.5 || r.right > c.right + 0.5 || r.top < c.top - 0.5 || r.bottom > c.bottom + 0.5) why.push('out of its box');
 			return why.length ? [name(e) + ': ' + why.join(', ')] : [];
 		});
-		const keys = ['#keys [data-help=about]', '#keys [data-help=keys]', '#keys [data-close]'].filter((sel) => shown.includes(document.querySelector(sel))).length;
+		const keys = ['#keys [data-help=pages]', '#keys [data-help=keys]', '#keys [data-close]'].filter((sel) => shown.includes(document.querySelector(sel))).length;
 		// A small corner of no value would be met by none: said apart from the buttons
 		const dialogs = [...document.querySelectorAll('dialog')].map((d) => d.id);
 		return JSON.stringify({ n: shown.length, bad: (small === '' ? ['no small corner; '] : []).concat(bad).join('; '), keys, dialogs });
@@ -132,13 +132,13 @@ func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	menu := func(slug, item string) func() {
 		return func() { pressMenuItem(b, "#list li[data-slug="+slug+"]", item) }
 	}
-	// Help's three buttons of words, on either part: they are among those measured
+	// Help's sections, a list and the folders of one's own among them: its close button alone is among those measured
 	help := func(scene string) {
 		t.Helper()
 		modal("keys", press("#keys-open"))
 		b.eval("document.getElementById('keys-open').click()")
-		b.until("the help", "document.getElementById('keys').open && "+helpOn+"(document.querySelector('#keys [data-help=about]'))")
-		for _, part := range []string{"about", "keys"} {
+		b.until("the help", "document.getElementById('keys').open")
+		for _, part := range []string{"pages", "templates", "own", "keys"} {
 			b.eval("document.querySelector('#keys [data-help=" + part + "]').click()")
 			b.until("the part "+part, helpOn+"(document.querySelector('#keys [data-help="+part+"]'))")
 			// Its switches are tabs: its close button alone

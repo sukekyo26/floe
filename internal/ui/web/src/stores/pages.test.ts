@@ -24,6 +24,8 @@ const boot = (screen: Boot['screen'] = 'list'): Boot => ({
   version: '',
   states: [],
   maxURLs: 10,
+  floe: '0.0.0',
+  keepVersions: 20,
 });
 
 const memory = (): Kept => {
