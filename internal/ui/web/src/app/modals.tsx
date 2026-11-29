@@ -11,19 +11,9 @@ import { MoveDialog } from '@/features/tasks/components/move-dialog';
 import { TaskSetDialog } from '@/features/tasks/components/task-set-dialog';
 import { openTaskSet, type TaskSetOpen } from '@/features/tasks/stores/task-set';
 import { useOpenMenus } from '@/hooks/use-open-menu';
+import { freeToOpen } from '@/lib/modals';
 import { isMac } from '@/lib/platform';
 import type { Screen } from '@/types/screen';
-
-// freeOf tells no modal open in opened, the ids of those open, but closing: the one closed in the same press, which is
-// still open till React draws (the search, as its foot's menu opens the settings)
-export const freeOf = (opened: readonly string[], closing = ''): boolean => opened.every((id) => id === closing);
-
-// freeToOpen tells no modal open, which the search, the settings, the help and a category's Add a page wait for
-export const freeToOpen = (closing = ''): boolean =>
-  freeOf(
-    [...document.querySelectorAll('dialog[open]')].map((d) => d.id),
-    closing,
-  );
 
 export interface ScreenModals {
   readonly openers: Openers;

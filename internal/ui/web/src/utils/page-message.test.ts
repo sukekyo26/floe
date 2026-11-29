@@ -9,6 +9,7 @@ const from = (change: Partial<MessageFrom> = {}): MessageFrom => ({
   origin: 'null',
   givenPath: '/a/p/',
   focused: true,
+  modalOpen: false,
   keys: new Set(['/', '?', 'a']),
   here,
   ...change,
@@ -30,8 +31,10 @@ describe(pageMessage, () => {
       // In the table but no key a page may pass (archive)
       pageMessage({ pageKey: 'a' }, from()),
       pageMessage({ pageKey: '/' }, from({ focused: false })),
+      // Under a modal the iframe is inert: no key pressed in the page comes
+      pageMessage({ pageKey: '/' }, from({ modalOpen: true })),
       pageMessage({ pageKey: 1 }, from()),
-    ]).toStrictEqual([[{ kind: 'key', key: '/' }], [], [], [], []]);
+    ]).toStrictEqual([[{ kind: 'key', key: '/' }], [], [], [], [], []]);
   });
 
   it('moves to the list or a page whole of floe alone, and throws a message of no URL away whole', () => {

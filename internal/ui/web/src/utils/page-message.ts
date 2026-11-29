@@ -23,6 +23,8 @@ export interface MessageFrom {
   givenPath: string | null;
   // focused tells the iframe has the focus, as a key pressed in the page is passed then alone
   focused: boolean;
+  // modalOpen tells a modal is open, under which the iframe is inert: no key pressed in the page comes then
+  modalOpen: boolean;
   // keys are the screen's table of keys; a page passes those of PAGE_KEYS alone
   keys: ReadonlySet<string>;
   // here is this page's origin, to which a page may move the frame
@@ -42,15 +44,24 @@ const record = <T>(data: unknown): Partial<T> => (typeof data === 'object' && da
 
 // pageMessage is what the frame does of a page's message: of the iframe shown alone, and of origin null, as a page of
 // floe is always sandboxed (any other is a site the iframe moved to). A key pressed in the page goes on while the
-// iframe has the focus; a move goes to a page of floe alone; the rest only from the path the iframe was given, wherever
-// a link took it. A move whose words are no URL throws the whole message away, the key with it
+// iframe has the focus and no modal is open; a move goes to a page of floe alone; the rest only from the path the
+// iframe was given, wherever a link took it. A move whose words are no URL throws the whole message away, the key with it
 // LIMIT: origin null does not prove a page of floe: a site that sandboxes itself, or a data: URL, says it too. All it
 // can do is what a page can, of PAGE_KEYS and a move to a whole page; a page's read stops at the path it must be at
+// LIMIT: a page with the user's activation (Chrome: about 5 s after a press or key in it) takes the focus itself and
+// passes keys as if pressed; once a modal it opened closes, it may open it again. While a modal is open it passes
+// none, and Dialog takes the focus back
 export function pageMessage(data: unknown, from: MessageFrom): PageAction[] {
   if (!from.fromShown || from.origin !== 'null') return [];
   const d = record<PageData>(data);
   const actions: PageAction[] = [];
-  if (typeof d.pageKey === 'string' && PAGE_KEYS.has(d.pageKey) && from.keys.has(d.pageKey) && from.focused) {
+  if (
+    typeof d.pageKey === 'string' &&
+    PAGE_KEYS.has(d.pageKey) &&
+    from.keys.has(d.pageKey) &&
+    from.focused &&
+    !from.modalOpen
+  ) {
     actions.push({ kind: 'key', key: d.pageKey });
   }
   if (typeof d.pageOpen === 'string') {
