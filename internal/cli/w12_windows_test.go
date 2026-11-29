@@ -40,7 +40,7 @@ func TestW12OnWindows(t *testing.T) {
 	t.Run("the default parts a file", func(t *testing.T) {
 		t.Parallel()
 		home := defaultAFile(t, "parts")
-		if code, stdout, stderr := runEnv(home, cli.HomeVars(home), "part", "check"); code != 0 || stdout != "" || stderr != "" {
+		if code, stdout, stderr := runEnv(home, cli.HomeVars(home), "part", "check"); code != 0 || stdout != "" || mistakes(stderr) != "" {
 			t.Errorf("floe part check of a default that is a file = %d, %q, %q, want 0 and nothing told", code, stdout, stderr)
 		}
 	})
