@@ -238,12 +238,12 @@ An element of the template borrows a look with `data-floe-look`, drawn alike in 
 
 A status the template words itself (`{{word …}}`: a state, a severity, a kind) and a caution are drawn as parts, not borrowed as looks.
 
-- Write a part's box in `page.html`, and its colour by `data-floe-tone`, as adr's, postmortem's, handoff's and runbook's are. The box then takes the colours of a band, a face or a tone around it as a part does, and is drawn as the theme draws its pills and notes.
+- Write a part's box in `page.html`, and its colour by `data-floe-tone` (`accent`, `good`, `warn`, `bad` or `muted`), as adr's, postmortem's, handoff's and runbook's are. The box then takes the colours of a band, a face or a tone around it as a part does, and is drawn as the theme draws its pills and notes.
 - `page.css` places the box and does not reach in it.
 - A status: a pill, `data-floe-part="cell"` (`<p class="status" data-floe-part="cell" data-floe-tone="good">`).
 - A status the data writes in a table of its own is the part `table`'s `pills` instead (`floe part show table schema.json`): the data writes the word, and the page's language does not change it.
 - A caution: `data-floe-part="note"`. Write its text in an element (`<div data-floe-part="note"><p>{{markdownLine .}}</p></div>`, `markdownLine` for text that is Markdown), its title as `<strong class="title">`.
-- Words off the screen: a note written so has none of the hidden words the part writes (`floe part show note part.html`). When no word of the note, its title or its text, says what kind of note it is, write one as `<span class="floe-hidden">…</span>` first in the box, before the title, as the part does: `<div data-floe-part="note" data-floe-tone="warn"><span class="floe-hidden">{{word "caution"}}</span><strong class="title">{{.title}}</strong><p>{{.text}}</p></div>`.
+- Words off the screen: a note written so has none of the hidden words the part writes (`floe part show note part.html`). When no word of the note, its title or its text, says what kind of note it is, write one as `<span class="floe-hidden">…</span>` first in the box, before the title, as the part does: `<div data-floe-part="note" data-floe-tone="warn"><span class="floe-hidden">{{word "caution"}}</span><strong class="title">{{.title}}</strong><p>{{.text}}</p></div>`, `caution` a word of your `words.yaml`.
 - Do not draw text a writer writes freely (a line of Markdown, a name) as a pill: it may run long, and a link in it may not read on a theme's filled pill.
 - A pill keeps to one line, in a table's cell too; set `--floe-pill-wrap: normal` on an element around pills to let long ones wrap.
 
@@ -383,7 +383,7 @@ Relations between items that a schema cannot say, each checked on every item of 
 - A list on the way of `for` is gone through item by item: `sections.parts` checks the parts of every section, and a failure is reported at its item.
 - Without `for`, a check runs once, on the whole data file as `item` (`doc` too), and its failure has no line or column unless its `field` names a key the data writes.
 - `expr` is an expr expression that must hold. It sees the list's item as `item` and the data file's items as `doc`. Each item it fails for is reported at its `field`, with `message` (at the item itself when `field` is left out or the item lacks it).
-- `message` is one text, told as written whatever the data file's `lang:` (`words.yaml` does not reach it): write it in the language of the pages the template is for.
+- `message` is one text for pages of every language, told as written whatever the data file's `lang:` (`words.yaml` does not reach it).
 - expr counts what one run of an expression makes against a budget of 1,000,000 (an item of a list counts 1, a text the bytes it adds to its longest input). Past it, expr says `memory budget exceeded`: compare items by a key, not by `toJSON` of each.
 - Drawing a page MUST stay within the limits of `floe guide` (*Limits*): 512 MiB of memory for its expressions and `page.html` together, 30 seconds on the server, 80 MiB of HTML. Do not repeat a long text for each item of a list, in an expression (`map(rows, intro + ": " + .name)`) or in `page.html`.
 - A check runs only on data that passed `schema.json`: to refuse a missing key with a message of your own, leave it out of `required` and write the check here.
@@ -434,7 +434,7 @@ storage_gb: 'item_bytes * records.in_1_year / 1e9'
 - An expression has the budget of *checks.yaml*, and one with a ` #` in it MUST be in quotes as there.
 - A name MUST be one that expr and `page.html` read as one name.
 - A name MUST NOT be an item of the data, a word or function of expr, or start with `_`.
-- Values computed from each other are refused.
+- Values computed from each other in a loop (`a: 'b + 1'` and `b: 'a + 1'`) are refused. One may use another (`total: 'sum(team_totals)'`).
 - A value the data cannot give (a division by zero, an item left out that the expression needs), or one that is or holds a number that is not finite, is reported at its expression, naming the data file. Give the value for an item left out with `??` (`count(prs ?? [], .state == "merged")`), and read into one with `?.` (`records?.in_1_year ?? 0`).
 
 ## Images
