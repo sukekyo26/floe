@@ -14,7 +14,10 @@ const READ: HelpRead = {
     { name: 'report', about: 'A page of sections', dir: '' },
     { name: 'memo', about: '', dir: '/t/templates/memo' },
   ],
-  parts: [{ name: 'table', about: 'A table', dir: '' }],
+  parts: [
+    { name: 'html', about: 'HTML', dir: '' },
+    { name: 'table', about: 'A table', dir: '', sample: true },
+  ],
   themes: [{ name: 'ink', about: 'Ink on paper', dir: '' }],
   icons: [
     {
@@ -97,13 +100,18 @@ describe(HelpDialog, () => {
     expect(tasks).toMatch(/ui_help_task_urls:.*ui_help_task_urls_text:10/s);
   });
 
-  it('shows the samples of templates and themes, each with a link to it larger, and none of parts', () => {
-    expect.assertions(3);
+  it('shows the samples of templates, themes and the parts with one, each with a link to it larger', () => {
+    expect.assertions(4);
     expect(draw('templates')).toMatch(
       /data-name="report".*data-testid="sample-shot".*src="\/api\/templates\/report\/sample".*href="\/api\/templates\/report\/sample" target="_blank"/s,
     );
     expect(draw('themes')).toMatch(/data-name="ink".*data-testid="sample-shot".*src="\/api\/themes\/ink\/sample"/s);
-    expect(draw('parts')).not.toContain('sample-shot');
+    const parts = draw('parts');
+    expect(parts).toMatch(
+      /data-name="table".*data-testid="sample-shot".*src="\/api\/parts\/table\/sample".*href="\/api\/parts\/table\/sample"/s,
+    );
+    // html's card ends before any sample
+    expect(parts).toMatch(/data-name="html"((?!sample-shot).)*?<\/li>/s);
   });
 
   it('lists the icon sets as the server holds them, a set not fetched in a note, and searches those it has', () => {
