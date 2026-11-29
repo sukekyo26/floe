@@ -50,12 +50,10 @@ func kitNames(entries []kit.Entry) []string {
 	return out
 }
 
-// The help lists what floe template list, floe part list and floe theme list list, floe's own described in the reader's
-// language, one's own as its schema or theme.yaml has it, with its directory, a part a sample when it has an example;
-// and the directories of one's own.
-func TestAPIHelp(t *testing.T) {
-	t.Parallel()
-
+// withMine is a server whose parts of one's own are mine, of no example.yaml, in /t/parts, its icons kept in kept, and
+// the Kit it draws with.
+func withMine(t *testing.T, kept string) (env, *kit.Kit) {
+	t.Helper()
 	floe, err := kit.Floe()
 	if err != nil {
 		t.Fatal(err)
@@ -70,16 +68,25 @@ func TestAPIHelp(t *testing.T) {
 	if err != nil {
 		t.Fatal(usererr.Tell(i18n.EnglishCatalog(), err).Render(""))
 	}
-	// gcp's index broken, aws and azure not fetched
-	kept := t.TempDir()
-	writeFiles(t, kept, map[string]string{"gcp/index.json": "{"})
 	srv := server.New(server.Config{
 		Store: store.New(filepath.Join(t.TempDir(), "store")), Port: port, Build: "test", Templates: "/t/templates",
 		Parts: "/t/parts", Themes: "/t/themes", Icons: kept, Home: t.TempDir(), Drawing: func() (store.Drawing, error) {
 			return store.Drawing{Kit: k, Icons: icons.New(kept, false, ""), Draw: drawhere.Here(k, nil), Err: nil}, nil
 		},
 	})
-	e := env{srv: srv, h: srv.Handler(), root: "", home: "", tpl: ""}
+	return env{srv: srv, h: srv.Handler(), root: "", home: "", tpl: ""}, k
+}
+
+// The help lists what floe template list, floe part list and floe theme list list, floe's own described in the reader's
+// language, one's own as its schema or theme.yaml has it, with its directory, a part a sample when it has an example;
+// and the directories of one's own.
+func TestAPIHelp(t *testing.T) {
+	t.Parallel()
+
+	// gcp's index broken, aws and azure not fetched
+	kept := t.TempDir()
+	writeFiles(t, kept, map[string]string{"gcp/index.json": "{"})
+	e, k := withMine(t, kept)
 	section, err := k.SectionParts()
 	if err != nil {
 		t.Fatal(err)

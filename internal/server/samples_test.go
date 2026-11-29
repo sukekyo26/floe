@@ -44,8 +44,8 @@ func TestAPITemplateSample(t *testing.T) {
 	want(t, e.do(t, http.MethodGet, "/api/templates/nope/sample", ""), http.StatusNotFound, "not found")
 }
 
-// A part's sample is its example drawn as a template's is, the image part's with the image of its assets/; html, which
-// is no part, and a part there is not are not found.
+// A part's sample is its example drawn as a template's is, headed as a page, the image part's with the image of its
+// assets/; html, which is no part, a part of one's own without an example and a part there is not are not found.
 func TestAPIPartSample(t *testing.T) {
 	t.Parallel()
 
@@ -67,12 +67,16 @@ func TestAPIPartSample(t *testing.T) {
 			continue
 		}
 		want(t, w, http.StatusOK, "<html lang=")
-		if got, of := w.Header().Get("Content-Security-Policy"), page.Header().Get("Content-Security-Policy"); got != of {
-			t.Errorf("%s: CSP %q, a page's %q", name, got, of)
+		for _, h := range []string{"Content-Security-Policy", "X-Content-Type-Options", "Content-Type"} {
+			if got, of := w.Header().Get(h), page.Header().Get(h); got != of {
+				t.Errorf("%s: %s %q, a page's %q", name, h, got, of)
+			}
 		}
 	}
 	if w := e.do(t, http.MethodGet, "/api/parts/image/sample", ""); !strings.Contains(w.Body.String(), "data:image/svg+xml") {
 		t.Error("image's sample has no image of its assets")
 	}
 	want(t, e.do(t, http.MethodGet, "/api/parts/nope/sample", ""), http.StatusNotFound, "not found")
+	mine, _ := withMine(t, t.TempDir())
+	want(t, mine.do(t, http.MethodGet, "/api/parts/mine/sample", ""), http.StatusNotFound, "not found")
 }

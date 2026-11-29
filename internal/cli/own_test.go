@@ -468,21 +468,28 @@ func TestTemplateCheck(t *testing.T) {
 }
 
 // floe part check draws the example.yaml of each part of one's own that has one, with floe's templates and the images
-// of its assets/, every mistake told together; a part without one is not drawn.
+// of its assets/, every mistake told together; a part without one is not drawn. A template of one's own is not read,
+// though there is one that would draw the example.
 func TestPartCheckExample(t *testing.T) {
 	t.Parallel()
 
 	const right = "lang: en\ntemplate: report\nsections:\n  - parts:\n      - mine: hi\n" +
 		"      - image: {file: assets/a.svg, alt: a}\n"
 	files := func(examples map[string]string) map[string]string {
-		f := map[string]string{"bare/schema.json": ownSchema, "bare/part.html": ownPage, "bare/part.css": ""}
+		f := map[string]string{
+			"parts/bare/schema.json": ownSchema, "parts/bare/part.html": ownPage, "parts/bare/part.css": "",
+			"templates/memo/schema.json":  `{"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object"}`,
+			"templates/memo/page.html":    "<!doctype html><html><head><title>t</title></head><body></body></html>",
+			"templates/memo/example.yaml": "lang: en\ntemplate: memo\n",
+		}
 		for name, example := range examples {
-			f[name+"/schema.json"], f[name+"/part.html"], f[name+"/example.yaml"] = ownSchema, ownPage, example
-			f[name+"/part.css"], f[name+"/assets/a.svg"] = "", `<svg xmlns="http://www.w3.org/2000/svg"/>`
+			p := "parts/" + name
+			f[p+"/schema.json"], f[p+"/part.html"], f[p+"/example.yaml"] = ownSchema, ownPage, example
+			f[p+"/part.css"], f[p+"/assets/a.svg"] = "", `<svg xmlns="http://www.w3.org/2000/svg"/>`
 		}
 		return f
 	}
-	at := func(dir, name string) string { return filepath.Join(dir, name, "example.yaml") }
+	at := func(dir, name string) string { return filepath.Join(dir, "parts", name, "example.yaml") }
 	for _, tt := range []struct {
 		name     string
 		examples map[string]string
@@ -502,7 +509,10 @@ func TestPartCheckExample(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			dir := write(t, files(tt.examples))
-			code, stdout, stderr := runEnv(dir, map[string]string{"FLOE_PARTS_DIR": dir}, "part", "check")
+			env := map[string]string{
+				"FLOE_PARTS_DIR": filepath.Join(dir, "parts"), "FLOE_TEMPLATES_DIR": filepath.Join(dir, "templates"),
+			}
+			code, stdout, stderr := runEnv(dir, env, "part", "check")
 			want := tt.want(dir)
 			got := strings.Split(strings.TrimSuffix(mistakes(stderr), "\n"), "\n")
 			ok := code == map[bool]int{true: 0, false: 1}[want == nil] && stdout == "" && (want != nil || mistakes(stderr) == "")
