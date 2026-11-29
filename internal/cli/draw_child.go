@@ -33,18 +33,14 @@ func (a *app) drawChild() error {
 	if a.env.Stdin == nil {
 		return errNoStdin
 	}
-	drawproc.Probe("child enter")
 	build, err := daemon.Build()
-	drawproc.Probe("child Build done")
 	if err != nil {
 		return err //nolint:wrapcheck // already says what failed
 	}
 	a.stopCode = drawproc.Stopped
 	a.untimed = true
 	k, kitErr := a.kit(true)
-	drawproc.Probe("child kit done")
 	icons := a.iconStore()
-	drawproc.Probe("child icons done")
 	exit := a.env.Exit
 	if exit == nil {
 		// floe run in a test's process, which ends nothing.

@@ -120,10 +120,7 @@ func Serve(
 	dec, enc := jsontext.NewDecoder(r), jsontext.NewEncoder(w)
 	for {
 		var req request
-		Probe("child reads a request")
-		err := jsonv2.UnmarshalDecode(dec, &req)
-		Probe("child read a request")
-		if err != nil {
+		if err := jsonv2.UnmarshalDecode(dec, &req); err != nil {
 			if errors.Is(err, io.EOF) {
 				return nil
 			}
@@ -231,7 +228,6 @@ func (s *session) Draw(job Job) Result {
 	if err == nil {
 		first, err = p.dec.ReadValue()
 	}
-	Probe(fmt.Sprintf("server first value child=%d err=%v", p.cmd.Process.Pid, err))
 	if !late.Stop() && err == nil {
 		err = errNotReady
 	}
@@ -297,12 +293,10 @@ func (c *Child) run(ctx context.Context) (*proc, error) {
 	}
 	stderr := &tail{mu: sync.Mutex{}, b: nil}
 	cmd.Stderr = stderr
-	Probe("server Start begin")
 	if err := cmd.Start(); err != nil {
 		cancel()
 		return nil, fmt.Errorf("start floe __draw: %w", err)
 	}
-	Probe(fmt.Sprintf("server Start done child=%d", cmd.Process.Pid))
 	out := &capped{r: stdout, left: answerLimit}
 	return &proc{
 		cmd: cmd, cancel: cancel, in: in, enc: jsontext.NewEncoder(in), dec: jsontext.NewDecoder(out), out: out,
@@ -313,11 +307,9 @@ func (c *Child) run(ctx context.Context) (*proc, error) {
 // end ends p, which failed with err as it drew file for c, and says why: past c's limit or its memory, the user's
 // mistake at file; else floe's failure, with the end of what it wrote on stderr.
 func (p *proc) end(ctx context.Context, file string, c *Child, err error) error {
-	Probe(fmt.Sprintf("server end begin child=%d", p.cmd.Process.Pid))
 	p.cancel()
 	_ = p.in.Close() //nolint:errcheck // ended
 	waited := p.cmd.Wait()
-	Probe(fmt.Sprintf("server end waited child=%d %v", p.cmd.Process.Pid, waited))
 	var exited *exec.ExitError
 	switch {
 	case p.late.Load():
