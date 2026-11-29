@@ -26,7 +26,7 @@ const (
 	helpGroups = "[...document.querySelectorAll('#keys [data-testid=keys-part]')].map((g) => g.id + (g.dataset.now ? '*' : '')).join(' ')"
 )
 
-// TestUIHelp says how the help opens and what it shows: the bar's button opens the section of the screen, ? the shortcuts, each
+// TestUIHelp says how the help opens and what it shows: the bar's button opens What floe is, ? the shortcuts, each
 // with the focus on the close button, and opened again it chooses anew; the contents stay where they are as a section goes for
 // another, and a section shows from its top; the shortcuts mark the screen's group, a page whole's too; the lists are the server's;
 // at 40rem or less the contents are a choice; the button is there from 641px.
@@ -77,7 +77,7 @@ func TestUIHelp(t *testing.T) { //nolint:paralleltest // the browser tests share
 		b.until("the section "+section, helpOn+"(document.querySelector('#keys [data-help="+section+"]'))")
 	}
 
-	// The button opens the section of the screen, ? the shortcuts, the focus on the close button for both; Enter shuts it.
+	// The button opens What floe is, ? the shortcuts, the focus on the close button for both; Enter shuts it.
 	open("/")
 	button()
 	out = append(out, b.settled(helpOpen))
@@ -85,7 +85,7 @@ func TestUIHelp(t *testing.T) { //nolint:paralleltest // the browser tests share
 	question()
 	out = append(out, b.settled(helpOpen))
 	enter()
-	// It opens as its way says, not as it was left: shut on another section, the button opens the screen's.
+	// It opens as its way says, not as it was left: shut on another section, the button opens What floe is again.
 	button()
 	choose("templates")
 	shut("keys")
@@ -103,7 +103,7 @@ func TestUIHelp(t *testing.T) { //nolint:paralleltest // the browser tests share
 	out = append(out, sameOrMoved(before, b.settled(helpTops)))
 	shut("keys")
 
-	// The section of each screen, and its group of the shortcuts first and marked; a page whole has ? alone.
+	// What floe is on each screen, and the screen's group of the shortcuts first and marked; a page whole has ? alone.
 	for _, path := range []string{"/tasks", "/tasks?project=proj&task=%231"} {
 		open(path)
 		button()
@@ -119,26 +119,26 @@ func TestUIHelp(t *testing.T) { //nolint:paralleltest // the browser tests share
 	out = append(out, b.eval(helpChosen+" + ' ' + "+helpGroups))
 	shut("keys")
 
-	// The lists are the server's: floe's report, built in, among the templates; one of the server's own folders under Making your own.
+	// The lists are the server's: floe's report among the built-in templates; the server's three folders under Making your own.
 	open("/")
 	button()
 	choose("templates")
 	b.until("the list", "document.querySelector('#help-templates li[data-name=report]')")
-	out = append(out, b.eval("document.querySelector('#help-templates li[data-name=report] [data-testid=help-kind]').textContent + ' ' + "+
-		"(document.querySelectorAll('#help-templates li').length > 5)"))
+	out = append(out, b.eval("Boolean(document.querySelector('#help-templates [data-testid=help-builtin] li[data-name=report]')) + ' ' + "+
+		"(document.querySelectorAll('#help-templates [data-testid=help-builtin] li').length > 5)"))
 	choose("own")
 	out = append(out, b.eval("document.querySelectorAll('#help-own [data-testid=help-dir]').length + ' ' + "+
 		"[...document.querySelectorAll('#help-own [data-testid=help-dir]')].every((c) => c.textContent !== '')"))
 	shut("keys")
 
-	// A section shows from its top: the shortcuts scrolled, the version and back show from the top, and so on opening again.
+	// A section shows from its top: the shortcuts scrolled, What floe is and back show from the top, and so on opening again.
 	b.size(800, 500, false)
 	open("/")
 	question()
 	const panels = "document.querySelector('[data-testid=help-panels]')"
 	b.eval(panels + ".scrollTop = 1000")
 	out = append(out, b.eval(panels+".scrollTop > 50"))
-	choose("version")
+	choose("floe")
 	choose("keys")
 	out = append(out, b.eval(panels+".scrollTop"))
 	b.eval(panels + ".scrollTop = 30")
@@ -167,14 +167,14 @@ func TestUIHelp(t *testing.T) { //nolint:paralleltest // the browser tests share
 
 	check(t, "help", out, strings.Join([]string{
 		// the bar's button, ? and Enter; opened again by the button after another section; ? while it is open
-		"true pages help-pages true", "true keys help-keys true", "true pages help-pages true", "true pages help-pages true",
+		"true floe help-floe true", "true keys help-keys true", "true floe help-floe true", "true floe help-floe true",
 		// the sections stay where they are
 		"same",
 		// the task list and a task's page: their section, their group first; a page whole's ? and its group
-		"/tasks tasks", "keys-tasks* keys-list keys-frame", "/tasks?project=proj&task=%231 tasks", "keys-tasks* keys-list keys-frame",
+		"/tasks floe", "keys-tasks* keys-list keys-frame", "/tasks?project=proj&task=%231 floe", "keys-tasks* keys-list keys-frame",
 		"keys keys-frame* keys-list keys-tasks",
 		// the server's lists
-		"Built-in true", "3 true",
+		"true true", "3 true",
 		// a section from its top, on a switch and on opening
 		"true", "0", "0",
 		// 40rem or less: a choice

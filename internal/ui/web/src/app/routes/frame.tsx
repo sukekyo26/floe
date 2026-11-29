@@ -147,7 +147,7 @@ export function FrameRoute() {
         seeking={seeking}
         onFind={openFind}
         onHelp={() => {
-          openHelp('screen');
+          openHelp('start');
         }}
         onSettings={openSettings}
       />

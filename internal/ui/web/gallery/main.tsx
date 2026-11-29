@@ -1067,14 +1067,14 @@ function Gallery() {
           <div className="flex flex-wrap gap-2">
             <Button
               onClick={() => {
-                setHelp(openedOn(screen, 'screen' satisfies HelpOpen));
+                setHelp(openedOn('start' satisfies HelpOpen));
               }}
             >
               The bar’s button
             </Button>
             <Button
               onClick={() => {
-                setHelp(openedOn(screen, 'keys'));
+                setHelp(openedOn('keys'));
               }}
             >
               ?

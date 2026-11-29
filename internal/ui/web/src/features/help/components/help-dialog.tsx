@@ -28,6 +28,14 @@ const DL =
   'm-0 grid grid-cols-[8.5rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2 text-small [&_dd]:m-0 [&_dd]:text-muted [&_dt]:font-semibold';
 const CODE = 'rounded-small bg-subtle px-1.25 py-0.5 font-mono text-label';
 
+// Part is a part of a section under its heading
+const Part = ({ title, children }: { readonly title: MessageKey; readonly children: ReactNode }) => (
+  <section className="grid gap-2.5">
+    <h4 className="m-0 text-small font-semibold text-muted">{t(title)}</h4>
+    {children}
+  </section>
+);
+
 // Terms is a list of words and what they mean, each a key of the messages
 const Terms = ({ rows }: { readonly rows: readonly (readonly [MessageKey, ReactNode])[] }) => (
   <dl className={DL}>
@@ -114,8 +122,25 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
         return (
           <>
             <p className={LEAD}>{t('ui_help_floe_text')}</p>
-            <Flow />
-            <Terms rows={[['ui_help_agent', <AgentLine key="agent" />]]} />
+            <Part title="ui_help_can">
+              <Terms
+                rows={[
+                  ['ui_help_can_read', t('ui_help_can_read_text')],
+                  ['ui_help_can_versions', t('ui_help_can_versions_text')],
+                  ['ui_view_new', t('ui_help_can_unread_text')],
+                  ['ui_help_can_sort', t('ui_help_can_sort_text')],
+                  ['ui_help_can_find', t('ui_help_can_find_text')],
+                  ['ui_help_task', t('ui_help_can_tasks_text')],
+                  ['ui_help_can_look', t('ui_help_can_look_text')],
+                  ['ui_add_link_short', t('ui_help_can_link_text')],
+                  ['ui_download', t('ui_help_can_download_text')],
+                ]}
+              />
+            </Part>
+            <Part title="ui_help_made">
+              <Flow />
+              <Terms rows={[['ui_help_agent', <AgentLine key="agent" />]]} />
+            </Part>
           </>
         );
       case 'pages':
@@ -124,45 +149,65 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
             <p data-testid="help-lead" className={LEAD}>
               {t('ui_help_pages_text')}
             </p>
-            <Terms
-              rows={[
-                ['ui_view_new', t('ui_help_new_text')],
-                ['ui_view_favorites', t('ui_help_favorites_text')],
-                ['ui_state_archived', t('ui_help_archive_text')],
-                ['ui_project', t('ui_help_project_pages_text')],
-                ['ui_tags', t('ui_help_tags_text')],
-              ]}
-            />
+            <Part title="ui_help_on_screen">
+              <Terms
+                rows={[
+                  ['ui_help_shelf', t('ui_help_pages_shelf_text')],
+                  ['ui_help_search', t('ui_help_search_text')],
+                  ['ui_help_row', t('ui_help_pages_row_text')],
+                  ['ui_help_beside', t('ui_help_beside_text')],
+                  ['ui_help_bulk', t('ui_help_bulk_text')],
+                  ['ui_help_news', t('ui_help_news_text')],
+                  ['ui_add_link_short', t('ui_help_link_text')],
+                ]}
+              />
+            </Part>
+            <Part title="ui_help_words">
+              <Terms
+                rows={[
+                  ['ui_view_new', t('ui_help_new_text')],
+                  ['ui_view_favorites', t('ui_help_favorites_text')],
+                  ['ui_state_archived', t('ui_help_archive_text')],
+                  ['ui_project', t('ui_help_project_pages_text')],
+                  ['ui_tags', t('ui_help_tags_text')],
+                ]}
+              />
+            </Part>
           </>
         );
-      case 'tasks':
+      case 'tasks': {
+        // LIMIT: the four states are named here: add a state that store.States comes to have
+        const states = [t('ui_state_todo'), t('ui_state_doing'), t('ui_state_done'), t('ui_state_archived')] as const;
         return (
           <>
             <p data-testid="help-lead" className={LEAD}>
               {t('ui_help_tasks_text')}
             </p>
-            {/* LIMIT: the four states are named here: add a state that store.States comes to have */}
-            <Terms
-              rows={[
-                ['ui_project', t('ui_help_project_tasks_text')],
-                ['ui_help_task', t('ui_help_task_text')],
-                [
-                  'ui_help_state',
-                  t(
-                    'ui_help_state_text',
-                    t('ui_state_todo'),
-                    t('ui_state_doing'),
-                    t('ui_state_done'),
-                    t('ui_state_archived'),
-                  ),
-                ],
-                ['ui_task_category', t('ui_help_category_text')],
-                ['ui_pins', t('ui_help_pin_text')],
-                ['ui_help_children', t('ui_help_children_text')],
-              ]}
-            />
+            <Part title="ui_help_on_screen">
+              <Terms
+                rows={[
+                  ['ui_help_shelf', t('ui_help_tasks_shelf_text', ...states)],
+                  ['ui_help_row', t('ui_help_tasks_row_text')],
+                  ['ui_help_task_page', t('ui_help_task_page_text')],
+                  ['ui_task_mode', t('ui_help_task_mode_text')],
+                ]}
+              />
+            </Part>
+            <Part title="ui_help_words">
+              <Terms
+                rows={[
+                  ['ui_project', t('ui_help_project_tasks_text')],
+                  ['ui_help_task', t('ui_help_task_text')],
+                  ['ui_help_state', t('ui_help_state_text', ...states)],
+                  ['ui_task_category', t('ui_help_category_text')],
+                  ['ui_pins', t('ui_help_pin_text')],
+                  ['ui_help_children', t('ui_help_children_text')],
+                ]}
+              />
+            </Part>
           </>
         );
+      }
       case 'page':
         return (
           <>
@@ -197,12 +242,6 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
         );
       case 'keys':
         return <HelpKeys screen={screen} mac={mac} />;
-      case 'version':
-        return (
-          <p id="help-version" className={LEAD}>
-            {t('ui_help_version_text', getBoot().floe)}
-          </p>
-        );
     }
   };
 

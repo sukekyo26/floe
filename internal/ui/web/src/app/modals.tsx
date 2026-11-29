@@ -54,7 +54,7 @@ export function useScreenModals(screen: Screen): ScreenModals {
     if (freeToOpen()) setFinding(true);
   };
   const openHelp = (by: HelpOpen) => {
-    if (freeToOpen()) setHelp(openedOn(screen, by));
+    if (freeToOpen()) setHelp(openedOn(by));
   };
   const openSettingsOn = (target: SettingsTarget, closing = '') => {
     if (freeToOpen(closing)) setSettings(target);

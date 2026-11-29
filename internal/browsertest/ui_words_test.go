@@ -101,9 +101,9 @@ func TestUIDialogCloseWords(t *testing.T) { //nolint:paralleltest // the browser
 	})
 }
 
-// The help opens on the section of the screen, under the screen's name: a sentence on the screen, then its words, the project among
+// The help's section of each screen, under the screen's name: a sentence on the screen, its places, then its words, the project among
 // them (the last on the page list but tags, where it narrows the pages, the first on the task list, which is of one project), each
-// with its explanation, the project explained as the screen uses it. Read as the help opens on the list and on a task's page, in each
+// with its explanation, the project explained as the screen uses it. Read from the list and from a task's page, in each
 // language.
 func TestUIHelpSections(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	inEveryLanguage(t, func(t *testing.T, lang i18n.Lang, msg func(string, ...any) string) {
@@ -117,15 +117,16 @@ func TestUIHelpSections(t *testing.T) { //nolint:paralleltest // the browser tes
 		}{
 			screens[0]: {
 				said: []string{
-					"¶ " + msg("ui_help_pages_text"), msg("ui_view_new"), msg("ui_view_favorites"), msg("ui_state_archived"), msg("ui_project"),
-					msg("ui_tags"),
+					"¶ " + msg("ui_help_pages_text"), msg("ui_help_shelf"), msg("ui_help_search"), msg("ui_help_row"), msg("ui_help_beside"),
+					msg("ui_help_bulk"), msg("ui_help_news"), msg("ui_add_link_short"),
+					msg("ui_view_new"), msg("ui_view_favorites"), msg("ui_state_archived"), msg("ui_project"), msg("ui_tags"),
 				},
 				project: msg("ui_help_project_pages_text"), tab: msg("ui_screen_pages"),
 			},
 			screens[1]: {
 				said: []string{
-					"¶ " + msg("ui_help_tasks_text"), msg("ui_project"), msg("ui_help_task"), msg("ui_help_state"), msg("ui_task_category"),
-					msg("ui_pins"), msg("ui_help_children"),
+					"¶ " + msg("ui_help_tasks_text"), msg("ui_help_shelf"), msg("ui_help_row"), msg("ui_help_task_page"), msg("ui_task_mode"),
+					msg("ui_project"), msg("ui_help_task"), msg("ui_help_state"), msg("ui_task_category"), msg("ui_pins"), msg("ui_help_children"),
 				},
 				project: msg("ui_help_project_tasks_text"), tab: msg("ui_screen_tasks"),
 			},
@@ -134,6 +135,9 @@ func TestUIHelpSections(t *testing.T) { //nolint:paralleltest // the browser tes
 			openScreen(s.b, path)
 			s.b.eval("document.getElementById('keys-open').click()")
 			s.b.until("the help", "document.getElementById('keys').open")
+			section := map[string]string{screens[0]: "pages", screens[1]: "tasks"}[path]
+			s.b.eval("document.querySelector('#keys [data-help=" + section + "]').click()")
+			s.b.until("the section", "document.getElementById('help-"+section+"').offsetParent !== null")
 			var got struct {
 				Said, Projects []string
 				Tab            string

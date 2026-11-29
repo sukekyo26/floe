@@ -47,13 +47,15 @@ describe(HelpDialog, () => {
     expect(groups.map((g) => String(g[2]).includes('data-now="true"'))).toStrictEqual([true, false, false]);
   });
 
-  it('lists what the server read, built-in or one’s own, and the version of floe', () => {
+  it('lists what the server read, the built-in and one’s own apart, one’s own none shown while there are none', () => {
     expect.assertions(4);
     const html = draw('templates');
-    expect(html).toContain('ui_help_templates_list:2');
-    expect(html).toMatch(/data-name="report".*ui_help_builtin.*A page of sections/s);
-    expect(html).toMatch(/data-name="memo".*ui_help_yours/s);
-    expect(draw('version')).toContain('ui_help_version_text:0.0.0');
+    expect(html).toMatch(/data-testid="help-builtin".*ui_help_builtin_list:1.*data-name="report".*A page of sections/s);
+    expect(html).toMatch(/data-testid="help-own".*ui_help_own_list:1.*data-name="memo"/s);
+    expect(draw('templates', 'list', { ...READ, templates: READ.templates.filter((e) => !e.dir) })).not.toContain(
+      'data-testid="help-own"',
+    );
+    expect(draw('floe')).toContain('floe <!-- -->0.0.0');
   });
 
   it('says why the lists are not there', () => {

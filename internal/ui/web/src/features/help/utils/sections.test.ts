@@ -3,13 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { keyGroups, openedOn, SECTIONS } from '@/features/help/utils/sections';
 
 describe(openedOn, () => {
-  it('opens the bar button on the screen section and ? on the shortcuts', () => {
-    expect.assertions(5);
-    expect(openedOn('list', 'screen')).toBe('pages');
-    expect(openedOn('taskList', 'screen')).toBe('tasks');
-    expect(openedOn('taskPage', 'screen')).toBe('tasks');
-    expect(openedOn('frame', 'screen')).toBe('page');
-    expect(openedOn('frame', 'keys')).toBe('keys');
+  it('opens the bar button on What floe is and ? on the shortcuts', () => {
+    expect.assertions(2);
+    expect(openedOn('start')).toBe('floe');
+    expect(openedOn('keys')).toBe('keys');
   });
 });
 
