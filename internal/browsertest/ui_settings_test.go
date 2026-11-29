@@ -277,7 +277,8 @@ func TestUIPageTheme(t *testing.T) { //nolint:paralleltest // the browser tests 
 }
 
 // TestUIThemesFit: the themes modal, of the settings and of a page, keeps its head and its buttons in the window, wide and
-// narrow, tall and low, and only its cards scroll: 4 across wide, 2 narrow.
+// narrow, tall and low, and only its cards scroll: 4 across wide, 2 narrow. Closed, no sample's frame is left, and
+// opened again, its cards are drawn anew.
 func TestUIThemesFit(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
 	b := s.b
@@ -291,6 +292,7 @@ func TestUIThemesFit(t *testing.T) { //nolint:paralleltest // the browser tests 
 			getComputedStyle(grid).gridTemplateColumns.split(' ').length].join(' ');
 	})()`
 	out := make([]string, 0, 8)
+	left := make([]string, 0, 8)
 	for _, size := range [][2]int64{{1440, 900}, {1440, 700}, {390, 844}, {390, 640}} {
 		b.navigate("/")
 		b.size(size[0], size[1], size[0] < 600)
@@ -307,8 +309,10 @@ func TestUIThemesFit(t *testing.T) { //nolint:paralleltest // the browser tests 
 			b.until("the cards", "document.querySelectorAll('#theme-grid [data-testid=theme-card]').length >= 12")
 			out = append(out, b.settled(fits))
 			closeSettings(b)
+			left = append(left, b.eval("document.querySelectorAll('#settings iframe').length"))
 		}
 	}
+	check(t, "frames left closed", left, strings.Repeat("0|", 7)+"0")
 	check(t, "themes fit", out, strings.Repeat("true true true true 4|", 4)+strings.Repeat("true true true true 2|", 3)+"true true true true 2")
 }
 

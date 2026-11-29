@@ -98,15 +98,21 @@ function moveSection(e: KeyboardEvent<HTMLButtonElement>) {
 }
 
 // HelpDialog is the help of floe, one for every screen: its contents at the side (a choice at 40rem or less), one
-// section shown. It opens on the section it is asked for; the lists of templates, parts and themes are read as it opens
+// section shown. It opens on the section it is asked for; the lists of templates, parts and themes are read as it opens.
+// A section is drawn when first chosen and kept, hidden, while the help is open, so that its samples are not drawn again
+// on coming back; closed, every section is taken away, the samples' frames with them
 export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: HelpDialogProps) {
   const [section, setSection] = useState<Section>('floe');
   const [seen, setSeen] = useState<Section | null>(null);
+  const [drawn, setDrawn] = useState<ReadonlySet<Section>>(() => new Set());
   const panels = useRef<HTMLDivElement>(null);
   const state = useStore(lists.state);
   if (open !== seen) {
     setSeen(open);
     if (open) setSection(open);
+    else setDrawn(new Set());
+  } else if (open && !drawn.has(section)) {
+    setDrawn(new Set([...drawn, section]));
   }
   useLayoutEffect(() => {
     if (open) void lists.open();
@@ -342,7 +348,7 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
               className="grid gap-4"
             >
               <h3 className="m-0 text-[1.05rem] font-bold">{t(NAME[s])}</h3>
-              {s === section ? body(s) : null}
+              {drawn.has(s) ? body(s) : null}
             </div>
           ))}
         </div>

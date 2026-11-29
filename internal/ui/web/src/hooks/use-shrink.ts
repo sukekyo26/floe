@@ -7,13 +7,13 @@ const SAMPLE_WIDTH = 900;
 export const shrinkOf = (width: number): number => width / SAMPLE_WIDTH;
 
 // useShrink sets --shrink on every [data-testid=sample-shot] in box, by its width as it changes; drawn is what draws
-// them anew (the cards read)
+// them anew (the cards read). A box hidden (width 0) keeps the shrink it had: shown again, its width sets it
 export function useShrink(box: RefObject<HTMLElement | null>, drawn: unknown): void {
   useLayoutEffect(() => {
     if (!box.current) return;
     const seen = new ResizeObserver((sizes) => {
       for (const size of sizes) {
-        if (size.target instanceof HTMLElement)
+        if (size.target instanceof HTMLElement && size.contentRect.width > 0)
           size.target.style.setProperty('--shrink', String(shrinkOf(size.contentRect.width)));
       }
     });

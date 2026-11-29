@@ -268,7 +268,8 @@ export function SettingsDialog({
               {cards.mistakes.join('\n')}
             </p>
           ) : null}
-          {cards.cards.map((card) => (
+          {/* Closed, no card: the samples' frames are taken away with them */}
+          {(open ? cards.cards : []).map((card) => (
             <ThemeCard
               key={card.name}
               card={card}
