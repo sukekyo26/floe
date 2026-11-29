@@ -968,7 +968,7 @@ var messagesJA = map[string]string{
 	"ui_help_icons_more":           "%[1]d 個のうち %[2]d 個を出しています。言葉を足して絞ってください。",
 	"ui_help_icons_found":          "%d 個",
 	"ui_help_icons_hint":           "集を選び、言葉を入れて探します。",
-	"ui_help_icons_words":          "名前の語",
+	"ui_help_icons_words":          "探す言葉",
 	"ui_help_icons_set":            "アイコン集",
 	"ui_help_icons_search":         "探す",
 	"ui_help_icons_count":          "%[1]d 個 · %[2]s",
