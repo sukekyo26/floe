@@ -92,7 +92,7 @@ func TestAPIHelp(t *testing.T) {
 	for _, p := range got.Parts {
 		switch p.Name {
 		case "mine":
-			if p.About != "私たちの部品" || p.Dir != filepath.Join("/t/parts", "mine") {
+			if p.About != "私たちの部品" || p.Dir != "/t/parts/mine" {
 				t.Errorf("one's own part: %+v", p)
 			}
 		case "table":
