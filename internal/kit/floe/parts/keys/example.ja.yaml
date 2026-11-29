@@ -1,0 +1,8 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - keys:
+          - { keys: [Ctrl, K], text: 'Wiki を検索' }
+          - { keys: [g, h], text: 'ホームへ移動' }

@@ -97,7 +97,7 @@ var messagesEN = map[string]string{
 	"kit_chart_length":           "chart: series %d %q has %d values for the %d names of x; write a value for each name",
 	"kit_chart_shape":            "chart takes kind (line or bar), x (names) and series (each of name and values, a number for each name); %s is not so",
 	"kit_bar_over":               "%s: %s is over its of %s; write a value no greater than of, the whole",
-	"kit_example_name":           "example.yaml names the template %s; name it %s, after the template's directory",
+	"kit_example_name":           "%s names the template %s; name it %s, after the template's directory",
 	"kit_for_undeclared":         "for %s: no value the schema allows there holds %s; write a path of keys those values may hold",
 	"kit_not_number":             "%s takes a number, not %s",
 	"kit_not_text":               "%s takes text, not %s",
@@ -121,7 +121,7 @@ var messagesEN = map[string]string{
 	"kit_script_end":             "js would end its <script> early, or move where it ends, as it holds </script, or <!-- before a <script: split them in a string, as '<' + '/script'",
 	"kit_words_unknown":          `words.yaml has no word "%s" in %s`,
 	"kit_part_files":             "a part holds schema.json, part.html and part.css, and a look alone part.css without the other two (and part.yaml if it takes looks or has rows with a mark, marks:); add what it lacks, or remove what a look has no use for",
-	"kit_part_unread":            "floe reads no file of this name in a part: a part holds schema.json, part.html and part.css, and part.yaml, checks.yaml and words.yaml if it likes; remove it",
+	"kit_part_unread":            "floe reads no file of this name in a part: a part holds schema.json, part.html and part.css, and part.yaml, checks.yaml, words.yaml, example.yaml, example.ja.yaml and assets/ if it likes; remove it",
 	"kit_part_value":             `%[1]s reads %[2]s as a JSON %[3]s (. being the part's value): write it so; if you made the part, have its schema.json give %[2]s "type": "%[3]s"`,
 	"kit_bound_args":             "%[1]s takes no argument and reads the part's value: write {{%[1]s}}",
 	"kit_marks_twice":            "%[1]s and the looks it takes write marks: twice (%[2]s and %[3]s), though one chain of looks writes it once: remove %[1]s's own marks:, or take one look that writes it",
@@ -135,7 +135,7 @@ var messagesEN = map[string]string{
 	"kit_look_cycle_part":        "the part %s takes its own look (%s), which floe would follow forever; fix its part.yaml",
 	"kit_look_cycle_look":        "the look %s takes itself (%s), which floe would follow forever; fix its part.yaml",
 	"kit_template_file":          "%s is missing: a template has page.html, schema.json and example.yaml",
-	"kit_template_unread":        "floe reads no file of this name in a template: a template holds page.html, schema.json and example.yaml, and page.css, computed.yaml, checks.yaml, words.yaml and assets/ if it likes; rename it after one, or remove it",
+	"kit_template_unread":        "floe reads no file of this name in a template: a template holds page.html, schema.json and example.yaml, and page.css, computed.yaml, checks.yaml, words.yaml, example.ja.yaml and assets/ if it likes; rename it after one, or remove it",
 
 	// css: the CSS floe puts in a page
 	"css_brace":    "this } closes no block: floe puts this CSS in a layer, which it would close, leaving the rules after it out of the layer and over the parts' styles",

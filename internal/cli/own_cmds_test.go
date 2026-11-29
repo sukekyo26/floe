@@ -327,8 +327,9 @@ func TestShowEachFile(t *testing.T) {
 		entries []kit.Entry
 	}{{"part", k.Parts()}, {"part", section}, {"template", k.Templates()}, {"theme", k.Themes()}} {
 		for _, e := range kind.entries {
-			names := make([]string, len(e.Files))
-			for i, f := range e.Files {
+			shown := slices.DeleteFunc(slices.Clone(e.Files), func(f kit.Source) bool { return !kit.ShowsFile(f.Name) })
+			names := make([]string, len(shown))
+			for i, f := range shown {
 				names[i] = f.Name
 			}
 			// show writes no files: line for an entry of no file.
@@ -337,7 +338,7 @@ func TestShowEachFile(t *testing.T) {
 				(len(names) == 0 && strings.Contains(stdout, "\nfiles:")) {
 				t.Errorf("floe %s show %s = %d, %q, %q; want its files: %v", kind.name, e.Name, code, stdout, stderr, names)
 			}
-			for _, f := range e.Files {
+			for _, f := range shown {
 				if code, stdout, stderr := runEnv(dir, env, kind.name, "show", e.Name, f.Name); code != 0 || stdout != string(f.Text) || stderr != "" {
 					t.Errorf("floe %s show %s %s = %d, %d bytes, %q; want 0 and the %d bytes it reads",
 						kind.name, e.Name, f.Name, code, len(stdout), stderr, len(f.Text))
@@ -589,4 +590,24 @@ func TestCheckTellsChecked(t *testing.T) {
 			t.Errorf("floe template check of a template with no files = %d, %q; want its mistakes alone", code, stderr)
 		}
 	})
+}
+
+// floe part show and floe template show leave out the Japanese example, which floe reads for the help's samples alone:
+// not among the files listed, and named, refused as a file the part or template has not.
+func TestShowLeavesJa(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	env := cli.HomeVars(dir)
+	for _, kind := range []string{"part", "template"} {
+		name := map[string]string{"part": "table", "template": "report"}[kind]
+		code, stdout, stderr := runEnv(dir, env, kind, "show", name)
+		if code != 0 || stderr != "" || !strings.Contains(stdout, "example.yaml") || strings.Contains(stdout, "example.ja.yaml") {
+			t.Errorf("floe %s show %s = %d, %q, %q; want its files without example.ja.yaml", kind, name, code, stdout, stderr)
+		}
+		code, stdout, stderr = runEnv(dir, env, kind, "show", name, "example.ja.yaml")
+		if code != 1 || stdout != "" || !strings.HasPrefix(stderr, `floe: `+name+` has no file "example.ja.yaml" (its files: `) {
+			t.Errorf("floe %s show %s example.ja.yaml = %d, %q, %q; want it refused as no file", kind, name, code, stdout, stderr)
+		}
+	}
 }

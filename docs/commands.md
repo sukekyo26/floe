@@ -185,10 +185,10 @@ Make the template `<name>` in `FLOE_TEMPLATES_DIR`: a `page.html`, a `schema.jso
 
 ## `floe template check`
 
-Read the templates in `FLOE_TEMPLATES_DIR` with the parts and themes of your own, as `floe part check` does, then draw the `example.yaml` of each template of your own as `floe check` draws a data file.
+Read the templates in `FLOE_TEMPLATES_DIR` with the parts and themes of your own, as `floe part check` does, then draw the `example.yaml` of each template of your own, and its `example.ja.yaml` (the same written in Japanese, which the management page's help draws when it is in Japanese) when there is one, as `floe check` draws a data file.
 
 - The mistakes are printed (exit code 1): those of the files, and the examples drawn once the files have none; then the warnings of the examples drawn. When there is no mistake, it prints on stderr one line of the directory read and the templates of yours checked there, or none (exit code 0): `checked your own templates in /home/u/.config/floe/templates: 1 (memo)`.
-- A file floe does not read in a template (a `template.yaml`, say) is refused: a template holds `page.html`, `schema.json` and `example.yaml`, and `page.css`, `computed.yaml`, `checks.yaml`, `words.yaml` and `assets/` if it likes.
+- A file floe does not read in a template (a `template.yaml`, say) is refused: a template holds `page.html`, `schema.json` and `example.yaml`, and `page.css`, `computed.yaml`, `checks.yaml`, `words.yaml`, `example.ja.yaml` and `assets/` if it likes.
 - Drawing is held to 512 MiB of memory and 30 seconds a file as `floe check`'s is: past either, floe stops and says so at the file it was drawing (exit code 1).
 
 [templates.md](agents/templates.md) tells what each file holds.
@@ -213,7 +213,7 @@ Make the part `<name>` in `FLOE_PARTS_DIR`: a `schema.json`, a `part.html` of it
 
 ## `floe part check`
 
-Read the parts, looks and shared schemas in `FLOE_PARTS_DIR` and the themes in `FLOE_THEMES_DIR`, over floe's own, and print every mistake of them (exit code 1), a shared schema's too, checked from its root whether a schema names it or not. With parts of your own, it compiles floe's templates with them too, and draws the `example.yaml` of each that has one with floe's templates (a mistake of it is told at it). When they are right, it prints on stderr one line of the directories read, the names of yours there and the parts whose example it drew, or none (exit code 0): `checked your own parts in …/parts: 1 (quote); examples drawn: 1 (quote); your own themes in …/themes: none`. `floe theme check` does the same: a theme's `<part>.css` needs its part, so parts and themes are checked together.
+Read the parts, looks and shared schemas in `FLOE_PARTS_DIR` and the themes in `FLOE_THEMES_DIR`, over floe's own, and print every mistake of them (exit code 1), a shared schema's too, checked from its root whether a schema names it or not. With parts of your own, it compiles floe's templates with them too, and draws the `example.yaml` and `example.ja.yaml` of each that has them with floe's templates (a mistake of one is told at it). When they are right, it prints on stderr one line of the directories read, the names of yours there and the examples it drew, a Japanese one as `<part> ja`, or none (exit code 0): `checked your own parts in …/parts: 1 (quote); examples drawn: 2 (quote, quote ja); your own themes in …/themes: none`. `floe theme check` does the same: a theme's `<part>.css` needs its part, so parts and themes are checked together.
 
 [parts.md](agents/parts.md) tells what a part holds, and [themes.md](agents/themes.md) what a theme holds.
 

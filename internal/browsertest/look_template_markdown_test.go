@@ -183,7 +183,7 @@ func lookTemplateMarkdown(t *testing.T, s *site) measured {
 		if !ok {
 			t.Fatalf("floe has no template %s, though it names it", name)
 		}
-		_, values, err := yamlpos.ParseMap(name+".yaml", tpl.Example())
+		_, values, err := yamlpos.ParseMap(name+".yaml", englishExample(tpl))
 		if err != nil {
 			t.Fatal(err)
 		}

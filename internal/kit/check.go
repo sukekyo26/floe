@@ -8,6 +8,7 @@ import (
 	"floe/internal/css"
 	"floe/internal/cycle"
 	"floe/internal/doc"
+	"floe/internal/i18n"
 	"floe/internal/rules"
 	"floe/internal/schema"
 	"floe/internal/usererr"
@@ -274,7 +275,9 @@ func checkTheme(t *Theme) error {
 // file it does not read, its page.css, and its page's escaping.
 func checkTemplate(t *Template) error {
 	var found usererr.List
-	files := map[string]bool{"page.html": t.pages != nil, "schema.json": t.hasSchema, "example.yaml": t.example != nil}
+	files := map[string]bool{
+		"page.html": t.pages != nil, "schema.json": t.hasSchema, "example.yaml": t.examples.has(i18n.English),
+	}
 	for file, has := range files {
 		if !has {
 			found = append(found, usererr.NewAt(t.dir, 0, 0, "kit_template_file", file))
@@ -290,17 +293,19 @@ func checkTemplate(t *Template) error {
 	return usererr.Collect(errs...)
 }
 
-// exampleNames refuses an example.yaml of t whose template: names another: floe template check would check
-// that one. An example that cannot be read is told when it is drawn.
+// exampleNames refuses each example of t, in any language, whose template: names another: floe template check would
+// check that one, and the help would show it as t's. An example that cannot be read is told when it is drawn.
 func exampleNames(t *Template) error {
-	if t.example == nil {
-		return nil
+	var found usererr.List
+	for _, e := range t.examples {
+		d, _ := doc.Read(e.File, e.Source, "") //nolint:errcheck // told when it is drawn
+		if d == nil || d.Template == "" || d.Template == t.name {
+			continue
+		}
+		found = append(found, yamlpos.New(d.File, d.Where["template"], "kit_example_name", exampleFile(e.Lang), d.Template,
+			t.name))
 	}
-	d, _ := doc.Read(t.File("example.yaml"), t.example, "") //nolint:errcheck // told when it is drawn
-	if d == nil || d.Template == "" || d.Template == t.name {
-		return nil
-	}
-	return yamlpos.New(d.File, d.Where["template"], "kit_example_name", d.Template, t.name)
+	return found.Err()
 }
 
 // forMistakes refuses each for of checks, of the schema c, through a key no value the schema allows there may hold

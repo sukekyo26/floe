@@ -92,7 +92,7 @@ var messagesJA = map[string]string{
 	"kit_chart_length":           "chart：系列 %d %q の値は %d 個で、x の名前は %d 個です。名前ごとに値を書いてください",
 	"kit_chart_shape":            "chart は kind（line か bar）・x（名前）・series（name と、名前ごとの数の values）を取ります。%s がその形ではありません",
 	"kit_bar_over":               "%s：値 %s が of の %s を超えています。値は全体 of 以下にしてください",
-	"kit_example_name":           "example.yaml がテンプレート %s を名指しています。テンプレートのディレクトリの名前 %s にしてください",
+	"kit_example_name":           "%s がテンプレート %s を名指しています。テンプレートのディレクトリの名前 %s にしてください",
 	"kit_for_undeclared":         "for %s：schema がそこで許すどの値も %s を持てません。その値が持てる鍵の道を書いてください",
 	"kit_not_number":             "%s は数を取ります。%s は数ではありません",
 	"kit_num_digits":             "num だけか、num と 1 以上の有効数字の桁数を数の前に書いてください（num 3 のように）",
@@ -115,7 +115,7 @@ var messagesJA = map[string]string{
 	"kit_script_end":             "js がその <script> を早く終わらせるか、終わりを動かします（</script か、<script の前の <!-- があります）。文字列なら '<' + '/script' のように分けてください",
 	"kit_words_unknown":          "words.yaml の %[2]s に言葉「%[1]s」がありません",
 	"kit_part_files":             "部品は schema.json・part.html・part.css の 3 つを、見た目だけの部品はほかの 2 つを置かずに part.css を（見た目を借りるか、印のある行（marks:）を持つなら part.yaml も）置きます。足りないものを足すか、見た目に要らないものを消してください",
-	"kit_part_unread":            "floe は部品の中のこの名前のファイルを読みません。部品は schema.json・part.html・part.css と、要るなら part.yaml・checks.yaml・words.yaml を持ちます。消してください",
+	"kit_part_unread":            "floe は部品の中のこの名前のファイルを読みません。部品は schema.json・part.html・part.css と、要るなら part.yaml・checks.yaml・words.yaml・example.yaml・example.ja.yaml・assets/ を持ちます。消してください",
 	"kit_part_value":             "%[1]s は %[2]s（. は部品の値）を JSON の %[3]s として読みます。そう書いてください。部品を作った人は、schema.json で %[2]s に \"type\": \"%[3]s\" を書いてください",
 	"kit_bound_args":             "%[1]s は引数を取らず、部品の値を読みます。{{%[1]s}} と書いてください",
 	"kit_marks_twice":            "%[1]s とそれが取る見た目で marks: が 2 回書かれています（%[2]s と %[3]s）。1 つの見た目の連なりで marks: を書けるのは 1 つだけです。%[1]s の marks: を消すか、marks: を書く見た目を 1 つだけ取ってください",
@@ -129,7 +129,7 @@ var messagesJA = map[string]string{
 	"kit_look_cycle_part":        "部品 %s が自分の見た目を借りていて（%s）、floe がたどり続けてしまいます。part.yaml を直してください",
 	"kit_look_cycle_look":        "見た目 %s が自分を借りていて（%s）、floe がたどり続けてしまいます。part.yaml を直してください",
 	"kit_template_file":          "%s がありません。テンプレートには page.html・schema.json・example.yaml が要ります",
-	"kit_template_unread":        "floe はテンプレートの中のこの名前のファイルを読みません。テンプレートは page.html・schema.json・example.yaml を持ち、要るなら page.css・computed.yaml・checks.yaml・words.yaml・assets/ も持ちます。どれかの名前にするか、消してください",
+	"kit_template_unread":        "floe はテンプレートの中のこの名前のファイルを読みません。テンプレートは page.html・schema.json・example.yaml を持ち、要るなら page.css・computed.yaml・checks.yaml・words.yaml・example.ja.yaml・assets/ も持ちます。どれかの名前にするか、消してください",
 
 	// css: floe がページに入れる CSS
 	"css_brace":    "この } はどのブロックも閉じていません。floe はこの CSS を層に入れるので、この } が層を閉じ、後の規則が層の外に出て部品のスタイルに勝ちます",

@@ -1,0 +1,15 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - chart:
+          kind: line
+          title: 'コピーしたページ数'
+          unit: 'ページ'
+          x: ['月', '火', '水', '木', '金']
+          series:
+            - { name: 'コピー済み', values: [120, 340, 610, 980, 1200] }
+            - { name: '確認済み', values: [80, 200, 400, 700, 950] }
+            - { name: '失敗', values: [10, 30, 25, 40, 20] }
+            - { name: 'スキップ', values: [5, 15, 60, 80, 100] }

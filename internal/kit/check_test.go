@@ -76,7 +76,7 @@ func TestCheckMistakes(t *testing.T) {
 			"own/parts/lk/checks.yaml: "+lookUnread, "own/parts/lk/part.html: "+lookUnread)},
 		{
 			"a file a part does not read", with(map[string]string{"p/notes.txt": ""}), nil, nil,
-			"own/parts/p/notes.txt: floe reads no file of this name in a part: a part holds schema.json, part.html and part.css, and part.yaml, checks.yaml and words.yaml if it likes; remove it",
+			"own/parts/p/notes.txt: floe reads no file of this name in a part: a part holds schema.json, part.html and part.css, and part.yaml, checks.yaml, words.yaml, example.yaml, example.ja.yaml and assets/ if it likes; remove it",
 		},
 		{
 			"a file a theme does not read", part,
@@ -164,7 +164,7 @@ func TestCheckMistakes(t *testing.T) {
 			"own/templates/t: page.html is missing: a template has page.html, schema.json and example.yaml",
 			"own/templates/t: schema.json is missing: a template has page.html, schema.json and example.yaml",
 			"own/templates/t/page.css:1:1: "+braceTold,
-			"own/templates/t/pgae.html: floe reads no file of this name in a template: a template holds page.html, schema.json and example.yaml, and page.css, computed.yaml, checks.yaml, words.yaml and assets/ if it likes; rename it after one, or remove it",
+			"own/templates/t/pgae.html: floe reads no file of this name in a template: a template holds page.html, schema.json and example.yaml, and page.css, computed.yaml, checks.yaml, words.yaml, example.ja.yaml and assets/ if it likes; rename it after one, or remove it",
 		)},
 	} {
 		src := kit.Sources{Parts: kit.Dir{FS: mapFS(tt.parts), Name: "own/parts"}}

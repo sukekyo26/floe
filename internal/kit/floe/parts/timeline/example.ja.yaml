@@ -1,0 +1,22 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - timeline:
+          - date: 2030-04-05
+            title: '凍結'
+            text: |
+              編集を停止する。
+
+              | 開始 | 終了 |
+              | --- | --- |
+              | 18:00 | 月曜日 |
+
+              バナーで告知する。
+            tone: warn
+          - { date: 2030-04-06, title: 'コピー', tone: accent }
+          - { date: 2030-04-07, title: '公開', tone: good }
+          - { date: 2030-04-08, title: '切り戻し期限', tone: bad }
+          - { date: 2030-04-20, title: '旧リンクの確認完了', tone: muted }
+          - { date: 2030-04-30, title: '旧サーバー停止' }

@@ -1,0 +1,67 @@
+template: runbook
+lang: ja
+title: '決済ゲートウェイの証明書を発行してデプロイする'
+summary: 'ゲートウェイの内部エンドポイントの TLS 証明書を、期限が切れる前に（切れた場合は直ちに）差し替える。所要時間は約 20 分で、期限前に行えば作業中も決済は止まらない。'
+owner: 'プラットフォームチーム'
+updated: 2030-05-16
+needs:
+  - '`payments` クラスタに対して `kubectl` を実行できる'
+  - 'Vault で `cert-issuer` ロールを持っている'
+  - '決済チームのオンコール担当者に作業開始を伝えてある'
+caution: '新しい証明書で決済が動くことを確かめるまで、古いシークレットを削除しない。ゲートウェイは証明書がないと起動できない。'
+steps:
+  - title: '証明書を発行する'
+    run:
+      shell: bash
+      steps:
+        - run: 'vault write -format=json pki/issue/gateway common_name=gateway.internal ttl=8760h > cert.json'
+        - run: 'jq -r .data.certificate cert.json > cert.pem && jq -r .data.private_key cert.json > key.pem'
+        - run: 'jq -r .data.expiration cert.json'
+          out: '1936688400'
+    if_fails: '`permission denied` が出たらロールが足りない。プラットフォームチームに `cert-issuer` を依頼する。'
+  - title: '新しいシークレットとして保存する'
+    text: '名前に今日の日付を入れ、古いシークレットは最後まで残す。'
+    run:
+      shell: bash
+      steps:
+        - run: 'kubectl -n payments create secret tls gateway-tls-20300516 --cert=cert.pem --key=key.pem'
+          out: 'secret/gateway-tls-20300516 created'
+  - title: 'ゲートウェイの参照先を新しいシークレットに切り替える'
+    run:
+      shell: bash
+      steps:
+        - run: 'kubectl -n payments patch deploy/gateway -p ''{"spec":{"template":{"spec":{"volumes":[{"name":"tls","secret":{"secretName":"gateway-tls-20300516"}}]}}}}'''
+          out: 'deployment.apps/gateway patched'
+        - run: 'kubectl -n payments rollout status deploy/gateway'
+          out: 'deployment "gateway" successfully rolled out'
+    if_fails: '直ちに切り戻し（下記）、オンコール担当者を呼び出す。'
+  - title: '決済が動くことを確かめる'
+    who: '決済チームのオンコール担当'
+    text: 'ゲートウェイが新しい証明書を返すことを確かめてから、本番のショップで少額の注文を出して返金し、ダッシュボードで決済のエラー率を 5 分間見守る。'
+    run:
+      shell: bash
+      steps:
+        - run: 'openssl s_client -connect gateway.internal:443 -servername gateway.internal </dev/null 2>/dev/null | openssl x509 -noout -enddate'
+          out: 'notAfter=May 16 09:00:00 2031 GMT'
+  - title: '古いシークレットを削除する'
+    run:
+      shell: bash
+      steps:
+        - run: 'kubectl -n payments delete secret gateway-tls-20280514'
+rollback:
+  - title: 'ゲートウェイの参照先を古いシークレットに戻す'
+    text: '古い証明書の期限が既に切れている場合は、戻しても決済は直らない。その場合はオンコール担当者を呼び出す。'
+    run:
+      shell: bash
+      steps:
+        - run: 'kubectl -n payments patch deploy/gateway -p ''{"spec":{"template":{"spec":{"volumes":[{"name":"tls","secret":{"secretName":"gateway-tls-20280514"}}]}}}}'''
+          out: 'deployment.apps/gateway patched'
+        - run: 'kubectl -n payments rollout status deploy/gateway'
+          out: 'deployment "gateway" successfully rolled out'
+  - title: 'オンコール担当者に伝える'
+    text: 'どの手順で失敗し、何が出力されたかを伝える。'
+more:
+  - heading: '関連文書'
+    parts:
+      - links:
+          - { title: 'ポストモーテム：47 分間決済ができなかった', url: '/a/postmortem-certs/', text: 'この手順書を作るきっかけになった障害' }

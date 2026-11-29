@@ -1,0 +1,9 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - fields:
+          - { name: read_only, type: bool, required: true, text: '編集を拒否する', default: false }
+          - { name: banner, type: string, text: '全ページに表示する' }
+          - { name: port, type: number, default: '8080' }

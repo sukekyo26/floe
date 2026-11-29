@@ -1,0 +1,20 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - steps:
+          - title: '旧 Wiki の編集を凍結する'
+            text: |
+              **金曜日の夕方**に実施。
+
+              | 日 | ページ数 |
+              | --- | --- |
+              | 金曜日 | 1,840 |
+
+              以降は編集しない。
+            state: done
+            tags: ['[PR #428](/a/428/)', { pill: 'マージ済み', tone: good }]
+          - { title: 'ページをコピーしてリンクを確認する', text: '> まずリンク切れから：[レポート](/a/report/)。', state: doing, tags: ['[PR #431](/a/431/)', '#428 の後', '`linkcheck`', { pill: '待機中' }] }
+          - { title: 'チームのブックマークを新しいホストに向ける', state: todo }
+          - title: '旧サーバーを停止する'

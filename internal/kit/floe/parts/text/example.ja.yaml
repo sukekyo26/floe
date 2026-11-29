@@ -1,0 +1,13 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - text: |
+          ページの移行は**週末 1 回**で行います。新しい Wiki の公開までは、旧 Wiki を閲覧できます。
+
+          > 読み取り専用は文字どおりの意味です。[凍結](/a/freeze/)は `comments` にも及びます。
+
+          | 日 | 作業 |
+          | --- | --- |
+          | 土曜日 | ページのコピー |

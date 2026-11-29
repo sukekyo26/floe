@@ -955,7 +955,7 @@ main > .body, .body > .sections { display: grid; gap: 2.5rem; grid-template-colu
 <div data-floe-text=""><p>It answers until the new one opens, with edits turned off.</p></div>
 <figure data-floe-part="code"><figcaption><span class="names"><span class="file">old-wiki.conf</span></span></figcaption><pre><code class="lines"><span data-floe-copy=""># Read-only from the first Friday evening
 </span><span data-floe-copy="">read_only = true
-</span><span data-floe-copy="">banner = &#34;This wiki has moved to the new host.&#34;
+</span><span data-floe-copy="">banner = &#34;This wiki is moving to the new host and is read-only until then.&#34;
 </span></code></pre><script>(function copyButton(words) {
   const part = document.currentScript.closest('[data-floe-part]');
   const icon = (d) =>
@@ -1035,11 +1035,11 @@ main > .body, .body > .sections { display: grid; gap: 2.5rem; grid-template-colu
 <thead><tr><th scope="col">Risk</th><th scope="col" class="num">Pages</th><th scope="col">What we do</th><th scope="col">State</th></tr></thead>
 <tbody>
 <tr><td>Broken links</td><td class="num">120</td><td>A link check after the copy</td><td><span data-floe-tone="warn" data-floe-part="cell">watching</span></td></tr>
-<tr><td>Lost attachments</td><td class="num">8</td><td>Keep the old host for <strong>a month</strong></td><td><span data-floe-tone="good" data-floe-part="cell">covered</span></td></tr>
+<tr><td>Lost attachments</td><td class="num">8</td><td>Keep the old host for <strong>a month</strong> under another address, and move the missing ones by hand</td><td><span data-floe-tone="good" data-floe-part="cell">covered</span></td></tr>
 <tr><td>Slow search</td><td class="num">-</td><td>Rebuild the index with <code>wiki reindex</code></td><td><span data-floe-tone="accent" data-floe-part="cell">open</span></td></tr>
 </tbody>
 </table></div>
-<div data-floe-tone="warn" data-floe-part="note"><span class="floe-hidden">Warning: </span><strong class="title">Heads up</strong><div data-floe-text=""><p>Anyone editing during the freeze loses their changes.</p></div></div>
+<div data-floe-tone="warn" data-floe-part="note"><span class="floe-hidden">Warning: </span><strong class="title">Heads up</strong><div data-floe-text=""><p>Edits not saved before the freeze are lost.</p></div></div>
 </section>
 <section id="section.3">
 <h2 id="what-changes-for-whom">What changes for whom</h2>

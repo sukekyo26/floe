@@ -426,7 +426,7 @@ func TestExamplesAreFloes(t *testing.T) {
 			t.Fatal(takeErr)
 		}
 		b, readErr := os.ReadFile(filepath.Join("testdata", "example", name+".yaml"))
-		if readErr != nil || !bytes.Equal(b, tpl.Example()) {
+		if readErr != nil || !bytes.Equal(b, englishExample(tpl)) {
 			t.Errorf("testdata/example/%s.yaml is not %s's example.yaml (%v): copy it again", name, name, readErr)
 		}
 	}

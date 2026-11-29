@@ -50,8 +50,8 @@ func kitNames(entries []kit.Entry) []string {
 	return out
 }
 
-// withMine is a server whose parts of one's own are mine, of no example.yaml, in /t/parts, its icons kept in kept, and
-// the Kit it draws with.
+// withMine is a server whose parts of one's own, in /t/parts, are mine, of no example, and onlyja, of a Japanese
+// example alone, its icons kept in kept, and the Kit it draws with.
 func withMine(t *testing.T, kept string) (env, *kit.Kit) {
 	t.Helper()
 	floe, err := kit.Floe()
@@ -59,9 +59,15 @@ func withMine(t *testing.T, kept string) (env, *kit.Kit) {
 		t.Fatal(err)
 	}
 	parts := fstest.MapFS{
-		"mine/schema.json": {Data: []byte(`{"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "string", "description": "私たちの部品"}`)},
-		"mine/part.html":   {Data: []byte("<p>{{.}}</p>\n")},
-		"mine/part.css":    {Data: []byte(":scope { color: red }\n")},
+		"mine/schema.json":   {Data: []byte(`{"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "string", "description": "私たちの部品"}`)},
+		"mine/part.html":     {Data: []byte("<p>{{.}}</p>\n")},
+		"mine/part.css":      {Data: []byte(":scope { color: red }\n")},
+		"onlyja/schema.json": {Data: []byte(`{"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "string"}`)},
+		"onlyja/part.html":   {Data: []byte(`<p data-floe-part="onlyja">{{.}}</p>`)},
+		"onlyja/part.css":    {Data: nil},
+		"onlyja/example.ja.yaml": {
+			Data: []byte("lang: ja\ntemplate: report\nsections:\n  - parts:\n      - onlyja: 'こんにちは'\n"),
+		},
 	}
 	none := kit.Dir{FS: nil, Name: ""}
 	k, err := kit.Load(floe, kit.Sources{Parts: kit.Dir{FS: parts, Name: "/t/parts"}, Themes: none, Templates: none})
@@ -78,7 +84,8 @@ func withMine(t *testing.T, kept string) (env, *kit.Kit) {
 }
 
 // The help lists what floe template list, floe part list and floe theme list list, floe's own described in the reader's
-// language, one's own as its schema or theme.yaml has it, with its directory, a part a sample when it has an example;
+// language, one's own as its schema or theme.yaml has it, with its directory, a part a sample when it has an example
+// in the reader's language or English;
 // and the directories of one's own.
 func TestAPIHelp(t *testing.T) {
 	t.Parallel()
@@ -115,6 +122,10 @@ func TestAPIHelp(t *testing.T) {
 			if p.Sample {
 				t.Errorf("html, no part: %+v", p)
 			}
+		case "onlyja":
+			if !p.Sample {
+				t.Errorf("a part of a Japanese example alone, in Japanese: %+v", p)
+			}
 		}
 	}
 	if got.Dirs != (server.HelpDirs{Templates: "/t/templates", Parts: "/t/parts", Themes: "/t/themes"}) || got.Drawing != nil {
@@ -144,6 +155,11 @@ func TestAPIHelp(t *testing.T) {
 	}
 	if want := []string{"lucide", "aws", "gcp", "azure"}; !slices.Equal(sets, want) {
 		t.Errorf("icon sets %v, want %v", sets, want)
+	}
+	for _, p := range helpOf(t, e, "en").Parts {
+		if p.Name == "onlyja" && p.Sample {
+			t.Errorf("a part of a Japanese example alone, in English: %+v", p)
+		}
 	}
 }
 

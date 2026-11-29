@@ -78,7 +78,7 @@ nonfunctional:
     target: '30 min, once'
     priority: must
     acceptance:
-      - { given: 'A member with a reset link', when: 'they open it a second time, or 31 minutes after it was sent', then: 'the screen says the link has ended and offers to send another' }
+      - { given: 'A member with a reset link', when: 'they open it again after choosing a new password with it, or open it 31 minutes after it was sent', then: 'the screen says the link has ended and offers to send another' }
   - id: NFR-3
     kind: security
     title: 'The screens never tell whether an email is registered'
@@ -87,7 +87,7 @@ nonfunctional:
       - { when: 'someone enters an email that is not registered', then: 'the screen shows the **same** words as for a registered one, and no email is sent' }
   - id: NFR-4
     kind: availability
-    title: 'Works at night too'
+    title: 'Works at any hour'
     target: '99.9% a month'
     priority: should
   - id: NFR-5

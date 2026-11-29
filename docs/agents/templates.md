@@ -11,7 +11,7 @@ Read the sections of your task:
 | To | Read |
 |---|---|
 | Make a template | *Where templates are*, *Make one in another directory* and *Files*, then the section of each file you write |
-| Add, rename or remove a key of the data | *schema.json*, *example.yaml* and *page.html*; *words.yaml* when the page draws a word for the key; *checks.yaml* and *computed.yaml* when an expression names it |
+| Add, rename or remove a key of the data | *schema.json*, *example.yaml* (and `example.ja.yaml` when there is one) and *page.html*; *words.yaml* when the page draws a word for the key; *checks.yaml* and *computed.yaml* when an expression names it |
 | Draw an item of the data as a part | *Parts in a template* |
 | Show a status or a caution the template words itself | *Statuses and cautions* and *words.yaml* |
 | Lay out or colour the page | *page.css*, *Looks to borrow* and *The palette* |
@@ -45,7 +45,7 @@ The server reads your templates again as soon as you save one, so a template hal
 2. `floe template new memo` makes `memo` there.
 3. Write its files (*What to read*).
 4. Run `floe template check` until it tells no mistake. It then prints the directory it read and the templates of yours there: check that it names the other directory and `memo`.
-5. Write a data file of `template: memo` for each language the template has words of, draw each with `floe render` (`--out-dir` names where the page goes), and open the pages: the check does not look at how the page is laid out, nor at CSS that does nothing (*What `floe template check` refuses*), and it draws `example.yaml` in its language alone.
+5. Write a data file of `template: memo` for each language the template has words of, draw each with `floe render` (`--out-dir` names where the page goes), and open the pages: the check does not look at how the page is laid out, nor at CSS that does nothing (*What `floe template check` refuses*), and it draws `example.yaml` (and `example.ja.yaml`) in its own language alone.
 6. Move the directory `memo` into your templates' directory, and stop setting `FLOE_TEMPLATES_DIR`.
 
 - `floe template check` and `floe render` draw without the server. Do not `floe publish` while `FLOE_TEMPLATES_DIR` is set to the other directory: a server running refuses it (it draws with the directories it was started with), and with none running, the publish starts one on the other directory.
@@ -55,13 +55,14 @@ The server reads your templates again as soon as you save one, so a template hal
 
 ## Files
 
-`floe template show <template>` lists the themes and the files a template reads (floe's too), its schema and example first, and `floe template show <template> page.css` prints one.
+`floe template show <template>` lists the themes and the files a template reads (floe's too), its schema and example first, and `floe template show <template> page.css` prints one. It leaves `example.ja.yaml` out of both: the list does not name it, and named, it is refused as a file the template has not, though it is there.
 
 | File | In a template | What it holds |
 |---|---|---|
 | `page.html` | required | The page, a Go html/template (*page.html*) |
 | `schema.json` | required | What a data file may write of the template, as JSON Schema (*schema.json*) |
 | `example.yaml` | required | A data file to start from, which `floe template check` draws (*example.yaml*) |
+| `example.ja.yaml` | optional | `example.yaml` written in Japanese, with the same shape: the management page's help draws it as the template's sample when the help is in Japanese (`example.yaml` without it). `floe template check` draws it too; `floe template show <template>` does not list or print it (*example.yaml*) |
 | `page.css` | optional | The page's CSS, around the parts (*page.css*) |
 | `checks.yaml` | optional | Relations between items that a schema cannot say (*checks.yaml*) |
 | `computed.yaml` | optional | Values computed from the data (*computed.yaml*) |
@@ -110,6 +111,8 @@ An item of `"format": "image"` is the path of an image, relative to the data fil
 ## example.yaml
 
 A data file of the template, to start one from: `floe template show <template> example.yaml` prints it, and `floe template check` draws it as `floe check` draws a data file.
+
+- `example.ja.yaml`, if you keep one, is the same data file written in Japanese (`lang: ja`), for the management page's help in Japanese. `floe template check` draws it as it draws `example.yaml`, and refuses it the same way when it names another template. Write the same keys and parts as in `example.yaml`.
 
 - In a template of your own, write every item the template takes, so that the check reaches every part of `page.html`.
 - floe's own examples are kept short for agents to read: report's leaves out `toc`, and draws no subsection of a section without a heading in its contents.
@@ -257,7 +260,7 @@ ja:
 - Each key is a language tag, and each word text. Two keys that are one tag (`ja` and `JA`, or `en-GB` and `en_gb`) MUST NOT be written.
 - `{{word "status_doing"}}` draws the word in the page's `lang:` (`ja-JP` taking `ja`), and in `en` for a language the file has no words of.
 - A word the page's language does not have, in a file that has words of it, stops the drawing, naming `words.yaml`: give every language each word.
-- `floe template check` draws `example.yaml` in its `lang:` alone.
+- `floe template check` draws `example.yaml` (and `example.ja.yaml`) in its own `lang:` alone: with an `example.ja.yaml`, a word `words.yaml` lacks in `ja` is refused there.
 
 A word is text alone, and the spaces of a quoted word are kept: build a sentence around a value from two words (`issue_before: 'Issue '` and `issue_after: ''`, `'第 '` and `' 号'`), not by a branch on `.Lang`.
 
@@ -446,7 +449,7 @@ An image is one of the data (an item of `"format": "image"`) or one of `assets/`
 
 ## What `floe template check` refuses
 
-`floe template check` reads every template of yours and the parts, looks, shared schemas and themes of yours, as `floe part check` does, and draws each template's `example.yaml` as `floe check` draws a data file. It prints every mistake and exits with code 1 when there is one; with none, it prints on stderr one line of the directory it read and the templates of yours there (`checked your own templates in <directory>: 1 (memo)`, or `none`).
+`floe template check` reads every template of yours and the parts, looks, shared schemas and themes of yours, as `floe part check` does, and draws each template's `example.yaml`, and its `example.ja.yaml` when it has one, as `floe check` draws a data file. It prints every mistake and exits with code 1 when there is one; with none, it prints on stderr one line of the directory it read and the templates of yours there (`checked your own templates in <directory>: 1 (memo)`, or `none`).
 
 A data file is checked in this order, each stage only on data that passed the one before (`floe check` runs them all):
 
@@ -458,7 +461,7 @@ A data file is checked in this order, each stage only on data that passed the on
 
 For a template it refuses, by kind:
 
-- a name, a link, a file or a directory that breaks the rules of *Where templates are* and *Files*, a missing `page.html`, `schema.json` or `example.yaml`, and an `example.yaml` that names another template;
+- a name, a link, a file or a directory that breaks the rules of *Where templates are* and *Files*, a missing `page.html`, `schema.json` or `example.yaml`, and an `example.yaml` or `example.ja.yaml` that names another template;
 - a `page.html` that does not parse (a syntax mistake, an unknown function), and what html/template's escaping refuses (`ZgotmplZ` in the page drawn, where it did not take a value);
 - a `schema.json` that breaks a rule of *schema.json*, and a mistake the JSON Schema library reports;
 - a `checks.yaml` that is not a list of checks of `expr` and `message` (and `for` and `field`), a check with an empty or missing part, and a `for` through a key the schema forbids (*checks.yaml*); a `computed.yaml` that breaks a rule of *computed.yaml*, `$env` in a `computed.yaml` expression, and an `expr` that does not parse (the expr library's words);
@@ -473,7 +476,7 @@ For a template it refuses, by kind:
   - JSON that holds a lone surrogate;
   - YAML with a key written twice, or a key in `{ }` or `[ ]` with no value as in `{a, b: 1}`;
   - what `floe guide` (*YAML that floe reads as you meant*) says floe refuses in a data file;
-- the page drawn from `example.yaml`: what the data file's items break in the schema and the checks, a `for` of `checks.yaml` that does not lead to a list in the data (*checks.yaml*), what *page.html* says the page drawn MUST NOT hold, an item of format `markdown`, `html` or `image` that is not text (a number, `true` or `null` unquoted), an item of format `html` that opens or closes an element of the page or stands in a text or an attribute.
+- the page drawn from `example.yaml` and from `example.ja.yaml`: what the data file's items break in the schema and the checks, a `for` of `checks.yaml` that does not lead to a list in the data (*checks.yaml*), what *page.html* says the page drawn MUST NOT hold, an item of format `markdown`, `html` or `image` that is not text (a number, `true` or `null` unquoted), an item of format `html` that opens or closes an element of the page or stands in a text or an attribute.
 
 The check tests files, names and syntax, and of values `--radius-small` and `--radius-pill` alone. It does not look at where or how the page draws what it holds. These pass with exit code 0:
 
