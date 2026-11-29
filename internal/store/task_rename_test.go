@@ -1,6 +1,7 @@
 package store_test
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -56,6 +57,8 @@ func TestTaskRename(t *testing.T) {
 	pageOnTask(t, s, root, "old", "p", true, store.PageTask{Name: "#1", Category: "a", Pin: false})
 	pageOnTask(t, s, root, "other", "q", false, store.PageTask{Name: "#1", Category: "", Pin: false})
 	pageOnTask(t, s, root, "kid", "p", false, store.PageTask{Name: "#2", Category: "", Pin: false})
+	// The child written at a time no write makes, so that the rename's write of it is told by its time, not by the clock
+	childAt(t, root, hour(1))
 	before, err := s.ReadTasks()
 	if err != nil {
 		t.Fatal(err)
@@ -80,7 +83,7 @@ func TestTaskRename(t *testing.T) {
 	if _, old := all["p"]["#1"]; old || !had || row.Title != "U" || row.State != "doing" || !slices.Equal(row.Categories, []string{"a"}) || row.Rev != rev+1 {
 		t.Errorf("the rows of p: %+v", all["p"])
 	}
-	if kid := all["p"]["#2"]; kid.Parent != "#7" || kid.Rev != before["p"]["#2"].Rev+1 || kid.At == before["p"]["#2"].At {
+	if kid := all["p"]["#2"]; kid.Parent != "#7" || kid.Rev != before["p"]["#2"].Rev+1 || kid.At != row.At || kid.At == hour(1) {
 		t.Errorf("the child: %+v, was %+v", kid, before["p"]["#2"])
 	}
 	if !reflect.DeepEqual(all["q"], before["q"]) {
@@ -110,6 +113,28 @@ func TestTaskRename(t *testing.T) {
 	}
 	if all, err = s.ReadTasks(); err != nil || all["p"]["#9"].Rev != rev+1 {
 		t.Errorf("the ID alone: %+v, %v", all["p"], err)
+	}
+}
+
+// childAt writes the time of the row #2 of the project p in the tasks.json of root.
+func childAt(t *testing.T, root, at string) {
+	t.Helper()
+
+	path := filepath.Join(root, "tasks.json")
+	b, err := os.ReadFile(path) //nolint:gosec // G304: the test's own store
+	if err != nil {
+		t.Fatal(err)
+	}
+	var all map[string]map[string]map[string]any
+	if err = json.Unmarshal(b, &all); err != nil {
+		t.Fatal(err)
+	}
+	all["p"]["#2"]["at"] = at
+	if b, err = json.Marshal(all); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(path, b, 0o600); err != nil {
+		t.Fatal(err)
 	}
 }
 
