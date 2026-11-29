@@ -121,14 +121,18 @@ describe(HelpDialog, () => {
     );
   });
 
-  it('names f as the star it puts on or takes off, and the new rows and sections', () => {
-    expect.assertions(6);
+  it('names f as the star it puts on or takes off, in every group of the shortcuts', () => {
+    expect.assertions(2);
     expect(
       draw('keys')
         .match(/<kbd[^>]*>f<\/kbd>.*?(ui_keys_star|ui_view_favorites)/gs)
         ?.map((m) => m.endsWith('ui_keys_star')),
     ).toStrictEqual([true, true, true]);
     expect(draw('keys')).not.toContain('ui_view_favorites');
+  });
+
+  it('tells how to start, the … menu, the sandbox, and what to do when something goes wrong', () => {
+    expect.assertions(4);
     expect(draw('floe')).toMatch(/ui_help_start:.*ui_help_repo_text/s);
     expect(draw('pages')).toContain('ui_help_menu_text');
     expect(draw('page')).toContain('ui_help_safe_text');
