@@ -10,12 +10,16 @@ import (
 )
 
 // A template's sample is its example drawn in the theme of new pages, with the images of its assets/ it names, headed
-// as a theme's sample is; a template there is not is not found.
+// as a page the server draws, in the sandbox; a template there is not is not found.
 func TestAPITemplateSample(t *testing.T) {
 	t.Parallel()
 
 	e := newEnv(t)
-	theme := e.do(t, http.MethodGet, "/api/themes/ink/sample", "")
+	want(t, e.publish(t, "d", report, nil), http.StatusCreated, `"slug":"d"`)
+	page := e.do(t, http.MethodGet, "/a/d/?raw", "")
+	if csp := page.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "sandbox") {
+		t.Fatalf("a page's CSP %q", csp)
+	}
 	floe, err := kit.Floe()
 	if err != nil {
 		t.Fatal(err)
@@ -24,9 +28,9 @@ func TestAPITemplateSample(t *testing.T) {
 	for _, name := range names {
 		w := e.do(t, http.MethodGet, "/api/templates/"+name+"/sample", "")
 		want(t, w, http.StatusOK, "<html lang=")
-		for _, h := range []string{"Content-Security-Policy", "X-Content-Type-Options", "Cache-Control", "Content-Type"} {
-			if got, of := w.Header().Get(h), theme.Header().Get(h); got != of {
-				t.Errorf("%s: %s %q, a theme's sample's %q", name, h, got, of)
+		for _, h := range []string{"Content-Security-Policy", "X-Content-Type-Options", "Content-Type"} {
+			if got, of := w.Header().Get(h), page.Header().Get(h); got != of {
+				t.Errorf("%s: %s %q, a page's %q", name, h, got, of)
 			}
 		}
 	}
