@@ -12,5 +12,7 @@ export function testBoot(): void {
     version: '',
     states: [],
     maxURLs: 10,
+    floe: '0.0.0',
+    keepVersions: 20,
   });
 }

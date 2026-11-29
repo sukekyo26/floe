@@ -68,8 +68,8 @@ describe(FrameRoute, () => {
     expect(shown(html, 'frame-tags')).toBe(false);
   });
 
-  it('opened from a task’s page, goes back to it by its back link, which the help names closed', () => {
-    expect.assertions(5);
+  it('opened from a task’s page, goes back to it by its back link', () => {
+    expect.assertions(4);
     const back = '/tasks?project=x&task=%23128';
     const html = draw('', [page], { 'pages.order': JSON.stringify({ order: ['p'], shown: ['p'], back }) });
     expect(html).toMatch(
@@ -79,7 +79,6 @@ describe(FrameRoute, () => {
     expect(html).toMatch(/<a id="back"[^>]*class="inline-flex /);
     expect(html).toMatch(/<a id="to-tasks"[^>]*aria-current="page"/);
     expect(html).not.toMatch(/<a id="to-list"[^>]*aria-current/);
-    expect(html).toContain('<dd id="keys-back">ui_back_to_task:#128</dd>');
   });
 
   it('opened from the page list, goes back to it by the header’s Pages, its back link there hidden till 56rem', () => {

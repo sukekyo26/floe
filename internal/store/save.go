@@ -516,7 +516,7 @@ func (s *Store) nextVersion(e *Entry, mark string, pre *pressed) *pressed {
 		}
 	}
 	versions = append(versions, Version{N: n, At: e.Meta.UpdatedAt, Mark: mark})
-	e.Meta.Versions = versions[max(0, len(versions)-keepVersions):]
+	e.Meta.Versions = versions[max(0, len(versions)-KeepVersions):]
 	return kept
 }
 
@@ -589,7 +589,7 @@ func (s *Store) writeVersion(slug string, m *Meta, kept *pressed) (func(), error
 }
 
 // removeVersions removes what is under versions/ of slug but the versions before the last m names: those dropped
-// past keepVersions, or left by a save that stopped halfway. The save is done by then: what cannot go is left for
+// past KeepVersions, or left by a save that stopped halfway. The save is done by then: what cannot go is left for
 // the next.
 func (s *Store) removeVersions(slug string, m *Meta) {
 	dir, _ := s.dir(slug)

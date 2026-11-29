@@ -44,8 +44,8 @@ const (
 	pageName     = "page.html"
 	imagesName   = "images"
 	versionsName = "versions"
-	// keepVersions is how many versions a stored page keeps, the oldest going first.
-	keepVersions = 20
+	// KeepVersions is how many versions a stored page keeps, the oldest going first; the help tells the number.
+	KeepVersions = 20
 )
 
 var slugRe = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$`)

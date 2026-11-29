@@ -12,6 +12,7 @@ import (
 
 	"floe/internal/i18n"
 	"floe/internal/store"
+	floeversion "floe/internal/version"
 )
 
 // Screen is a screen of the management page, as the server picks it by the path.
@@ -51,6 +52,10 @@ type boot struct {
 	States []store.State `json:"states"`
 	// MaxURLs is the most URLs the store lets a task have, which the edit dialog tells before a write is refused
 	MaxURLs int `json:"maxURLs"`
+	// Floe is the version of floe, as floe --version prints it, which the help tells
+	Floe string `json:"floe"`
+	// KeepVersions is how many versions a stored page keeps, which the help tells
+	KeepVersions int `json:"keepVersions"`
 }
 
 // Page renders the management page of screen, which is also the frame around each page, in the language of c: the
@@ -62,7 +67,8 @@ func Page(c *i18n.Catalog, screen Screen, framed string, served bool, version st
 func newBoot(c *i18n.Catalog, screen Screen, framed string, served bool, version string) boot {
 	return boot{
 		Screen: screen, Lang: c.Lang(), Messages: c.Formats("ui_"), Framed: framed, Served: served, Version: version,
-		States: store.States, MaxURLs: store.MaxURLs,
+		States: store.States, MaxURLs: store.MaxURLs, Floe: floeversion.String(),
+		KeepVersions: store.KeepVersions,
 	}
 }
 

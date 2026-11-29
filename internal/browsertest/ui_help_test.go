@@ -10,35 +10,26 @@ import (
 	"floe/internal/store"
 )
 
-// helpOn says whether a help switch ([data-help]) is the one chosen, a button pressed (aria-pressed) or a tab selected (aria-selected).
-const helpOn = "((e) => e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-selected') === 'true')"
+// helpOn says whether a section of the help's contents ([data-help]) is the one chosen.
+const helpOn = "((e) => e.getAttribute('aria-selected') === 'true')"
 
-// What the help shows: the button pressed, the panels in sight, and whether the focus is on the close button.
+// What the help shows: the section chosen in its contents, the panel in sight, and whether the focus is on the close button.
 const (
-	helpPressed = "[...document.querySelectorAll('#keys [data-help]')].filter(" + helpOn + ").map((b) => b.dataset.help).join('')"
-	helpPanels  = "['help-about', 'help-keys'].filter((id) => document.getElementById(id).offsetParent !== null).join(' ')"
-	helpOpen    = "document.getElementById('keys').open + ' ' + " + helpPressed + " + ' ' + " + helpPanels +
+	helpChosen = "[...document.querySelectorAll('#keys [data-help]')].filter(" + helpOn + ").map((b) => b.dataset.help).join('')"
+	helpPanel  = "[...document.querySelectorAll('#keys [role=tabpanel]')].filter((p) => p.offsetParent !== null).map((p) => p.id).join(' ')"
+	helpOpen   = "document.getElementById('keys').open + ' ' + " + helpChosen + " + ' ' + " + helpPanel +
 		" + ' ' + (document.activeElement === document.querySelector('#keys [data-close]'))"
-	// Where the dialog stands and each button, to a tenth: the buttons must not move, nor change their width, as one panel goes for the other.
+	// Where the dialog stands and each section of the contents, to a tenth: none moves as one section goes for another.
 	helpTops = `(() => { const r = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width].map((v) => Math.round(v * 10) / 10).join(','); };
 		return r(document.getElementById('keys')) + ' ' + [...document.querySelectorAll('#keys [data-help]')].map(r).join(' '); })()`
-	// The box of the panels, as the window leaves it.
-	helpBox = `(() => { const d = document.getElementById('keys'), p = document.querySelector('[data-testid=help-panels]'), r = d.getBoundingClientRect(),
-		c = document.querySelector('#keys [data-close]').getBoundingClientRect();
-		return [d.scrollHeight <= d.clientHeight, p.scrollHeight > p.clientHeight, r.top >= 0 && r.bottom <= innerHeight, c.bottom <= innerHeight].join(' '); })()`
+	// The shortcuts' groups in order, the one marked as the screen's with a star.
+	helpGroups = "[...document.querySelectorAll('#keys [data-testid=keys-part]')].map((g) => g.id + (g.dataset.now ? '*' : '')).join(' ')"
 )
 
-// What the help tells of the screen it opens on alone: the tab's name, the sentence on that screen in sight, the words of its part (the
-// project's and its own), and the help's two buttons, with no aria-controls, no heading and no key in the words.
-const helpAbout = "document.querySelector('#keys [data-help=about]').innerText + ' ' + " +
-	"[...document.querySelectorAll('#help-about [data-testid=help-lead]')].filter((p) => p.offsetParent !== null).length + ' ' + " +
-	"[...document.querySelectorAll('#help-about dl')].filter((d) => d.offsetParent !== null).map((d) => d.querySelectorAll('dt').length).join(',') + ' ' + " +
-	"document.querySelectorAll('#keys [data-help]').length + ' ' + document.querySelectorAll('#keys [data-help][aria-controls]').length + ' ' + " +
-	"document.querySelectorAll('#help-about h3').length + ' ' + document.querySelectorAll('#help-about kbd').length"
-
-// TestUIHelp says how the help opens and what it shows: the bar's button opens the tab of the screen, ? the shortcuts, each with the focus on
-// the close button; the buttons stay where they are as a panel goes for the other, and the panels scroll from their top; the help tells of
-// the screen it opens on, as it moves from one to the other; the button is there from 641px.
+// TestUIHelp says how the help opens and what it shows: the bar's button opens What floe is, ? the shortcuts, each
+// with the focus on the close button, and opened again it chooses anew; the contents stay where they are as a section goes for
+// another, and a section shows from its top; the shortcuts mark the screen's group, a page whole's too; the lists are the server's;
+// at 40rem or less the contents are a choice; the button is there from 641px.
 func TestUIHelp(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
 	b := s.b
@@ -66,142 +57,133 @@ func TestUIHelp(t *testing.T) { //nolint:paralleltest // the browser tests share
 		b.navigate(path)
 		b.until("the page's script", "document.documentElement.hasAttribute('data-loads-begun') && document.readyState === 'complete'")
 	}
-	// Escape shuts it, as a close request.
 	shut := func(id string) {
 		t.Helper()
 		b.pressKey(kb.Escape)
 		b.until("the dialog shut", "!document.getElementById('"+id+"').open")
 	}
-	// The bar's button opens the tab of the screen, as the help is called on the list, on a page whole too.
-	about := func() {
+	button := func() {
 		t.Helper()
 		b.eval("document.getElementById('keys-open').click()")
 	}
-
-	// The button opens the tab of the screen, ? the shortcuts, the focus on the close button for both; Enter shuts it.
-	open("/")
-	b.eval("document.getElementById('keys-open').click()")
-	out = append(out, b.settled(helpOpen))
-	enter()
-	out = append(out, b.eval("document.getElementById('keys').open"))
-	keyDown(b, "key: '?', shiftKey: true")
-	out = append(out, b.settled(helpOpen))
-	enter()
-	out = append(out, b.eval("document.getElementById('keys').open"))
-	// It opens as its way says, not as it was left: shut on the shortcuts, the button opens the tab of the screen.
-	b.eval("document.getElementById('keys-open').click()")
-	out = append(out, b.eval(helpOpen))
-	// A ? with the help open does nothing, as the focus in a dialog is not a key's (plainKey); nor does the bar's button, which the
-	// open dialog stops: on the shortcuts, it stays on them.
-	keyDown(b, "key: '?', shiftKey: true")
-	out = append(out, b.eval(helpOpen))
-	b.eval("document.querySelector('#keys [data-help=keys]').click()")
-	about()
-	out = append(out, b.eval(helpOpen))
-	// With another window open, the bar's button leaves the help as it was: shut on the shortcuts, it stays on them, and its d row as it was.
-	shut("keys")
-	keyDown(b, "key: '?', shiftKey: true")
-	b.until("the help", "document.getElementById('keys').open")
-	shut("keys")
-	keyDown(b, "key: 'k', ctrlKey: true")
-	b.until("the search", "document.getElementById('find').open")
-	b.eval("for (const e of document.querySelectorAll('#keys [data-testid=diff-go]')) e.hidden = false")
-	about()
-	out = append(out, b.eval("document.getElementById('keys').open + ' ' + "+helpPressed+" + ' ' + ((l) => l.length > 0 && l.every((e) => !e.hidden))([...document.querySelectorAll('#keys [data-testid=diff-go]')])"))
-	shut("find")
-
-	// The buttons stay as the panel changes, on the list and on the task list.
-	for _, path := range []string{"/", "/tasks"} {
-		open(path)
-		b.eval("document.getElementById('keys-open').click()")
-		before := b.settled(helpTops)
-		b.eval("document.querySelector('[data-help=keys]').click()")
-		after := b.settled(helpTops)
-		out = append(out, path+" "+sameOrMoved(before, after)+" "+b.eval(helpPressed+" + ' ' + "+helpPanels))
-		shut("keys")
-	}
-
-	// The help tells of the screen it opens on: the page list's on the list and on a page whole, the task list's on the task list and on a
-	// task's page.
-	for _, path := range []string{"/", "/tasks", "/tasks?project=proj&task=%231", "/a/a/"} {
-		open(path)
-		if path == "/a/a/" {
-			b.until("the bar", "document.getElementById('frame-title').textContent")
-		}
-		about()
-		out = append(out, b.settled(helpAbout))
-		shut("keys")
-	}
-	// As the screen changes, by the links between them, the section is the one of the screen it came to.
-	open("/")
-	for _, link := range []string{"to-tasks", "to-list"} {
-		b.eval("document.getElementById('" + link + "').click()")
-		b.until("the other screen", "document.readyState === 'complete' && document.documentElement.hasAttribute('data-loads-begun') && location.pathname === "+
-			map[string]string{"to-tasks": "'/tasks'", "to-list": "'/'"}[link])
-		about()
-		out = append(out, b.settled(helpAbout))
-		shut("keys")
-	}
-
-	// The panels' box scrolls alone, from its top: the help of the task list, in a window of 660 by 500, is longer than the window.
-	b.size(660, 500, false)
-	open("/tasks")
-	about()
-	out = append(out, b.settled(helpBox))
-	const panels = "document.querySelector('[data-testid=help-panels]')"
-	b.eval(panels + ".scrollTop = 1000")
-	scrolled := b.eval(panels + ".scrollTop > 100")
-	b.eval("document.querySelector('[data-help=keys]').click()")
-	out = append(out, scrolled, b.eval(panels+".scrollTop"),
-		b.eval("document.querySelector('#help-keys > :not([hidden])').getBoundingClientRect().top >= "+panels+".getBoundingClientRect().top"))
-	for _, way := range []func(){func() { keyDown(b, "key: '?', shiftKey: true") }, about} {
-		b.eval(panels + ".scrollTop = 20")
-		shut("keys")
-		way()
-		b.until("the help", "document.getElementById('keys').open")
-		out = append(out, b.eval(panels+".scrollTop"))
-	}
-	shut("keys")
-
-	// On a task's page, ? tells of d as the bar beside the list shows its diff: not with no page open, but with one of two versions.
-	b.size(1440, 900, false)
-	s.floe(t, "publish", s.page(t, "a.yaml", "T a", "<p>two</p>"), "--slug", "a")
-	open("/tasks?project=proj&task=%231")
-	b.until("the row", "document.querySelector('#list li[data-slug=a]')")
-	const diffRow = "((l) => l.length > 0 && l.every((e) => !e.hidden))([...document.querySelectorAll('#keys [data-testid=diff-go]')])"
-	diffTold := func(name string) {
+	question := func() {
 		t.Helper()
-		b.eval("document.activeElement.blur()")
 		keyDown(b, "key: '?', shiftKey: true")
 		b.until("the help", "document.getElementById('keys').open")
-		out = append(out, name+" "+b.eval(diffRow))
+	}
+	choose := func(section string) {
+		t.Helper()
+		b.eval("document.querySelector('#keys [data-help=" + section + "]').click()")
+		b.until("the section "+section, helpOn+"(document.querySelector('#keys [data-help="+section+"]'))")
+	}
+
+	// The button opens What floe is, ? the shortcuts, the focus on the close button for both; Enter shuts it.
+	open("/")
+	button()
+	out = append(out, b.settled(helpOpen))
+	enter()
+	question()
+	out = append(out, b.settled(helpOpen))
+	enter()
+	// It opens as its way says, not as it was left: shut on another section, the button opens What floe is again.
+	button()
+	choose("templates")
+	shut("keys")
+	button()
+	out = append(out, b.settled(helpOpen))
+	// A ? with the help open does nothing, as the focus in a dialog is not a key's.
+	keyDown(b, "key: '?', shiftKey: true")
+	out = append(out, b.eval(helpOpen))
+	shut("keys")
+
+	// The sections stay where they are as one goes for another.
+	button()
+	before := b.settled(helpTops)
+	choose("keys")
+	out = append(out, sameOrMoved(before, b.settled(helpTops)))
+	shut("keys")
+
+	// What floe is on each screen, and the screen's group of the shortcuts first and marked; a page whole has ? alone.
+	for _, path := range []string{"/tasks", "/tasks?project=proj&task=%231"} {
+		open(path)
+		button()
+		out = append(out, path+" "+b.settled(helpChosen))
+		shut("keys")
+		question()
+		out = append(out, b.eval(helpGroups))
 		shut("keys")
 	}
-	diffTold("no page")
-	b.eval("document.querySelector('#list li[data-slug=a] [data-testid=title]').click()")
-	b.until("the diff's button beside", "document.querySelector('#read-actions [data-testid=diff-open]:not([hidden])')")
-	diffTold("a page")
+	open("/a/a/")
+	b.until("the bar", "document.getElementById('frame-title').textContent")
+	question()
+	out = append(out, b.eval(helpChosen+" + ' ' + "+helpGroups))
+	shut("keys")
+
+	// The lists are the server's: floe's report among the built-in templates; the server's three folders under Making your own.
+	open("/")
+	button()
+	choose("templates")
+	b.until("the list", "document.querySelector('#help-templates li[data-name=report]')")
+	out = append(out, b.eval("Boolean(document.querySelector('#help-templates [data-testid=help-builtin] li[data-name=report]')) + ' ' + "+
+		"(document.querySelectorAll('#help-templates [data-testid=help-builtin] li').length > 5)"))
+	// With no part of one's own, the list of one's own says so, and where to read how to have them made.
+	choose("parts")
+	b.until("the parts", "document.querySelector('#help-parts [data-testid=help-builtin] li')")
+	out = append(out, b.eval("document.querySelectorAll('#help-parts [data-testid=help-own] li').length + ' ' + "+
+		"(document.querySelector('#help-parts [data-testid=help-own-none]')?.offsetParent !== null)"))
+	choose("own")
+	out = append(out, b.eval("document.querySelectorAll('#help-own [data-testid=help-dir]').length + ' ' + "+
+		"[...document.querySelectorAll('#help-own [data-testid=help-dir]')].every((c) => c.textContent !== '')"))
+	shut("keys")
+
+	// A section shows from its top: the shortcuts scrolled, What floe is and back show from the top, and so on opening again.
+	b.size(800, 500, false)
+	open("/")
+	question()
+	const panels = "document.querySelector('[data-testid=help-panels]')"
+	b.eval(panels + ".scrollTop = 1000")
+	out = append(out, b.eval(panels+".scrollTop > 50"))
+	choose("floe")
+	choose("keys")
+	out = append(out, b.eval(panels+".scrollTop"))
+	b.eval(panels + ".scrollTop = 30")
+	shut("keys")
+	question()
+	out = append(out, b.eval(panels+".scrollTop"))
+	shut("keys")
+
+	// At 40rem or less the contents are a choice: the sections' buttons out of sight, and the choice shows the section chosen.
+	b.size(640, 800, false)
+	open("/")
+	question()
+	const pick = "document.getElementById('help-pick')"
+	out = append(out, b.eval("["+pick+".offsetParent !== null, document.querySelector('#keys [role=tablist]').offsetParent === null, "+pick+".value].join(' ')"))
+	chooseValue(b, "help-pick", "parts")
+	b.until("the parts", "document.getElementById('help-parts').offsetParent !== null")
+	out = append(out, b.eval(helpPanel))
+	shut("keys")
 
 	// The bar's button is there from 641px, not at 640px.
-	const button = "getComputedStyle(document.getElementById('keys-open')).display !== 'none'"
+	const shown = "getComputedStyle(document.getElementById('keys-open')).display !== 'none'"
 	for _, width := range []int64{641, 640} {
 		b.size(width, 800, false)
-		out = append(out, b.eval(button))
+		out = append(out, b.eval(shown))
 	}
 
 	check(t, "help", out, strings.Join([]string{
-		// the bar's button, ? and Enter; opened again by the button after the shortcuts; ? and the button while it is open; another window open
-		"true about help-about true", "false", "true keys help-keys true", "false", "true about help-about true", "true about help-about true",
-		"true keys help-keys true", "false keys true",
-		// the buttons stay where they are as the panel goes
-		"/ same keys help-keys", "/tasks same keys help-keys",
-		// the tab and the words of the screen it opens on, the buttons, no heading, no key; and as the screen changes by the links
-		"About the page list 1 4 2 0 0 0", "About the task list 1 5 2 0 0 0", "About the task list 1 5 2 0 0 0", "About the page list 1 4 2 0 0 0",
-		"About the task list 1 5 2 0 0 0", "About the page list 1 4 2 0 0 0",
-		// a window of 660 by 600: the box scrolls alone, and goes back to its top on a switch and on opening
-		"true true true true", "true", "0", "true", "0", "0",
-		// d told on a task's page as its diff shows beside the list
-		"no page false", "a page true",
+		// the bar's button, ? and Enter; opened again by the button after another section; ? while it is open
+		"true floe help-floe true", "true keys help-keys true", "true floe help-floe true", "true floe help-floe true",
+		// the sections stay where they are
+		"same",
+		// the task list and a task's page: their section, their group first; a page whole's ? and its group
+		"/tasks floe", "keys-tasks* keys-list keys-frame", "/tasks?project=proj&task=%231 floe", "keys-tasks* keys-list keys-frame",
+		"keys keys-frame* keys-list keys-tasks",
+		// the server's lists
+		"true true", "0 true", "3 true",
+		// a section from its top, on a switch and on opening
+		"true", "0", "0",
+		// 40rem or less: a choice
+		"true true keys", "help-parts",
 		// the button from 641px
 		"true", "false",
 	}, "|"))
