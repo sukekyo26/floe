@@ -1,8 +1,11 @@
-import { SampleCard, SampleGrid } from '@/components/sample-card';
+import { useRef } from 'react';
+
+import { SAMPLE_GRID, SampleCard } from '@/components/sample-card';
 import type { HelpRead } from '@/features/help/api/help';
 import type { HelpState } from '@/features/help/stores/help';
+import { useShrink } from '@/hooks/use-shrink';
 import { t } from '@/lib/t';
-import type { KitEntry, Samples } from '@/types/kit';
+import type { KitEntry } from '@/types/kit';
 import type { MessageKey } from '@/types/messages.gen';
 
 const H4 = 'mt-1 mb-0 text-small font-semibold text-muted';
@@ -13,7 +16,7 @@ export type Listed = 'templates' | 'parts' | 'themes';
 // Why the lists are not shown: still read, failed, or one's own that cannot be read, its mistakes as the server words them
 export function ListsWhy({ state }: { readonly state: HelpState }) {
   if (state.failed) return <p className="m-0 text-small font-semibold text-danger">{state.failed}</p>;
-  const drawing = state.kept?.drawing;
+  const drawing = state.read?.drawing;
   if (!drawing) return null;
   const said =
     drawing.failure ?? (drawing.mistakes ?? []).map((m) => (m.file ? `${m.file}: ${m.text}` : m.text)).join('\n');
@@ -28,18 +31,13 @@ export function ListsWhy({ state }: { readonly state: HelpState }) {
 }
 
 // Cards are entries, a card each: its sample the server draws (every template and theme, a part with an example) with a
-// link to it larger, its name and what it is
-function Cards({
-  entries,
-  of,
-  samples,
-}: {
-  readonly entries: readonly KitEntry[];
-  readonly of: Listed;
-  readonly samples: Samples;
-}) {
+// link to it larger, its name and what it is. Each list watches its own samples' widths, as a section is drawn only when
+// it is chosen
+function Cards({ entries, of }: { readonly entries: readonly KitEntry[]; readonly of: Listed }) {
+  const box = useRef<HTMLUListElement>(null);
+  useShrink(box, entries);
   return (
-    <SampleGrid as="ul" of={of} samples={samples} className="m-0 list-none p-0">
+    <ul ref={box} className={`m-0 list-none p-0 ${SAMPLE_GRID}`}>
       {entries.map((e) => (
         <li key={e.name} data-name={e.name} className="grid">
           <SampleCard
@@ -56,7 +54,7 @@ function Cards({
           />
         </li>
       ))}
-    </SampleGrid>
+    </ul>
   );
 }
 
@@ -72,14 +70,14 @@ export function HelpList({ of, read }: { readonly of: Listed; readonly read: Hel
         <h4 id={`help-${of}-builtin`} className={H4}>
           {t('ui_help_builtin_list', builtin.length)}
         </h4>
-        <Cards entries={builtin} of={of} samples={read.samples} />
+        <Cards entries={builtin} of={of} />
       </section>
       <section data-testid="help-own" aria-labelledby={`help-${of}-own`} className="grid gap-2.5">
         <h4 id={`help-${of}-own`} className={H4}>
           {t('ui_help_own_list', own.length)}
         </h4>
         {own.length > 0 ? (
-          <Cards entries={own} of={of} samples={read.samples} />
+          <Cards entries={own} of={of} />
         ) : (
           <p data-testid="help-own-none" className="m-0 text-small text-muted">
             {t('ui_help_own_none')}

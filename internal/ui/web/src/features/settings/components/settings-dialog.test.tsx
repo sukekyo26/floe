@@ -16,12 +16,11 @@ const read: ThemesRead = {
   ],
   default: 'mine',
   taskMode: true,
-  samples: { drawing: 'a.1', theme: 'mine' },
 };
 const draw = (state: Partial<SettingsState>, page: Page | null) => {
   testBoot();
   const settings = {
-    state: createStore<SettingsState>({ opened: 1, read, kept: read, failed: '', ...state }),
+    state: createStore<SettingsState>({ opened: 1, read, failed: '', ...state }),
     open: () => Promise.resolve(),
     saved: () => undefined,
   } as Settings;
@@ -61,18 +60,6 @@ describe(SettingsDialog, () => {
     const html = draw({}, { slug: 'a', title: 'A', theme: 'mine' } as Page);
     expect(attrs(html, '<dialog')).toMatch(/data-panel="theme"[^>]*w-\[min\(64rem/);
     expect(radios(html)).toStrictEqual(['default:false', 'mine:true']);
-  });
-
-  it('draws the cards kept while the opening reads, none checked and none to choose until its read comes', () => {
-    expect.assertions(4);
-    const html = draw({ read: null }, { slug: 'a', title: 'A', theme: 'mine' } as Page);
-    expect(radios(html)).toStrictEqual(['default:false', 'mine:false']);
-    expect([...html.matchAll(/<input type="radio"[^>]*>/g)].map((m) => m[0].includes('disabled=""'))).toStrictEqual([
-      true,
-      true,
-    ]);
-    expect(attrs(html, '<button[^>]*id="theme-choose"')).toContain('disabled=""');
-    expect(html).not.toContain('ui_theme_now<');
   });
 
   it('gives each theme card a link to its sample larger, outside the label, so that it picks nothing', () => {

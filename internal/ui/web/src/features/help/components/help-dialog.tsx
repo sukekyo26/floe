@@ -99,8 +99,8 @@ function moveSection(e: KeyboardEvent<HTMLButtonElement>) {
 
 // HelpDialog is the help of floe, one for every screen: its contents at the side (a choice at 40rem or less), one
 // section shown. It opens on the section it is asked for; the lists of templates, parts and themes are read as it opens.
-// A section is drawn when first chosen and kept, hidden, closed too, so that its samples are not drawn again on coming
-// back: the cards are drawn anew only when what their samples are drawn of changes (SampleGrid)
+// A section is drawn when first chosen and kept, hidden, while the help is open, so that its samples are not drawn again
+// on coming back; closed, every section is taken away, the samples' frames with them
 export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: HelpDialogProps) {
   const [section, setSection] = useState<Section>('floe');
   const [seen, setSeen] = useState<Section | null>(null);
@@ -110,6 +110,7 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
   if (open !== seen) {
     setSeen(open);
     if (open) setSection(open);
+    else setDrawn(new Set());
   } else if (open && !drawn.has(section)) {
     setDrawn(new Set([...drawn, section]));
   }
@@ -251,7 +252,7 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
           <>
             <p className={LEAD}>{t(LIST_TEXT[s])}</p>
             <ListsWhy state={state} />
-            <HelpList of={s} read={state.kept} />
+            <HelpList of={s} read={state.read} />
           </>
         );
       case 'icons':
@@ -259,14 +260,14 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
           <>
             <p className={LEAD}>{t('ui_help_icons_text')}</p>
             <ListsWhy state={state} />
-            <HelpIcons read={state.kept} />
+            <HelpIcons read={state.read} />
           </>
         );
       case 'own':
         return (
           <>
             <p className={LEAD}>{t('ui_help_own_text')}</p>
-            <HelpOwn read={state.kept} />
+            <HelpOwn read={state.read} />
           </>
         );
       case 'keys':

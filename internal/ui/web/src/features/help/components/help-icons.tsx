@@ -29,8 +29,7 @@ export function HelpIcons({ read, search = (set, words) => searchIconsOf(client,
   const got = useStore(searching.state);
   // The sets that can be searched: those of the server, none not fetched or broken
   const kept = sets.filter((s) => !s.absent && !s.said);
-  // The set chosen, while it can be searched: a set gone or broken since, read again, is the first's
-  const chosen = kept.some((s) => s.set === set) ? set : (kept[0]?.set ?? '');
+  const chosen = set || (kept[0]?.set ?? '');
   if (!read || read.drawing) return null;
 
   return (

@@ -1,6 +1,6 @@
 import type { Client } from '@/lib/api-client';
 import { t } from '@/lib/t';
-import type { KitEntry, Mistake, Samples } from '@/types/kit';
+import type { KitEntry, Mistake } from '@/types/kit';
 import type { MessageKey } from '@/types/messages.gen';
 import { PAGES_API } from '@/utils/page-urls';
 
@@ -15,7 +15,6 @@ export interface ThemesRead {
   // settings is the report of why settings.json could not be read (the server's usererr.Report)
   settings?: object;
   drawing?: { mistakes?: Mistake[]; failure?: string };
-  samples: Samples;
 }
 
 const json = (body: unknown): RequestInit => ({

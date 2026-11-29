@@ -33,13 +33,12 @@ const READ: HelpRead = {
     { set: 'aws', title: 'AWS', about: 'AWS', builtin: false, version: '', count: 0, absent: true, said: '' },
   ],
   dirs: { templates: '/t/templates', parts: '/t/parts', themes: '/t/themes' },
-  samples: { drawing: 'a.1', theme: '' },
 };
 
 const draw = (open: Section, screen: Screen = 'list', read: HelpRead | null = READ) => {
   testBoot();
   const lists = createHelpLists({ readHelp: () => Promise.reject(new Error('unread')) });
-  lists.state.set({ opened: 1, read, kept: read, failed: '' });
+  lists.state.set({ opened: 1, read, failed: '' });
   return renderToString(
     <HelpDialog open={open} screen={screen} mac={false} onClosed={() => undefined} lists={lists} />,
   );

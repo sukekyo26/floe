@@ -11,7 +11,6 @@ const read = (change: Partial<ThemesRead> = {}): ThemesRead => ({
   ],
   default: '',
   taskMode: true,
-  samples: { drawing: 'a.1', theme: '' },
   ...change,
 });
 
@@ -68,20 +67,17 @@ describe(settingsView, () => {
   });
 });
 
-// cardsOf are the cards of an opening read, the cards kept being what it read
-const cardsOf = (r: ThemesRead, pageTheme: string | null) => themeCards(r, r, '', pageTheme);
-
 describe(themeCards, () => {
   it('chooses the default, or the first card when the default is none, and tells a default gone', () => {
     expect.assertions(3);
-    const now = cardsOf(read({ default: 'mine' }), null);
+    const now = themeCards(read({ default: 'mine' }), '', null);
     expect([now.now, now.checked, now.cards.map((c) => c.now)]).toStrictEqual([
       { kind: 'now', name: 'mine' },
       'mine',
       [false, true],
     ]);
-    expect(cardsOf(read(), null).checked).toBe('default');
-    const gone = cardsOf(read({ default: 'lost' }), null);
+    expect(themeCards(read(), '', null).checked).toBe('default');
+    const gone = themeCards(read({ default: 'lost' }), '', null);
     expect([gone.now, gone.checked, gone.cards.some((c) => c.now)]).toStrictEqual([
       { kind: 'gone', name: 'lost' },
       'default',
@@ -91,15 +87,16 @@ describe(themeCards, () => {
 
   it('says settings.json unreadable with no card now, and one’s own things broken with their mistakes and no cards', () => {
     expect.assertions(2);
-    const settings = cardsOf(read({ settings: { errors: [] } }), null);
+    const settings = themeCards(read({ settings: { errors: [] } }), '', null);
     expect([settings.now, settings.cards.some((c) => c.now)]).toStrictEqual([{ kind: 'settingsBroken' }, false]);
-    const broken = cardsOf(
+    const broken = themeCards(
       read({
         drawing: {
           mistakes: [{ file: 'p.html', line: 3, column: 2, text: 'bad' }, { text: 'odd' }],
           failure: 'stopped',
         },
       }),
+      '',
       null,
     );
     expect([broken.now, broken.cards, broken.mistakes]).toStrictEqual([
@@ -109,27 +106,15 @@ describe(themeCards, () => {
     ]);
   });
 
-  it('draws the cards kept, marking none while the opening reads, and none at all once a read fails', () => {
-    expect.assertions(2);
-    const reading = themeCards(read({ default: 'mine' }), null, '', null);
-    expect([reading.now, reading.checked, reading.cards.map((c) => `${c.name}:${String(c.now)}`)]).toStrictEqual([
-      { kind: 'reading' },
-      null,
-      ['default:false', 'mine:false'],
-    ]);
-    const failed = themeCards(read(), null, 'lost', null);
-    expect([failed.now, failed.cards]).toStrictEqual([{ kind: 'failed', why: 'lost' }, []]);
-  });
-
   it('checks the page’s theme among the themes alone, or tells it gone', () => {
     expect.assertions(2);
-    const mine = cardsOf(read(), 'mine');
+    const mine = themeCards(read(), '', 'mine');
     expect([mine.cards.map((c) => c.name), mine.checked, mine.now]).toStrictEqual([
       ['default', 'mine'],
       'mine',
       { kind: 'pageMore' },
     ]);
-    const gone = cardsOf(read(), 'lost');
+    const gone = themeCards(read(), '', 'lost');
     expect([gone.now, gone.checked]).toStrictEqual([{ kind: 'pickedGone', name: 'lost' }, null]);
   });
 });

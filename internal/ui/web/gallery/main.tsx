@@ -310,7 +310,6 @@ const galleryHelp = createHelpLists({
               parts: '~/.config/floe/parts',
               themes: '~/.config/floe/themes',
             },
-            samples: { drawing: 'gallery.1', theme: '' },
             ...(themesAs === 'broken'
               ? {
                   drawing: { mistakes: [{ file: 'parts/card/part.html', line: 3, column: 7, text: 'unexpected "}"' }] },
@@ -330,7 +329,6 @@ const gallerySettings = createSettings({
             themes: THEMES,
             default: defaults.theme,
             taskMode: defaults.taskMode,
-            samples: { drawing: 'gallery.1', theme: defaults.theme },
             ...(themesAs === 'settings' ? { settings: { errors: [] } } : {}),
             ...(themesAs === 'broken'
               ? {

@@ -1,6 +1,6 @@
 import type { Client } from '@/lib/api-client';
 import { t } from '@/lib/t';
-import type { KitEntry, Mistake, Samples } from '@/types/kit';
+import type { KitEntry, Mistake } from '@/types/kit';
 
 // HelpRead is GET /api/help: the templates, parts and themes floe draws with now, as floe template list, floe part list
 // and floe theme list list them; the folders one's own are read from; drawing, what keeps one's own from being read
@@ -11,7 +11,6 @@ export interface HelpRead {
   icons: IconSet[];
   dirs: { templates: string; parts: string; themes: string };
   drawing?: { mistakes?: Mistake[]; failure?: string };
-  samples: Samples;
 }
 
 // IconSet is an icon set as the server holds it, title what it is called: absent when it is not fetched, said why its

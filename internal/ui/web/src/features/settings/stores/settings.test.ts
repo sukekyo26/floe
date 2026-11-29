@@ -11,13 +11,7 @@ import type { Page } from '@/types/page';
 const page = { slug: 'a', title: 'A' } as Page;
 
 const messages = new Proxy({}, { get: (_, key) => `${String(key)}:%s` });
-const read: ThemesRead = {
-  themes: [],
-  default: 'mine',
-  taskMode: false,
-  settings: { errors: [] },
-  samples: { drawing: 'a.1', theme: 'mine' },
-};
+const read: ThemesRead = { themes: [], default: 'mine', taskMode: false, settings: { errors: [] } };
 
 describe(createSettings, () => {
   it('drops a refusal of an opening gone since', async () => {
@@ -59,9 +53,8 @@ describe(createSettings, () => {
     await s.open();
     expect(s.state.get().read).toStrictEqual(read);
     s.saved({ taskMode: true });
-    // Written, settings.json is readable again, as read and as kept
-    const written = { themes: [], default: 'mine', taskMode: true, samples: { drawing: 'a.1', theme: 'mine' } };
-    expect([s.state.get().read, s.state.get().kept]).toStrictEqual([written, written]);
+    // Written, settings.json is readable again
+    expect(s.state.get().read).toStrictEqual({ themes: [], default: 'mine', taskMode: true });
   });
 });
 
