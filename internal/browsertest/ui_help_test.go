@@ -126,6 +126,11 @@ func TestUIHelp(t *testing.T) { //nolint:paralleltest // the browser tests share
 	b.until("the list", "document.querySelector('#help-templates li[data-name=report]')")
 	out = append(out, b.eval("Boolean(document.querySelector('#help-templates [data-testid=help-builtin] li[data-name=report]')) + ' ' + "+
 		"(document.querySelectorAll('#help-templates [data-testid=help-builtin] li').length > 5)"))
+	// With no part of one's own, the list of one's own says so, and where to read how to have them made.
+	choose("parts")
+	b.until("the parts", "document.querySelector('#help-parts [data-testid=help-builtin] li')")
+	out = append(out, b.eval("document.querySelectorAll('#help-parts [data-testid=help-own] li').length + ' ' + "+
+		"(document.querySelector('#help-parts [data-testid=help-own-none]')?.offsetParent !== null)"))
 	choose("own")
 	out = append(out, b.eval("document.querySelectorAll('#help-own [data-testid=help-dir]').length + ' ' + "+
 		"[...document.querySelectorAll('#help-own [data-testid=help-dir]')].every((c) => c.textContent !== '')"))
@@ -174,7 +179,7 @@ func TestUIHelp(t *testing.T) { //nolint:paralleltest // the browser tests share
 		"/tasks floe", "keys-tasks* keys-list keys-frame", "/tasks?project=proj&task=%231 floe", "keys-tasks* keys-list keys-frame",
 		"keys keys-frame* keys-list keys-tasks",
 		// the server's lists
-		"true true", "3 true",
+		"true true", "0 true", "3 true",
 		// a section from its top, on a switch and on opening
 		"true", "0", "0",
 		// 40rem or less: a choice

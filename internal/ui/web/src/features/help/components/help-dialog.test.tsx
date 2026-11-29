@@ -47,13 +47,13 @@ describe(HelpDialog, () => {
     expect(groups.map((g) => String(g[2]).includes('data-now="true"'))).toStrictEqual([true, false, false]);
   });
 
-  it('lists what the server read, the built-in and one’s own apart, one’s own none shown while there are none', () => {
+  it('lists what the server read, the built-in and one’s own apart, saying so when there are none of one’s own', () => {
     expect.assertions(4);
     const html = draw('templates');
     expect(html).toMatch(/data-testid="help-builtin".*ui_help_builtin_list:1.*data-name="report".*A page of sections/s);
     expect(html).toMatch(/data-testid="help-own".*ui_help_own_list:1.*data-name="memo"/s);
-    expect(draw('templates', 'list', { ...READ, templates: READ.templates.filter((e) => !e.dir) })).not.toContain(
-      'data-testid="help-own"',
+    expect(draw('templates', 'list', { ...READ, templates: READ.templates.filter((e) => !e.dir) })).toMatch(
+      /data-testid="help-own".*ui_help_own_list:0.*data-testid="help-own-none"/s,
     );
     expect(draw('floe')).toContain('floe <!-- -->0.0.0');
   });

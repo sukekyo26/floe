@@ -45,7 +45,7 @@ const ROWS: Record<KeyGroup, readonly Row[]> = {
     [['k'], 'ui_keys_prev_page'],
     [['h'], 'ui_help_keys_back'],
     [['f'], 'ui_view_favorites'],
-    [['d'], 'ui_keys_diff'],
+    [['d'], 'ui_help_keys_diff'],
     [['n'], 'ui_diff_next'],
     [['p'], 'ui_diff_prev'],
     [['/'], 'ui_keys_find'],

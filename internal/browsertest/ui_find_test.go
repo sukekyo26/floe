@@ -953,9 +953,9 @@ func TestUIModalShape(t *testing.T) { //nolint:paralleltest // the browser tests
 	b.pressKey(kb.Escape)
 	b.until("the filters closed", "!document.getElementById('filter-dialog').open")
 
-	// The shortcuts say in their head the note of where they are.
+	// The shortcuts say, in the group of the screen, the note of where they are.
 	b.size(1440, 800, false)
-	const note = `['list', 'frame'].map((w) => document.getElementById('keys-note-' + w).getBoundingClientRect().height > 0).join(' ')`
+	const note = `document.querySelector('[data-testid=keys-part][data-now] p').id`
 	b.navigate("/")
 	keyDown(b, "key: '?', shiftKey: true")
 	b.until("the help", "document.getElementById('keys').open")
@@ -966,7 +966,7 @@ func TestUIModalShape(t *testing.T) { //nolint:paralleltest // the browser tests
 	b.until("the bar", "document.getElementById('frame-title').textContent")
 	keyDown(b, "key: '?', shiftKey: true")
 	b.until("the help", "document.getElementById('keys').open")
-	check(t, "notes", []string{list, b.eval(note)}, "true false|false true")
+	check(t, "notes", []string{list, b.eval(note)}, "keys-note-list|keys-note-frame")
 }
 
 // TestUIFindPress leaves the focus in the field after a press on what does nothing, so that the arrows still move over the rows;

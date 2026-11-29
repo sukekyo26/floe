@@ -46,7 +46,7 @@ const Cards = ({ entries }: { readonly entries: readonly KitEntry[] }) => (
   </ul>
 );
 
-// HelpList is one of the lists in two: the built-in ones, and one's own, none shown while there are none
+// HelpList is one of the lists in two: the built-in ones, and one's own, or where to read how to have them made
 export function HelpList({ of, read }: { readonly of: Listed; readonly read: HelpRead | null }) {
   if (!read || read.drawing) return null;
   const entries: KitEntry[] = read[of];
@@ -60,14 +60,18 @@ export function HelpList({ of, read }: { readonly of: Listed; readonly read: Hel
         </h4>
         <Cards entries={builtin} />
       </section>
-      {own.length > 0 ? (
-        <section data-testid="help-own" aria-labelledby={`help-${of}-own`} className="grid gap-2.5">
-          <h4 id={`help-${of}-own`} className={H4}>
-            {t('ui_help_own_list', own.length)}
-          </h4>
+      <section data-testid="help-own" aria-labelledby={`help-${of}-own`} className="grid gap-2.5">
+        <h4 id={`help-${of}-own`} className={H4}>
+          {t('ui_help_own_list', own.length)}
+        </h4>
+        {own.length > 0 ? (
           <Cards entries={own} />
-        </section>
-      ) : null}
+        ) : (
+          <p data-testid="help-own-none" className="m-0 text-small text-muted">
+            {t('ui_help_own_none')}
+          </p>
+        )}
+      </section>
     </>
   );
 }
