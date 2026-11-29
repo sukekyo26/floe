@@ -10,6 +10,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 - The part `options` shows the advised option by its tile's ground instead of a ring: the accent's soft colour (`--accent-soft`), a light blue green in `default`, a light red in `swiss` (its red and green text a little darker there), a lighter pink in `app` and a lighter green in `cyber`, beside its `pick` badge and the theme's own mark of it. The ring melted into a band in most themes and lay over `washi`'s vermilion stroke.
 
+### Fixed
+
+- Fix `floe check`, `floe render`, `floe template check` and `floe diagram render` and `inspect` drawing on for hours, and a CI job with them until its time ran out, on a file whose expressions run long for each item with little memory: drawing one file may now take up to 30 seconds, as the server's page may, and past it floe stops and says so at that file (`file: drawing it took more than 30 seconds, …`, exit code 1). The limit is for each file, not for the command.
+
 ## [0.5.0] - 2026-11-28
 
 ### Added
