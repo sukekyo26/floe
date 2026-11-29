@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { freeOf } from '@/app/modals';
+import { freeOf } from '@/lib/modals';
 
 describe(freeOf, () => {
   it('is free with no modal open, or with only the one closing in the same press', () => {

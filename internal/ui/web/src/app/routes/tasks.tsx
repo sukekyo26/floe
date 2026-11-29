@@ -2,7 +2,8 @@ import { useState } from 'react';
 
 import { Bar } from '@/app/bar';
 import { appKeys, pressDiff, pressStar, pressUp } from '@/app/keys';
-import { freeToOpen, useScreenModals } from '@/app/modals';
+import { useScreenModals } from '@/app/modals';
+import { freeToOpen } from '@/lib/modals';
 import { PageReader } from '@/app/routes/reader';
 import { moveRow } from '@/components/focus-places';
 import type { Up } from '@/components/screen-switch';

@@ -765,26 +765,54 @@ func TestUIComposing(t *testing.T) { //nolint:paralleltest // the browser tests 
 	check(t, "composing", out, "al|Alpha plan false|new||/a/no-such/")
 }
 
-// TestUIFindTrap: a page that keeps sending the key and taking the focus cannot keep the window open, which holds all else inert.
+// TestUIFindTrap: a page that keeps sending the key and taking the focus gets none passed while a modal is open, and
+// the modal takes the focus back; keys pressed in the page still pass.
 func TestUIFindTrap(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
 	b := s.b
-	s.floe(t, "publish", s.page(t, "d.yaml", "d", keysPage+`<script>addEventListener('message', (e) => { if (e.data?.run === 'trap') setInterval(() => { window.focus(); document.getElementById('b').focus(); parent.postMessage({ pageKey: 'Ctrl+K' }, home); }, 50); });</script>`), "--slug", "d")
+	s.floe(t, "publish", s.page(t, "d.yaml", "d", keysPage+`<script>addEventListener('message', (e) => {
+	if (e.data?.run === 'trap') window.trap = setInterval(() => { window.focus(); document.getElementById('b').focus(); parent.postMessage({ pageKey: 'Ctrl+K' }, home); }, 50);
+	if (e.data?.run === 'untrap') { clearInterval(window.trap); parent.postMessage({ ran: e.data.n }, home); }
+	if (e.data?.run === 'steal') { window.focus(); document.getElementById('b').focus(); } });</script>`), "--slug", "d")
 	b.navigate("about:blank")
 	b.addScript(framedCatch)
 	b.navigate("/a/d/")
 	b.until("the page to be told the keys are taken", "window.ready")
 	focusIn(b, "frame")
+	b.eval("window.closes = 0; document.getElementById('find').addEventListener('close', () => { closes++; })")
 	b.eval("window.ranN = 1; document.getElementById('frame').contentWindow.postMessage({ run: 'trap' }, '*')")
 	b.until("the window the page opens", "document.getElementById('find').open")
-	if err := chromedp.Do(b.ctx, chromedp.KeyEvent(kb.Escape)); err != nil {
-		t.Fatal(err)
-	}
-	b.until("the window closed", "!document.getElementById('find').open")
-	// It stays so, the page going on; j still works, from the frame.
+	// Five keys more told, each of which would close it again: it stays open, the focus taken back into it
+	b.eval("window.gotAt = window.got.length")
+	b.until("five keys more", "window.got.length >= window.gotAt + 5")
+	b.until("the focus back", "document.getElementById('find').contains(document.activeElement)")
 	out := make([]string, 0, 2)
-	out = append(out, b.eval("new Promise((go) => setTimeout(() => go(document.getElementById('find').open + ' ' + (document.activeElement.id !== 'frame')), 500))"))
-	check(t, "trap", out, "false true")
+	out = append(out, b.eval("window.closes + ' ' + document.getElementById('find').open"))
+	// The page stopped, Escape closes it, and it stays so
+	inPage(b, "frame", "untrap", "0")
+	b.pressKey(kb.Escape)
+	b.until("the window closed", "!document.getElementById('find').open")
+	out = append(out, b.eval("new Promise((go) => setTimeout(() => go(String(document.getElementById('find').open)), 200))"))
+	// Taken from the foot, the focus comes back to the button it was on
+	b.pressKey("k", kb.ModifierCtrl)
+	b.until("the window", "document.getElementById('find').open")
+	b.pressKey(kb.ArrowDown)
+	b.until("the foot", "document.querySelector('#find-actions [data-testid=star]')")
+	b.eval("window.blurs = 0; addEventListener('blur', () => { blurs++; }); document.querySelector('#find-actions [data-testid=star]').focus()")
+	b.eval("document.getElementById('frame').contentWindow.postMessage({ run: 'steal' }, '*')")
+	b.until("the page took it", "window.blurs > 0")
+	b.until("the focus back", "document.activeElement.matches('#find-actions [data-testid=star]')")
+	b.pressKey(kb.Escape)
+	b.until("the window closed", "!document.getElementById('find').open")
+	// Keys pressed in the page open what they open, again once closed
+	for range 2 {
+		focusIn(b, "frame")
+		realKey(b, "?", 8)
+		b.until("the help", "document.getElementById('keys').open")
+		b.pressKey(kb.Escape)
+		b.until("the help closed", "!document.getElementById('keys').open")
+	}
+	check(t, "trap", out, "0 true|false")
 }
 
 // TestUIBackKey goes from a page open whole to the list it was opened from, picks kept, from the page too, as the back button does;
