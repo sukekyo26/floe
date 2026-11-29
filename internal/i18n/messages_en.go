@@ -975,6 +975,7 @@ var messagesEN = map[string]string{
 	"ui_help_keys_task_back":       "Back to the task list (a task's page)",
 	"ui_keys_star":                 "Add to or remove from favorites",
 	"ui_help_larger":               "Open larger",
+	"ui_help_larger_of":            "Open larger: %s",
 	"ui_help_icons_more":           "Showing %[2]d of %[1]d icons. Add words to narrow them.",
 	"ui_help_icons_found":          "%d icons",
 	"ui_help_icons_hint":           "Choose a set and enter words to search for.",
