@@ -12,9 +12,15 @@ func shrunk(section string) string {
 		" return shots.length > 0 && shots.every((s) => Math.abs(Number(s.style.getPropertyValue('--shrink')) - s.getBoundingClientRect().width / 900) < 0.01); })()"
 }
 
-// TestUIHelpSamples says that the samples of the templates and the themes are shrunk to their cards in whichever section
-// is chosen, each section drawn only when chosen; and that a search of an icon set shows the icons found, how many of
-// how many, and the server's words when there are none.
+// flowShown says whether the help's flow of how a page is made is whole in sight in the help's body, as it opens.
+const flowShown = `(() => { const f = document.querySelector('#help-floe [data-testid=help-flow]').getBoundingClientRect();
+	const p = document.querySelector('[data-testid=help-panels]').getBoundingClientRect();
+	return f.height > 0 && f.top >= p.top && f.bottom <= p.bottom && f.left >= p.left && f.right <= p.right; })()`
+
+// TestUIHelpSamples says that the flow of how a page is made is whole in sight as the help opens, wide and narrow; that
+// the samples of the templates and the themes are shrunk to their cards in whichever section is chosen, each section
+// drawn only when chosen; and that a search of an icon set shows the icons found, how many of how many, and the
+// server's words when there are none.
 func TestUIHelpSamples(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
 	b := s.b
@@ -25,6 +31,7 @@ func TestUIHelpSamples(t *testing.T) { //nolint:paralleltest // the browser test
 	b.until("the page's script", "document.documentElement.hasAttribute('data-loads-begun') && document.readyState === 'complete'")
 	b.eval("document.getElementById('keys-open').click()")
 	b.until("the help", "document.getElementById('keys').open")
+	out = append(out, b.settled(flowShown))
 	choose := func(section string) {
 		t.Helper()
 		b.eval("document.querySelector('#keys [data-help=" + section + "]').click()")
@@ -56,5 +63,16 @@ func TestUIHelpSamples(t *testing.T) { //nolint:paralleltest // the browser test
 	search("zzqqxx", "document.querySelector('[data-testid=icons-none]')")
 	out = append(out, b.eval("document.querySelector('[data-testid=icons-none]').textContent.includes('zzqqxx')"))
 
-	check(t, "help samples", out, strings.Join([]string{"templates _blank", "themes _blank", "0", "true", "true"}, "|"))
+	// Narrow, the flow wraps within the body, still whole as the help opens
+	b.eval("document.querySelector('#keys [data-close]').click()")
+	b.until("the help shut", "!document.getElementById('keys').open")
+	b.size(640, 800, false)
+	b.eval("document.activeElement.blur()")
+	keyDown(b, "key: '?', shiftKey: true")
+	b.until("the help", "document.getElementById('keys').open")
+	chooseValue(b, "help-pick", "floe")
+	b.until("What floe is", "document.querySelector('[role=tabpanel]#help-floe').offsetParent !== null")
+	out = append(out, b.settled(flowShown))
+
+	check(t, "help samples", out, strings.Join([]string{"true", "templates _blank", "themes _blank", "0", "true", "true", "true"}, "|"))
 }

@@ -137,7 +137,7 @@ describe(HelpDialog, () => {
   it('tells how to start, the sandbox, and what to do when something goes wrong', () => {
     expect.assertions(4);
     expect(draw('floe')).toMatch(
-      /ui_help_start:.*ui_help_start_text.*ui_help_can:.*ui_help_other:.*ui_help_repo_text/s,
+      /ui_help_floe_text.*data-testid="help-flow".*ui_help_start:.*ui_help_start_text.*ui_help_can:.*ui_help_other:.*ui_help_repo_text/s,
     );
     expect(draw('pages')).not.toMatch(/ui_help_menu|ui_help_search/);
     expect(draw('page')).toContain('ui_help_safe_text');

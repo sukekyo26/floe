@@ -58,7 +58,7 @@ const FLOW: readonly (readonly [MessageKey, MessageKey | null])[] = [
 
 // Flow is how a page is made, from the data file to the page
 const Flow = () => (
-  <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 gap-y-2 p-0">
+  <ol data-testid="help-flow" className="m-0 flex list-none flex-wrap items-center gap-x-2 gap-y-2 p-0">
     {FLOW.map(([name, sub], i) => (
       <li key={name} className="flex items-center gap-2">
         {i > 0 ? (
@@ -122,6 +122,9 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
         return (
           <>
             <p className={LEAD}>{t('ui_help_floe_text')}</p>
+            <Part title="ui_help_made">
+              <Flow />
+            </Part>
             <Part title="ui_help_start">
               <p className={LEAD}>{t('ui_help_start_text')}</p>
             </Part>
@@ -139,9 +142,6 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
                   ['ui_download', t('ui_help_can_download_text')],
                 ]}
               />
-            </Part>
-            <Part title="ui_help_made">
-              <Flow />
             </Part>
             <Part title="ui_help_other">
               <Terms rows={[['ui_help_repo', t('ui_help_repo_text')]]} />
