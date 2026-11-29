@@ -4,6 +4,8 @@ export interface KitEntry {
   about: string;
   // dir is where one's own is, '' for a built-in one
   dir: string;
+  // sample, of a part, says it has an example the server draws
+  sample?: boolean;
 }
 
 // A mistake that stops every drawing: one's own parts, themes or templates

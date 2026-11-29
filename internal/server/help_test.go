@@ -51,7 +51,8 @@ func kitNames(entries []kit.Entry) []string {
 }
 
 // The help lists what floe template list, floe part list and floe theme list list, floe's own described in the reader's
-// language, one's own as its schema or theme.yaml has it, with its directory; and the directories of one's own.
+// language, one's own as its schema or theme.yaml has it, with its directory, a part a sample when it has an example;
+// and the directories of one's own.
 func TestAPIHelp(t *testing.T) {
 	t.Parallel()
 
@@ -96,12 +97,16 @@ func TestAPIHelp(t *testing.T) {
 	for _, p := range got.Parts {
 		switch p.Name {
 		case "mine":
-			if p.About != "私たちの部品" || p.Dir != "/t/parts/mine" {
+			if p.About != "私たちの部品" || p.Dir != "/t/parts/mine" || p.Sample {
 				t.Errorf("one's own part: %+v", p)
 			}
 		case "table":
-			if p.About != i18n.New("ja").Msg("help_part_table") || p.Dir != "" {
+			if p.About != i18n.New("ja").Msg("help_part_table") || p.Dir != "" || !p.Sample {
 				t.Errorf("floe's table: %+v", p)
+			}
+		case "html":
+			if p.Sample {
+				t.Errorf("html, no part: %+v", p)
 			}
 		}
 	}

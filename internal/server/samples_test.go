@@ -43,3 +43,36 @@ func TestAPITemplateSample(t *testing.T) {
 	want(t, e.do(t, http.MethodGet, "/api/templates/report/sample", ""), http.StatusOK, inkAccent)
 	want(t, e.do(t, http.MethodGet, "/api/templates/nope/sample", ""), http.StatusNotFound, "not found")
 }
+
+// A part's sample is its example drawn as a template's is, the image part's with the image of its assets/; html, which
+// is no part, and a part there is not are not found.
+func TestAPIPartSample(t *testing.T) {
+	t.Parallel()
+
+	e := newEnv(t)
+	want(t, e.publish(t, "d", report, nil), http.StatusCreated, `"slug":"d"`)
+	page := e.do(t, http.MethodGet, "/a/d/?raw", "")
+	floe, err := kit.Floe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	section, err := floe.SectionParts()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range kitNames(section) {
+		w := e.do(t, http.MethodGet, "/api/parts/"+name+"/sample", "")
+		if name == "html" {
+			want(t, w, http.StatusNotFound, "not found")
+			continue
+		}
+		want(t, w, http.StatusOK, "<html lang=")
+		if got, of := w.Header().Get("Content-Security-Policy"), page.Header().Get("Content-Security-Policy"); got != of {
+			t.Errorf("%s: CSP %q, a page's %q", name, got, of)
+		}
+	}
+	if w := e.do(t, http.MethodGet, "/api/parts/image/sample", ""); !strings.Contains(w.Body.String(), "data:image/svg+xml") {
+		t.Error("image's sample has no image of its assets")
+	}
+	want(t, e.do(t, http.MethodGet, "/api/parts/nope/sample", ""), http.StatusNotFound, "not found")
+}

@@ -50,6 +50,10 @@ func (s *Server) help(w http.ResponseWriter, r *http.Request) {
 	}
 	out.Templates = described(drawing.Kit.Templates(), c, "help_template_")
 	out.Parts = described(parts, c, "help_part_")
+	for i, e := range out.Parts {
+		p, ok := drawing.Kit.Part(e.Name)
+		out.Parts[i].Sample = ok && p.Example() != nil
+	}
 	out.Themes = described(drawing.Kit.Themes(), c, "theme_about_")
 	out.Icons = iconSets(drawing.Icons, c)
 	sendJSON(w, http.StatusOK, out)
@@ -63,7 +67,7 @@ func described(entries []kit.Entry, c *i18n.Catalog, prefix string) []KitEntry {
 		if e.Dir == "" {
 			about = c.Msg(prefix + e.Name)
 		}
-		out = append(out, KitEntry{Name: e.Name, About: about, Dir: e.Dir})
+		out = append(out, KitEntry{Name: e.Name, About: about, Dir: e.Dir, Sample: false})
 	}
 	return out
 }

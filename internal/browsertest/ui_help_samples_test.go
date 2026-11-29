@@ -18,8 +18,8 @@ const flowShown = `(() => { const f = document.querySelector('#help-floe [data-t
 	return f.height > 0 && f.top >= p.top && f.bottom <= p.bottom && f.left >= p.left && f.right <= p.right; })()`
 
 // TestUIHelpSamples says that the flow of how a page is made is whole in sight as the help opens, wide and narrow; that
-// the samples of the templates and the themes are shrunk to their cards in whichever section is chosen, each section
-// drawn only when chosen; and that a search of an icon set shows the icons found, how many of how many, and the
+// the samples of the templates, the themes and the parts are shrunk to their cards in whichever section is chosen, each
+// section drawn only when chosen, and html, no part, has none; and that a search of an icon set shows the icons found, how many of how many, and the
 // server's words when there are none.
 func TestUIHelpSamples(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
@@ -39,14 +39,14 @@ func TestUIHelpSamples(t *testing.T) { //nolint:paralleltest // the browser test
 	}
 
 	// Each section's samples are shrunk to their cards, the second chosen after the first as well
-	for _, section := range []string{"templates", "themes"} {
+	for _, section := range []string{"templates", "themes", "parts"} {
 		choose(section)
 		b.until("the samples of "+section, shrunk(section))
 		out = append(out, section+" "+b.eval("document.querySelector('#help-"+section+" [data-testid=sample-larger]').target"))
 	}
-	choose("parts")
-	b.until("the parts", "document.querySelector('#help-parts li')")
-	out = append(out, b.eval("document.querySelectorAll('#help-parts [data-testid=sample-shot]').length"))
+	out = append(out, b.eval("document.querySelectorAll('#help-parts li').length - "+
+		"document.querySelectorAll('#help-parts [data-testid=sample-shot]').length + ' ' + "+
+		"!document.querySelector('#help-parts li[data-name=html] [data-testid=sample-shot]')"))
 
 	// A search: more than 60 found, a few, none
 	choose("icons")
@@ -74,5 +74,5 @@ func TestUIHelpSamples(t *testing.T) { //nolint:paralleltest // the browser test
 	b.until("What floe is", "document.querySelector('[role=tabpanel]#help-floe').offsetParent !== null")
 	out = append(out, b.settled(flowShown))
 
-	check(t, "help samples", out, strings.Join([]string{"true", "templates _blank", "themes _blank", "0", "true", "true", "true"}, "|"))
+	check(t, "help samples", out, strings.Join([]string{"true", "templates _blank", "themes _blank", "parts _blank", "1 true", "true", "true", "true"}, "|"))
 }
