@@ -89,8 +89,8 @@ func TestPlaceLooks(t *testing.T) {
 	callers := map[string]map[string]int{
 		"a.ownPlace":  {"ownAtOf": 1, "serverConfig": 1},
 		"a.ownAtOf":   {"ownPlaces": 1, "newOwn": 1},
-		"a.ownPlaces": {"kit": 1, "newOwn": 1},
-		"kitOf":       {"kit": 1, "newOwn": 1},
+		"a.ownPlaces": {"kitAt": 1, "newOwn": 1},
+		"kitOf":       {"kitAt": 1, "newOwn": 1},
 		"a.dataDir":   {"ownPlace": 1, "storeDir": 1, "iconsDir": 1, "skillDir": 1},
 	}
 	for name, want := range callers {

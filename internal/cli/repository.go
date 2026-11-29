@@ -353,7 +353,7 @@ directory; the documents found are named from the root. The exit code is 1 when 
 with no data file is left alone.`,
 		Args: cobra.ArbitraryArgs,
 		RunE: func(_ *cobra.Command, args []string) error {
-			own := a.checkTemplates()
+			_, _, own := a.checkTemplates()
 			given, err := a.repositoryGiven(args)
 			if err == nil {
 				err = a.renderPages(given, arg{name: "", abs: "", err: nil}, true)

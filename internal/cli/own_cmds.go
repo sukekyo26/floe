@@ -164,7 +164,12 @@ data file.`) + ` Every mistake is printed, and then the warnings of the examples
 when there is a mistake, and nothing is printed when they are right and have no warning.`,
 		Args: cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
-			return a.checkTemplates()
+			k, places, err := a.checkTemplates()
+			if err != nil {
+				return err
+			}
+			a.warn("cli_checked_templates", placeOf(places, ownTemplates), checkedOwn(k.Templates()))
+			return nil
 		},
 	})
 	cmd.AddCommand(a.docGuideCmd("Print how to make a template of your own: its files and what floe checks",
@@ -290,19 +295,48 @@ func (h ownHelp) place(kind string) string {
 // checkPartsThemes is floe part check and floe theme check: the parts and themes of one's own, read together, and
 // floe's templates compiled again with one's own parts.
 func (a *app) checkPartsThemes() error {
-	k, err := a.kit(false)
+	k, places, err := a.kitAt(false)
 	if err != nil {
 		return err
 	}
-	return k.CompileAgain() //nolint:wrapcheck // floe's failure, which says what failed
+	if err := k.CompileAgain(); err != nil {
+		return err //nolint:wrapcheck // floe's failure, which says what failed
+	}
+	a.warn("cli_checked_parts_themes", placeOf(places, ownParts), checkedOwn(k.Parts()),
+		placeOf(places, ownThemes), checkedOwn(k.Themes()))
+	return nil
+}
+
+// placeOf is the directory of kind among the places a check read.
+func placeOf(places []ownAt, kind ownKind) string {
+	for _, o := range places {
+		if o.kind.name == kind.name {
+			return o.p.dir
+		}
+	}
+	return ""
+}
+
+// checkedOwn tells the entries of one's own among entries: their count and names, or none.
+func checkedOwn(entries []kit.Entry) string {
+	var names []string
+	for _, e := range entries {
+		if e.Dir != "" {
+			names = append(names, e.Name)
+		}
+	}
+	if len(names) == 0 {
+		return english.Msg("cli_checked_none")
+	}
+	return english.Msg("cli_checked_some", len(names), strings.Join(names, ", "))
 }
 
 // checkTemplates draws the example.yaml of each template of one's own, with its images under its directory and
-// the icons floe check draws with, every mistake told together.
-func (a *app) checkTemplates() error {
-	k, err := a.kit(true)
+// the icons floe check draws with, every mistake told together; with none, the kit and the places it read.
+func (a *app) checkTemplates() (*kit.Kit, []ownAt, error) {
+	k, places, err := a.kitAt(true)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 	store := a.iconStore()
 	var found usererr.List
@@ -310,7 +344,7 @@ func (a *app) checkTemplates() error {
 	for _, name := range k.OwnTemplates() {
 		t, _, err := k.Template(name)
 		if err != nil {
-			return err //nolint:wrapcheck // floe's failure, which says what failed
+			return nil, nil, err //nolint:wrapcheck // floe's failure, which says what failed
 		}
 		file := t.File("example.yaml")
 		images := files.NewRoot(t.File("."))
@@ -322,10 +356,13 @@ func (a *app) checkTemplates() error {
 		a.warnings = append(a.warnings, warnings...)
 		_ = images.Close() //nolint:errcheck // only read from
 		if failed := found.Add(err); failed != nil {
-			return failed
+			return nil, nil, failed
 		}
 	}
-	return found.Err()
+	if err := found.Err(); err != nil {
+		return nil, nil, err
+	}
+	return k, places, nil
 }
 
 // shown is what floe part show finds name in: the parts, looks and shared schemas; for a name none of them has,

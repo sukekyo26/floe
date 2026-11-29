@@ -13,6 +13,7 @@ import (
 
 	"floe/internal/cli"
 	"floe/internal/files"
+	"floe/internal/i18n"
 	"floe/internal/kit"
 	"floe/internal/testfs"
 )
@@ -35,7 +36,7 @@ func TestNew(t *testing.T) {
 			wantMade(t, stdout, at, "floe "+kind, func(args ...string) (int, string, string) {
 				return runEnv(home, env, args...)
 			}, name == "mine")
-			if code, stdout, stderr := runEnv(home, env, kind, "check"); code != 0 || stdout != "" || stderr != "" {
+			if code, stdout, stderr := runEnv(home, env, kind, "check"); code != 0 || stdout != "" || mistakes(stderr) != "" {
 				t.Errorf("floe %s check after new %s = %d, %q, %q", kind, name, code, stdout, stderr)
 			}
 			before := texts(t, at)
@@ -519,4 +520,71 @@ func TestNewIntoLinkToNothing(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A check of one's own that passes tells on stderr the directory it read and what of one's own it checked there, so
+// that a check run without the variable meant (the default read instead) shows it; one that fails tells its mistakes
+// alone. floe part check and floe theme check tell the parts and themes alike.
+func TestCheckTellsChecked(t *testing.T) {
+	t.Parallel()
+
+	en := i18n.EnglishCatalog()
+	home := t.TempDir()
+	staged := filepath.Join(home, "staged")
+	env := cli.HomeVars(home)
+	staging := maps.Clone(env)
+	staging["FLOE_TEMPLATES_DIR"] = staged
+	staging["FLOE_PARTS_DIR"] = staged + "-parts"
+	for _, d := range []string{staged, staged + "-parts"} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if code, _, stderr := runEnv(home, staging, "template", "new", "memo"); code != 0 {
+		t.Fatalf("floe template new memo = %d, %q", code, stderr)
+	}
+	if code, _, stderr := runEnv(home, staging, "part", "new", "quote"); code != 0 {
+		t.Fatalf("floe part new quote = %d, %q", code, stderr)
+	}
+	none := en.Msg("cli_checked_none")
+	for _, tt := range []struct {
+		name string
+		env  map[string]string
+		args []string
+		want string
+	}{
+		{
+			"the directory set", staging,
+			[]string{"template", "check"},
+			en.Msg("cli_checked_templates", staged, en.Msg("cli_checked_some", 1, "memo")),
+		},
+		{
+			"the variable left out", env,
+			[]string{"template", "check"},
+			en.Msg("cli_checked_templates", cli.DefaultPlace(home, "templates"), none),
+		},
+		{"parts and themes", staging, []string{"part", "check"}, en.Msg("cli_checked_parts_themes",
+			staged+"-parts", en.Msg("cli_checked_some", 1, "quote"), cli.DefaultPlace(home, "themes"), none)},
+		{"parts and themes, of theme check", staging, []string{"theme", "check"}, en.Msg("cli_checked_parts_themes",
+			staged+"-parts", en.Msg("cli_checked_some", 1, "quote"), cli.DefaultPlace(home, "themes"), none)},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if code, stdout, stderr := runEnv(home, tt.env, tt.args...); code != 0 || stdout != "" || stderr != tt.want+"\n" {
+				t.Errorf("floe %v = %d, %q, %q; want 0, \"\", %q", tt.args, code, stdout, stderr, tt.want)
+			}
+		})
+	}
+	t.Run("a mistake", func(t *testing.T) {
+		t.Parallel()
+		broken := filepath.Join(t.TempDir(), "templates")
+		if err := os.MkdirAll(filepath.Join(broken, "memo"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		set := maps.Clone(env)
+		set["FLOE_TEMPLATES_DIR"] = broken
+		if code, _, stderr := runEnv(home, set, "template", "check"); code != 1 || stderr == "" || mistakes(stderr) != stderr {
+			t.Errorf("floe template check of a template with no files = %d, %q; want its mistakes alone", code, stderr)
+		}
+	})
 }
