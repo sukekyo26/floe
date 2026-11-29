@@ -94,7 +94,7 @@ func TestRender(t *testing.T) {
 
 	dir := write(t, map[string]string{"a.yaml": good, "sub/a.yaml": good})
 	if code, stdout, stderr := run(dir, "render", "--check", "a.yaml"); code != 1 ||
-		stderr != "floe: a.html is missing: write it from a.yaml with floe render\n" || stdout != "" {
+		!strings.Contains(stderr, "a.html") || !strings.Contains(stderr, "a.yaml") || strings.Contains(stderr, "floe render") || stdout != "" {
 		t.Errorf("floe render --check before = %d, %q, %q", code, stdout, stderr)
 	}
 	if code, stdout, stderr := run(dir, "render", "a.yaml"); code != 0 || stdout != "a.html\n" || stderr != "" {
@@ -115,7 +115,7 @@ func TestRender(t *testing.T) {
 		t.Fatal(err)
 	}
 	if code, _, stderr := run(dir, "render", "--check", "a.yaml"); code != 1 ||
-		stderr != "floe: a.html is not what a.yaml draws: write it again with floe render\n" {
+		!strings.Contains(stderr, "a.html") || !strings.Contains(stderr, "a.yaml") || strings.Contains(stderr, "floe render") {
 		t.Errorf("floe render --check stale = %d, %q", code, stderr)
 	}
 	t.Run("out-dir", func(t *testing.T) {

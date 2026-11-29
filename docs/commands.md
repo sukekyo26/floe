@@ -140,7 +140,7 @@ floe render --check docs/*.yaml            # in CI: fails when a page was not wr
 | Flag | Description |
 |---|---|
 | `--out-dir <dir>` | Write the pages in this directory, made when missing, instead of beside each data file. |
-| `--check` | Write nothing: print each page that is missing or is not what its data file draws (exit code 1), or, when every page is, only the warnings of the pages drawn (exit code 0). |
+| `--check` | Write nothing: print each page that is missing or is not what its data file draws (exit code 1; `floe render` without `--check` writes them), or, when every page is, only the warnings of the pages drawn (exit code 0). |
 
 - A page is written only when it changes, and its path is printed; running it again does nothing.
 - The warnings of the pages drawn are printed on stderr as `floe check` prints them; they leave the exit code as it is.
