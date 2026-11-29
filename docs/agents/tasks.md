@@ -6,7 +6,7 @@ The user keeps a task list in the store: the tasks of each project, each with a 
 |---|---|---|---|
 | Read the tasks or a page's task | no flag, `--project`, `--task` or `--slug` alone | Nothing | *Read* |
 | Make a task | `--task "<ID>" --new` | A new task | *Make a task* |
-| Put pages on a task, or take them off | `--slug <slug> --task "<ID>"`, `--task ""` or `--clear` | The pages' task, category and pin | *Put pages on a task* |
+| Put pages on a task, or take them off | `--slug <slug> --task "<ID>"` (with `--category <name>`, `--pin`), `--task ""` or `--clear` | The pages' task, category and pin | *Put pages on a task* |
 | Change a task | `--task "<ID>"` and a flag of *Change a task* | That field of the task | *Change a task* |
 | Remove a task | `--task "<ID>" --forget` | The task is gone | *Change a task* |
 

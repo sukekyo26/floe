@@ -1,6 +1,6 @@
 # Documents in a repository
 
-A repository with `.floe/repository.yaml` at its root keeps documents as data files and their pages, both committed (`docs/specs/orders.yaml`, `docs/specs/orders.html`). `floe repository render` draws the pages and `floe repository check` checks them, without the server; CI runs the check.
+A repository with `.floe/repository.yaml` at its root keeps documents as data files and their pages, both committed, in the directories its `documents` names (`orders.yaml` and `orders.html` beside it). `floe repository render` draws the pages and `floe repository check` checks them, without the server; CI runs the check.
 
 - Put `floe repository` before every `template`, `part` and `theme` command in such a repository: without it, floe reads and writes your own (`~/.config/floe`).
 - The commands run anywhere in the repository and name the documents from its root; a data file you give them is a path from where you are.
@@ -23,11 +23,11 @@ A repository with `.floe/repository.yaml` at its root keeps documents as data fi
 
 ## Show the documents
 
-`floe publish --link docs/specs` lists the pages. Do not publish a data file that names a template of the repository's: the server has the user's templates, not the repository's (`unknown template "api-spec"`).
+`floe publish --link <documents>`, with a directory `documents` names, lists the pages. Do not publish a data file that names a template of the repository's: the server has the user's templates, not the repository's (`unknown template "api-spec"`).
 
 ## Set up a repository
 
-The examples below keep the documents in `docs/specs`. Write the directory the repository keeps them in instead, in each of them: the tree, `documents`, `.gitattributes` and the lines for AGENTS.md or CLAUDE.md.
+`<documents>` below is the directory the repository keeps its documents in, which the user decides (as `docs/design`): write it in its place in each example, the setting, the commands, `.gitattributes` and the lines for AGENTS.md or CLAUDE.md alike.
 
 ```text
 .floe/
@@ -35,7 +35,7 @@ The examples below keep the documents in `docs/specs`. Write the directory the r
   templates/api-spec/     page.html, schema.json, example.yaml, …
   parts/                  parts of your own, if any
   themes/                 themes of your own, if any
-docs/specs/
+<documents>/
   orders.yaml             the data file, which is edited
   orders.html             its page, which floe repository render writes
   invoice.yaml
@@ -48,7 +48,7 @@ docs/specs/
 ```yaml
 version: '0.5.0'
 documents:
-  - 'docs/specs'
+  - '<documents>'
 ```
 
 | Key | What it is | How to write it |
@@ -62,11 +62,10 @@ Both are required, and any other key is refused.
 
 Run these at the repository's root, where `.git` is: `floe repository new` makes the repository where it runs.
 
-1. Make the setting, the directory of the documents and a template (with floe's templates alone, as `template: tech-spec`, leave out `template new`):
+1. Make the setting and a template (with floe's templates alone, as `template: tech-spec`, leave out `template new`), and make the directory `<documents>`:
 
 ```sh
-floe repository new docs/specs
-mkdir -p docs/specs
+floe repository new <documents>
 floe repository template new api-spec
 ```
 
@@ -89,17 +88,17 @@ floe repository check
 5. Add to `.gitattributes`:
 
 ```text
-/docs/specs/**/*.html text eol=lf linguist-generated
-/docs/specs/**/*.svg  text eol=lf
+/<documents>/**/*.html text eol=lf linguist-generated
+/<documents>/**/*.svg  text eol=lf
 /.floe/**             text=auto eol=lf
 ```
 
-   For an HTML file written by hand in `docs/specs`, add a line after these: `/docs/specs/notes.html -linguist-generated`.
+   For an HTML file written by hand in `<documents>`, add a line after these: `/<documents>/notes.html -linguist-generated`.
 
 6. Add to the repository's AGENTS.md or CLAUDE.md:
 
 ```markdown
-The documents in docs/specs are drawn by floe. To change one, run `floe repository guide` first, and commit its data file (.yaml or .yml) and its .html together. Do not edit the .html. Draw with `floe repository render`, check with `floe repository check`. Their templates are in .floe/, which some searches leave out.
+The documents in <documents> are drawn by floe. To change one, run `floe repository guide` first, and commit its data file (.yaml or .yml) and its .html together. Do not edit the .html. Draw with `floe repository render`, check with `floe repository check`. Their templates are in .floe/, which some searches leave out.
 ```
 
 ### What floe repository reads

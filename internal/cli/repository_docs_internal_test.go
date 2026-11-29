@@ -119,6 +119,11 @@ func TestRepositoryGuideRuns(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(dir, ".git"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	// The guide names the directory of the documents <documents>, the user's to choose, and says in words to make it.
+	setUp = strings.ReplaceAll(setUp, "<documents>", "docs/specs")
+	if err := os.MkdirAll(filepath.Join(dir, "docs", "specs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	env := Env{Stdout: io.Discard, Stderr: io.Discard, Dir: dir, Getenv: nil}
 	ran := 0
 	for _, block := range fences(setUp, "sh") {
@@ -126,15 +131,6 @@ func TestRepositoryGuideRuns(t *testing.T) {
 			words := strings.Fields(line)
 			switch {
 			case len(words) == 0:
-				continue
-			case words[0] == "mkdir":
-				for _, d := range words[1:] {
-					if !strings.HasPrefix(d, "-") {
-						if err := os.MkdirAll(filepath.Join(dir, d), 0o755); err != nil {
-							t.Fatal(err)
-						}
-					}
-				}
 				continue
 			case words[0] != "floe" || len(words) < 3:
 				t.Fatalf("%s: the setup runs %q, which this test does not", repositoryAgentDocPath, line)

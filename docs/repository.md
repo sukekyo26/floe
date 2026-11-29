@@ -4,13 +4,15 @@ A repository can keep its specifications, design documents and runbooks as data 
 
 ## Layout
 
+`<documents>` below is the directory you keep the documents in (as `docs/design`): write it in its place in each example.
+
 ```text
 .floe/
   repository.yaml         the setting: floe's version and where the documents are
   templates/api-spec/     page.html, schema.json, example.yaml, …
   parts/                  parts of your own, if any
   themes/                 themes of your own, if any
-docs/specs/
+<documents>/
   orders.yaml             the data file, which is edited
   orders.html             its page, which floe repository render writes
   invoice.yaml
@@ -23,7 +25,7 @@ docs/specs/
 ```yaml
 version: '0.5.0'
 documents:
-  - 'docs/specs'
+  - '<documents>'
 ```
 
 - `floe repository` finds the repository by this file, from any directory in it, looking up no higher than the directory that holds `.git`. Its commands read the templates, parts and themes in `.floe/` alone, whatever is in `~/.config/floe` or the `FLOE_*_DIR` settings, and they use no server and no store. A directory of `.floe/` that is not there is none: no `.gitkeep` is needed.
@@ -36,24 +38,23 @@ documents:
 `.gitattributes` keeps what a page is compared with, and what goes into it as it is, the same on every machine, and folds the pages in GitHub's diffs:
 
 ```text
-/docs/specs/**/*.html text eol=lf linguist-generated
-/docs/specs/**/*.svg  text eol=lf
+/<documents>/**/*.html text eol=lf linguist-generated
+/<documents>/**/*.svg  text eol=lf
 /.floe/**             text=auto eol=lf
 ```
 
-For an HTML file written by hand in `docs/specs`, add a line after these that names it with `-linguist-generated` (`/docs/specs/notes.html -linguist-generated`).
+For an HTML file written by hand in `<documents>`, add a line after these that names it with `-linguist-generated` (`/<documents>/notes.html -linguist-generated`).
 
 ## Make the first template
 
 At the repository's root:
 
 ```sh
-floe repository new docs/specs
-mkdir -p docs/specs
+floe repository new <documents>
 floe repository template new api-spec
 ```
 
-`floe repository new` makes no directory of `documents`, so `mkdir` makes it. With floe's templates alone (`template: tech-spec`), leave out `template new`. Fill in the three files as [templates.md](agents/templates.md) tells, with `floe repository` before each command it names (`floe repository template check`), then write `docs/specs/orders.yaml` with `template: api-spec`. Write `"additionalProperties": false` in `schema.json`: the one floe makes takes any key. A document can name one of floe's templates too (`template: tech-spec`).
+`floe repository new` makes no directory of `documents`: make the directory `<documents>` too. With floe's templates alone (`template: tech-spec`), leave out `template new`. Fill in the three files as [templates.md](agents/templates.md) tells, with `floe repository` before each command it names (`floe repository template check`), then write `<documents>/orders.yaml` with `template: api-spec`. Write `"additionalProperties": false` in `schema.json`: the one floe makes takes any key. A document can name one of floe's templates too (`template: tech-spec`).
 
 ## Draw and check
 
@@ -69,7 +70,7 @@ Check them, which is what CI does. It checks the repository's templates, parts a
 floe repository check
 ```
 
-- Both run from any directory of the repository, and name the documents they find from its root. Give data files to either to draw or check those alone, as paths from where you are (`floe repository render docs/specs/orders.yaml` at the root).
+- Both run from any directory of the repository, and name the documents they find from its root. Give data files to either to draw or check those alone, as paths from where you are (`floe repository render <documents>/orders.yaml` at the root).
 - While any data file has a mistake, `floe repository render` writes no page, and the check tells the mistakes before the pages.
 - Put the two in whatever runs your project's commands.
 
@@ -125,19 +126,19 @@ phases:
 ## Read the pages
 
 ```sh
-floe publish --link docs/specs
+floe publish --link <documents>
 ```
 
 Run it once on each machine. The folder is a row of the management page, its pages in a tree ([links.md](links.md#a-folder)), and an open page reloads when it is drawn again.
 
-Publish no data file of `docs/specs` drawn with the repository's templates: the server draws with your templates, not the repository's, so it refuses the data file (`unknown template "api-spec"`). `floe publish` does not read `.floe/repository.yaml`.
+Publish no data file of `<documents>` drawn with the repository's templates: the server draws with your templates, not the repository's, so it refuses the data file (`unknown template "api-spec"`). `floe publish` does not read `.floe/repository.yaml`.
 
 ## Tell the agents
 
 Put this in the repository's AGENTS.md (or CLAUDE.md), so that an agent that edits a document knows:
 
 ```markdown
-The documents in docs/specs are drawn by floe. To change one, run `floe repository guide` first, and commit its data file (.yaml or .yml) and its .html together. Do not edit the .html. Draw with `floe repository render`, check with `floe repository check`. Their templates are in .floe/, which some searches leave out.
+The documents in <documents> are drawn by floe. To change one, run `floe repository guide` first, and commit its data file (.yaml or .yml) and its .html together. Do not edit the .html. Draw with `floe repository render`, check with `floe repository check`. Their templates are in .floe/, which some searches leave out.
 ```
 
 ## What to watch
@@ -145,4 +146,4 @@ The documents in docs/specs are drawn by floe. To change one, run `floe reposito
 - **Pages nobody changed that fail**: the check says so when floe is of another version than drew them, or when a template, part or theme changed in a pull request merged meanwhile: take in the latest, draw again and commit the pages.
 - **floe's version**: another version may draw a page otherwise, so `floe repository` refuses one other than `.floe/repository.yaml` names. Upgrade in a pull request of its own: write the new version in `.floe/repository.yaml` and in the CI (twice on its line), install it, run `floe repository render` and commit the pages. A floe built from its source between two releases may draw otherwise though the part of its version before the `+` is the same: draw the pages with a release, whose version has no `+`.
 - **AWS, Google Cloud and Azure icons**: floe does not ship them, so each machine and the CI fetch them before drawing, in a step after Install floe ([commands.md](commands.md#floe-icons-fetch-set-zip-or-url)). `floe icons fetch aws` and `floe icons fetch gcp` take the newest set, and an icon changed in it changes the pages: to hold one AWS set, give its zip's URL, which holds its date (`floe icons fetch aws https://…/Icon-package_….zip`), in the CI and on your machine; Google's two zips have one URL whatever they hold, so keep the zips and give both. Azure's zip is downloaded by hand after agreeing to its terms and given to `floe icons fetch azure`. Lucide's icons are built in.
-- **Many pages**: one `floe repository render` may hold 512 MiB of memory, its pages together ([commands.md](commands.md#floe-render-datayaml)). Past it, give it the data files of the folders of `docs/specs` one folder at a time.
+- **Many pages**: one `floe repository render` may hold 512 MiB of memory, its pages together ([commands.md](commands.md#floe-render-datayaml)). Past it, give it the data files of the folders of `<documents>` one folder at a time.

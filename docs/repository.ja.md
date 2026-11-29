@@ -4,13 +4,15 @@
 
 ## 置き方
 
+下の `<documents>` は、文書を置くディレクトリです（`docs/design` など）。どの例でも、その所に書きます。
+
 ```text
 .floe/
   repository.yaml         設定（floe の版と、文書の置き場所）
   templates/api-spec/     page.html・schema.json・example.yaml など
   parts/                  自分の部品（あれば）
   themes/                 自分のテーマ（あれば）
-docs/specs/
+<documents>/
   orders.yaml             直すデータファイル
   orders.html             そのページ（floe repository render が書く）
   invoice.yaml
@@ -23,7 +25,7 @@ docs/specs/
 ```yaml
 version: '0.5.0'
 documents:
-  - 'docs/specs'
+  - '<documents>'
 ```
 
 - `floe repository` は、このファイルでリポジトリを見つけます。リポジトリの中のどのディレクトリからでも上へ探し、`.git` のあるディレクトリより上は探しません。そのコマンドが読むテンプレート・部品・テーマは `.floe/` のものだけで、`~/.config/floe` や `FLOE_*_DIR` の設定にあるものは読まず、サーバーも保存先も使いません。`.floe/` の中の無いディレクトリは「無い」として扱うので、`.gitkeep` は要りません。
@@ -36,24 +38,23 @@ documents:
 `.gitattributes` で、ページと比べるものと、ページにそのまま入るものを、どのマシンでも同じバイトにし、GitHub の差分ではページを畳みます。
 
 ```text
-/docs/specs/**/*.html text eol=lf linguist-generated
-/docs/specs/**/*.svg  text eol=lf
+/<documents>/**/*.html text eol=lf linguist-generated
+/<documents>/**/*.svg  text eol=lf
 /.floe/**             text=auto eol=lf
 ```
 
-`docs/specs` に手で書いた HTML を置くときは、これらの後に、それを `-linguist-generated` で名指す行を足します（`/docs/specs/notes.html -linguist-generated`）。
+`<documents>` に手で書いた HTML を置くときは、これらの後に、それを `-linguist-generated` で名指す行を足します（`/<documents>/notes.html -linguist-generated`）。
 
 ## 最初のテンプレート
 
 リポジトリの根で走らせます：
 
 ```sh
-floe repository new docs/specs
-mkdir -p docs/specs
+floe repository new <documents>
 floe repository template new api-spec
 ```
 
-`floe repository new` は `documents` のディレクトリを作らないので、`mkdir` で作ります。floe のテンプレートだけを使うなら（`template: tech-spec`）、`template new` は要りません。[templates.md](agents/templates.md) のとおりに 3 つのファイルを書き（そこに出るコマンドには、頭に `floe repository` を付けます。`floe repository template check`）、`docs/specs/orders.yaml` を `template: api-spec` で書きます。`schema.json` には `"additionalProperties": false` を書きます（floe が作るものは、どの鍵も通します）。文書は、floe のテンプレート（`template: tech-spec`）も名指せます。
+`floe repository new` は `documents` のディレクトリを作らないので、ディレクトリ `<documents>` も作ります。floe のテンプレートだけを使うなら（`template: tech-spec`）、`template new` は要りません。[templates.md](agents/templates.md) のとおりに 3 つのファイルを書き（そこに出るコマンドには、頭に `floe repository` を付けます。`floe repository template check`）、`<documents>/orders.yaml` を `template: api-spec` で書きます。`schema.json` には `"additionalProperties": false` を書きます（floe が作るものは、どの鍵も通します）。文書は、floe のテンプレート（`template: tech-spec`）も名指せます。
 
 ## 描く・確かめる
 
@@ -125,19 +126,19 @@ phases:
 ## ページを読む
 
 ```sh
-floe publish --link docs/specs
+floe publish --link <documents>
 ```
 
 マシンごとに 1 回走らせます。フォルダは管理ページの 1 行になり、ページは木で並びます（[links.ja.md](links.ja.md#フォルダ)）。開いているページは、描き直すと読み直されます。
 
-リポジトリのテンプレートで描く `docs/specs` のデータファイルは publish しません。サーバーはリポジトリのでなく自分のテンプレートで描くので、そのデータファイルを断ります（`unknown template "api-spec"`）。`floe publish` は `.floe/repository.yaml` を読みません。
+リポジトリのテンプレートで描く `<documents>` のデータファイルは publish しません。サーバーはリポジトリのでなく自分のテンプレートで描くので、そのデータファイルを断ります（`unknown template "api-spec"`）。`floe publish` は `.floe/repository.yaml` を読みません。
 
 ## エージェントに知らせる
 
 リポジトリの AGENTS.md（か CLAUDE.md）に次を書くと、文書を直すエージェントに伝わります。
 
 ```markdown
-The documents in docs/specs are drawn by floe. To change one, run `floe repository guide` first, and commit its data file (.yaml or .yml) and its .html together. Do not edit the .html. Draw with `floe repository render`, check with `floe repository check`. Their templates are in .floe/, which some searches leave out.
+The documents in <documents> are drawn by floe. To change one, run `floe repository guide` first, and commit its data file (.yaml or .yml) and its .html together. Do not edit the .html. Draw with `floe repository render`, check with `floe repository check`. Their templates are in .floe/, which some searches leave out.
 ```
 
 ## 気を付けること
@@ -145,4 +146,4 @@ The documents in docs/specs are drawn by floe. To change one, run `floe reposito
 - **誰も変えていないページが落ちるとき**：ページを描いたのと別の版の floe か、その間にマージされた PR がテンプレート・部品・テーマを変えたときです。最新を取り込み、描き直して、ページをコミットします。
 - **floe の版**：別の版はページを違う形に描くことがあるので、`floe repository` は `.floe/repository.yaml` が名指すのと別の版を断ります。版を上げるのは専用の PR にします。`.floe/repository.yaml` と CI（同じ行に 2 か所）に新しい版を書き、入れて、`floe repository render` を走らせ、ページをコミットします。ソースからビルドした、リリースとリリースの間の floe は、`+` の前の版が同じでも違う形に描くことがあります。ページは、版に `+` の無いリリースの floe で描きます。
 - **AWS・Google Cloud・Azure のアイコン**：floe は同梱しないので、描く前に、各マシンと CI が取ってきます（CI では Install floe の次の段。[commands.ja.md](commands.ja.md#floe-icons-fetch-セット-zip-か-url)）。`floe icons fetch aws` と `floe icons fetch gcp` は最新のセットを取り、アイコンが変わるとページも変わります。AWS を 1 つのセットに留めるには、その zip の URL（日付が入る）を、CI でも自分のマシンでも渡します（`floe icons fetch aws https://…/Icon-package_….zip`）。Google の 2 つの zip は、中身が変わっても URL が同じなので、zip を取っておいて両方を渡します。Azure の zip は、条件に同意して手で落とし、`floe icons fetch azure` に渡します。Lucide のアイコンは組み込みです。
-- **ページが多いとき**：1 回の `floe repository render` が使えるメモリは、そのページ全部を合わせて 512 MiB までです（[commands.ja.md](commands.ja.md#floe-render-datayaml)）。超えたら、`docs/specs` のフォルダのデータファイルを、1 つのフォルダずつ渡します。
+- **ページが多いとき**：1 回の `floe repository render` が使えるメモリは、そのページ全部を合わせて 512 MiB までです（[commands.ja.md](commands.ja.md#floe-render-datayaml)）。超えたら、`<documents>` のフォルダのデータファイルを、1 つのフォルダずつ渡します。
