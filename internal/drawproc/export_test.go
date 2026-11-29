@@ -9,3 +9,8 @@ type Stopper = stopper
 func (c *Child) SetAfter(after func(d time.Duration, f func()) Stopper) {
 	c.after = after
 }
+
+// SetStart has c wait start for a child to be ready.
+func (c *Child) SetStart(start time.Duration) {
+	c.start = start
+}

@@ -3,6 +3,7 @@ package drawproc_test
 import (
 	"bytes"
 	"context"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"os"
 	"os/exec"
@@ -50,12 +51,26 @@ func serve(mode string) int {
 	if mode == "hold" {
 		guard.Start(64<<20, 0, func(string, guard.Over) { os.Exit(drawproc.Stopped) }).Drawing("")
 	}
+	// Before it is ready, as a slow start (a busy Windows), a start that fails, and one that never ends
+	switch mode {
+	case "slowstart":
+		time.Sleep(2 * time.Second)
+	case "diestart":
+		_, _ = os.Stderr.WriteString("no kit here")
+		return 1
+	case "neverstart":
+		time.Sleep(time.Hour)
+	}
 	var kept [][]byte
 	limit := time.Hour
 	if mode == "selftime" {
 		limit = time.Second
 	}
-	err = drawproc.Serve(os.Stdin, os.Stdout, build, limit, os.Exit, func(job drawproc.Job) drawproc.Result {
+	own := build
+	if mode == "otherbuild" {
+		own = "another-build"
+	}
+	err = drawproc.Serve(os.Stdin, os.Stdout, own, limit, os.Exit, func(job drawproc.Job) drawproc.Result {
 		switch {
 		case mode == "hold" && job.File == "hold.yaml":
 			// 512 MiB at most, so that a watch that fails ends.
@@ -239,13 +254,24 @@ func (g goneOff) Stop() bool {
 	return false
 }
 
+// held is a timer that never goes off.
+type held struct{}
+
+func (held) Stop() bool { return true }
+
 // A page whose time runs out as its answer comes is drawn, and the next page is drawn by a new child: not by the
 // one ended, as draw_time.
 func TestChildTimeAtAnswer(t *testing.T) {
 	t.Parallel()
 
 	d := children(t, build, "draw")
-	d.SetAfter(func(_ time.Duration, f func()) drawproc.Stopper { return goneOff{f: f} })
+	d.SetStart(time.Hour)
+	d.SetAfter(func(after time.Duration, f func()) drawproc.Stopper {
+		if after == time.Hour {
+			return held{}
+		}
+		return goneOff{f: f}
+	})
 	s := d.Start(t.Context())
 	defer s.Close()
 	for i := range 2 {
@@ -266,5 +292,113 @@ func TestChildEndsItself(t *testing.T) {
 	got := s.Draw(job("slow.yaml", page))
 	if key, file := mistake(got); key != "draw_time" || file != "slow.yaml" || time.Since(began) > 20*time.Second {
 		t.Errorf("drawn with %v after %v, want draw_time at slow.yaml within 20 seconds", got.Err, time.Since(began))
+	}
+}
+
+// The time of a page begins once the child takes the request: armed after a child slow to start has started, which
+// draws.
+func TestChildStartNotTimed(t *testing.T) {
+	t.Parallel()
+
+	d := childrenFor(t, build, "slowstart", time.Minute)
+	d.SetStart(time.Hour)
+	began := time.Now()
+	var armed time.Duration
+	d.SetAfter(func(after time.Duration, _ func()) drawproc.Stopper {
+		if after == time.Minute {
+			armed = time.Since(began)
+		}
+		return held{}
+	})
+	s := d.Start(t.Context())
+	defer s.Close()
+	if got := s.Draw(job("p.yaml", page)); got.Err != nil || len(got.Page) == 0 || armed < 2*time.Second {
+		t.Errorf("a child slow to start drew with %v, its page timed from %v, want after its 2 seconds' start", got.Err, armed)
+	}
+}
+
+// A child that takes the request just as the start's time runs out is ended as not ready, not as draw_time.
+func TestChildStartAtMark(t *testing.T) {
+	t.Parallel()
+
+	d := children(t, build, "draw")
+	d.SetStart(time.Hour)
+	d.SetAfter(func(after time.Duration, f func()) drawproc.Stopper {
+		if after == time.Hour {
+			return goneOff{f: f}
+		}
+		return held{}
+	})
+	s := d.Start(t.Context())
+	defer s.Close()
+	if got := s.Draw(job("p.yaml", page)); got.Err == nil || !strings.Contains(got.Err.Error(), "was not ready within 3600 seconds") {
+		t.Errorf("drawn with %v, want floe's failure, not ready", got.Err)
+	}
+}
+
+// A floe of another build, either age, is told draw_build at once: a child of another build answers with no mark, which
+// the server takes as the answer; and Serve answers a request of another build before any mark, as a server before
+// the mark reads it.
+func TestChildOtherBuild(t *testing.T) {
+	t.Parallel()
+
+	s := childrenFor(t, build, "otherbuild", time.Minute).Start(t.Context())
+	defer s.Close()
+	began := time.Now()
+	if key, _ := mistake(s.Draw(job("p.yaml", page))); key != "draw_build" || time.Since(began) > 20*time.Second {
+		t.Errorf("a child of another build told %q after %v, want draw_build at once", key, time.Since(began))
+	}
+	req, err := jsonv2.Marshal(map[string]any{"build": "another-build", "job": job("p.yaml", page)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := drawproc.Serve(bytes.NewReader(req), &out, build, time.Hour, func(int) {}, func(drawproc.Job) drawproc.Result {
+		t.Error("a request of another build drawn")
+		return drawproc.Result{Page: nil, Warnings: nil, Err: nil, Read: nil, Places: nil}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if first, _, _ := strings.Cut(out.String(), "\n"); !strings.HasPrefix(first, "{") || !strings.Contains(first, "draw_build") {
+		t.Errorf("Serve wrote first %s, want the answer draw_build", first)
+	}
+}
+
+// A child that ends before it is ready, or is not ready within the limit, is floe's failure, which tells what it wrote
+// on stderr or the limit, not the page's draw_time; a child called off as it starts frees its slot.
+func TestChildStartFails(t *testing.T) {
+	t.Parallel()
+
+	// The start's time: past a start under the race detector for the child that ends, 1 second for the one never ready
+	for _, c := range []struct {
+		mode, told string
+		start      time.Duration
+	}{
+		{"diestart", "no kit here", time.Minute},
+		{"neverstart", "was not ready within 1 seconds", time.Second},
+	} {
+		d := childrenFor(t, build, c.mode, time.Second)
+		d.SetStart(c.start)
+		s := d.Start(t.Context())
+		began := time.Now()
+		got := s.Draw(job("p.yaml", page))
+		s.Close()
+		if key, _ := mistake(got); key != "" || got.Err == nil || !strings.Contains(got.Err.Error(), c.told) ||
+			time.Since(began) > 20*time.Second {
+			t.Errorf("%s: drawn with %v after %v, want floe's failure telling %q", c.mode, got.Err, time.Since(began), c.told)
+		}
+	}
+	d := childrenFor(t, build, "neverstart", time.Hour)
+	for range drawproc.Children + 1 {
+		ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
+		s := d.Start(ctx)
+		if ctx.Err() != nil {
+			t.Error("a slot was still held by a child called off as it started")
+		}
+		if got := s.Draw(job("p.yaml", page)); got.Err == nil {
+			t.Error("a child called off as it starts drew")
+		}
+		s.Close()
+		cancel()
 	}
 }
