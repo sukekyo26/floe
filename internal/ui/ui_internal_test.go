@@ -58,12 +58,16 @@ func TestPageRendersInTheReadersLanguage(t *testing.T) {
 // is in the catalogs, and their comments are English too. A part's words.yaml holds its words in every
 // language, as a catalog does: its comment lines and its en, which a page of a language it has no words
 // of is drawn in, are kept in English. An example in another language (example.ja.yaml) is a page in it, which the
-// help draws in that language: the show commands do not print it (kit.ShowsFile).
+// help draws in that language: the show commands do not print it (kit.ShowsFile), so that it holds no comment for
+// one who copies it, as an English example does.
 func TestSourcesAreInEnglish(t *testing.T) {
 	t.Parallel()
 
 	for name, src := range builtinSources(t) {
 		if !kit.ShowsFile(path.Base(name)) {
+			if comment := regexp.MustCompile(`(?m)^#.*`).FindString(src); comment != "" {
+				t.Errorf("%s, an example no show prints, holds a comment: %q", name, comment)
+			}
 			continue
 		}
 		if isWords(name) {
