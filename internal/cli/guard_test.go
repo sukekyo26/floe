@@ -170,3 +170,57 @@ func TestPageSize(t *testing.T) {
 		}
 	}
 }
+
+// A command that draws a file longer than floe draws one for stops, telling it at that file (exit code 1); render
+// writes nothing, and a right page is drawn. The slow file takes about 8 seconds unwatched, far past the second on a
+// fast machine, and ends within guardedFloe's minute with the race detector, so that a watch that fails fails the
+// test, not its time; a right page takes a few milliseconds with it.
+func TestDrawTime(t *testing.T) {
+	t.Parallel()
+
+	const (
+		slowTemplate = `{"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object",
+		"properties": {"n": {"type": "integer"}, "big": {"type": "string"}}}`
+		slowPage = "<!doctype html><html lang=\"{{.Lang}}\"><head><title>{{.Title}}</title></head>" +
+			"<body><p>{{.Calc.hits}}</p></body></html>"
+		slowComputed = `hits: 'count(1..(n ?? 0), (big ?? "") contains "y")'` + "\n"
+	)
+	slow := "n: 990000\nbig: " + strings.Repeat("x", 900000) + "\n"
+	dir := write(t, map[string]string{
+		"templates/slow/schema.json":   slowTemplate,
+		"templates/slow/page.html":     slowPage,
+		"templates/slow/computed.yaml": slowComputed,
+		"templates/slow/example.yaml":  "template: slow\nlang: en\n" + slow,
+		"slow.yaml":                    "template: slow\nlang: en\ntitle: T\n" + slow,
+		"right.yaml":                   "template: slow\nlang: en\ntitle: T\nn: 10\n",
+	})
+	vars := cli.HomeEnv(filepath.Join(dir, "home"), map[string]string{
+		"FLOE_TEMPLATES_DIR": filepath.Join(dir, "templates"), "FLOE_PARTS_DIR": filepath.Join(dir, "parts"),
+		"FLOE_THEMES_DIR": filepath.Join(dir, "themes"), drawSeconds: "1",
+	})
+	for _, d := range []string{"parts", "themes", "home"} {
+		if err := os.Mkdir(filepath.Join(dir, d), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const stopped = ": drawing it took more than 1 second"
+	for _, c := range []struct {
+		args []string
+		file string
+	}{
+		{[]string{"check", "right.yaml", "slow.yaml"}, "slow.yaml"},
+		{[]string{"render", "--out-dir", "out", "slow.yaml"}, "slow.yaml"},
+		{[]string{"template", "check"}, "example.yaml"},
+	} {
+		code, stderr := guardedFloe(t, dir, vars, c.args...)
+		if !strings.Contains(stderr, c.file+stopped) || code != 1 {
+			t.Errorf("floe %v = %d, %q; want %q at %s and 1", c.args, code, stderr, stopped, c.file)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, "out")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("floe render that stopped wrote %v", err)
+	}
+	if code, stderr := guardedFloe(t, dir, vars, "check", "right.yaml"); code != 0 {
+		t.Errorf("floe check right.yaml = %d, %q", code, stderr)
+	}
+}

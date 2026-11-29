@@ -162,7 +162,9 @@ that points your agent to it (floe skill install --help lists the agents).`,
 			return err //nolint:wrapcheck // a stdout write error needs no extra context
 		},
 	})
-	a := &app{env: env, out: out, warnings: nil, told: nil, guard: nil, stopCode: 0, drawer: nil, repo: nil}
+	a := &app{
+		env: env, out: out, warnings: nil, told: nil, guard: nil, stopCode: 0, untimed: false, drawer: nil, repo: nil,
+	}
 	root.AddCommand(
 		a.archiveCmd(), a.checkCmd(), a.diagramCmd(), a.drawChildCmd(),
 		a.guideCmd(),

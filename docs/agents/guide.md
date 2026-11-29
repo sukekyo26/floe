@@ -80,7 +80,7 @@ A document a repository keeps is a YAML file with `template` and `lang` at its t
 
 - Drawing a page, and the page drawn, MUST stay within these limits: past any, floe refuses the page at its data file.
   - 512 MiB of memory to draw it (`drawing it needed more than 512 MiB of memory`)
-  - 30 seconds to draw it on the server (`drawing it took more than 30 seconds`)
+  - 30 seconds to draw it (`drawing it took more than 30 seconds`)
   - 80 MiB of HTML drawn (`the page drawn is … MiB, over the 80 MiB a page may be`)
 - Do not repeat a long text for each item of a list, in an expression or in `page.html` (`floe template guide`).
 - On Windows, what floe reads and writes MUST be on a local drive: the data file, a file or folder to link, the repository, the store, and the directories of your own templates, parts and themes. Any local folder will do; a network share or a network drive will not, nor a symlink or junction that leads to one.

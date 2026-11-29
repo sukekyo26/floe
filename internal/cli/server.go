@@ -122,9 +122,6 @@ func (a *app) drawing() (store.Drawing, error) {
 	return store.Drawing{Kit: k, Icons: a.iconStore(), Draw: a.drawer, Err: nil}, nil
 }
 
-// drawTime is how long the server lets one page be drawn: drawproc.Limit, shorter in a test.
-var drawTime = drawproc.Limit
-
 // drawChildren is the Drawer of the server of build: floe __draw, the binary exe, with the settings the server has.
 // LIMIT: floe __draw reads one's own parts, themes and templates itself, as the server does each second: one changed
 // in between is drawn with as it is now, a second's difference, as the server's own drawing had.

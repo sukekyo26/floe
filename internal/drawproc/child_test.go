@@ -48,7 +48,7 @@ func serve(mode string) int {
 		return 1
 	}
 	if mode == "hold" {
-		guard.Start(64<<20, func(string) { os.Exit(drawproc.Stopped) }).Drawing("")
+		guard.Start(64<<20, 0, func(string, guard.Over) { os.Exit(drawproc.Stopped) }).Drawing("")
 	}
 	var kept [][]byte
 	limit := time.Hour
