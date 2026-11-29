@@ -1,16 +1,15 @@
 template: report
 lang: ja
-title: '顧客の住所の列の分割'
+title: '顧客の住所の分割'
 eyebrow: '報告 · 2030-05'
 lead: '顧客の住所を都道府県・市区町村・番地以降の 3 列に分けた。自動で分けられたのは 12,311 件、手作業で直したのは 169 件。'
 sections:
   - heading: '移行の実施'
     parts:
-      - text: '2030-05-16 の夜に実施し、確認を含めて **15 分**で終わった。その後アプリを再起動し、応答を確かめた。'
+      - text: '2030-05-16 の夜に実施し、確認を含めて **15 分**で終わった。列の追加に再起動は要らない。移行の後、3 つの列に書き込む新しい版のアプリをデプロイし、応答を確かめた。'
       - terminal:
           shell: bash
           steps:
-            - run: 'sudo systemctl restart orders'
             - run: 'curl -fsS localhost:8080/health'
               out: 'ok'
     sections:
@@ -53,7 +52,7 @@ sections:
       - columns:
           - title: '営業事務'
             parts:
-              - text: '受注を**都道府県**ごとに並べ替え・集計できるようになり、配送業者の伝票にも項目を分けて書ける。'
+              - text: '受注を**都道府県**ごとに並べ替え・集計できるようになり、配送業者の伝票にも項目を 1 つずつ写せる。'
           - title: 'クエリと帳票'
             parts:
               - text: '`address` の代わりに `region`・`city`・`street` を読む。'

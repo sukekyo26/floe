@@ -1,17 +1,16 @@
 # An example of the structure: pick the parts from floe part list, and floe part show <part> schema.json prints a part's keys.
 template: report
 lang: en
-title: 'Splitting the customers'' address'
+title: 'Splitting customer addresses'
 eyebrow: 'Report · 2030-05'
 lead: 'Each customer''s address is now three columns, region, city and street: 12,311 split automatically and 169 by hand.'
 sections:
   - heading: 'The migration'
     parts:
-      - text: 'It ran on the night of 2030-05-16 and took **15 minutes**, the checks included; then the app was restarted and checked.'
+      - text: 'It ran on the night of 2030-05-16 and took **15 minutes**, the checks included. Adding columns needs no restart: the new version of the app, which writes the three columns, was deployed after the migration and checked.'
       - terminal:
           shell: bash
           steps:
-            - run: 'sudo systemctl restart orders'
             - run: 'curl -fsS localhost:8080/health'
               out: 'ok'
     sections:
@@ -54,7 +53,7 @@ sections:
       - columns:
           - title: 'Sales operations'
             parts:
-              - text: 'Orders can now be sorted and counted by **region**, and the delivery company''s form gets the fields apart.'
+              - text: 'Orders can now be sorted and counted by **region**, and each field can be copied into the delivery company''s form one by one.'
           - title: 'Queries and reports'
             parts:
               - text: 'Read `region`, `city` and `street` instead of `address`.'

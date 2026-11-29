@@ -347,10 +347,10 @@ section > h2 { font-size: 1.1rem; }
 <div class="floe-column">
 <article data-floe-look="panel">
 <header>
-<p class="kind">Decision record <span class="number">ADR 0008</span> <span class="date">2030-05-08</span></p>
+<p class="kind">Decision record <span class="number">ADR-0008</span> <span class="date">2030-05-08</span></p>
 <h1 id="write-the-order-csv-in-utf-8-with-a-bom-and-crlf-line-ends">Write the order CSV in UTF-8 with a BOM and CRLF line ends</h1><p class="status accepted" data-floe-part="cell" data-floe-tone="good">Accepted</p><p class="deciders">Decided by: Back-office systems team</p>
 </header>
-<section><h2 id="context">Context</h2><div data-floe-markdown=""><p>The order desk is getting an <strong>Export CSV</strong> button on the order list (<a href="docs/order-csv-prd.html">the PRD</a>). Sales
+<section><h2 id="context">Context</h2><div data-floe-markdown=""><p>The order desk is getting an <strong>Export CSV</strong> button on the order list (<a href="/a/order-csv-prd/">the PRD</a>). Sales
 operations open the file in their spreadsheet program by double-clicking it, and customers&#39; names hold Japanese
 text, so the file&#39;s encoding decides whether those names show as written.</p></div></section>
 <section class="decision"><h2 id="decision">Decision</h2><div data-floe-markdown=""><p>Write the file in UTF-8 with a byte order mark (BOM) at the start, and end each line with CRLF, as RFC 4180 says
@@ -361,7 +361,7 @@ text shown correctly.</p></div></section>
 </div></section>
 <section><h2 id="related-records">Related records</h2>
 <ul data-floe-part="links">
-<li><a href="docs/order-csv-prd.html"><span class="to">docs</span><span class="title">CSV export PRD</span></a><span class="text">Export the order list to CSV</span></li>
+<li><a href="/a/order-csv-prd/"><span class="to">docs</span><span class="title">CSV export PRD</span></a><span class="text">Export the order list to CSV</span></li>
 </ul>
 </section>
 </article>

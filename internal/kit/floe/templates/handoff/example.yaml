@@ -24,15 +24,15 @@ done:
   - { what: 'The app''s tests pass on 16', ref: '#234' }
   - { what: 'A **full** backup of staging taken before its upgrade' }
 doing:
-  - who: 'Daichi Ito'
+  - who: 'Daichi Ito (from Yui Tanaka)'
     what: 'Checking the slow-query list against 16 on staging'
     where: '12 of 20 queries checked; the order list''s queries are next'
     state: doing
   - who: 'Aya Sato'
     what: 'The night production stops'
-    where: 'Waiting on sales operations to agree the night'
+    where: 'Waiting on sales operations to agree on the night'
     state: waiting
-  - who: 'Daichi Ito'
+  - who: 'Daichi Ito (from Yui Tanaka)'
     what: 'Timing the upgrade on a copy of production'
     where: 'The spare server for the copy is not ready yet'
     state: blocked

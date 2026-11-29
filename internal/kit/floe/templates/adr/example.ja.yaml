@@ -1,12 +1,12 @@
 template: adr
 lang: ja
 title: '受注の CSV は BOM 付き UTF-8・改行 CRLF で書き出す'
-number: 'ADR 0008'
+number: 'ADR-0008'
 date: 2030-05-08
 status: accepted
 deciders: '業務システムチーム'
 context: |
-  受注管理システムの受注一覧に **CSV 出力**ボタンを追加する（[PRD](docs/order-csv-prd.html)）。営業事務は、
+  受注管理システムの受注一覧に **CSV 出力**ボタンを追加する（[要件定義書](/a/order-csv-prd/)）。営業事務は、
   出力したファイルをダブルクリックして表計算ソフトで開く。顧客名には日本語が含まれるため、
   文字コードによっては顧客名が正しく表示されない。
 decision: |
@@ -27,4 +27,4 @@ more:
   - heading: '関連文書'
     parts:
       - links:
-          - { title: 'CSV 出力の PRD', url: 'docs/order-csv-prd.html', text: '受注一覧を CSV で出力する' }
+          - { title: '要件定義書：受注一覧の CSV 出力', url: '/a/order-csv-prd/', text: '受注一覧を CSV で出力する' }

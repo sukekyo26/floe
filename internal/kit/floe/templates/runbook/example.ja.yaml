@@ -41,7 +41,7 @@ steps:
         - run: 'curl -fsS localhost:8080/health'
           out: 'ok'
   - title: 'ローテーションの設定が `rotate 14` であることを確かめる'
-    text: 'ほかの値なら下の内容に直し、もう一度確かめる。'
+    text: 'ほかの値なら下の内容に直し、もう一度確かめる。`rotate` を直しても 14 を超えた古いログは消えないため、手順 2 も実行する。'
     run:
       shell: bash
       steps:

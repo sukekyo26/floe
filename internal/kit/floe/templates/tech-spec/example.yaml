@@ -10,14 +10,15 @@ reviewers: ['Daichi Ito', 'Aya Sato']
 date: 2030-05-14
 summary: 'The server reads the orders of a period 1,000 rows at a time and writes the CSV as it reads, so memory stays small even at 50,000 rows.'
 related:
-  - { title: 'Requirements: export the order list to CSV', url: 'docs/order-csv-prd.html', text: 'What this meets' }
+  - { title: 'Requirements: export the order list to CSV', url: '/a/order-csv-prd/', text: 'What this meets' }
   - { title: 'ADR-0008: the encoding of CSV files', url: '/a/adr-0008/', text: 'UTF-8 with BOM, CRLF' }
 background: |
   Today the order list can only be **read on screen**. Sales operations copy its orders into a spreadsheet by hand
   for the monthly reports, about 3 hours a month for each of the six people.
 
   The requirements ask for a file of the orders of a period, up to 50,000 rows, downloaded from the order list. The
-  order desk takes about 4,000 orders a month, so a year, the longest period, is about 48,000 rows.
+  order desk takes about 4,000 orders a month, so a usual year, the longest period, is about 48,000 rows; a busy
+  year can go over 50,000, and is then exported in two halves.
 goals:
   - 'A file of up to 50,000 rows downloads while the server holds only a small part of it'
   - 'The same orders always give the same bytes'
@@ -30,7 +31,7 @@ solution: |
   then one query counts the orders that match; over 50,000 it answers with an error and writes no file. Otherwise it
   reads the orders 1,000 rows at a time, ordered by order number, and writes each page to the response as soon as it
   is read, so the server never holds more than one page. After the last row it writes a line to the export log.
-  The period dialog asks `GET /orders/export/count` with the same period and filter, so it says "too many" before
+  The period dialog calls `GET /orders/export/count` with the same period and filter, so it says "too many" before
   **Download** is pressed.
 diagram:
   title: 'The web app reads the orders page by page and writes the CSV as it reads'
@@ -77,7 +78,7 @@ data:
         - ['Order number', '`orders.order_no`', 'ORD-30412']
         - ['Order date', '`orders.ordered_on`', '2030-04-30']
         - ['Customer name', '`customers.name`', 'Kita Foods']
-        - ['Product count', '`order_items`, counted', '3']
+        - ['Product count', 'Line items of the order (rows in `order_items`), as in the list''s Products column', '3']
         - ['Total', '`orders.total`, yen, no comma', '12800']
         - ['Status', '`orders.status`', 'Shipped']
 interfaces:
@@ -91,27 +92,27 @@ interfaces:
 
         func ExportCSV(ctx context.Context, w io.Writer, q OrderQuery) (rows int, err error)
 impact:
-  - { what: 'Web app', text: 'Two new endpoints, and the **Export CSV** button on the order list' }
+  - { what: 'Web app', text: 'Two new endpoints, the **Export CSV** button on the order list, and a page in the admin screens listing the export log' }
   - { what: Database, text: 'A new table `export_log`; the orders are only read' }
   - { what: Operations, text: 'No new process to run; each export and its seconds are in the export log' }
 security:
-  - 'Only staff with the sales or admin role may call the endpoint; others get `403`'
+  - 'Only staff with the sales or admin role may call the endpoints; others get `403`'
   - 'The export log holds who, when, the period, the number of rows and the seconds it took, not the orders'
 testing:
   - 'A fixture of 3 orders is exported and compared byte for byte: the BOM, CRLF, and a customer name with a comma and a double quote, quoted as RFC 4180 says'
-  - 'An export of 50,000 rows on staging: measured at about 4 seconds'
+  - 'An export of 50,000 rows on staging: about 4 seconds, measured with a prototype on 2030-05-13'
 rollout:
-  - { title: 'Ship behind a flag, on for sales operations only', text: 'They export the May orders on staging and compare the file with their own report.' }
-  - { title: 'Turn it on for every sales and admin user', text: 'In the June release on 2030-06-28.' }
+  - { title: 'Turn it on with a feature flag for sales operations only, on staging', text: 'They export the April orders and compare the file with their own report.' }
+  - { title: 'Turn it on in production for every sales and admin user', text: 'In the June release on 2030-06-28.' }
   - { title: 'Remove the flag' }
 monitoring:
-  - 'Time of an export, from the export log: someone looks past **10** seconds'
+  - 'Time of an export, from the export log: an alert when an export takes more than **10** seconds'
   - 'Exports a day, from the export log'
 risks:
-  - { risk: 'A failure part way cuts the export', mitigation: 'When the server stops part way, it closes the connection without ending the response, and the browser saves no file (checked in Chrome: a complete download saved `orders.csv`, one cut part way saved nothing); the user exports again' }
+  - { risk: 'A failure part way cuts the export', mitigation: 'When the server stops part way, it closes the connection without ending the response, and the browser saves no file (checked in Chrome: a complete download saved `orders-2030-04-01-2030-04-30.csv`, one cut part way saved nothing); the user exports again' }
   - { risk: 'Orders saved during an export make the count and the rows differ', mitigation: 'The count and the reads run in one `REPEATABLE READ` transaction, so they see the same orders' }
 open:
-  - { question: 'Is the export log shown in the admin screens, or read from the database only?', by: 'Daichi Ito' }
+  - { question: 'How long is the export log kept?', by: 'Daichi Ito' }
 more:
   - heading: Glossary
     parts:

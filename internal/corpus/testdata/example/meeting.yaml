@@ -3,7 +3,7 @@ lang: en
 title: 'Weekly sync: exporting the order list to CSV'
 date: '2030-05-20 10:00-11:00'
 place: 'Room B and a video call'
-attendees: ['Aya Sato (chair)', 'Ken Kimura', 'Yui Tanaka', 'Mika Mori (notes)']
+attendees: ['Aya Sato (chair)', 'Ken Kimura', 'Yui Tanaka', 'Mika Mori (sales operations lead, notes)']
 absent: ['Daichi Ito']
 decided:
   - 'The period stays at **one year** at most'
@@ -26,5 +26,5 @@ topics:
 
       Nothing is late for the June release.
   - title: 'The one-year limit'
-    text: 'The PRD asked whether a year is enough for the yearly report. A year is about 48,000 rows, under 50,000, so the yearly report fits one export, and the limit stays. If orders grow, we look at it again after the release.'
+    text: 'The PRD asked the sales operations lead whether a year is enough for the yearly report. Mika Mori confirmed that a usual year, about 48,000 rows, fits one export, and a busy year that goes over 50,000, like 2029-05 to 2030-04 with its spring campaign, takes two. The limit stays.'
 next: 'Monday 2030-05-27, 10:00, the same room'

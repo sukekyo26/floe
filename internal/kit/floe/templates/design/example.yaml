@@ -10,14 +10,14 @@ date: 2030-05-15
 summary: 'One button on the order list and one dialog to choose the period. The browser downloads the file, or the dialog says why it cannot.'
 related:
   - { title: 'Design file: CSV export', url: 'design/order-csv.fig', text: 'Where the screens are drawn' }
-  - { title: 'Requirements: export the order list to CSV', url: 'docs/order-csv-prd.html' }
+  - { title: 'Requirements: export the order list to CSV', url: '/a/order-csv-prd/' }
   - { title: 'Tech spec: CSV export of orders', url: '/a/order-csv-spec/' }
 goal: |
   Sales operations get the orders of a month into a file **in three steps, on a phone too**: press the button, check
   the period, download. Every screen shows one thing to do next.
 users:
   - { who: 'Sales operations staff', need: 'Make the monthly report: the orders of last month, often filtered by status' }
-  - { who: 'Administrator', need: 'Export now and then, and tell a colleague "this button on the order list"' }
+  - { who: 'Administrator', need: 'Export now and then, and show colleagues where the button is on the order list' }
 flow:
   - { from: 'Order list', action: 'Press **Export CSV**', to: 'Choose the period' }
   - { from: 'Choose the period', action: 'Press **Download**', to: 'The browser saves the file' }
@@ -33,7 +33,7 @@ screens:
     phone: assets/period.svg
     text: 'Opened by **Export CSV**; on a phone it fills the screen'
     states:
-      - { name: 'Too many orders', image: assets/too-many.svg, text: 'Over 50,000 orders; **Download** cannot be pressed and the dialog says to narrow the period' }
+      - { name: 'Too many orders', image: assets/too-many.svg, text: 'Over 50,000 orders, as in a busy year with every status; **Download** cannot be pressed and the dialog says to narrow the period' }
       - { name: 'The end date is before the start date', image: assets/bad-period.svg, text: 'The error is under the To field; **Download** cannot be pressed' }
     notes:
       - 'The period opens on last month, by order date. It can be at most 1 year'
@@ -69,7 +69,7 @@ copy:
   - { where: 'Too many orders: error', text: 'More than 50,000 orders in this period. Narrow the period.' }
   - { where: 'The end date is before the start date: error', text: 'The end date is before the start date.' }
 accessibility:
-  - 'Text on buttons and fields is 4.5:1 or more against its ground'
+  - 'Text on buttons and fields is 4.5:1 or more against its background'
   - 'An error is told in words as well as colour, tied to its field by `aria-describedby`'
   - 'An error in the dialog is read out when it appears (`role="alert"`)'
 open:

@@ -10,14 +10,15 @@ owner: 'Back-office systems team'
 date: 2030-05-10
 summary: 'Sales operations take the orders of a period out of the order desk as a CSV file, instead of copying them by hand.'
 related:
-  - { title: 'Tech spec: CSV export of orders', url: 'docs/order-csv-spec.html', text: 'How it is built' }
+  - { title: 'Tech spec: CSV export of orders', url: '/a/order-csv-spec/', text: 'How it is built' }
   - { title: 'Design: the CSV export screens', url: '/a/order-csv-design/', text: 'Screens and wording' }
 background: |
   Today sales operations copy orders from the order list into a spreadsheet **by hand** for the monthly reports.
   It takes about 3 hours a month for each person.
 
   Six people do it, so the team spends about 18 hours a month copying what the order desk already holds. The order
-  desk takes about 4,000 orders a month, so a year is about 48,000 rows.
+  desk takes about 4,000 orders a month, so a usual year is about 48,000 rows. A busy year can go over 50,000 (the
+  spring campaign took 2029-05 to 2030-04 over), and then the yearly report is exported in two halves.
 goals:
   - { what: 'Less time spent on the monthly reports', measure: 'about 3 h → under 10 min a month per person' }
   - { what: 'No orders copied by hand', measure: 'all 6 people use the export' }
@@ -42,17 +43,17 @@ functional:
     priority: must
     actor: 'Sales operations staff'
     acceptance:
-      - { given: 'A sales staff member on the order list', when: 'they choose 2030-04-01 to 2030-04-30 and press **Export CSV**', then: 'the file `orders-2030-04-01-2030-04-30.csv` downloads with the orders of April' }
+      - { given: 'A sales staff member on the order list', when: 'they press **Export CSV**, choose 2030-04-01 to 2030-04-30 in the period dialog and press **Download**', then: 'the file `orders-2030-04-01-2030-04-30.csv` downloads with the orders of April' }
   - id: FR-2
     title: 'Apply the status filter of the list to the file'
     priority: must
     actor: 'Sales operations staff'
     acceptance:
-      - { given: 'A sales staff member on the order list', when: 'they choose 2030-04-01 to 2030-04-30 and press **Export CSV**', then: 'the file `orders-2030-04-01-2030-04-30.csv` downloads with the orders of April' }
+      - { given: 'A sales staff member on the order list', when: 'they press **Export CSV**, choose 2030-04-01 to 2030-04-30 in the period dialog and press **Download**', then: 'the file `orders-2030-04-01-2030-04-30.csv` downloads with the orders of April' }
       - { when: 'the list is filtered to **Shipped** before the export', then: 'the file holds only the shipped orders of the period' }
   - id: FR-3
     title: 'Write six columns in a fixed order'
-    text: 'Order number, order date, customer name, product count, total, status'
+    text: 'Order number, order date, customer name, product count, total, status. The product count is the number of line items of the order, the same number as the list''s Products column'
     priority: must
     actor: 'Sales operations staff'
     acceptance:
@@ -68,7 +69,7 @@ functional:
 nonfunctional:
   - id: NFR-1
     kind: performance
-    title: 'A large export finishes soon'
+    title: 'A large export finishes quickly'
     target: 'under 10 s at 50,000 rows'
     priority: must
     acceptance:
@@ -76,7 +77,7 @@ nonfunctional:
   - id: NFR-2
     kind: operations
     title: 'Over 50,000 rows, nothing downloads'
-    target: '50,000 rows (a year is about 48,000)'
+    target: '50,000 rows (a usual year is about 48,000)'
     priority: must
     acceptance:
       - { given: 'A period of more than 50,000 orders', when: 'it is chosen in the period dialog', then: 'the period dialog says to narrow the period, and no file downloads' }
@@ -107,8 +108,8 @@ glossary:
   - { term: 'Export log', meaning: 'A record of each export: who, when, the period, the number of rows and the seconds it took' }
 open:
   - { question: 'Is a period of 1 year at most enough for the yearly report?', by: 'Sales operations lead' }
-  - { question: 'How long is the export log (FR-4) kept?', by: 'Operations' }
+  - { question: 'How long is the export log (FR-4) kept?', by: 'Daichi Ito' }
 more:
   - heading: 'Release plan'
     parts:
-      - text: 'Sales operations try it on staging with the May orders first, then it ships to everyone in the June release.'
+      - text: 'First a feature flag turns it on for sales operations only, on staging, where they export the April orders and compare them with their own report. Then it is turned on in production for every sales and admin user in the June release on 2030-06-28, and the flag is removed.'

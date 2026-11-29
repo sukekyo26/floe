@@ -36,7 +36,7 @@ steps:
     if_fails: 'If `df -h /var` still shows 100% after these steps, do not restart the app; call operations (Daichi Ito).'
   - title: 'Restart the app and check that orders save'
     who: 'You, then sales operations'
-    text: 'Restart the app and check its health URL. Then ask sales operations to save one order and to enter again the orders that failed.'
+    text: 'Restart the app and check its health URL. Then ask sales operations to save one order and to re-enter the orders that failed.'
     run:
       shell: bash
       steps:
@@ -44,7 +44,7 @@ steps:
         - run: 'curl -fsS localhost:8080/health'
           out: 'ok'
   - title: 'Check that the rotation setting says `rotate 14`'
-    text: 'If it says anything else, fix it as below and check again.'
+    text: 'If it says anything else, fix it as below and check again. Changing `rotate` does not remove logs already past 14, so also run step 2.'
     run:
       shell: bash
       steps:

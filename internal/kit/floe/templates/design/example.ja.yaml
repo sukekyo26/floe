@@ -7,7 +7,7 @@ date: 2030-05-15
 summary: '受注一覧のボタン 1 つと、期間を指定するダイアログ 1 つ。ファイルはブラウザがダウンロードし、できないときはダイアログがその理由を示す。'
 related:
   - { title: 'デザインファイル：CSV 出力', url: 'design/order-csv.fig', text: '画面を描いたファイル' }
-  - { title: '要件定義書：受注一覧の CSV 出力', url: 'docs/order-csv-prd.html' }
+  - { title: '要件定義書：受注一覧の CSV 出力', url: '/a/order-csv-prd/' }
   - { title: '基本設計書：受注の CSV 出力', url: '/a/order-csv-spec/' }
 goal: |
   営業事務が、**スマホからでも 3 つの手順で**、1 か月分の受注をファイルにできること（ボタンを押す、期間を確かめる、
@@ -30,7 +30,7 @@ screens:
     phone: assets/period.svg
     text: '**CSV 出力**から開く。スマホでは全画面で表示する'
     states:
-      - { name: '受注が多すぎる', image: assets/too-many.svg, text: '5 万件を超えると**ダウンロード**を押せなくし、期間を狭めるよう表示する' }
+      - { name: '受注が多すぎる', image: assets/too-many.svg, text: '5 万件を超えると（すべてのステータスで繁忙な 1 年を指定したときなど）、**ダウンロード**を押せなくし、期間を狭めるよう表示する' }
       - { name: '終了日が開始日より前', image: assets/bad-period.svg, text: '終了日の入力欄の下にエラーを表示し、**ダウンロード**を押せなくする' }
     notes:
       - '期間は受注日で指定し、初期値は前月とする。最長 1 年まで'

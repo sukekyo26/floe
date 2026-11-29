@@ -4,12 +4,12 @@
 template: adr
 lang: en
 title: 'Write the order CSV in UTF-8 with a BOM and CRLF line ends'
-number: 'ADR 0008'
+number: 'ADR-0008'
 date: 2030-05-08
 status: accepted
 deciders: 'Back-office systems team'
 context: |
-  The order desk is getting an **Export CSV** button on the order list ([the PRD](docs/order-csv-prd.html)). Sales
+  The order desk is getting an **Export CSV** button on the order list ([the PRD](/a/order-csv-prd/)). Sales
   operations open the file in their spreadsheet program by double-clicking it, and customers' names hold Japanese
   text, so the file's encoding decides whether those names show as written.
 decision: |
@@ -30,4 +30,4 @@ more:
   - heading: 'Related records'
     parts:
       - links:
-          - { title: 'CSV export PRD', url: 'docs/order-csv-prd.html', text: 'Export the order list to CSV' }
+          - { title: 'CSV export PRD', url: '/a/order-csv-prd/', text: 'Export the order list to CSV' }
