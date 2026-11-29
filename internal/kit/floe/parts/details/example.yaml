@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part details'
+title: 'Moving the wiki'
 sections:
-  - heading: 'details'
-    parts:
+  - parts:
       - details:
           title: 'Can I edit during the freeze?'
           open: true

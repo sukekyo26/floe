@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part checklist'
+title: 'Moving the wiki'
 sections:
-  - heading: 'checklist'
-    parts:
+  - parts:
       - checklist:
           - { text: 'Freeze edits', done: true }
           - text: 'Copy the **attachments**'

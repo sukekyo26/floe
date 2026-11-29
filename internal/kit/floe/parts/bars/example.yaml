@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part bars'
+title: 'Moving the wiki'
 sections:
-  - heading: 'bars'
-    parts:
+  - parts:
       - bars:
           - { label: Copied, value: 1840, unit: pages, tone: good }
           - { label: Checked, value: 1200 }

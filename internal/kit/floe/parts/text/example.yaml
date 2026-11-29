@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part text'
+title: 'Moving the wiki'
 sections:
-  - heading: 'text'
-    parts:
+  - parts:
       - text: |
           The pages move over **one weekend**; the old wiki stays readable until the new one opens.
 

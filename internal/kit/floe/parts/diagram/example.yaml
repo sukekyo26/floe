@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part diagram'
+title: 'Moving the wiki'
 sections:
-  - heading: 'diagram'
-    parts:
+  - parts:
       - diagram:
           title: 'The pages from the old server to the new host'
           parts:

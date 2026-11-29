@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part columns'
+title: 'Moving the wiki'
 sections:
-  - heading: 'columns'
-    parts:
+  - parts:
       - columns:
           - title: 'Before'
             parts:

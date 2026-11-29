@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part checks'
+title: 'Moving the wiki'
 sections:
-  - heading: 'checks'
-    parts:
+  - parts:
       - checks:
           - title: 'Do names in Japanese go through?'
             result: 'ok'

@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part chart'
+title: 'Moving the wiki'
 sections:
-  - heading: 'chart'
-    parts:
+  - parts:
       - chart:
           kind: line
           title: 'Pages copied'

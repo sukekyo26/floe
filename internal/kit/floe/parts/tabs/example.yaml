@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part tabs'
+title: 'Moving the wiki'
 sections:
-  - heading: 'tabs'
-    parts:
+  - parts:
       - tabs:
           - title: 'bash'
             parts:

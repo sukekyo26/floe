@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part image'
+title: 'Moving the wiki'
 sections:
-  - heading: 'image'
-    parts:
+  - parts:
       - image:
           file: 'assets/screen.svg'
           alt: 'The new wiki: its bar, the list of spaces and two pages'

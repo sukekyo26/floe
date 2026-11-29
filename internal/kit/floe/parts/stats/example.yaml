@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part stats'
+title: 'Moving the wiki'
 sections:
-  - heading: 'stats'
-    parts:
+  - parts:
       - stats:
           - { label: 'Pages', value: '1,840' }
           - { label: 'Broken links', value: '120', from: '155', better: 'lower' }

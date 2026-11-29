@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part asks'
+title: 'Moving the wiki'
 sections:
-  - heading: 'asks'
-    parts:
+  - parts:
       - asks:
           - question: 'Copy in one go?'
             options: ['One go', 'By space, with `sync --space`']

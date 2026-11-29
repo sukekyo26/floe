@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part entries'
+title: 'Moving the wiki'
 sections:
-  - heading: 'entries'
-    parts:
+  - parts:
       - entries:
           - title: 'Export'
             tags: ['Runs nightly', { pill: 'done', tone: 'good' }]

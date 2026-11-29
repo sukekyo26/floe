@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part note'
+title: 'Moving the wiki'
 sections:
-  - heading: 'note'
-    parts:
+  - parts:
       - note:
           tone: warn
           title: 'Heads up'

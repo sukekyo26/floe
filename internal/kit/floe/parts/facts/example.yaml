@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part facts'
+title: 'Moving the wiki'
 sections:
-  - heading: 'facts'
-    parts:
+  - parts:
       - facts:
           - { name: Owner, value: 'The platform team' }
           - { name: State, value: { pill: 'on track', tone: good } }

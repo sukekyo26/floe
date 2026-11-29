@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part diff'
+title: 'Moving the wiki'
 sections:
-  - heading: 'diff'
-    parts:
+  - parts:
       - diff:
           file: wiki.conf
           lang: ini

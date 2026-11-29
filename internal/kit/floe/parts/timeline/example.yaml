@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part timeline'
+title: 'Moving the wiki'
 sections:
-  - heading: 'timeline'
-    parts:
+  - parts:
       - timeline:
           - date: 2030-04-05
             title: 'Freeze'

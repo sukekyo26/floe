@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part tree'
+title: 'Moving the wiki'
 sections:
-  - heading: 'tree'
-    parts:
+  - parts:
       - tree:
           - { path: pages/, note: 'what export writes' }
           - { path: pages/home.md, change: changed }

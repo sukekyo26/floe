@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part decision'
+title: 'Moving the wiki'
 sections:
-  - heading: 'decision'
-    parts:
+  - parts:
       - decision:
           title: 'The wiki moves to the new host'
           status: { pill: decided, tone: good }

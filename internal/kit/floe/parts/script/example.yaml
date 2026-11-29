@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part script'
+title: 'Moving the wiki'
 sections:
-  - heading: 'script'
-    parts:
+  - parts:
       - script:
           data: { pages: 1840 }
           js: |

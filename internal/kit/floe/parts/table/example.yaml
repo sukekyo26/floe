@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part table'
+title: 'Moving the wiki'
 sections:
-  - heading: 'table'
-    parts:
+  - parts:
       - table:
           columns:
             - Risk

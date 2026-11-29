@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part steps'
+title: 'Moving the wiki'
 sections:
-  - heading: 'steps'
-    parts:
+  - parts:
       - steps:
           - title: 'Freeze edits on the old wiki'
             text: |

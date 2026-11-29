@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part terminal'
+title: 'Moving the wiki'
 sections:
-  - heading: 'terminal'
-    parts:
+  - parts:
       - terminal:
           shell: bash
           steps:

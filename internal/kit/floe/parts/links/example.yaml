@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part links'
+title: 'Moving the wiki'
 sections:
-  - heading: 'links'
-    parts:
+  - parts:
       - links:
           - { title: 'Migration guide', url: '/a/guide/', text: 'How the copy works' }
           - { title: 'Old wiki', url: '/a/old-wiki/' }

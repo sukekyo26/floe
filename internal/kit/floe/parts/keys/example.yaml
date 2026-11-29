@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part keys'
+title: 'Moving the wiki'
 sections:
-  - heading: 'keys'
-    parts:
+  - parts:
       - keys:
           - { keys: [Ctrl, K], text: 'Search the wiki' }
           - { keys: [g, h], text: 'Go home' }

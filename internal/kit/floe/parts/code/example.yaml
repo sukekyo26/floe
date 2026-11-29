@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part code'
+title: 'Moving the wiki'
 sections:
-  - heading: 'code'
-    parts:
+  - parts:
       - code:
           file: old-wiki.conf
           text: |

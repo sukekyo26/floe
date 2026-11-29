@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part options'
+title: 'Moving the wiki'
 sections:
-  - heading: 'options'
-    parts:
+  - parts:
       - options:
           - title: 'Copy in one go'
             text: 'Two days of read-only, as [the plan](/a/plan/) says: `export --all`.'

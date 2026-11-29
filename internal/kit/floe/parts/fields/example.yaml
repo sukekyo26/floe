@@ -1,9 +1,8 @@
 template: report
 lang: en
-title: 'The part fields'
+title: 'Moving the wiki'
 sections:
-  - heading: 'fields'
-    parts:
+  - parts:
       - fields:
           - { name: read_only, type: bool, required: true, text: 'Refuses edits', default: false }
           - { name: banner, type: string, text: 'Shown on every page' }
