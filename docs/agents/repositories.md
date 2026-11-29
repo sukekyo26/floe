@@ -62,30 +62,31 @@ Both are required, and any other key is refused.
 
 Run these at the repository's root, where `.git` is: `floe repository new` makes the repository where it runs.
 
-1. Make the setting and a template (with floe's templates alone, as `template: tech-spec`, leave out `template new`), and make the directory `<documents>`:
+1. Make the setting and a template (with floe's templates alone, as `template: tech-spec`, leave out `template new`):
 
 ```sh
 floe repository new <documents>
 floe repository template new api-spec
 ```
 
-2. Fill in the template as `floe repository template guide` says until `floe repository template check` tells no mistake, write the documents, and draw them:
+2. Make the directory `<documents>` (`floe repository new` does not make it).
+3. Fill in the template as `floe repository template guide` says until `floe repository template check` tells no mistake, write the documents, and draw them:
 
 ```sh
 floe repository render
 ```
 
-3. Check them:
+4. Check them:
 
 ```sh
 floe repository check
 ```
 
-4. Make CI run the check on every pull request and on every push to the branch they merge into.
+5. Make CI run the check on every pull request and on every push to the branch they merge into.
    - Install floe with the command the repository's CI or README has. With none, ask the user for it, and do not make up its URL.
    - Set `FLOE_VERSION=<version>`, the one `.floe/repository.yaml` names, with no `v`, for the `sh` that runs the installer.
    - Fetch the icons of a cloud before the check (*Icons*).
-5. Add to `.gitattributes`:
+6. Add to `.gitattributes`:
 
 ```text
 /<documents>/**/*.html text eol=lf linguist-generated
@@ -95,7 +96,7 @@ floe repository check
 
    For an HTML file written by hand in `<documents>`, add a line after these: `/<documents>/notes.html -linguist-generated`.
 
-6. Add to the repository's AGENTS.md or CLAUDE.md:
+7. Add to the repository's AGENTS.md or CLAUDE.md:
 
 ```markdown
 The documents in <documents> are drawn by floe. To change one, run `floe repository guide` first, and commit its data file (.yaml or .yml) and its .html together. Do not edit the .html. Draw with `floe repository render`, check with `floe repository check`. Their templates are in .floe/, which some searches leave out.

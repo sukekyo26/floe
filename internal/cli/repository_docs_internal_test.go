@@ -135,7 +135,7 @@ func TestRepositoryGuideRuns(t *testing.T) {
 			case words[0] != "floe" || len(words) < 3:
 				t.Fatalf("%s: the setup runs %q, which this test does not", repositoryAgentDocPath, line)
 			case words[2] == "render":
-				// The guide's step 2: write the documents, here of the template's example, before they are drawn.
+				// The guide's step 3: write the documents, here of the template's example, before they are drawn.
 				example, err := os.ReadFile(filepath.Join(dir, ".floe", "templates", "api-spec", "example.yaml"))
 				if err != nil {
 					t.Fatal(err)

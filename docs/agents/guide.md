@@ -6,7 +6,7 @@ floe draws a page from a YAML data file you write, checks it, and serves it at t
 
 | To | Read, and follow |
 |---|---|
-| write or change a document a repository keeps (*Documents in a repository*): before any other row, when the repository has `.floe/repository.yaml` | `floe repository guide` |
+| write or change a document a repository keeps: before any other row, when *Documents in a repository* says the repository keeps it | `floe repository guide` |
 | show the user a page | *Writing a page*, then *Publishing* |
 | show a page again after changing its data file | *Publishing a file again* |
 | set a repository up to keep a project's documents, or to check them in CI, when the user asks | `floe repository guide` |
