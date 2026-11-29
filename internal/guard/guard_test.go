@@ -13,8 +13,8 @@ import (
 )
 
 // child makes the test binary a process that the tests watch: "hold" keeps what it makes, "garbage" drops it, and
-// "drawn" keeps it after the watch is stopped; "slow" draws a, b and c, the last past the time, and "untimed" draws
-// as long with no limit of time, as the others have.
+// "drawn" keeps it after the watch is stopped; "slow" draws six files within the time, more than it together, and a
+// seventh past it, and "untimed" draws as long with no limit of time, as the others have.
 const child = "FLOE_GUARD_TEST_CHILD"
 
 // limit is the memory a child may hold; each child makes 512 MiB at most, so that one a watch fails to end ends.
@@ -24,8 +24,9 @@ const (
 	chunk = 1 << 20
 )
 
-// took is the time a child may draw a file for; each of a and b takes 3/5 of it, the two together more.
-const took = 500 * time.Millisecond
+// took is the time a child may draw a file for; each of the first six takes 1/5 of it, far within it on a busy
+// machine, and the six together more.
+const took = time.Second
 
 // stopped is the exit code of a child its watch ended.
 const stopped = 3
@@ -41,9 +42,9 @@ func TestMain(m *testing.M) {
 			os.Exit(stopped)
 		})
 		if mode == "slow" || mode == "untimed" {
-			for _, file := range []string{"a", "b", "c"} {
+			for _, file := range []string{"a", "b", "c", "d", "e", "f", "g"} {
 				g.Drawing(file)
-				time.Sleep(took * 3 / 5)
+				time.Sleep(took / 5)
 			}
 			time.Sleep(took * 3)
 			os.Exit(0)
@@ -115,9 +116,9 @@ func TestStart(t *testing.T) {
 func TestStartTime(t *testing.T) {
 	t.Parallel()
 
-	want := fmt.Sprint("c ", guard.OverTime)
+	want := fmt.Sprint("g ", guard.OverTime)
 	if code, out := run(t, "slow"); code != stopped || out != want {
-		t.Errorf("a child drawing c past %v = %d, %q; want %d, %q", took, code, out, stopped, want)
+		t.Errorf("a child drawing g past %v = %d, %q; want %d, %q", took, code, out, stopped, want)
 	}
 	if code, out := run(t, "untimed"); code != 0 {
 		t.Errorf("a child with no limit of time = %d, %q; want 0", code, out)

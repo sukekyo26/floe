@@ -172,8 +172,9 @@ func TestPageSize(t *testing.T) {
 }
 
 // A command that draws a file longer than floe draws one for stops, telling it at that file (exit code 1); render
-// writes nothing, and a right page is drawn. The slow expression ends in seconds unwatched, so that a watch that
-// fails fails the test, not its time.
+// writes nothing, and a right page is drawn. The slow file takes about 8 seconds unwatched, far past the second on a
+// fast machine, and ends within guardedFloe's minute with the race detector, so that a watch that fails fails the
+// test, not its time; a right page takes a few milliseconds with it.
 func TestDrawTime(t *testing.T) {
 	t.Parallel()
 
@@ -184,7 +185,7 @@ func TestDrawTime(t *testing.T) {
 			"<body><p>{{.Calc.hits}}</p></body></html>"
 		slowComputed = `hits: 'count(1..(n ?? 0), (big ?? "") contains "y")'` + "\n"
 	)
-	slow := "n: 300000\nbig: " + strings.Repeat("x", 900000) + "\n"
+	slow := "n: 990000\nbig: " + strings.Repeat("x", 900000) + "\n"
 	dir := write(t, map[string]string{
 		"templates/slow/schema.json":   slowTemplate,
 		"templates/slow/page.html":     slowPage,
