@@ -133,6 +133,7 @@ export function Dialog({
   const lastIn = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const d = ref.current;
+    lastIn.current = null;
     if (!open || !d) return;
     const keep = (e: FocusEvent) => {
       if (e.target instanceof HTMLElement) lastIn.current = e.target;

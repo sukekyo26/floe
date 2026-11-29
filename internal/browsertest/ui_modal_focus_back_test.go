@@ -27,11 +27,12 @@ func TestUIModalFocusBack(t *testing.T) { //nolint:paralleltest // the browser t
 	const active = "document.activeElement.id || document.activeElement.tagName"
 	// steal adds a page in a frame of its own, pressed into so that it may take the focus, and has it take the focus
 	// once the modals are open
+	var r rect
 	addFrame := func() {
 		t.Helper()
 		b.eval("window.other = document.createElement('iframe'); other.id = 'other'; other.onload = () => { window.otherUp = true; }; other.src = '/a/own/?raw'; other.style = 'position: fixed; right: 0; bottom: 0; width: 200px; height: 100px; z-index: 9'; document.body.append(other)")
 		b.until("the page", "window.otherUp")
-		r := b.rect("document.getElementById('other')")
+		r = b.rect("document.getElementById('other')")
 		b.click(r.X+10, r.Y+10)
 	}
 	steal := func() {
@@ -60,6 +61,8 @@ func TestUIModalFocusBack(t *testing.T) { //nolint:paralleltest // the browser t
 	// Where it was is gone: to the modal itself, which Escape still closes
 	b.pressKey(kb.Escape)
 	b.until("closed", "!document.getElementById('add-page-dialog').open")
+	b.click(r.X+10, r.Y+10) // pressed into again, so that the page may still take it (for about 5 s)
+	b.eval("document.getElementById('settings-open').focus()")
 	b.pressKey("k", kb.ModifierCtrl)
 	b.until("the search", "document.getElementById('find').open")
 	b.eval("const x = document.createElement('button'); x.id = 'gone'; document.getElementById('find-q').after(x); x.focus(); x.remove()")
@@ -74,8 +77,8 @@ func TestUIModalFocusBack(t *testing.T) { //nolint:paralleltest // the browser t
 	b.until("the settings", "document.getElementById('settings').open")
 	b.eval("const f = document.createElement('iframe'); f.id = 'inside'; f.srcdoc = '<button>b</button>'; f.onload = () => { window.insideUp = true; }; document.getElementById('settings-list').append(f)")
 	b.until("the frame", "window.insideUp")
-	r := b.rect("document.getElementById('inside')")
-	b.click(r.X+5, r.Y+5)
+	in := b.rect("document.getElementById('inside')")
+	b.click(in.X+5, in.Y+5)
 	b.until("in the frame", "document.activeElement.id === 'inside'")
 	out = append(out, b.eval("new Promise((go) => setTimeout(() => go(document.activeElement.id + ' ' + document.getElementById('settings').open), 100))"))
 	check(t, "focus back", out, "true add-category-plus|find|inside true")

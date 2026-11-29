@@ -790,11 +790,15 @@ func TestUIFindTrap(t *testing.T) { //nolint:paralleltest // the browser tests s
 	out = append(out, b.eval("window.closes + ' ' + document.getElementById('find').open"))
 	// The page stopped, Escape closes it, and it stays so
 	inPage(b, "frame", "untrap", "0")
+	// A last take may have come just before it stopped: Escape once the focus is back
+	b.until("the focus back", "document.getElementById('find').contains(document.activeElement)")
 	b.pressKey(kb.Escape)
 	b.until("the window closed", "!document.getElementById('find').open")
 	out = append(out, b.eval("new Promise((go) => setTimeout(() => go(String(document.getElementById('find').open)), 200))"))
-	// Taken from the foot, the focus comes back to the button it was on
-	b.pressKey("k", kb.ModifierCtrl)
+	// Taken from the foot, the focus comes back to the button it was on. Pressed into again, so that the page may still
+	// take it (for about 5 s); Ctrl+K in the page opens the window
+	focusIn(b, "frame")
+	realKey(b, "k", 2)
 	b.until("the window", "document.getElementById('find').open")
 	b.pressKey(kb.ArrowDown)
 	b.until("the foot", "document.querySelector('#find-actions [data-testid=star]')")
