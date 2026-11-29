@@ -71,7 +71,7 @@ func listsKit(t *testing.T, name, mine string) map[string]string {
 		switch e.Name() {
 		case "page.css":
 			text += listsGeneral
-		case "example.yaml":
+		case "example.yaml", "example.ja.yaml":
 			text = strings.Replace(text, "template: "+name+"\n", "template: "+mine+"\n", 1)
 		}
 		files["templates/"+mine+"/"+e.Name()] = text
