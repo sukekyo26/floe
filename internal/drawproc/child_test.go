@@ -50,6 +50,16 @@ func serve(mode string) int {
 	if mode == "hold" {
 		guard.Start(64<<20, 0, func(string, guard.Over) { os.Exit(drawproc.Stopped) }).Drawing("")
 	}
+	// Before it is ready, as a slow start (a busy Windows), a start that fails, and one that never ends
+	switch mode {
+	case "slowstart":
+		time.Sleep(2 * time.Second)
+	case "diestart":
+		_, _ = os.Stderr.WriteString("no kit here")
+		return 1
+	case "neverstart":
+		time.Sleep(time.Hour)
+	}
 	var kept [][]byte
 	limit := time.Hour
 	if mode == "selftime" {
@@ -266,5 +276,51 @@ func TestChildEndsItself(t *testing.T) {
 	got := s.Draw(job("slow.yaml", page))
 	if key, file := mistake(got); key != "draw_time" || file != "slow.yaml" || time.Since(began) > 20*time.Second {
 		t.Errorf("drawn with %v after %v, want draw_time at slow.yaml within 20 seconds", got.Err, time.Since(began))
+	}
+}
+
+// The time of a page begins once the child is ready: a child slower to start than the limit draws.
+func TestChildStartNotTimed(t *testing.T) {
+	t.Parallel()
+
+	d := childrenFor(t, build, "slowstart", time.Second)
+	d.SetStart(time.Minute)
+	s := d.Start(t.Context())
+	defer s.Close()
+	if got := s.Draw(job("p.yaml", page)); got.Err != nil || len(got.Page) == 0 {
+		t.Errorf("a child slow to start drew with %v", got.Err)
+	}
+}
+
+// A child that ends before it is ready, or is not ready within the limit, is floe's failure, which tells what it wrote
+// on stderr or the limit, not the page's draw_time; a child called off as it starts frees its slot.
+func TestChildStartFails(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct{ mode, told string }{
+		{"diestart", "no kit here"},
+		{"neverstart", "was not ready within 1 seconds"},
+	} {
+		s := childrenFor(t, build, c.mode, time.Second).Start(t.Context())
+		began := time.Now()
+		got := s.Draw(job("p.yaml", page))
+		s.Close()
+		if key, _ := mistake(got); key != "" || got.Err == nil || !strings.Contains(got.Err.Error(), c.told) ||
+			time.Since(began) > 20*time.Second {
+			t.Errorf("%s: drawn with %v after %v, want floe's failure telling %q", c.mode, got.Err, time.Since(began), c.told)
+		}
+	}
+	d := childrenFor(t, build, "neverstart", time.Hour)
+	for range drawproc.Children + 1 {
+		ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
+		s := d.Start(ctx)
+		if ctx.Err() != nil {
+			t.Error("a slot was still held by a child called off as it started")
+		}
+		if got := s.Draw(job("p.yaml", page)); got.Err == nil {
+			t.Error("a child called off as it starts drew")
+		}
+		s.Close()
+		cancel()
 	}
 }
