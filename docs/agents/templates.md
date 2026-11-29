@@ -1,8 +1,24 @@
 # Templates
 
-A template is the page a data file is drawn into: a directory that says what the data file may hold, how the page is laid out and what goes with it. A data file names its template with `template:` (`floe guide` tells how to write a data file). floe's templates are `report`, `tech-spec`, `handoff`, `adr`, `postmortem`, `runbook` and `slides` (`floe template list` lists them). This doc says what each file holds, what `page.html` can use, what `page.css` reaches, how a template uses parts, looks and the palette, and what `floe template check` refuses. For a part of your own, see `floe part guide`; for a theme, `floe theme guide`.
+A template is the page a data file is drawn into: a directory that says what the data file may hold, how the page is laid out and what goes with it. A data file names its template with `template:` (`floe guide` tells how to write a data file). `floe template list` lists the templates, floe's and yours. For a part of your own, see `floe part guide`; for a theme, `floe theme guide`.
 
 In a repository with `.floe/repository.yaml`, put `floe repository` before every command of this doc and set no `FLOE_*_DIR`: its templates are in `.floe/templates`, and without it floe reads and writes your own.
+
+## What to read
+
+Read the sections of your task:
+
+| To | Read |
+|---|---|
+| Make a template | *Where templates are*, *Make one in another directory* and *Files*, then the section of each file you write |
+| Add, rename or remove a key of the data | *schema.json*, *example.yaml* and *page.html*; *words.yaml* when the page draws a word for the key; *checks.yaml* and *computed.yaml* when an expression names it |
+| Draw an item of the data as a part | *Parts in a template* |
+| Show a status or a caution the template words itself | *Statuses and cautions* and *words.yaml* |
+| Lay out or colour the page | *page.css*, *Looks to borrow* and *The palette* |
+| Refuse data that a schema cannot | *checks.yaml* |
+| Show a value computed from the data | *computed.yaml* |
+| Show an image | *Images* |
+| Mend what `floe template check` tells | *What `floe template check` refuses* |
 
 ## Where templates are
 
@@ -23,21 +39,16 @@ In a repository with `.floe/repository.yaml`, put `floe repository` before every
 
 `floe repository` uses no server: in a repository, make the template in place with `floe repository template new` and check it with `floe repository template check`.
 
-The server reads your templates again as soon as you save one, so a template half written stops the server's pages for everyone who uses it. Write a new template in another directory, and move it in once it is checked (in sh, where the shell expands `~`):
+The server reads your templates again as soon as you save one, so a template half written stops the server's pages for everyone who uses it. Write a new template in another directory, and move it in once it is checked:
 
-```sh
-export FLOE_TEMPLATES_DIR=~/.config/floe/staging-templates
-mkdir -p "$FLOE_TEMPLATES_DIR"
-floe template new memo                      # made ~/.config/floe/staging-templates/memo
-floe template check                         # mend memo until it tells no mistake
-floe render --out-dir /tmp/memo notes.yaml  # a data file of template: memo; open /tmp/memo/notes.html
-unset FLOE_TEMPLATES_DIR
-mkdir -p ~/.config/floe/templates
-mv ~/.config/floe/staging-templates/memo ~/.config/floe/templates/
-```
+1. Make a directory for new templates on the same file system as your templates' directory (so that moving the template in is done at once), and set `FLOE_TEMPLATES_DIR` to its whole path for each command below (in a shell that keeps no variable between commands, on each command).
+2. `floe template new memo` makes `memo` there.
+3. Write its files (*What to read*).
+4. Run `floe template check` until it tells no mistake.
+5. Write a data file of `template: memo` for each language the template has words of, draw each with `floe render` (`--out-dir` names where the page goes), and open the pages: the check does not look at how the page is laid out, nor at CSS that does nothing (*What `floe template check` refuses*), and it draws `example.yaml` in its language alone.
+6. Move the directory `memo` into your templates' directory, and stop setting `FLOE_TEMPLATES_DIR`.
 
 - `floe template check` and `floe render` draw without the server. Do not `floe publish` while `FLOE_TEMPLATES_DIR` is set to the other directory: a server running refuses it (it draws with the directories it was started with), and with none running, the publish starts one on the other directory.
-- Stage the template on the same file system as the templates' directory, so that `mv` moves it in at once.
 - To change a template you have, copy it to the other directory, change and check it there, and move it back in place of the old one.
 - To keep templates in a repository with the documents drawn of them, see `floe repository guide`.
 - Parts and themes are made the same way, with `FLOE_PARTS_DIR`, `floe part new` and `floe part check`, and `FLOE_THEMES_DIR`, `floe theme new` and `floe theme check` (`floe part guide`, `floe theme guide`).
@@ -60,6 +71,48 @@ mv ~/.config/floe/staging-templates/memo ~/.config/floe/templates/
 - A file or directory of any other name MUST NOT be in a template: floe refuses it.
 - A name that begins with `.` (`.git/`, `.DS_Store`) is skipped, neither read nor refused.
 - `example.yaml` MUST name the template of its directory (`template: memo`).
+
+## schema.json
+
+A JSON Schema (2020-12) of the data file's items.
+
+- The root's `description` is the template's description, which `floe template list` and `floe template show <template>` print: say there what the page is for.
+- `$schema` MUST be `https://json-schema.org/draft/2020-12/schema` or the 2019-09 one, or be left out.
+- The file MUST be one JSON value, not empty, with no key twice in an object.
+- `lang`, `template`, `theme` and `title` are read by floe: the schema MUST NOT declare them under `properties` or require them.
+- The `additionalProperties` of the root MUST NOT hold a part or an item of a format of floe's (it would draw those keys too): declare the items of the page under `properties`.
+- floe reaches a part, or an item of a format of floe's (`markdown`, `html`, `image`), only by walking from the root through `properties`, `additionalProperties` and `items`, and through a `$ref` to `#/$defs/…`. The schema MUST place each one so.
+- floe refuses a part or such an item under any other keyword (`if`, `then`, `oneOf`, `allOf` and the rest), and a format of floe's beside a `$ref` to a part (a `description` beside it is fine).
+- Read a key of an item `prefixItems` takes with `index`, as `{{with index . "more"}}…{{end}}`, not as `.more`.
+- In a schema of draft 2020-12, `items` beside `prefixItems` takes only the items after them, as JSON Schema reads it, and an item `prefixItems` takes comes to `page.html` as written (a part or a format of floe's in `items` does not draw it, and a key it leaves out is not there, not nil, so `.more` stops the drawing where `more` is left out).
+- A `$ref` MUST name a part or a schema the parts share, whole (`floe:///parts/table.json`), or a place in the schema's own file (`#/$defs/row`). One out of floe (`file://`, `https://`), into a part (`floe:///parts/table.json#/properties/rows`) or to a part there is none of is refused.
+- The root of the schema MUST NOT take an `$id`.
+- An entry of `$defs` that no `$ref` reaches is not read: floe neither draws nor checks what it holds.
+- A `$ref` MUST NOT lead back to itself through `$ref`s alone (a `$defs` that names itself, two that name each other), under `not`, `anyOf` or `if` too: no value passes it, and floe refuses it where it is written. A schema may name itself across `properties`, `additionalProperties` or `items`, as a tree's does.
+- Write `"additionalProperties": false` so that a misspelt key is refused: the `schema.json` that `floe template new memo` makes has none.
+- To refuse a key only under a condition, list under `then` the keys the condition takes, with `"additionalProperties": false`: the refusal names the key, where `false` for the key says only `false schema`. The list copies `properties`: add a key to both.
+
+An item of `"format": "markdown"`:
+
+- It is Markdown text: `{{.Data.text}}` draws it as HTML, in the box of a template's own Markdown (`<div data-floe-markdown>`), as `{{markdown}}` does.
+- floe's base spaces the box's blocks `--floe-room` apart, as a text's, and sizes its headings as a text's.
+- `page.css` and the theme's `base.css` reach in the box, unlike a text's: name your own headings outside it (`header h1`, `section > h2`), not by the element alone (`h2 { … }`), which would reach the author's headings too.
+- Placed in the box of a part that `page.html` writes (`<div data-floe-part="note">{{.Data.text}}</div>`), it is spaced `--floe-room` apart still, and `page.css` does not reach it, as it stops at the part's box.
+
+An item of `"format": "html"`:
+
+- It goes in as it is, a template's or a part's alike.
+- It MUST NOT leave an element open, and MUST NOT close an element that the page around it opened (floe reads the page drawn the way a browser does): write each element whole. A `</div>` where the page has no `<div>` open closes nothing, and is not refused.
+- `page.html`, or the `part.html` of a part holding it, puts it where elements go, not in a text or an attribute (`<title>`, `title="…"`), where HTML does not work: floe refuses it at the item.
+
+An item of `"format": "image"` is the path of an image, relative to the data file's directory and under it (*Images*).
+
+## example.yaml
+
+A data file of the template, to start one from: `floe template show <template> example.yaml` prints it, and `floe template check` draws it as `floe check` draws a data file.
+
+- In a template of your own, write every item the template takes, so that the check reaches every part of `page.html`.
+- floe's own examples are kept short for agents to read: report's leaves out `toc`, and draws no subsection of a section without a heading in its contents.
 
 ## page.html
 
@@ -106,7 +159,107 @@ mv ~/.config/floe/staging-templates/memo ~/.config/floe/templates/
 - Write `len`, `index` and `slice` of an item the data may leave out inside `with`, as `{{with .Data.done}}{{len .}}{{else}}0{{end}}`. An item the data leaves out is nil, a key of an object in a list too, and those three refuse nil.
 - A key left out of an item `prefixItems` takes is not there at all (*schema.json*).
 - Link to ids you write, not to those floe makes (floe gives each heading, `<h1>` to `<h6>`, that has no `id` one made of its text, as `#1-what-happens`, and `-1` to the later of two of one text: the id changes with the text).
-- A page drawn from a data file holds all it shows, and its scripts cannot send what it holds out: its CSP lets it load only images, fonts and media of data and blob URIs, inline styles and scripts, Google Fonts, and libraries from cdnjs, jsDelivr and unpkg. `fetch`, XHR, an image from elsewhere and a form are blocked. The CSP guards against a slip, not a hostile template: use templates you trust.
+- A page drawn from a data file holds all it shows, and its scripts cannot send what it holds out: its CSP lets it load only images, fonts and media of data and blob URIs, inline styles and scripts, Google Fonts, and libraries from cdnjs, jsDelivr and unpkg.
+- `fetch`, XHR, an image from elsewhere and a form are blocked. The CSP guards against a slip, not a hostile template: use templates you trust.
+
+## Parts in a template
+
+A part draws an item of the data.
+
+- `floe part list --all` lists every part, look and shared schema, with its shape. `floe part show <part>` lists on its `files:` line the files a part reads, and `floe part show <part> schema.json` prints its schema.
+- A `$ref` names a part by its `schema.json`, or a shared schema by its `<name>.json`; a look has no schema for a `$ref` to name.
+- The data file writes the part in its own shape (the part `text` is a plain string, `text: "…"`).
+
+The schema names the part with `$ref`, under `properties`, `additionalProperties` (not the root's) or `items`:
+
+```json
+"fields": { "$ref": "floe:///parts/fields.json", "description": "The keys of the setting" }
+```
+
+- `page.html` puts the item where it goes, `{{.Data.fields}}`: floe checks it against the part's schema and checks, its mistakes at the data file's lines and columns, and draws it as HTML.
+- A part is drawn from an item of the data alone, in its own shape (a `checklist` takes objects, not plain texts). `page.html` has no function that draws a part: to show a computed value or plain texts as a part, write the part's box in `page.html` (`cell` and `note`, *Statuses and cautions*) or borrow a look.
+
+The part `text` is Markdown that stands among other parts:
+
+- `code` and `terminal` can stand beside it: floe warns of a fenced block of code in it, to be written in `code`. A field of plain Markdown, where no code part stands, is `{"type": "string", "format": "markdown"}` instead.
+- floe draws its Markdown in a box of no part (`data-floe-text`), with no background or tone of its own, so that it takes the face and tone around it.
+- `page.css` and the theme's `base.css` stop at the box, and the theme's `markdown.css` draws it as Markdown anywhere.
+- Its `h1` is 1.05em, its `h2` 1em and its `h3` to `h6` 0.95em, as in a template's own Markdown: smaller than the headings of every floe template, whose least is 1.1rem.
+
+An item that is a part of any kind, written as one key that names its kind (`note: …`), refers to `any.json`; a list of them, as report's sections do, refers to it as its items. Your own parts join it (`floe part guide`). In a template's root schema:
+
+```json
+"part":  { "$ref": "floe:///parts/any.json" },
+"parts": { "type": "array", "items": { "$ref": "floe:///parts/any.json" } }
+```
+
+Such a value comes to `page.html` as a map of every kind: the kind written holds the part drawn, the others nil. Range over it (`{{.Data.part}}` writes the map as text, `map[asks:<nil> bars:<nil> …]`), which does nothing for an item left out:
+
+```html
+{{range .Data.part}}{{.}}{{end}}
+{{range .Data.parts}}{{range .}}{{.}}{{end}}{{end}}
+{{with .Data.part}}{{with .note}}<aside>{{.}}</aside>{{end}}{{end}}
+```
+
+The last draws the part only when it is a note. Test the item before its kind, as here: `{{.Data.part.note}}` fails when the item is left out.
+
+### Looks to borrow
+
+An element of the template borrows a look with `data-floe-look`, drawn alike in every theme (`floe part guide`, *Borrowing a look*, tells the rules). `floe part list --all` lists them.
+
+| Look | Put it on | What it draws |
+|---|---|---|
+| `panel` | A box (`<section data-floe-look="panel">`) | The box most parts are drawn in. It pads nothing itself |
+| `rows` | A list | The rows of `checklist` in a panel, a rule between each |
+| `table` | A `<table>` | The look of `table` |
+| `cards` | The element that holds the cards | Cards side by side, each a panel, numbered by their place when the element has `class="numbered"` |
+| `band` | A box | A band filled with the accent, its text, links, code and focus ring in the colour on a fill: the look paints them, and pads nothing itself |
+| `numbered` | An `<ol>` | Items numbered in rings joined by a line |
+| `toc` | A `<nav>` of the page's contents | A quiet list of links, the one being read in the accent |
+| `tags` | An element of short values | The values spaced and wrapping, in small quiet text |
+| `marked` | A `<ul>` | A letter before each item as a row's mark |
+
+- `cards`: write each card as a child of `class="card"`, a panel by `data-floe-look="panel"`, with its title in an element of `class="title"` (`<h3 class="title">` for a heading). The cards stand side by side in a grid: write `grid-template-columns: 1fr` in `page.css`, on a class of the element, for one on a line. `class="numbered"` on the element numbers them by their place.
+- Write each item's text of a `numbered` list in an element (`<li><p>Restart <code>api</code> now</p></li>`): text written straight in an item breaks, at each run of text, onto a row of its own.
+- Start a `numbered` item with text (`<li><p><span>09:10</span> Restart</p></li>` does): a ring stands at the bottom of a first child with no text (an image, an empty block).
+- A ring of `numbered` takes its colour from the tone (`data-floe-tone`: `accent`, `good`, `warn`, `bad` or `muted`, the item's own or around it) by `data-floe-mark`: `ring` rings it in the tone, `solid` fills it and the line from it (`<li data-floe-mark="solid" data-floe-tone="good">`); without the attribute the ring is the line's colour.
+- Colour the rings so, not over `::before`, so that a theme that fills tones in its own colours draws them too.
+- `toc` goes on `<nav data-floe-look="toc"><ul><li><a href="#one">One</a></li></ul></nav>{{contents}}`, with the script just after it that marks the link to the part being read. It shows on screen alone, not on paper. Link to the template's fixed ids.
+- Where `toc` stands and when it sticks are the template's `page.css`: `floe template show report page.css` and `page.html` show the contents beside the sections on a wide screen and above them on a narrow one.
+- `tags`: write each value in a `<span>` of its own (a line of Markdown, or a pill) in the element. A long pill wraps in it. A part's `looks:` takes it for the part's box: take it so for a part whose box holds its values alone.
+- `marked`: `page.css` writes the letter and its colour, for the list or for an item (`.done > li::before { content: "✓"; content: "✓" / ""; color: var(--good) }`, or `.no::before { content: "×"; content: "×" / ""; … }` on `<li class="no">`), the form after the `/` telling a screen reader to read no word.
+- Write each item's text of a `marked` list in one element (`<li><span>…</span></li>`).
+
+### Statuses and cautions
+
+A status the template words itself (`{{word …}}`: a state, a severity, a kind) and a caution are drawn as parts, not borrowed as looks.
+
+- Write a part's box in `page.html`, and its colour by `data-floe-tone` (`accent`, `good`, `warn`, `bad` or `muted`), as adr's, postmortem's, handoff's and runbook's are. The box then takes the colours of a band, a face or a tone around it as a part does, and is drawn as the theme draws its pills and notes.
+- `page.css` places the box and does not reach in it.
+- A status: a pill, `data-floe-part="cell"` (`<p class="status" data-floe-part="cell" data-floe-tone="good">`).
+- A status the data writes in a table of its own is the part `table`'s `pills` instead (`floe part show table schema.json`): the data writes the word, and the page's language does not change it.
+- A caution: `data-floe-part="note"`. Write its text in an element (`<div data-floe-part="note"><p>{{markdownLine .}}</p></div>`, `markdownLine` for text that is Markdown), its title as `<strong class="title">`.
+- Words off the screen: a note written so has none of the hidden words the part writes (`floe part show note part.html`). When no word of the note, its title or its text, says what kind of note it is, write one as `<span class="floe-hidden">…</span>` first in the box, before the title, as the part does: `<div data-floe-part="note" data-floe-tone="warn"><span class="floe-hidden">{{word "caution"}}</span><strong class="title">{{.title}}</strong><p>{{.text}}</p></div>`, `caution` a word of your `words.yaml`.
+- Do not draw text a writer writes freely (a line of Markdown, a name) as a pill: it may run long, and a link in it may not read on a theme's filled pill.
+- A pill keeps to one line, in a table's cell too; set `--floe-pill-wrap: normal` on an element around pills to let long ones wrap.
+
+## words.yaml
+
+The words the template draws itself, such as the name of a status, by language:
+
+```yaml
+en:
+  status_doing: 'In progress'
+ja:
+  status_doing: '進行中'
+```
+
+- Each key is a language tag, and each word text. Two keys that are one tag (`ja` and `JA`, or `en-GB` and `en_gb`) MUST NOT be written.
+- `{{word "status_doing"}}` draws the word in the page's `lang:` (`ja-JP` taking `ja`), and in `en` for a language the file has no words of.
+- A word the page's language does not have, in a file that has words of it, stops the drawing, naming `words.yaml`: give every language each word.
+- `floe template check` draws `example.yaml` in its `lang:` alone.
+
+A word is text alone, and the spaces of a quoted word are kept: build a sentence around a value from two words (`issue_before: 'Issue '` and `issue_after: ''`, `'第 '` and `' 号'`), not by a branch on `.Lang`.
 
 ## page.css
 
@@ -145,7 +298,8 @@ mv ~/.config/floe/staging-templates/memo ~/.config/floe/templates/
 ### The column
 
 - floe starts every page with no margin on the body. An element of the class `floe-column` (`<main class="floe-column">`) is centred in a column `--column-width` wide, within `--page-pad` each side. Both stop at the parts' boxes, like `page.css`, and `page.css` wins over them even with selectors of less specificity.
-- Set `--column-width` in the template's `page.css`, to any length (`:scope { --column-width: 40rem; }`) or to the palette's `--text-width`, which `adr` and `runbook` do for a page of one column (`:scope { --column-width: var(--text-width); }`). A theme's palette that sets it widens the column of a template that sets none (`report`, `tech-spec`, `handoff` and `postmortem`), but not of a `report` with contents, whose `page.css` sets `--column-width: 100%` on screen (`@media screen { main:has(> .body) { --column-width: 100%; } }`).
+- Set `--column-width` in the template's `page.css`, to any length (`:scope { --column-width: 40rem; }`) or to the palette's `--text-width`, which `adr` and `runbook` do for a page of one column (`:scope { --column-width: var(--text-width); }`).
+- A theme's palette that sets it widens the column of a template that sets none (`report`, `tech-spec`, `handoff` and `postmortem`), but not of a `report` with contents, whose `page.css` sets `--column-width: 100%` on screen (`@media screen { main:has(> .body) { --column-width: 100%; } }`).
 - floe sets no font size, so the page's text takes the size its reader's browser sets.
 
 These lines of `report`'s `page.css` lay out its column (`<main class="floe-column">`):
@@ -168,71 +322,6 @@ A template reads or sets these. `floe part guide` lists `--floe-room`, `--floe-p
 | `--floe-pill-wrap` | An element around pills, in `page.css` | `normal` lets a long pill wrap in the element. floe's base resets it on what a part's box holds |
 | `--column-width` | `page.css`, on `:scope` or on the column's element | The width of the column of `.floe-column` (*The column*) |
 | `--face`, `--on-face` | An element that fills itself, in `page.css` | The background and the text colour of the fill (*The palette*) |
-
-## Parts in a template
-
-A part draws an item of the data. `floe part list --all` lists every part, look and shared schema, with its shape. A `$ref` names a part by its `schema.json`, or a shared schema by its `<name>.json`; a look has no schema for a `$ref` to name. `floe part show <part>` lists on its `files:` line the files a part reads, and `floe part show <part> schema.json` prints its schema. The data file writes the part in its own shape (the part `text` is a plain string, `text: "…"`). The schema names it with `$ref`, under `properties`, `additionalProperties` (not the root's) or `items`:
-
-```json
-"fields": { "$ref": "floe:///parts/fields.json", "description": "The keys of the setting" }
-```
-
-`page.html` puts the item where it goes, `{{.Data.fields}}`: floe checks it against the part's schema and checks, its mistakes at the data file's lines and columns, and draws it as HTML. A part is drawn from an item of the data alone, in its own shape (a `checklist` takes objects, not plain texts). `page.html` has no function that draws a part: to show a computed value or plain texts as a part, write the part's box in `page.html` (`cell` and `note`, below) or borrow a look.
-
-The part `text` is Markdown that stands among other parts, where `code` and `terminal` can stand beside it: floe warns of a fenced block of code in it, to be written in `code`. floe draws its Markdown in a box of no part (`data-floe-text`), with no background or tone of its own, so that it takes the face and tone around it; `page.css` and the theme's `base.css` stop at it, and the theme's `markdown.css` draws it as Markdown anywhere. Its `h1` is 1.05em, its `h2` 1em and its `h3` to `h6` 0.95em, as in a template's own Markdown: smaller than the headings of every floe template, whose least is 1.1rem. A field of plain Markdown, where no code part stands, is `{"type": "string", "format": "markdown"}` instead.
-
-An item that is a part of any kind, written as one key that names its kind (`note: …`), refers to `any.json`; a list of them, as report's sections do, refers to it as its items. Your own parts join it (`floe part guide`). In a template's root schema:
-
-```json
-"part":  { "$ref": "floe:///parts/any.json" },
-"parts": { "type": "array", "items": { "$ref": "floe:///parts/any.json" } }
-```
-
-Such a value comes to `page.html` as a map of every kind: the kind written holds the part drawn, the others nil. Range over it (`{{.Data.part}}` writes the map as text, `map[asks:<nil> bars:<nil> …]`), which does nothing for an item left out:
-
-```html
-{{range .Data.part}}{{.}}{{end}}
-{{range .Data.parts}}{{range .}}{{.}}{{end}}{{end}}
-{{with .Data.part}}{{with .note}}<aside>{{.}}</aside>{{end}}{{end}}
-```
-
-The last draws the part only when it is a note. Test the item before its kind, as here: `{{.Data.part.note}}` fails when the item is left out.
-
-### Looks to borrow
-
-An element of the template borrows a look with `data-floe-look`, drawn alike in every theme (`floe part guide`, *Borrowing a look*, tells the rules). `floe part list --all` lists them.
-
-| Look | Put it on | What it draws |
-|---|---|---|
-| `panel` | A box (`<section data-floe-look="panel">`) | The box most parts are drawn in. It pads nothing itself |
-| `rows` | A list | The rows of `checklist` in a panel, a rule between each |
-| `table` | A `<table>` | The look of `table` |
-| `cards` | The element that holds the cards | Cards side by side, each a panel, numbered by their place when the element has `class="numbered"` |
-| `band` | A box | A band filled with the accent, its text, links, code and focus ring in the colour on a fill: the look paints them, and pads nothing itself |
-| `numbered` | An `<ol>` | Items numbered in rings joined by a line |
-| `toc` | A `<nav>` of the page's contents | A quiet list of links, the one being read in the accent |
-| `tags` | An element of short values | The values spaced and wrapping, in small quiet text |
-| `marked` | A `<ul>` | A letter before each item as a row's mark |
-
-- `cards`: write each card as a child of `class="card"`, a panel by `data-floe-look="panel"`, with its title in an element of `class="title"` (`<h3 class="title">` for a heading). The cards stand side by side in a grid: write `grid-template-columns: 1fr` in `page.css`, on a class of the element, for one on a line. `class="numbered"` on the element numbers them by their place.
-- Write each item's text of a `numbered` list in an element (`<li><p>Restart <code>api</code> now</p></li>`): text written straight in an item breaks, at each run of text, onto a row of its own.
-- Start a `numbered` item with text (`<li><p><span>09:10</span> Restart</p></li>` does): a ring stands at the bottom of a first child with no text (an image, an empty block).
-- A ring of `numbered` takes its colour from the tone (`data-floe-tone`: `accent`, `good`, `warn`, `bad` or `muted`, the item's own or around it) by `data-floe-mark`: `ring` rings it in the tone, `solid` fills it and the line from it (`<li data-floe-mark="solid" data-floe-tone="good">`); without the attribute the ring is the line's colour. Colour the rings so, not over `::before`, so that a theme that fills tones in its own colours draws them too.
-- `toc` goes on `<nav data-floe-look="toc"><ul><li><a href="#one">One</a></li></ul></nav>{{contents}}`, with the script just after it that marks the link to the part being read. It shows on screen alone, not on paper. Link to the template's fixed ids.
-- Where `toc` stands and when it sticks are the template's `page.css`: `floe template show report page.css` and `page.html` show the contents beside the sections on a wide screen and above them on a narrow one.
-- `tags`: write each value in a `<span>` of its own (a line of Markdown, or a pill) in the element. A long pill wraps in it. A part's `looks:` takes it for the part's box: take it so for a part whose box holds its values alone.
-- `marked`: `page.css` writes the letter and its colour, for the list or for an item (`.done > li::before { content: "✓"; content: "✓" / ""; color: var(--good) }`, or `.no::before { content: "×"; content: "×" / ""; … }` on `<li class="no">`), the form after the `/` telling a screen reader to read no word.
-- Write each item's text of a `marked` list in one element (`<li><span>…</span></li>`).
-
-### Statuses and cautions
-
-A status the template words itself (`{{word …}}`: a state, a severity, a kind) and a caution are drawn as parts, not borrowed as looks: write a part's box in `page.html`, and its colour by `data-floe-tone`, as adr's, postmortem's, handoff's and runbook's are. They then take the colours of a band, a face or a tone around them as parts do, and are drawn as the theme draws its pills and notes; `page.css` places the box and does not reach in it.
-
-- A status: a pill, `data-floe-part="cell"` (`<p class="status" data-floe-part="cell" data-floe-tone="good">`).
-- A caution: `data-floe-part="note"`. Write its text in an element (`<div data-floe-part="note"><p>{{markdownLine .}}</p></div>`, `markdownLine` for text that is Markdown), its title as `<strong class="title">`.
-- Words off the screen: a note written so has none of the hidden words the part writes (`floe part show note part.html`). Write one as `<span class="floe-hidden">…</span>` where the tone alone would not tell a screen reader what the note is.
-- Do not draw text a writer writes freely (a line of Markdown, a name) as a pill: it may run long, and a link in it may not read on a theme's filled pill.
-- A pill keeps to one line, in a table's cell too; set `--floe-pill-wrap: normal` on an element around pills to let long ones wrap.
 
 ## The palette
 
@@ -264,7 +353,7 @@ The page's colours and faces are CSS variables that the theme's `palette.css` se
 
 - `--tone`, `--tone-soft` and `--tone-fill` take the tone from `data-floe-tone` (`floe part guide`, *Tones*). A template marks a tone so too.
 - `--radius` rounds a box (a panel, a note, code, a quote), `--radius-small` a small box within one (a key, a bar, an image, code in a line), and `--radius-pill` a pill (a cell, a tab's title; a cell that wraps rounds no more than floe's `--floe-pill-end`).
-- `--radius-small` and `--radius-pill` MUST each be one item, a length or one function (`var()`, `calc()` and `min()` pass; two lengths or a `/` void a bar's `rx` and a pill's `min()`). Give `--radius` one length too (`floe theme guide`, *Corners*).
+- `--radius-small` and `--radius-pill` MUST each be one item: two lengths or a `/` void a bar's `rx` and a pill's `min()`. Give each a length or one function (`var()`, `calc()` and `min()`): floe counts the items alone. Give `--radius` one length too (`floe theme guide`, *Corners*).
 - Name a face before `monospace` in `--mono` (a browser sizes text in `monospace` alone from 13px).
 - A template sets its column to `--text-width` by `--column-width: var(--text-width)` (as `adr` and `runbook` do). Text itself takes the width of the column or the box it is in.
 
@@ -273,55 +362,6 @@ floe's base draws the page's background, text colour and font on its root with t
 - Set `--face` to the background and `--on-face` to the text colour of an element that fills itself with a colour and holds text, as a band or a filled note, and paint it with them (`background: var(--face); color: var(--on-face)`): floe's base then draws the links, a line's code (framed, on no background of its own) and the focus ring in it in `--on-face`, where the accent would sink into the fill.
 - Start afresh what an element that paints a light background of its own holds, and set its text colour with the background, as a quote on a band (`.quote { background: var(--surface); color: var(--fg); }` and `.quote > * { --face: initial; --on-face: initial; }`). What a part holds starts afresh on the part's own background, and the look `panel` sets its text's colour with its background.
 - Write a colour set on text of no background of its own as `var(--on-face, …)`, so that it reads in a face.
-
-## schema.json
-
-A JSON Schema (2020-12) of the data file's items.
-
-- `$schema` MUST be `https://json-schema.org/draft/2020-12/schema` or the 2019-09 one, or be left out.
-- The file MUST be one JSON value, not empty, with no key twice in an object.
-- `lang`, `template`, `theme` and `title` are read by floe: the schema MUST NOT declare them under `properties` or require them.
-- The `additionalProperties` of the root MUST NOT hold a part or an item of a format of floe's (it would draw those keys too): declare the items of the page under `properties`.
-- floe reaches a part, or an item of a format of floe's (`markdown`, `html`, `image`), only by walking from the root through `properties`, `additionalProperties` and `items`, and through a `$ref` to `#/$defs/…`. The schema MUST place each one so. floe refuses one under any other keyword (`if`, `then`, `oneOf`, `allOf` and the rest), and a format of floe's beside a `$ref` to a part (a `description` beside it is fine).
-- Read a key of an item `prefixItems` takes with `index`, as `{{with index . "more"}}…{{end}}`, not as `.more`: in a schema of draft 2020-12, `items` beside `prefixItems` takes only the items after them, as JSON Schema reads it, and an item `prefixItems` takes comes to `page.html` as written (a part or a format of floe's in `items` does not draw it, and a key it leaves out is not there, not nil, so `.more` stops the drawing where `more` is left out).
-- A `$ref` MUST name a part or a schema the parts share, whole (`floe:///parts/table.json`), or a place in the schema's own file (`#/$defs/row`). One out of floe (`file://`, `https://`), into a part (`floe:///parts/table.json#/properties/rows`) or to a part there is none of is refused.
-- The root of the schema MUST NOT take an `$id`.
-- A `$ref` MUST NOT lead back to itself through `$ref`s alone (a `$defs` that names itself, two that name each other), under `not`, `anyOf` or `if` too: no value passes it, and floe refuses it where it is written. A schema may name itself across `properties`, `additionalProperties` or `items`, as a tree's does.
-- Write `"additionalProperties": false` so that a misspelt key is refused: the `schema.json` that `floe template new memo` makes has none.
-- To refuse a key only under a condition, list under `then` the keys the condition takes, with `"additionalProperties": false`: the refusal names the key, where `false` for the key says only `false schema`. The list copies `properties`: add a key to both.
-
-An item of `"format": "markdown"`:
-
-- It is Markdown text: `{{.Data.text}}` draws it as HTML, in the box of a template's own Markdown (`<div data-floe-markdown>`), as `{{markdown}}` does.
-- floe's base spaces the box's blocks `--floe-room` apart, as a text's, and sizes its headings as a text's.
-- `page.css` and the theme's `base.css` reach in the box, unlike a text's: name your own headings outside it (`header h1`, `section > h2`), not by the element alone (`h2 { … }`), which would reach the author's headings too.
-- Placed in the box of a part that `page.html` writes (`<div data-floe-part="note">{{.Data.text}}</div>`), it is spaced `--floe-room` apart still, and `page.css` does not reach it, as it stops at the part's box.
-
-An item of `"format": "html"`:
-
-- It goes in as it is, a template's or a part's alike.
-- It MUST NOT leave an element open, and MUST NOT close an element that the page around it opened (floe reads the page drawn the way a browser does): write each element whole. A `</div>` where the page has no `<div>` open closes nothing, and is not refused.
-- `page.html`, or the `part.html` of a part holding it, puts it where elements go, not in a text or an attribute (`<title>`, `title="…"`), where HTML does not work: floe refuses it at the item.
-
-An item of `"format": "image"` is the path of an image, relative to the data file's directory and under it (*Images*).
-
-## words.yaml
-
-The words the template draws itself, such as the name of a status, by language:
-
-```yaml
-en:
-  status_doing: 'In progress'
-ja:
-  status_doing: '進行中'
-```
-
-- Each key is a language tag, and each word text. Two keys that are one tag (`ja` and `JA`, or `en-GB` and `en_gb`) MUST NOT be written.
-- `{{word "status_doing"}}` draws the word in the page's `lang:` (`ja-JP` taking `ja`), and in `en` for a language the file has no words of.
-- A word the page's language does not have, in a file that has words of it, stops the drawing, naming `words.yaml`: give every language each word.
-- `floe template check` draws `example.yaml` in its `lang:` alone.
-
-A word is text alone, and the spaces of a quoted word are kept: build a sentence around a value from two words (`issue_before: 'Issue '` and `issue_after: ''`, `'第 '` and `' 号'`), not by a branch on `.Lang`.
 
 ## checks.yaml
 
@@ -339,8 +379,9 @@ Relations between items that a schema cannot say, each checked on every item of 
 - A list on the way of `for` is gone through item by item: `sections.parts` checks the parts of every section, and a failure is reported at its item.
 - Without `for`, a check runs once, on the whole data file as `item` (`doc` too), and its failure has no line or column unless its `field` names a key the data writes.
 - `expr` is an expr expression that must hold. It sees the list's item as `item` and the data file's items as `doc`. Each item it fails for is reported at its `field`, with `message` (at the item itself when `field` is left out or the item lacks it).
+- `message` is one text for pages of every language, told as written whatever the data file's `lang:` (`words.yaml` does not reach it).
 - expr counts what one run of an expression makes against a budget of 1,000,000 (an item of a list counts 1, a text the bytes it adds to its longest input). Past it, expr says `memory budget exceeded`: compare items by a key, not by `toJSON` of each.
-- Drawing a page MUST stay within the limits of `floe guide` (*Limits*): 512 MiB of memory for its expressions and `page.html` together, 30 seconds on the server, 80 MiB of HTML. Do not repeat a long text for each item of a list, in an expression (`map(rows, intro + ": " + .name)`) or in `page.html`.
+- Drawing a page MUST stay within the limits of `floe guide` (*Limits*): 512 MiB of memory for its expressions and `page.html` together, 30 seconds, 80 MiB of HTML. Do not repeat a long text for each item of a list, in an expression (`map(rows, intro + ": " + .name)`) or in `page.html`.
 - A check runs only on data that passed `schema.json`: to refuse a missing key with a message of your own, leave it out of `required` and write the check here.
 - An expression with a ` #` in it (expr's `#` in `filter(xs, # > 1)`) MUST be in quotes: floe refuses a `#` that begins a YAML comment where it may have cut a value short.
 
@@ -371,7 +412,8 @@ The data decides the rest, as a check runs on it:
 - A check with such a mistake does not run on the other items of that data (a part's check: of that part's value). The mistake stops the page of that data alone. In the template's own `example.yaml` it fails `floe template check` and stops no page.
 - A value left out or `null`, at the end or on the way, counts as a list of no items.
 - An item of a list on the way that is text, a number, `true`, `false` or `null` is passed over, not refused (`sections: [intro]`, for `sections.parts`).
-- Mend what is wrong: the data, when the value is to be a list; the `for`, when it names a value that is not one; the schema, when it is to refuse such data itself. With `"type": "array"` the schema refuses it, `null` too, before the check runs, at the data's line and column (`notes.yaml:4:11: got string, want array`). With `["string", "array"]` or no `type`, and with `"type": "string"` where `for` ends, text passes the schema, and the check refuses it.
+- Mend what is wrong: the data, when the value is to be a list; the `for`, when it names a value that is not one; the schema, when it is to refuse such data itself.
+- With `"type": "array"` the schema refuses it, `null` too, before the check runs, at the data's line and column (`notes.yaml:4:11: got string, want array`). With `["string", "array"]` or no `type`, and with `"type": "string"` where `for` ends, text passes the schema, and the check refuses it.
 
 ## computed.yaml
 
@@ -382,16 +424,14 @@ item_bytes: 'sum(attributes, .avg_bytes)'
 storage_gb: 'item_bytes * records.in_1_year / 1e9'
 ```
 
-- An expression sees the data file's items that the schema declares, and the other computed values, by name, whatever order they are written in. It is an expr expression, as in `checks.yaml` (`len(teams)`, `sum(teams, .shipped)`, `shipped > 0 ? incidents * 100 / shipped : 0`), and MUST NOT use `$env`: use the names. An item named as a function of expr (`count`, `date`, `merge`) is not seen by name.
+- An expression sees the data file's items that the schema declares, and the other computed values, by name, whatever order they are written in. An item named as a function of expr (`count`, `date`, `merge`) is not seen by name.
+- It is an expr expression, as in `checks.yaml` (`len(teams)`, `sum(teams, .shipped)`, `shipped > 0 ? incidents * 100 / shipped : 0`), and MUST NOT use `$env`: use the names.
+- A value may be a number, text, `true` or `false`, a list or keys and values: `totals: 'map(teams, sum(.lines ?? [], .amount))'` gives a list, which `page.html` reads by `{{index .Calc.totals 0}}` or `{{range .Calc.totals}}`.
 - An expression has the budget of *checks.yaml*, and one with a ` #` in it MUST be in quotes as there.
 - A name MUST be one that expr and `page.html` read as one name.
 - A name MUST NOT be an item of the data, a word or function of expr, or start with `_`.
-- Values computed from each other are refused.
-- A value the data cannot give (a division by zero, an item left out that the expression needs), or one that is not a finite number, is reported at its expression, naming the data file. Give the value for an item left out with `??` (`count(prs ?? [], .state == "merged")`), and read into one with `?.` (`records?.in_1_year ?? 0`).
-
-## example.yaml
-
-A data file of the template, to start one from: `floe template show <template> example.yaml` prints it, and `floe template check` draws it as `floe check` draws a data file. In a template of your own, write every item the template takes, so that the check reaches every part of `page.html`. floe's own examples are kept short for agents to read: report's leaves out `toc`, and draws no subsection of a section without a heading in its contents.
+- Values computed from each other in a loop (`a: 'b + 1'` and `b: 'a + 1'`) are refused. One may use another (`total: 'sum(team_totals)'`).
+- A value the data cannot give (a division by zero, an item left out that the expression needs), or one that is or holds a number that is not finite, is reported at its expression, naming the data file. Give the value for an item left out with `??` (`count(prs ?? [], .state == "merged")`), and read into one with `?.` (`records?.in_1_year ?? 0`).
 
 ## Images
 

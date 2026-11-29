@@ -63,12 +63,17 @@ func firstColumn(t *testing.T, file, heading string) []string {
 	return names
 }
 
-// The table of layers in docs/agents/parts.md, which floe part guide prints, names the layers floe puts a page's CSS
-// in, in their order: pageLayers, which pageStyle declares first.
+// The tables of layers in docs/agents/parts.md and themes.md, which floe part guide and floe theme guide print, name
+// the layers floe puts a page's CSS in, in their order: pageLayers, which pageStyle declares first.
 func TestPartsDocLayers(t *testing.T) {
 	t.Parallel()
 
-	if got := firstColumn(t, "../../docs/agents/parts.md", "The CSS layers and @scope"); !slices.Equal(got, pageLayers) {
-		t.Errorf("the table of layers in docs/agents/parts.md names %v, floe puts the CSS in %v, in that order: write the table as the layers are", got, pageLayers)
+	for _, doc := range []struct{ file, heading string }{
+		{"parts.md", "The CSS layers and @scope"},
+		{"themes.md", "Layers"},
+	} {
+		if got := firstColumn(t, "../../docs/agents/"+doc.file, doc.heading); !slices.Equal(got, pageLayers) {
+			t.Errorf("the table of layers in docs/agents/%s names %v, floe puts the CSS in %v, in that order: write the table as the layers are", doc.file, got, pageLayers)
+		}
 	}
 }

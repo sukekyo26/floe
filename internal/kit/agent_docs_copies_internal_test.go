@@ -48,6 +48,11 @@ func TestAgentDocQuotes(t *testing.T) {
 		} `json:"$defs"`
 	}
 	schemaOf(t, "floe/parts/diagram/schema.json", &diagram)
+	var tone struct {
+		Enum []string `json:"enum"`
+	}
+	schemaOf(t, "floe/parts/tone.json", &tone)
+	tones := "`" + strings.Join(tone.Enum[:len(tone.Enum)-1], "`, `") + "` or `" + tone.Enum[len(tone.Enum)-1] + "`"
 	for _, q := range []struct {
 		file, text string
 		times      int
@@ -58,6 +63,7 @@ func TestAgentDocQuotes(t *testing.T) {
 		{"parts.md", "(1536 is `" + bytes + "`)", 1},
 		{"templates.md", "at most " + image + ".", 1},
 		{"templates.md", unknown, 1},
+		{"templates.md", tones, 2},
 		{"parts.md", marks, 2},
 		{"parts.md", "(from " + numOf(t, code.Properties.Start.Minimum) + " to " + numOf(t, code.Properties.Start.Maximum) + ")", 1},
 		{"diagrams.md", "more than " + strconv.Itoa(diagram.Defs.Graph.Properties.Edges.MaxItems) + " edges", 1},
