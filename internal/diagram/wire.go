@@ -193,6 +193,9 @@ func (gr *group) exits(u int, pos []int, keep bool) {
 // points let them, nodeGap from them and from one another.
 // LIMIT: a long edge's point pushes boxes aside; widen gives a box back one column at most. Let points give way if
 // such boxes come to bend many edges: tried, it made more turns in all.
+// It steps a main flow: in a state diagram, an edge past the next state pushes that state off the line of the one
+// before it. Laying the chain of each box's first edge out straight was tried: it breaks the n+1 parts of a side
+// (sidePoint) and stands points past freeLimit, so it waits for both to be defined again.
 func (gr *group) settle(r int) {
 	rank := gr.ranks[r]
 	last, right := -1, 0.0 // the last point placed, by index in rank, and the column it leaves at
