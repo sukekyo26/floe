@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { Button } from '@/components/button';
 import { TEXT } from '@/components/fields';
+import { NoteBox } from '@/components/note-box';
 import { PickSelect } from '@/components/pick-select';
 import { searchIcons as searchIconsOf, type HelpRead, type IconSet, type IconsFound } from '@/features/help/api/help';
 import { createIconSearch, type Search } from '@/features/help/stores/icon-search';
@@ -26,7 +27,9 @@ export function HelpIcons({ read, search = (set, words) => searchIconsOf(client,
   const [words, setWords] = useState('');
   const [searching] = useState(() => createIconSearch(search));
   const got = useStore(searching.state);
-  const chosen = set || (sets[0]?.set ?? '');
+  // The sets that can be searched: those of the server, none not fetched or broken
+  const kept = sets.filter((s) => !s.said);
+  const chosen = set || (kept[0]?.set ?? '');
   if (!read || read.drawing) return null;
 
   return (
@@ -66,7 +69,7 @@ export function HelpIcons({ read, search = (set, words) => searchIconsOf(client,
               setSet(e.target.value);
             }}
           >
-            {sets.map((s) => (
+            {kept.map((s) => (
               <option key={s.set} value={s.set}>
                 {s.set}
               </option>
@@ -95,15 +98,14 @@ export function HelpIcons({ read, search = (set, words) => searchIconsOf(client,
   );
 }
 
-// setState is the mark of a set: built in, fetched, not fetched, or none for one whose index cannot be read
+// setState is the mark of a set: built in, fetched, or none for one that cannot be read
 function setState(s: IconSet): MessageKey | null {
-  if (s.absent) return 'ui_help_icons_absent';
   if (s.said) return null;
   return s.builtin ? 'ui_help_icons_builtin' : 'ui_help_icons_fetched';
 }
 
-// SetCard is a set's name, built in, fetched or not, what it holds, and how many of which version, or how to fetch it
-// (said as the server words it, in the words' colour), or why its index cannot be read (in the colour of a mistake)
+// SetCard is a set's name, built in or fetched, what it holds, and how many of which version; or, not fetched, a note of
+// how to fetch it as the server words it; or why its index cannot be read, in the colour of a mistake
 function SetCard({ set: s }: { readonly set: IconSet }) {
   const state = setState(s);
   return (
@@ -113,11 +115,12 @@ function SetCard({ set: s }: { readonly set: IconSet }) {
         {state ? <span className={`${PILL} bg-sel text-muted`}>{t(state)}</span> : null}
       </span>
       <span className="text-small text-muted">{s.about}</span>
-      {s.said ? (
-        <span
-          data-testid="icons-said"
-          className={`text-label wrap-anywhere whitespace-pre-wrap ${s.absent ? 'text-faint' : 'font-mono text-danger'}`}
-        >
+      {s.absent ? (
+        <NoteBox testid="icons-said" title={t('ui_help_icons_absent')}>
+          <span className="wrap-anywhere">{s.said}</span>
+        </NoteBox>
+      ) : s.said ? (
+        <span data-testid="icons-said" className="font-mono text-label wrap-anywhere whitespace-pre-wrap text-danger">
           {s.said}
         </span>
       ) : (

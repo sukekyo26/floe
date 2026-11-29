@@ -158,9 +158,7 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
               <Terms
                 rows={[
                   ['ui_help_shelf', t('ui_help_pages_shelf_text')],
-                  ['ui_help_search', t('ui_help_search_text')],
                   ['ui_help_row', t('ui_help_pages_row_text')],
-                  ['ui_help_menu', t('ui_help_menu_text')],
                   ['ui_help_beside', t('ui_help_beside_text')],
                   ['ui_help_bulk', t('ui_help_bulk_text')],
                   ['ui_help_news', t('ui_help_news_text')],

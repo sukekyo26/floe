@@ -97,13 +97,14 @@ describe(HelpDialog, () => {
     expect(draw('parts')).not.toContain('sample-shot');
   });
 
-  it('lists the icon sets as the server holds them, and how to search them', () => {
-    expect.assertions(3);
+  it('lists the icon sets as the server holds them, a set not fetched in a note, and searches those it has', () => {
+    expect.assertions(4);
     const html = draw('icons');
     expect(html).toMatch(/data-name="lucide".*ui_help_icons_builtin.*ui_help_icons_count:2,052/s);
     expect(html).toMatch(
-      /data-name="aws".*ui_help_icons_absent.*data-testid="icons-said" class="[^"]*text-faint[^"]*">run floe icons fetch aws/s,
+      /data-name="aws".*data-testid="icons-said" role="note".*ui_help_icons_absent.*run floe icons fetch aws/s,
     );
+    expect(html).toMatch(/<select id="help-icons-set"[^>]*><option value="lucide"[^>]*>lucide<\/option><\/select>/);
     expect(html).toContain('ui_help_icons_hint');
   });
 
@@ -133,12 +134,12 @@ describe(HelpDialog, () => {
     expect(draw('keys')).not.toContain('ui_view_favorites');
   });
 
-  it('tells how to start, the … menu, the sandbox, and what to do when something goes wrong', () => {
+  it('tells how to start, the sandbox, and what to do when something goes wrong', () => {
     expect.assertions(4);
     expect(draw('floe')).toMatch(
       /ui_help_start:.*ui_help_start_text.*ui_help_can:.*ui_help_other:.*ui_help_repo_text/s,
     );
-    expect(draw('pages')).toContain('ui_help_menu_text');
+    expect(draw('pages')).not.toMatch(/ui_help_menu|ui_help_search/);
     expect(draw('page')).toContain('ui_help_safe_text');
     expect(draw('trouble')).toMatch(
       /ui_help_trouble_data_text.*ui_help_trouble_own_text.*ui_help_trouble_missing_text.*ui_help_trouble_server_text/s,

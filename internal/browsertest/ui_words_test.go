@@ -117,7 +117,7 @@ func TestUIHelpSections(t *testing.T) { //nolint:paralleltest // the browser tes
 		}{
 			screens[0]: {
 				said: []string{
-					"¶ " + msg("ui_help_pages_text"), msg("ui_help_shelf"), msg("ui_help_search"), msg("ui_help_row"), msg("ui_help_menu"), msg("ui_help_beside"),
+					"¶ " + msg("ui_help_pages_text"), msg("ui_help_shelf"), msg("ui_help_row"), msg("ui_help_beside"),
 					msg("ui_help_bulk"), msg("ui_help_news"), msg("ui_add_link_short"),
 					msg("ui_view_new"), msg("ui_view_favorites"), msg("ui_state_archived"), msg("ui_project"), msg("ui_tags"),
 				},
