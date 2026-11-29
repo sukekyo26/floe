@@ -18,7 +18,7 @@ func TestUINoDuplicateIDs(t *testing.T) { //nolint:paralleltest // the browser t
 			path:  "/",
 			add:   "document.body.append(Object.assign(document.createElement('i'), { id: 'twice' })); document.getElementById('keys').append(Object.assign(document.createElement('i'), { id: 'twice' }))",
 			ready: "true",
-			want:  []string{"on /:", `id "twice" is on 2 elements`, `<i id="twice"> in dialog#keys; <i id="twice">`},
+			want:  []string{"once what was added was waited for, on /:", `id "twice" is on 2 elements`, `<i id="twice"> in dialog#keys; <i id="twice">`},
 		},
 		{
 			name:  "frame",
