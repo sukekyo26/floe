@@ -153,7 +153,7 @@ func TestUIHelp(t *testing.T) { //nolint:paralleltest // the browser tests share
 	question()
 	const pick = "document.getElementById('help-pick')"
 	out = append(out, b.eval("["+pick+".offsetParent !== null, document.querySelector('#keys [role=tablist]').offsetParent === null, "+pick+".value].join(' ')"))
-	b.eval("((s) => { s.value = 'parts'; s.dispatchEvent(new Event('change', { bubbles: true })); })(" + pick + ")")
+	chooseValue(b, "help-pick", "parts")
 	b.until("the parts", "document.getElementById('help-parts').offsetParent !== null")
 	out = append(out, b.eval(helpPanel))
 	shut("keys")
