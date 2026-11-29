@@ -1,0 +1,22 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - columns:
+          - title: '変更前'
+            parts:
+              - code:
+                  file: 'wiki.conf'
+                  lang: 'ini'
+                  text: |
+                    host = old-wiki
+                    read_only = false
+          - title: '変更後'
+            parts:
+              - code:
+                  file: 'wiki.conf'
+                  lang: 'ini'
+                  text: |
+                    host = new-wiki
+                    read_only = true

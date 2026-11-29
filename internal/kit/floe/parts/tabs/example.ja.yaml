@@ -1,0 +1,16 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - tabs:
+          - title: 'bash'
+            parts:
+              - code:
+                  lang: 'bash'
+                  text: 'export WIKI=new'
+          - title: 'PowerShell'
+            parts:
+              - code:
+                  lang: 'powershell'
+                  text: '$env:WIKI = ''new'''

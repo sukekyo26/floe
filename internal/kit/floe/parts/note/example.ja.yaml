@@ -1,0 +1,12 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - note:
+          tone: warn
+          title: '注意'
+          text: |
+            凍結中に編集した内容は失われます。期間は[計画](/a/plan/)と `freeze.sh` を確認してください。
+
+            > 保存済みの下書きも失われます。[下書き](/a/drafts/)と `drafts.sh` を参照。

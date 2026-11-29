@@ -1,0 +1,18 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - decision:
+          title: 'Wiki を新しいホストへ移行する'
+          status: { pill: '決定', tone: good }
+          date: 2030-03-28
+          text: |
+            旧サーバーは **5 月**にサポートが終了する。
+
+            | ホスト | サポート |
+            | --- | --- |
+            | 旧 | 5 月まで |
+
+            新しいホストは 5 年間サポートされる。
+          rejected: ['旧サーバーを使い続ける', 'SaaS の Wiki に移行する']

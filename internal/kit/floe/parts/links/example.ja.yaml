@@ -1,0 +1,8 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - links:
+          - { title: '移行ガイド', url: '/a/guide/', text: 'コピーの仕組み' }
+          - { title: '旧 Wiki', url: '/a/old-wiki/' }

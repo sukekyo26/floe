@@ -1,0 +1,13 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - diff:
+          file: wiki.conf
+          lang: ini
+          text: |
+            @@ -1,2 +1,2 @@
+            -read_only = false
+            +read_only = true
+             banner = "Moved"

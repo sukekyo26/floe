@@ -1,0 +1,11 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - code:
+          file: old-wiki.conf
+          text: |
+            # Read-only from Friday evening
+            read_only = true
+            banner = "This wiki has moved to the new host."
