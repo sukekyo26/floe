@@ -122,8 +122,13 @@ describe(HelpDialog, () => {
   });
 
   it('names f as the star it puts on or takes off, and the new rows and sections', () => {
-    expect.assertions(5);
-    expect(draw('keys')).toMatch(/<kbd[^>]*>f<\/kbd>.*ui_keys_star/s);
+    expect.assertions(6);
+    expect(
+      draw('keys')
+        .match(/<kbd[^>]*>f<\/kbd>.*?(ui_keys_star|ui_view_favorites)/gs)
+        ?.map((m) => m.endsWith('ui_keys_star')),
+    ).toStrictEqual([true, true, true]);
+    expect(draw('keys')).not.toContain('ui_view_favorites');
     expect(draw('floe')).toMatch(/ui_help_start:.*ui_help_repo_text/s);
     expect(draw('pages')).toContain('ui_help_menu_text');
     expect(draw('page')).toContain('ui_help_safe_text');
