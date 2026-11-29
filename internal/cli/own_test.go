@@ -467,6 +467,55 @@ func TestTemplateCheck(t *testing.T) {
 	}
 }
 
+// floe part check draws the example.yaml of each part of one's own that has one, with floe's templates and the images
+// of its assets/, every mistake told together; a part without one is not drawn.
+func TestPartCheckExample(t *testing.T) {
+	t.Parallel()
+
+	const right = "lang: en\ntemplate: report\nsections:\n  - parts:\n      - mine: hi\n" +
+		"      - image: {file: assets/a.svg, alt: a}\n"
+	files := func(examples map[string]string) map[string]string {
+		f := map[string]string{"bare/schema.json": ownSchema, "bare/part.html": ownPage, "bare/part.css": ""}
+		for name, example := range examples {
+			f[name+"/schema.json"], f[name+"/part.html"], f[name+"/example.yaml"] = ownSchema, ownPage, example
+			f[name+"/part.css"], f[name+"/assets/a.svg"] = "", `<svg xmlns="http://www.w3.org/2000/svg"/>`
+		}
+		return f
+	}
+	at := func(dir, name string) string { return filepath.Join(dir, name, "example.yaml") }
+	for _, tt := range []struct {
+		name     string
+		examples map[string]string
+		want     func(dir string) []string
+	}{
+		{"right", map[string]string{"mine": right}, func(string) []string { return nil }},
+		{"two mistakes", map[string]string{
+			"mine":  strings.Replace(right, "mine: hi", "mine: 1", 1),
+			"other": strings.Replace(right, "a.svg", "z.svg", 1),
+		}, func(dir string) []string {
+			return []string{at(dir, "mine") + ":5:15: ", at(dir, "other") + ":6:23: "}
+		}},
+		{"a template of one's own", map[string]string{"mine": strings.Replace(right, "report", "memo", 1)}, func(dir string) []string {
+			return []string{at(dir, "mine") + ":2:11: "}
+		}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			dir := write(t, files(tt.examples))
+			code, stdout, stderr := runEnv(dir, map[string]string{"FLOE_PARTS_DIR": dir}, "part", "check")
+			want := tt.want(dir)
+			got := strings.Split(strings.TrimSuffix(mistakes(stderr), "\n"), "\n")
+			ok := code == map[bool]int{true: 0, false: 1}[want == nil] && stdout == "" && (want != nil || mistakes(stderr) == "")
+			for i, w := range want {
+				ok = ok && len(got) == len(want) && strings.HasPrefix(got[i], w)
+			}
+			if !ok {
+				t.Errorf("floe part check = %d, %q, %q; want mistakes starting %q", code, stdout, stderr, want)
+			}
+		})
+	}
+}
+
 // An asset floe cannot read when page.html names it is told at the asset's file.
 func TestAssetUnreadable(t *testing.T) {
 	testfs.UnixOnly(t, "chmod keeps a file from being read")

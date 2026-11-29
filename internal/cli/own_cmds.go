@@ -9,6 +9,7 @@ import (
 
 	"floe/docs"
 	"floe/internal/files"
+	"floe/internal/icons"
 	"floe/internal/kit"
 	"floe/internal/tmpl"
 	"floe/internal/usererr"
@@ -294,8 +295,9 @@ func (h ownHelp) place(kind string) string {
 		" under XDG_CONFIG_HOME, or ~/.config; ~ is %USERPROFILE% on Windows)"
 }
 
-// checkPartsThemes is floe part check and floe theme check: the parts and themes of one's own, read together, and
-// floe's templates compiled again with one's own parts.
+// checkPartsThemes is floe part check and floe theme check: the parts and themes of one's own, read together, floe's
+// templates compiled again with one's own parts, and the example.yaml of each part of one's own that has one drawn with
+// floe's templates, every mistake told together.
 func (a *app) checkPartsThemes() error {
 	k, places, err := a.kitAt(false)
 	if err != nil {
@@ -303,6 +305,22 @@ func (a *app) checkPartsThemes() error {
 	}
 	if err := k.CompileAgain(); err != nil {
 		return err //nolint:wrapcheck // floe's failure, which says what failed
+	}
+	store := a.iconStore()
+	var found usererr.List
+	defer a.drawn()
+	for _, e := range k.Parts() {
+		p, ok := k.Part(e.Name)
+		if e.Dir == "" || !ok || p.Example() == nil {
+			continue
+		}
+		err := a.drawExample(k, store, e.Name, p.File("example.yaml"), p.File("."), p.Example())
+		if failed := found.Add(err); failed != nil {
+			return failed
+		}
+	}
+	if err := found.Err(); err != nil {
+		return err
 	}
 	a.warn("cli_checked_parts_themes", placeOf(places, ownParts), checkedOwn(k.Parts()),
 		placeOf(places, ownThemes), checkedOwn(k.Themes()))
@@ -349,15 +367,7 @@ func (a *app) checkTemplates() (*kit.Kit, []ownAt, error) {
 		if err != nil {
 			return nil, nil, err //nolint:wrapcheck // floe's failure, which says what failed
 		}
-		file := t.File("example.yaml")
-		images := files.NewRoot(t.File("."))
-		o := tmpl.Options{
-			Theme: "", Default: "", Untitled: name, Images: images, ImagesDir: "", ImageAt: nil, Icons: store, CutOff: false,
-		}
-		a.watchDrawing(file)
-		_, warnings, err := tmpl.Draw(k, file, t.Example(), o)
-		a.warnings = append(a.warnings, warnings...)
-		_ = images.Close() //nolint:errcheck // only read from
+		err = a.drawExample(k, store, name, t.File("example.yaml"), t.File("."), t.Example())
 		if failed := found.Add(err); failed != nil {
 			return nil, nil, failed
 		}
@@ -366,6 +376,20 @@ func (a *app) checkTemplates() (*kit.Kit, []ownAt, error) {
 		return nil, nil, err
 	}
 	return k, places, nil
+}
+
+// drawExample draws file, the example.yaml of the template or part of one's own named name in dir, with its images
+// under dir and the icons floe check draws with, keeping its warnings; the caller stops the watch (drawn).
+func (a *app) drawExample(k *kit.Kit, store *icons.Store, name, file, dir string, example []byte) error {
+	images := files.NewRoot(dir)
+	defer images.Close() //nolint:errcheck // only read from
+	o := tmpl.Options{
+		Theme: "", Default: "", Untitled: name, Images: images, ImagesDir: "", ImageAt: nil, Icons: store, CutOff: false,
+	}
+	a.watchDrawing(file)
+	_, warnings, err := tmpl.Draw(k, file, example, o)
+	a.warnings = append(a.warnings, warnings...)
+	return err //nolint:wrapcheck // its mistakes, or floe's failure
 }
 
 // shown is what floe part show finds name in: the parts, looks and shared schemas; for a name none of them has,
