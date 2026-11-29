@@ -23,16 +23,9 @@ func exampleFile(lang i18n.Lang) string {
 	return "example." + string(lang) + ".yaml"
 }
 
-// exampleLangs are the languages an example may be written in, English first: the management page's.
-func exampleLangs() []i18n.Lang {
-	return append([]i18n.Lang{i18n.English}, slices.DeleteFunc(i18n.Langs(), func(l i18n.Lang) bool {
-		return l == i18n.English
-	})...)
-}
-
 // exampleFiles are the names of the examples in every language, English first, as the lists of files hold them.
 func exampleFiles() []string {
-	langs := exampleLangs()
+	langs := i18n.EnglishFirst()
 	out := make([]string, len(langs))
 	for i, l := range langs {
 		out[i] = exampleFile(l)
@@ -53,7 +46,7 @@ type examples []Example
 // readExamples reads the examples of the directory name of d, in every language, file naming each as shown.
 func readExamples(d Dir, name string, file func(string) string) (examples, error) {
 	var out examples
-	for _, l := range exampleLangs() {
+	for _, l := range i18n.EnglishFirst() {
 		src, ok, err := readFile(d, name, exampleFile(l))
 		if err != nil {
 			return nil, err

@@ -135,6 +135,11 @@ func Langs() []Lang {
 	return slices.Sorted(maps.Keys(catalogs))
 }
 
+// EnglishFirst returns the languages floe has words in, English first and the others after it, sorted.
+func EnglishFirst() []Lang {
+	return append([]Lang{English}, slices.DeleteFunc(Langs(), func(l Lang) bool { return l == English })...)
+}
+
 // Lang is the language c renders in, as a page's lang names it.
 func (c *Catalog) Lang() Lang {
 	return c.chain[0]
@@ -148,7 +153,7 @@ func FromAcceptLanguage(header string) Lang {
 		return English
 	}
 	// English first: what the matcher falls back to.
-	langs := append([]Lang{English}, slices.DeleteFunc(Langs(), func(l Lang) bool { return l == English })...)
+	langs := EnglishFirst()
 	have := make([]language.Tag, len(langs))
 	for i, l := range langs {
 		have[i] = language.Make(string(l))
