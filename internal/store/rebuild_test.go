@@ -366,7 +366,7 @@ func TestRebuildMeanwhile(t *testing.T) {
 			s, root := newStore(t)
 			icons := &meanwhile{svg: "<g>v1</g>", then: nil}
 			dw := picKit(t, "", "")
-			dw.Icons, dw.Draw = icons, drawhere.Here(dw.Kit, icons)
+			dw.Draw = drawhere.Here(dw.Kit, icons)
 			publish(t, s, dw, "d.yaml", iconPage, nil, store.Options{})
 			before := read(t, filepath.Join(copyOf(t, s, root, "d"), "page.html"))
 			icons.svg = "<g>v2</g>"

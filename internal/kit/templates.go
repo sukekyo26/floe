@@ -178,6 +178,8 @@ type Template struct {
 	hasSchema bool
 	unread    []string
 	assets    map[string]func() (template.URL, error) // by the path under assets/, read once when named
+	images    fs.FS                                   // the files of assets/, nil without it
+	imagesDir string                                  // the directory of assets/, as shown
 	files     []Source                                // the files of templateFiles it read, for floe template show
 }
 
@@ -251,7 +253,8 @@ func (k *Kit) readTemplate(d Dir, name string, partsRead bool) error {
 	d = d.recording()
 	t := &Template{
 		name: name, dir: d.path(name), schema: nil, css: nil, checks: nil, computed: nil, words: nil, pages: nil,
-		pageSrc: nil, schemaSrc: nil, example: nil, hasSchema: false, unread: nil, assets: nil, files: nil,
+		pageSrc: nil, schemaSrc: nil, example: nil, hasSchema: false, unread: nil, assets: nil, images: nil, imagesDir: "",
+		files: nil,
 	}
 	var found usererr.List
 	var err error
@@ -262,6 +265,9 @@ func (k *Kit) readTemplate(d Dir, name string, partsRead bool) error {
 	t.assets, err = readAssets(d, name)
 	if failed := found.Add(err); failed != nil {
 		return failed
+	}
+	if t.assets != nil {
+		t.images, t.imagesDir = sub{FS: d.FS, dir: path.Join(name, "assets")}, d.path(name, "assets")
 	}
 	fns := pageFuncs()
 	fns["asset"] = t.asset
@@ -335,6 +341,20 @@ func (t *Template) asset(name string) (template.URL, error) {
 		return "", usererr.New("kit_asset_unknown", name)
 	}
 	return read()
+}
+
+// Images returns the files of the assets/ of t by their path from t's directory (assets/…), as a data file beside
+// them names them: for its example to be drawn where the images are sent, not read from a directory.
+func (t *Template) Images() (map[string][]byte, error) {
+	out := make(map[string][]byte, len(t.assets))
+	for p := range t.assets {
+		b, err := fs.ReadFile(t.images, p)
+		if err != nil {
+			return nil, usererr.CannotRead(under(t.imagesDir, p), err)
+		}
+		out["assets/"+p] = b
+	}
+	return out, nil
 }
 
 // readAssets checks the files under the assets/ of the template of d named name, every directory down, as

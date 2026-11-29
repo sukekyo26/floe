@@ -393,7 +393,7 @@ func TestVersionBeforeContent(t *testing.T) {
 	read := s.cfg.Drawing
 	s.cfg.Drawing = func() (store.Drawing, error) {
 		d, err := read()
-		d.Icons, d.Draw = icons, drawhere.Here(d.Kit, icons)
+		d.Draw = drawhere.Here(d.Kit, icons)
 		return d, err
 	}
 	s.look()

@@ -25,11 +25,11 @@ import (
 	"sync"
 	"time"
 
-	"floe/internal/diagram"
 	"floe/internal/dirs"
 	"floe/internal/doc"
 	"floe/internal/drawproc"
 	"floe/internal/files"
+	"floe/internal/icons"
 	"floe/internal/kit"
 	"floe/internal/link"
 	"floe/internal/page"
@@ -164,7 +164,7 @@ func (m *Meta) IsData() bool {
 // part that is broken), which every drawing refuses with.
 type Drawing struct {
 	Kit   *kit.Kit
-	Icons diagram.Icons
+	Icons *icons.Store
 	Draw  drawproc.Drawer
 	Err   error
 }
