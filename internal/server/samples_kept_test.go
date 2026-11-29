@@ -37,10 +37,12 @@ func keptEnv(t *testing.T) (env, string, *atomic.Int32) {
 	tpl, themes := filepath.Join(dir, "tpl"), filepath.Join(dir, "themes")
 	writeFiles(t, tpl, map[string]string{
 		"note/page.html": "<!doctype html>\n<html lang=\"{{.Lang}}\"><head><title>{{.Title}}</title></head>" +
-			"<body>{{.Data.text}}</body></html>\n",
+			"<body>{{.Data.text}}<img src=\"{{.Data.pic}}\"></body></html>\n",
 		"note/schema.json": `{"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object",` +
-			` "properties": {"text": {"type": "string"}}}`,
-		"note/example.yaml": "lang: en\ntemplate: note\ntext: 'first'\n",
+			` "properties": {"text": {"type": "string"}, "pic": {"type": "string", "format": "image"}}}`,
+		"note/example.yaml":    "lang: en\ntemplate: note\ntext: 'first'\npic: assets/p.svg\n",
+		"note/example.ja.yaml": "lang: ja\ntemplate: note\ntext: 'いち'\npic: assets/p.svg\n",
+		"note/assets/p.svg":    `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>`,
 	})
 	writeFiles(t, themes, map[string]string{"calm/palette.css": ":root { --accent: #111111; }\n"})
 	n := &atomic.Int32{}
@@ -109,9 +111,21 @@ func TestSamplesKept(t *testing.T) {
 
 	// One's own changed: the first answer after is drawn of it, the theme of new pages' CSS too
 	theme("calm")
-	writeFiles(t, filepath.Join(dir, "tpl"), map[string]string{"note/example.yaml": "lang: en\ntemplate: note\ntext: 'second one'\n"})
+	writeFiles(t, filepath.Join(dir, "tpl"), map[string]string{"note/example.yaml": "lang: en\ntemplate: note\ntext: 'second one'\npic: assets/p.svg\n"})
 	ask("/api/templates/note/sample", "en", "second one")
 	drew("a template's example changed", 1)
+	// Its Japanese example, and an image of its assets/ put in place under the same name
+	ask("/api/templates/note/sample", "ja", "いち")
+	writeFiles(t, filepath.Join(dir, "tpl"), map[string]string{"note/example.ja.yaml": "lang: ja\ntemplate: note\ntext: 'にばんめ'\npic: assets/p.svg\n"})
+	ask("/api/templates/note/sample", "ja", "にばんめ")
+	drew("a template's Japanese example changed", 2)
+	before := e.do(t, http.MethodGet, "/api/templates/note/sample", "").Body.String()
+	drew("the English one, not drawn since the Japanese one changed", 1)
+	writeFiles(t, filepath.Join(dir, "tpl"), map[string]string{"note/assets/p.svg": `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22"/>`})
+	if after := e.do(t, http.MethodGet, "/api/templates/note/sample", "").Body.String(); after == before {
+		t.Error("an image of the template's assets/ put in place: the sample kept the one before")
+	}
+	drew("an image of its assets/ changed", 1)
 	writeFiles(t, filepath.Join(dir, "themes"), map[string]string{"calm/palette.css": ":root { --accent: #222222; }\n/* now */\n"})
 	ask("/api/templates/note/sample", "en", "#222222")
 	ask("/api/themes/calm/sample", "en", "#222222")

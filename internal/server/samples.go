@@ -174,14 +174,14 @@ func (c *samples) get(gen int, key sampleKey) ([]byte, bool) {
 }
 
 // put keeps page, of key drawn with generation gen: not when it is of an older generation than those kept, which a
-// read of the drawing during its draw makes.
+// read of the drawing during its draw makes, nor when it alone is past the limit.
 func (c *samples) put(gen int, key sampleKey, page []byte) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	switch {
-	case gen < c.gen:
+	if gen < c.gen || len(page) > c.limit {
 		return
-	case gen > c.gen || c.size+len(page) > c.limit:
+	}
+	if gen > c.gen || c.size-len(c.pages[key])+len(page) > c.limit {
 		c.gen, c.size, c.pages = gen, 0, map[sampleKey][]byte{}
 	}
 	c.size += len(page) - len(c.pages[key])
