@@ -120,8 +120,6 @@ export type MessageKey =
   | 'ui_folder_failed'
   | 'ui_folder_more'
   | 'ui_help'
-  | 'ui_help_agent'
-  | 'ui_help_agent_text'
   | 'ui_help_archive_text'
   | 'ui_help_beside'
   | 'ui_help_beside_text'

@@ -26,7 +26,6 @@ interface HelpDialogProps {
 const LEAD = 'm-0 text-small leading-relaxed text-fg';
 const DL =
   'm-0 grid grid-cols-[8.5rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2 text-small [&_dd]:m-0 [&_dd]:text-muted [&_dt]:font-semibold';
-const CODE = 'rounded-small bg-subtle px-1.25 py-0.5 font-mono text-label';
 
 // Part is a part of a section under its heading
 const Part = ({ title, children }: { readonly title: MessageKey; readonly children: ReactNode }) => (
@@ -139,7 +138,6 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
             </Part>
             <Part title="ui_help_made">
               <Flow />
-              <Terms rows={[['ui_help_agent', <AgentLine key="agent" />]]} />
             </Part>
           </>
         );
@@ -329,11 +327,3 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
     </Dialog>
   );
 }
-
-// AgentLine tells what to have one's agent read
-const AgentLine = () => (
-  <span className="grid gap-1">
-    <span>{t('ui_help_agent_text')}</span>
-    <code className={`${CODE} justify-self-start text-fg`}>floe guide</code>
-  </span>
-);
