@@ -126,14 +126,14 @@ func childAt(t *testing.T, root, at string) {
 		t.Fatal(err)
 	}
 	var all map[string]map[string]map[string]any
-	if err := json.Unmarshal(b, &all); err != nil {
+	if err = json.Unmarshal(b, &all); err != nil {
 		t.Fatal(err)
 	}
 	all["p"]["#2"]["at"] = at
 	if b, err = json.Marshal(all); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, b, 0o600); err != nil {
+	if err = os.WriteFile(path, b, 0o600); err != nil {
 		t.Fatal(err)
 	}
 }
