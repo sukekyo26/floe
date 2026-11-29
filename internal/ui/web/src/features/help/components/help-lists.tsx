@@ -31,23 +31,16 @@ export function ListsWhy({ state }: { readonly state: HelpState }) {
   );
 }
 
-// Shown is a list whose entries have a sample the server draws, of the parts those with an example: each card shows it
-// shrunk, with a link to it larger
-const SHOWN: Readonly<Record<Listed, 'themes' | 'templates' | 'parts'>> = {
-  templates: 'templates',
-  themes: 'themes',
-  parts: 'parts',
-};
-
-// Cards are entries, a card each: its sample if it has one, its name and what it is. Each list watches its own samples'
-// widths, as a section is drawn only when it is chosen
+// Cards are entries, a card each: its sample the server draws (every template and theme, a part with an example) with a
+// link to it larger, its name and what it is. Each list watches its own samples' widths, as a section is drawn only when
+// it is chosen
 function Cards({ entries, of }: { readonly entries: readonly KitEntry[]; readonly of: Listed }) {
   const box = useRef<HTMLUListElement>(null);
   useShrink(box, entries);
   return (
     <ul ref={box} className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-2.5 p-0">
       {entries.map((e) => {
-        const kind = of !== 'parts' || e.sample ? SHOWN[of] : null;
+        const kind = of !== 'parts' || e.sample ? of : null;
         return (
           <li
             key={e.name}
