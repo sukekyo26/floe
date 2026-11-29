@@ -38,8 +38,10 @@ const (
 	stderrTail  = 4 << 10
 )
 
-// ready is what floe __draw writes once, before it reads a request: the server times a page from it, not from the
-// process's start (its Build and its reading of the kit, slow on a busy Windows). Both ends are the same build.
+// ready is what floe __draw writes before it draws a request of its build: the server times a page from it, not from
+// the process's start (its Build and its reading of the kit, slow on a busy Windows). A request of another build is
+// answered draw_build at once, with no mark, as a floe before the mark does: a server and a floe installed again since,
+// of either age, tell draw_build.
 const ready = "ready"
 
 // request is a job as the server hands it to floe __draw, with the build of the server, which a floe installed
@@ -116,9 +118,6 @@ func Serve(
 	r io.Reader, w io.Writer, build string, limit time.Duration, exit func(code int), draw func(Job) Result,
 ) error {
 	dec, enc := jsontext.NewDecoder(r), jsontext.NewEncoder(w)
-	if err := jsonv2.MarshalEncode(enc, ready); err != nil {
-		return fmt.Errorf("write that it is ready: %w", err)
-	}
 	for {
 		var req request
 		if err := jsonv2.UnmarshalDecode(dec, &req); err != nil {
@@ -129,6 +128,9 @@ func Serve(
 		}
 		res := failed(usererr.NewWhole("draw_build"))
 		if req.Build == build {
+			if err := jsonv2.MarshalEncode(enc, ready); err != nil {
+				return fmt.Errorf("write that it is ready: %w", err)
+			}
 			timer := time.AfterFunc(limit, func() { exit(TimedOut) })
 			res = draw(req.Job)
 			timer.Stop()
@@ -149,8 +151,9 @@ type Child struct {
 	command func(ctx context.Context) *exec.Cmd
 	slots   chan struct{}
 	limit   time.Duration
-	start   time.Duration                           // how long a child may take to be ready: limit, another in a test
-	after   func(d time.Duration, f func()) stopper // time.AfterFunc, another in a test
+	// how long a child may take to take a request (to start, a new one): limit, another in a test
+	start time.Duration
+	after func(d time.Duration, f func()) stopper // time.AfterFunc, another in a test
 }
 
 // stopper is a timer, which Stop stops before it goes off (true) or after (false).
@@ -210,32 +213,55 @@ func (s *session) Draw(job Job) Result {
 		if err != nil {
 			return failed(err)
 		}
-		if err := s.c.started(p); err != nil {
-			return failed(p.end(s.ctx, job.File, s.c.start, err))
-		}
 		s.proc = p
 	}
 	p := s.proc
 	p.out.left = answerLimit
+	// Until the child takes the request (its start, for a new one), the start's time; then the page's
+	late := s.c.after(s.c.start, func() {
+		p.late.Store(true)
+		p.cancel()
+	})
+	err := jsonv2.MarshalEncode(p.enc, request{Build: s.c.build, Job: job})
+	var first jsontext.Value
+	if err == nil {
+		first, err = p.dec.ReadValue()
+	}
+	if !late.Stop() && err == nil {
+		err = errNotReady
+	}
+	if err != nil {
+		s.proc = nil
+		return failed(p.end(s.ctx, job.File, s.c, err))
+	}
+	var a answer
+	if first.Kind() != '"' {
+		// No mark: the answer of a request it does not draw (draw_build)
+		if err = jsonv2.Unmarshal(first, &a); err != nil {
+			s.proc = nil
+			return failed(p.end(s.ctx, job.File, s.c, err))
+		}
+		return a.result()
+	}
+	if mark := string(first); mark != `"`+ready+`"` {
+		s.proc = nil
+		return failed(p.end(s.ctx, job.File, s.c, fmt.Errorf("%w: it wrote %s", errNotReady, mark)))
+	}
 	timer := s.c.after(s.c.limit, func() {
 		p.timedOut.Store(true)
 		p.cancel()
 	})
-	err := jsonv2.MarshalEncode(p.enc, request{Build: s.c.build, Job: job})
-	var a answer
-	if err == nil {
-		err = jsonv2.UnmarshalDecode(p.dec, &a)
-	}
+	err = jsonv2.UnmarshalDecode(p.dec, &a)
 	if timer.Stop() && err == nil {
 		return a.result()
 	}
 	s.proc = nil
 	if err == nil {
 		// The time ran out as the answer came: the answer stands, and the child, ended or being ended, goes.
-		p.end(s.ctx, job.File, s.c.limit, nil) //nolint:errcheck // the page was drawn
+		p.end(s.ctx, job.File, s.c, nil) //nolint:errcheck // the page was drawn
 		return a.result()
 	}
-	return failed(p.end(s.ctx, job.File, s.c.limit, err))
+	return failed(p.end(s.ctx, job.File, s.c, err))
 }
 
 func (s *session) Close() {
@@ -248,23 +274,6 @@ func (s *session) Close() {
 		<-s.c.slots
 		s.held = false
 	}
-}
-
-// started waits for p to write that it is ready, for c's start at most: the time of a page begins after it.
-func (c *Child) started(p *proc) error {
-	timer := time.AfterFunc(c.start, func() {
-		p.late.Store(true)
-		p.cancel()
-	})
-	var mark string
-	err := jsonv2.UnmarshalDecode(p.dec, &mark)
-	if !timer.Stop() && err == nil {
-		err = errNotReady
-	}
-	if err == nil && mark != ready {
-		err = fmt.Errorf("%w: it began with %q", errNotReady, mark)
-	}
-	return err
 }
 
 // run starts floe __draw, which ctx ends.
@@ -294,18 +303,18 @@ func (c *Child) run(ctx context.Context) (*proc, error) {
 	}, nil
 }
 
-// end ends p, which failed with err as it drew file, and says why: past its limit or its memory, the user's mistake at
-// file; else floe's failure, with the end of what it wrote on stderr.
-func (p *proc) end(ctx context.Context, file string, limit time.Duration, err error) error {
+// end ends p, which failed with err as it drew file for c, and says why: past c's limit or its memory, the user's
+// mistake at file; else floe's failure, with the end of what it wrote on stderr.
+func (p *proc) end(ctx context.Context, file string, c *Child, err error) error {
 	p.cancel()
 	_ = p.in.Close() //nolint:errcheck // ended
 	waited := p.cmd.Wait()
 	var exited *exec.ExitError
 	switch {
 	case p.late.Load():
-		return fmt.Errorf("draw %s: %w within %d seconds: %s", file, errNotReady, int(limit/time.Second), p.stderr.String())
+		return fmt.Errorf("draw %s: %w within %d seconds: %s", file, errNotReady, int(c.start/time.Second), p.stderr.String())
 	case p.timedOut.Load(), errors.As(waited, &exited) && exited.ExitCode() == TimedOut:
-		return usererr.NewAt(file, 0, 0, "draw_time", int(limit/time.Second))
+		return usererr.NewAt(file, 0, 0, "draw_time", int(c.limit/time.Second))
 	case errors.As(waited, &exited) && exited.ExitCode() == Stopped:
 		return usererr.NewAt(file, 0, 0, "draw_memory", fmt.Sprintf("%d MiB", memoryLimit>>20))
 	case ctx.Err() != nil:
