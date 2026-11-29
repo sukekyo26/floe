@@ -71,7 +71,7 @@ func TestUIHelpSamples(t *testing.T) { //nolint:paralleltest // the browser test
 	keyDown(b, "key: '?', shiftKey: true")
 	b.until("the help", "document.getElementById('keys').open")
 	chooseValue(b, "help-pick", "floe")
-	b.until("What floe is", "document.querySelector('[role=tabpanel]#help-floe').offsetParent !== null")
+	b.until("What floe is", "document.getElementById('help-floe').offsetParent !== null")
 	out = append(out, b.settled(flowShown))
 
 	check(t, "help samples", out, strings.Join([]string{"true", "templates _blank", "themes _blank", "parts _blank", "1 true", "true", "true", "true"}, "|"))

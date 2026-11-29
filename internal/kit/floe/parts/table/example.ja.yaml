@@ -1,0 +1,17 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - table:
+          columns:
+            - 'リスク'
+            - '発生可能性'
+            - { title: 'ページ数', num: true }
+            - '対策（[確認](/a/linkcheck/)、`linkcheck`）'
+            - '状況'
+          rows:
+            - ['リンク切れ', '高', '120', 'コピー後にリンクを確認する', { pill: '監視中', tone: warn }]
+            - ['添付ファイルの消失', '低', '8', '旧ホストを**1 か月**残す', { pill: '対策済み', tone: good }]
+            - ['検索の遅延', '不明', '-', '`日曜日`にインデックスを再構築する', { pill: '未対応' }]
+            - ['新しいホスト', '低', '0', 'なし', { pill: '準備完了', tone: accent }]

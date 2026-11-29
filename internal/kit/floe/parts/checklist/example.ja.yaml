@@ -1,0 +1,8 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - checklist:
+          - { text: '編集を凍結する', done: true }
+          - text: '**添付ファイル**をコピーする'

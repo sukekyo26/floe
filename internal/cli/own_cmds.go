@@ -9,6 +9,7 @@ import (
 
 	"floe/docs"
 	"floe/internal/files"
+	"floe/internal/i18n"
 	"floe/internal/icons"
 	"floe/internal/kit"
 	"floe/internal/tmpl"
@@ -90,9 +91,10 @@ nothing is made.`),
 		Short: "Check the parts, looks, shared schemas and themes of your own",
 		Long: "Read the parts, looks and shared schemas under " + h.place("parts") + " and the themes under " +
 			h.place("themes") + h.text(`, over floe's own, and print every mistake of them. The exit code is 1
-when there is one. When they are right, it prints on stderr the directories it read and the names of
-yours there, or none, on one line. A mistake of one of your own stops
-floe check and floe render too. With parts of your own, it compiles floe's templates with them too.
+when there is one. When they are right, it prints on stderr the directories it read, the names of yours
+there and the examples it drew (a Japanese one as <part> ja), or none, on one line. A mistake of one of
+your own stops floe check and floe render too. With parts of your own, it compiles floe's templates with
+them too, and draws the example.yaml of each, and its example.ja.yaml, with floe's templates.
 floe theme check does the same: a theme's <part>.css needs its part, so parts and themes are checked
 together.`),
 		Args: cobra.NoArgs,
@@ -159,10 +161,11 @@ floe template check takes. Nothing is written over: with anything of that name t
 		},
 	}, &cobra.Command{
 		Use:   "check",
-		Short: "Check the templates of your own, drawing each one's example.yaml",
+		Short: "Check the templates of your own, drawing each one's example.yaml and example.ja.yaml",
 		Long: "Read the templates under " + h.place("templates") + h.text(` with the parts and themes of your own,
-as floe part check does, then draw the example.yaml of each template of your own as floe check draws a
-data file.`) + ` Every mistake is printed, and then the warnings of the examples drawn; the exit code is 1
+as floe part check does, then draw the example.yaml of each template of your own, and its
+example.ja.yaml when it has one, as floe check draws a data file.`) + `
+Every mistake is printed, and then the warnings of the examples drawn; the exit code is 1
 when there is a mistake. When there is none, it prints on stderr the directory it read and the names of
 the templates of yours there, or none, on one line.`,
 		Args: cobra.NoArgs,
@@ -296,8 +299,8 @@ func (h ownHelp) place(kind string) string {
 }
 
 // checkPartsThemes is floe part check and floe theme check: the parts and themes of one's own, read together, floe's
-// templates compiled again with one's own parts, and the example.yaml of each part of one's own that has one drawn with
-// floe's templates, every mistake told together.
+// templates compiled again with one's own parts, and the examples of each part of one's own, in every language, drawn
+// with floe's templates, every mistake told together.
 func (a *app) checkPartsThemes() error {
 	k, places, err := a.kitAt(false)
 	if err != nil {
@@ -312,14 +315,15 @@ func (a *app) checkPartsThemes() error {
 	defer a.drawn()
 	for _, e := range k.Parts() {
 		p, ok := k.Part(e.Name)
-		if e.Dir == "" || !ok || p.Example() == nil {
+		if e.Dir == "" || !ok {
 			continue
 		}
-		err := a.drawExample(k, store, e.Name, p.File("example.yaml"), p.File("."), p.Example())
-		if failed := found.Add(err); failed != nil {
-			return failed
+		for _, x := range p.Examples() {
+			if failed := found.Add(a.drawExample(k, store, e.Name, p.File("."), x)); failed != nil {
+				return failed
+			}
+			drawn = append(drawn, strings.TrimSpace(e.Name+" "+langMark(x.Lang)))
 		}
-		drawn = append(drawn, e.Name)
 	}
 	if err := found.Err(); err != nil {
 		return err
@@ -359,8 +363,9 @@ func checkedNames(names []string) string {
 	return english.Msg("cli_checked_some", len(names), strings.Join(names, ", "))
 }
 
-// checkTemplates draws the example.yaml of each template of one's own, with its images under its directory and
-// the icons floe check draws with, every mistake told together; with none, the kit and the places it read.
+// checkTemplates draws the examples of each template of one's own, in every language, with its images under its
+// directory and the icons floe check draws with, every mistake told together; with none, the kit and the places it
+// read.
 func (a *app) checkTemplates() (*kit.Kit, []ownAt, error) {
 	k, places, err := a.kitAt(true)
 	if err != nil {
@@ -374,9 +379,10 @@ func (a *app) checkTemplates() (*kit.Kit, []ownAt, error) {
 		if err != nil {
 			return nil, nil, err //nolint:wrapcheck // floe's failure, which says what failed
 		}
-		err = a.drawExample(k, store, name, t.File("example.yaml"), t.File("."), t.Example())
-		if failed := found.Add(err); failed != nil {
-			return nil, nil, failed
+		for _, x := range t.Examples() {
+			if failed := found.Add(a.drawExample(k, store, name, t.File("."), x)); failed != nil {
+				return nil, nil, failed
+			}
 		}
 	}
 	if err := found.Err(); err != nil {
@@ -385,16 +391,24 @@ func (a *app) checkTemplates() (*kit.Kit, []ownAt, error) {
 	return k, places, nil
 }
 
-// drawExample draws file, the example.yaml of the template or part of one's own named name in dir, with its images
-// under dir and the icons floe check draws with, keeping its warnings; the caller stops the watch (drawn).
-func (a *app) drawExample(k *kit.Kit, store *icons.Store, name, file, dir string, example []byte) error {
+// langMark is how a check's line names an example in lang after its part: nothing for English, the language else.
+func langMark(lang i18n.Lang) string {
+	if lang == i18n.English {
+		return ""
+	}
+	return string(lang)
+}
+
+// drawExample draws x, an example of the template or part of one's own named name in dir, with its images under dir
+// and the icons floe check draws with, keeping its warnings; the caller stops the watch (drawn).
+func (a *app) drawExample(k *kit.Kit, store *icons.Store, name, dir string, x kit.Example) error {
 	images := files.NewRoot(dir)
 	defer images.Close() //nolint:errcheck // only read from
 	o := tmpl.Options{
 		Theme: "", Default: "", Untitled: name, Images: images, ImagesDir: "", ImageAt: nil, Icons: store, CutOff: false,
 	}
-	a.watchDrawing(file)
-	_, warnings, err := tmpl.Draw(k, file, example, o)
+	a.watchDrawing(x.File)
+	_, warnings, err := tmpl.Draw(k, x.File, x.Source, o)
 	a.warnings = append(a.warnings, warnings...)
 	return err //nolint:wrapcheck // its mistakes, or floe's failure
 }
@@ -450,8 +464,11 @@ func (a *app) show(entries []kit.Entry, args []string, unknown string, themes []
 		return usererr.New(unknown, args[0], strings.Join(names, ", "))
 	}
 	e := entries[i]
-	files := make([]string, len(e.Files))
-	for i, f := range e.Files {
+	// The files floe reads only for the help's samples (kit.ShowsFile) are left out: the user decided that agents see
+	// the English examples alone.
+	shown := slices.DeleteFunc(slices.Clone(e.Files), func(f kit.Source) bool { return !kit.ShowsFile(f.Name) })
+	files := make([]string, len(shown))
+	for i, f := range shown {
 		files[i] = f.Name
 	}
 	if len(args) == 2 {
@@ -459,7 +476,7 @@ func (a *app) show(entries []kit.Entry, args []string, unknown string, themes []
 		if j < 0 {
 			return usererr.New("cli_unknown_file", e.Name, args[1], strings.Join(files, ", "))
 		}
-		a.write(e.Files[j].Text)
+		a.write(shown[j].Text)
 		return nil
 	}
 	if e.About == "" {

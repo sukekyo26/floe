@@ -356,7 +356,7 @@ func TestDrawExamples(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, theme := range themes {
-			if _, _, err := tmpl.Draw(k, name+".yaml", tpl.Example(), tmpl.Options{Theme: theme, Untitled: "", Images: exampleImages(t, name), ImagesDir: ""}); err != nil {
+			if _, _, err := tmpl.Draw(k, name+".yaml", englishExample(tpl), tmpl.Options{Theme: theme, Untitled: "", Images: exampleImages(t, name), ImagesDir: ""}); err != nil {
 				t.Errorf("%s in %s: %s", name, theme, told(err))
 			}
 		}
@@ -374,7 +374,7 @@ func TestDrawTwiceSame(t *testing.T) {
 		t.Fatal(err)
 	}
 	o := tmpl.Options{Theme: "", Untitled: "", Images: nil, ImagesDir: ""}
-	for name, data := range map[string][]byte{"report's example": tpl.Example(), "drawnTwice": []byte(drawnTwice)} {
+	for name, data := range map[string][]byte{"report's example": englishExample(tpl), "drawnTwice": []byte(drawnTwice)} {
 		first, _, err := tmpl.Draw(k, "report.yaml", data, o)
 		if err != nil {
 			t.Fatal(told(err))

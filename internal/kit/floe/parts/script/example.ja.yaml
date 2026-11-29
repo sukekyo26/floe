@@ -1,0 +1,11 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - script:
+          data: { pages: 1840 }
+          js: |
+            function (el, data) {
+              el.textContent = `${data.pages} pages`;
+            }

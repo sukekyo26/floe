@@ -1,0 +1,29 @@
+template: slides
+lang: ja
+title: '証明書の障害から学んだこと'
+subtitle: '決済チーム · 2030-05-14 の振り返り · [ポストモーテム](/a/postmortem-certs/)'
+slides:
+  - heading: '47 分間、決済ができなかった'
+    parts:
+      - stats:
+          - { label: '継続時間', value: '47', unit: '分' }
+          - { label: '失敗した決済', value: '3,100', note: '約' }
+          - { label: 'データ消失', value: 'なし', tone: good }
+  - heading: '手作業で発行した証明書が期限切れになった'
+    parts:
+      - text: '更新ジョブの対象一覧になく、期限切れの警告は誰も読んでいないメールボックスに届いていた。'
+      - timeline:
+          - { date: '10:42', title: '証明書の期限が切れる', tone: bad }
+          - { date: '10:58', title: '原因を特定', tone: warn }
+          - { date: '11:29', title: '決済が復旧', tone: good }
+  - heading: '[証明書の台帳](/a/cert-inventory/)と `alerts.yaml` で変わること'
+  - heading: '対策は 3 つ、うち 1 つは完了'
+    parts:
+      - steps:
+          - { title: '期限切れの警告をオンコールのローテーションに送る', state: done }
+          - { title: 'すべての証明書を更新ジョブの対象にする', state: doing }
+          - { title: 'どの証明書も期限の 14 日前にアラートを出す' }
+  - heading: '次に起きたら：手順書 `runbook-certs`'
+    parts:
+      - links:
+          - { title: '新しい証明書を発行してデプロイする', url: '/a/runbook-certs/', text: '所要 20 分。期限前に行えば作業中も決済は止まらない' }

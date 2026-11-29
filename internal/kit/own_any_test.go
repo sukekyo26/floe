@@ -253,7 +253,7 @@ func TestOwnPartRebuildFails(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := tmpl.Draw(k, "adr.yaml", adr.Example(), tmpl.Options{}); err != nil {
+	if _, _, err := tmpl.Draw(k, "adr.yaml", englishExample(adr), tmpl.Options{}); err != nil {
 		t.Errorf("adr: %s", told(err))
 	}
 }

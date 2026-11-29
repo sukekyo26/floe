@@ -1,0 +1,62 @@
+template: report
+lang: ja
+title: 'チーム Wiki の移行'
+eyebrow: '計画 · 2030-04'
+lead: 'Wiki は 2 回の週末で新しいホストへ移行する。その間、旧 Wiki は読み取り専用にする。'
+sections:
+  - heading: '移行の進め方'
+    parts:
+      - text: 'ページは **2 回の週末**に分けて移行する。新しい Wiki の公開までは旧 Wiki を閲覧できる。'
+      - terminal:
+          shell: bash
+          steps:
+            - run: 'wiki export --all --out pages/'
+              out: '1840 pages written to pages/'
+            - run: 'linkcheck pages/'
+    sections:
+      - heading: '旧 Wiki'
+        parts:
+          - text: '新しい Wiki の公開までは、編集を止めたうえで応答を続ける。'
+          - code:
+              file: old-wiki.conf
+              text: |
+                # 最初の金曜日の夜から読み取り専用
+                read_only = true
+                banner = "この Wiki は新しいホストへ移行中のため、読み取り専用です。"
+  - heading: '役割分担'
+    parts:
+      - entries:
+          - title: 'コピー'
+            tags: ['1 回目の週末', { pill: '準備完了', tone: good }]
+            text: 'ページをコピーし、失敗したものを一覧に残す。'
+          - title: 'リンク'
+            tags: ['2 回目の週末', { pill: 'コピー待ち', tone: warn }]
+            text: 'リンクチェックを実行し、見つかった問題を直す。'
+  - heading: 'リスク'
+    parts:
+      - table:
+          columns:
+            - 'リスク'
+            - { title: 'ページ数', num: true }
+            - '対応'
+            - { title: '状態', pills: { '監視中': warn, '対応済み': good, '未対応': accent } }
+          rows:
+            - ['リンク切れ', '120', 'コピー後にリンクチェックを実行する', '監視中']
+            - ['添付ファイルの欠落', '8', '旧ホストを別のアドレスで **1 か月**残し、欠けたファイルは手で移す', '対応済み']
+            - ['検索が遅い', '-', '`wiki reindex` で索引を作り直す', '未対応']
+      - note:
+          tone: warn
+          title: '注意'
+          text: '凍結前に保存していない編集は失われる。'
+  - heading: '利用者ごとの影響'
+    parts:
+      - columns:
+          - title: '閲覧者'
+            parts:
+              - text: '対応は不要。旧アドレスは新しいホストへ**リダイレクト**されるため、ブックマークもそのまま使える。'
+          - title: 'スクリプト'
+            parts:
+              - text: 'Wiki の API の接続先を新しいホストに変える。'
+              - code:
+                  file: wiki.env
+                  text: 'WIKI_HOST=new.example.com'

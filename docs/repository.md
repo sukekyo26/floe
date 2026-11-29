@@ -64,7 +64,7 @@ Draw the pages:
 floe repository render
 ```
 
-Check them, which is what CI does. It checks the repository's templates, parts and themes, drawing each template's `example.yaml`, then every document, and tells every mistake; once the documents have none, it tells each page missing or not drawn again, which `floe repository render` draws:
+Check them, which is what CI does. It checks the repository's templates, parts and themes, drawing each template's `example.yaml` (and `example.ja.yaml`, its Japanese version, when there is one), then every document, and tells every mistake; once the documents have none, it tells each page missing or not drawn again, which `floe repository render` draws:
 
 ```sh
 floe repository check

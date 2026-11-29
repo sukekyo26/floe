@@ -116,17 +116,17 @@ func mustCut(src string) [3]string {
 	return parts
 }
 
-//go:embed sample/ja.yaml
+//go:embed sample/example.ja.yaml
 var sampleJa []byte
 
-//go:embed sample/en.yaml
+//go:embed sample/example.yaml
 var sampleEn []byte
 
 // Sample is the data file the management page's theme cards are drawn from, in lang (English for one it has none in),
 // and the name its mistakes are told under.
 func Sample(lang i18n.Lang) (string, []byte) {
 	if lang == "ja" {
-		return "sample/ja.yaml", bytes.Clone(sampleJa)
+		return "sample/example.ja.yaml", bytes.Clone(sampleJa)
 	}
-	return "sample/en.yaml", bytes.Clone(sampleEn)
+	return "sample/example.yaml", bytes.Clone(sampleEn)
 }

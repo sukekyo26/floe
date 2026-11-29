@@ -42,6 +42,10 @@ func TestAPITemplateSample(t *testing.T) {
 	want(t, e.write(t, http.MethodPut, "/api/settings", store.SettingsEdit{Theme: &ink, TaskMode: nil}), http.StatusOK, "")
 	want(t, e.do(t, http.MethodGet, "/api/templates/report/sample", ""), http.StatusOK, inkAccent)
 	want(t, e.do(t, http.MethodGet, "/api/templates/nope/sample", ""), http.StatusNotFound, "not found")
+	// In the language asked for, else English: pic, of one's own, has no Japanese example
+	want(t, e.do(t, http.MethodGet, "/api/templates/report/sample", "", "Accept-Language", "ja"), http.StatusOK, `<html lang="ja"`)
+	want(t, e.do(t, http.MethodGet, "/api/templates/report/sample", ""), http.StatusOK, `<html lang="en"`)
+	want(t, e.do(t, http.MethodGet, "/api/templates/pic/sample", "", "Accept-Language", "ja"), http.StatusOK, `<html lang="en"`)
 }
 
 // A part's sample is its example drawn as a template's is, headed as a page, the image part's with the image of its
@@ -79,4 +83,9 @@ func TestAPIPartSample(t *testing.T) {
 	want(t, e.do(t, http.MethodGet, "/api/parts/nope/sample", ""), http.StatusNotFound, "not found")
 	mine, _ := withMine(t, t.TempDir())
 	want(t, mine.do(t, http.MethodGet, "/api/parts/mine/sample", ""), http.StatusNotFound, "not found")
+	// In the language asked for: ja-JP is ja; a part of a Japanese example alone has none in English
+	want(t, e.do(t, http.MethodGet, "/api/parts/table/sample", "", "Accept-Language", "ja-JP,ja;q=0.9"), http.StatusOK, `<html lang="ja"`)
+	want(t, e.do(t, http.MethodGet, "/api/parts/table/sample", "", "Accept-Language", "en"), http.StatusOK, `<html lang="en"`)
+	want(t, mine.do(t, http.MethodGet, "/api/parts/onlyja/sample", "", "Accept-Language", "ja"), http.StatusOK, "こんにちは")
+	want(t, mine.do(t, http.MethodGet, "/api/parts/onlyja/sample", "", "Accept-Language", "en"), http.StatusNotFound, "not found")
 }

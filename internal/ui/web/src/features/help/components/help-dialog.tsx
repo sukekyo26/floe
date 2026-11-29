@@ -273,7 +273,7 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
     <Dialog id="keys" open={open !== null} onClosed={onClosed} labelledBy="keys-title" width="wide" body="help">
       <div className="flex items-center gap-3">
         <DialogHead icon={<HelpIcon />} titleId="keys-title" title={t('ui_help')} />
-        <span id="help-floe" className="ml-auto text-label text-muted narrow:hidden">
+        <span id="help-version" className="ml-auto text-label text-muted narrow:hidden">
           floe {getBoot().floe}
         </span>
       </div>

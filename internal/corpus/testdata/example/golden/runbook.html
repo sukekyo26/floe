@@ -598,7 +598,7 @@ h2 { font-size: 1.15rem; }
 <div class="floe-column">
 <header>
 <p class="kind"><span class="name">Runbook</span> <span>Owner: Platform team</span> <span>Updated: 2030-05-16</span></p>
-<h1 id="issue-and-deploy-a-new-certificate-for-the-payment-gateway">Issue and deploy a new certificate for the payment gateway</h1><p class="summary">Replace the TLS certificate of the gateway&#39;s internal endpoint before it expires, or at once when it has. Takes about 20 minutes; checkout keeps working throughout.</p>
+<h1 id="issue-and-deploy-a-new-certificate-for-the-payment-gateway">Issue and deploy a new certificate for the payment gateway</h1><p class="summary">Replace the TLS certificate of the gateway&#39;s internal endpoint before it expires, or at once when it has. Takes about 20 minutes; done before it expires, checkout keeps working throughout.</p>
 </header>
 <section class="needs" data-floe-look="panel"><h2 id="before-you-start">Before you start</h2><ul><li>You can run <code>kubectl</code> against the <code>payments</code> cluster</li><li>You hold the <code>cert-issuer</code> role in the vault</li><li>The on-call engineer of the payments team knows you are starting</li></ul></section><div class="caution" data-floe-part="note" data-floe-tone="warn"><p><span class="floe-hidden">Caution: </span>Do not delete the old secret until checkout works on the new one; the gateway cannot start without a certificate.</p></div>
 <section><h2 id="steps">Steps</h2><ol class="steps" data-floe-look="numbered">
@@ -730,7 +730,7 @@ h2 { font-size: 1.15rem; }
   show(words.copy, false);
   document.currentScript.after(button, status);
 })({"copied":"Copied","copy":"Copy","failed":"Could not copy"});</script></figure></li>
-<li data-floe-mark="solid"><div class="head"><h3 id="point-the-gateway-at-the-new-secret">Point the gateway at the new secret</h3></div><figure class="bash" data-floe-part="terminal"><figcaption>bash</figcaption><pre><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">kubectl -n payments set volume deploy/gateway --add --name=tls --secret-name=gateway-tls-20300516 --overwrite</span><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">kubectl -n payments rollout status deploy/gateway</span><span class="out">deployment &#34;gateway&#34; successfully rolled out</span></pre><script>(function copyButton(words) {
+<li data-floe-mark="solid"><div class="head"><h3 id="point-the-gateway-at-the-new-secret">Point the gateway at the new secret</h3></div><figure class="bash" data-floe-part="terminal"><figcaption>bash</figcaption><pre><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">kubectl -n payments patch deploy/gateway -p &#39;{&#34;spec&#34;:{&#34;template&#34;:{&#34;spec&#34;:{&#34;volumes&#34;:[{&#34;name&#34;:&#34;tls&#34;,&#34;secret&#34;:{&#34;secretName&#34;:&#34;gateway-tls-20300516&#34;}}]}}}}&#39;</span><span class="out">deployment.apps/gateway patched</span><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">kubectl -n payments rollout status deploy/gateway</span><span class="out">deployment &#34;gateway&#34; successfully rolled out</span></pre><script>(function copyButton(words) {
   const part = document.currentScript.closest('[data-floe-part]');
   const icon = (d) =>
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
@@ -794,8 +794,71 @@ h2 { font-size: 1.15rem; }
   show(words.copy, false);
   document.currentScript.after(button, status);
 })({"copied":"Copied","copy":"Copy","failed":"Could not copy"});</script></figure><div class="fails" data-floe-part="note" data-floe-tone="bad"><strong class="title">If it fails</strong><p>Roll back at once (below), then page the on-call engineer.</p></div></li>
-<li data-floe-mark="solid"><div class="head"><h3 id="check-that-checkout-works">Check that checkout works</h3><span class="who">Payments on-call</span></div><div data-floe-text=""><p>Place a test order on the staging shop and watch the checkout error rate on the dashboard for five minutes.</p></div></li>
-<li data-floe-mark="solid"><div class="head"><h3 id="delete-the-old-secret">Delete the old secret</h3></div><figure class="bash" data-floe-part="terminal"><figcaption>bash</figcaption><pre><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">kubectl -n payments delete secret gateway-tls-20290514</span></pre><script>(function copyButton(words) {
+<li data-floe-mark="solid"><div class="head"><h3 id="check-that-checkout-works">Check that checkout works</h3><span class="who">Payments on-call</span></div><div data-floe-text=""><p>Check that the gateway now serves the new certificate, then place a small order on the production shop, refund it, and watch the checkout error rate on the dashboard for five minutes.</p></div><figure class="bash" data-floe-part="terminal"><figcaption>bash</figcaption><pre><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">openssl s_client -connect gateway.internal:443 -servername gateway.internal &lt;/dev/null 2&gt;/dev/null | openssl x509 -noout -enddate</span><span class="out">notAfter=May 16 09:00:00 2031 GMT</span></pre><script>(function copyButton(words) {
+  const part = document.currentScript.closest('[data-floe-part]');
+  const icon = (d) =>
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
+    `stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'floe-copy';
+  button.innerHTML = icon('M9 9h10v11H9zM5 15V4h10') + icon('m5 12.5 4.5 4.5L19 7.5');
+  const status = document.createElement('span');
+  status.className = 'floe-copy-status';
+  status.setAttribute('role', 'status');
+  let timer;
+  let presses = 0;
+  const show = (label, copied) => {
+    button.classList.toggle('copied', copied);
+    button.title = label;
+    button.setAttribute('aria-label', label);
+  };
+  const text = () =>
+    [...part.querySelectorAll('[data-floe-copy]')]
+      .map((e) => (e.textContent.endsWith('\n') ? e.textContent : e.textContent + '\n'))
+      .join('');
+  const command = (s) => {
+    const put = (e) => {
+      e.clipboardData.setData('text/plain', s);
+      e.preventDefault();
+    };
+    document.addEventListener('copy', put);
+    try {
+      return document.execCommand('copy');
+    } catch {
+      return false;
+    } finally {
+      document.removeEventListener('copy', put);
+    }
+  };
+  button.addEventListener('click', async () => {
+    const press = ++presses;
+    clearTimeout(timer);
+    show(words.copy, false);
+    status.textContent = '';
+    const s = text();
+    let ok;
+    try {
+      await navigator.clipboard.writeText(s);
+      ok = true;
+    } catch {
+      ok = command(s);
+    }
+    if (press !== presses) return;
+    const label = ok ? words.copied : words.failed;
+    show(label, ok);
+    setTimeout(() => {
+      status.textContent = label;
+    }, 0);
+    timer = setTimeout(() => {
+      show(words.copy, false);
+      status.textContent = '';
+    }, 1500);
+  });
+  show(words.copy, false);
+  document.currentScript.after(button, status);
+})({"copied":"Copied","copy":"Copy","failed":"Could not copy"});</script></figure></li>
+<li data-floe-mark="solid"><div class="head"><h3 id="delete-the-old-secret">Delete the old secret</h3></div><figure class="bash" data-floe-part="terminal"><figcaption>bash</figcaption><pre><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">kubectl -n payments delete secret gateway-tls-20280514</span></pre><script>(function copyButton(words) {
   const part = document.currentScript.closest('[data-floe-part]');
   const icon = (d) =>
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
@@ -861,7 +924,7 @@ h2 { font-size: 1.15rem; }
 })({"copied":"Copied","copy":"Copy","failed":"Could not copy"});</script></figure></li>
 </ol></section>
 <section class="rollback" data-floe-tone="bad"><h2 id="roll-back">Roll back</h2><ol class="steps" data-floe-look="numbered">
-<li data-floe-mark="solid"><div class="head"><h3 id="point-the-gateway-back-at-the-old-secret">Point the gateway back at the old secret</h3></div><figure class="bash" data-floe-part="terminal"><figcaption>bash</figcaption><pre><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">kubectl -n payments rollout undo deploy/gateway</span><span class="out">deployment.apps/gateway rolled back</span></pre><script>(function copyButton(words) {
+<li data-floe-mark="solid"><div class="head"><h3 id="point-the-gateway-back-at-the-old-secret">Point the gateway back at the old secret</h3></div><div data-floe-text=""><p>If the old certificate has already expired, going back does not fix checkout: page the on-call engineer instead.</p></div><figure class="bash" data-floe-part="terminal"><figcaption>bash</figcaption><pre><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">kubectl -n payments patch deploy/gateway -p &#39;{&#34;spec&#34;:{&#34;template&#34;:{&#34;spec&#34;:{&#34;volumes&#34;:[{&#34;name&#34;:&#34;tls&#34;,&#34;secret&#34;:{&#34;secretName&#34;:&#34;gateway-tls-20280514&#34;}}]}}}}&#39;</span><span class="out">deployment.apps/gateway patched</span><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">kubectl -n payments rollout status deploy/gateway</span><span class="out">deployment &#34;gateway&#34; successfully rolled out</span></pre><script>(function copyButton(words) {
   const part = document.currentScript.closest('[data-floe-part]');
   const icon = (d) =>
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +

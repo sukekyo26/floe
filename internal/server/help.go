@@ -50,9 +50,11 @@ func (s *Server) help(w http.ResponseWriter, r *http.Request) {
 	}
 	out.Templates = described(drawing.Kit.Templates(), c, "help_template_")
 	out.Parts = described(parts, c, "help_part_")
+	lang := asked(r)
 	for i, e := range out.Parts {
-		p, ok := drawing.Kit.Part(e.Name)
-		out.Parts[i].Sample = ok && p.Example() != nil
+		if p, ok := drawing.Kit.Part(e.Name); ok {
+			_, out.Parts[i].Sample = p.ExampleIn(lang)
+		}
 	}
 	out.Themes = described(drawing.Kit.Themes(), c, "theme_about_")
 	out.Icons = iconSets(drawing.Icons, c)

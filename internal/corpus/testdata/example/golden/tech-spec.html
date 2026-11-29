@@ -1040,7 +1040,7 @@ main { display: grid; gap: 2.6rem; align-content: start; min-width: 0; }
 <h2 id="conclusion">Conclusion</h2>
 <ol>
 <li><span class="question">Which queue</span><strong class="pick">A table in the database we have</strong><span class="why">It needs no new service to run, and the load is well within what the database takes</span></li>
-<li><span class="question">How to try a failed <code>send</code> again</span><strong class="pick undecided">Undecided</strong></li>
+<li><span class="question">How to try a failed <code>send</code> again</span><strong class="pick">Back off exponentially</strong></li>
 </ol>
 </section>
 <section class="block"><h2 id="background">Background</h2><div data-floe-markdown=""><p>Today a notification is sent <strong>inside the web request</strong> that causes it: saving a comment sends its email before the
@@ -1051,8 +1051,9 @@ page answers. When the mail provider is slow, so is the page, and a provider out
 </div>
 </section>
 <section class="block"><h2 id="solution">Proposed solution</h2><div data-floe-markdown=""><p>The web app writes each notification to a table <code>notifications</code> in the same transaction as what causes it, and
-answers at once. Two worker processes poll the table, send what is due and mark it sent, trying a failed one again
-with a growing delay. Email, push and chat are three senders behind one interface.</p></div><div class="figure"><div data-floe-part="diagram"><script>(function zoomable({ words, frame: frameClass, tools: toolsClass }) {
+answers at once. Two worker processes poll the table, take what is due with its rows locked (<code>FOR UPDATE SKIP LOCKED</code>)
+so that no two take the same one, send it and mark it sent, trying a failed one again with a growing delay. Email,
+push and chat are three senders behind one interface.</p></div><div class="figure"><div data-floe-part="diagram"><script>(function zoomable({ words, frame: frameClass, tools: toolsClass }) {
   const MAX = 4;
   const lang = (document.documentElement.lang || 'en').toLowerCase().replace(/_/g, '-');
   const msg = words[lang] || words[lang.split('-')[0]] || words.en;
@@ -1254,7 +1255,7 @@ with a growing delay. Email, push and chat are three senders behind one interfac
 <div class="card option" data-floe-look="panel"><div class="title">A message broker</div><div class="body"><ul class="points" data-floe-look="marked"><li class="pro"><span><span class="floe-hidden">Pro: </span>Made for this, and scales further</span></li><li class="con"><span><span class="floe-hidden">Con: </span>A new service to run, watch and back up</span></li></ul></div></div>
 </div></section>
 <section class="decision" aria-labelledby="q-1"><h3 id="q-1">How to try a failed <code>send</code> again</h3><div class="numbered" data-floe-part="options">
-<div class="card option" data-floe-look="panel"><div class="title">Back off exponentially</div><div class="body"><div data-floe-text=""><p>1 minute, then 2, 4 and on, up to a day.</p></div></div></div>
+<div class="card option pick" data-floe-look="panel"><div class="title">Back off exponentially <span data-floe-part="cell">Recommended</span></div><div class="body"><div data-floe-text=""><p>1 minute, then 2, 4 and on, up to a day.</p></div></div></div>
 <div class="card option" data-floe-look="panel"><div class="title">A fixed delay</div><div class="body"><div data-floe-text=""><p>Every 5 minutes, up to 50 times.</p></div></div></div>
 </div></section><h3 id="decided">Decided</h3><ul data-floe-look="rows" class="decided"><li>A notification is written to the queue in the same transaction as what causes it</li><li>Workers take at most <code>20</code> notifications at a time</li><li>A notification still failing after a day is kept, marked <strong>dead</strong>, for a person to look at</li></ul>
 </section>
@@ -1339,19 +1340,19 @@ with a growing delay. Email, push and chat are three senders behind one interfac
 <section class="group"><h2 id="ship" class="grouphead">Ship</h2>
 <div class="pair"><section data-floe-look="panel" class="card"><h3 id="security-and-privacy">Security and privacy</h3><ul><li>A notification holds no password or token: the link in it is made when it is sent</li><li>Rows older than 30 days are deleted</li></ul></section><section data-floe-look="panel" class="card"><h3 id="testing">Testing</h3><ul><li>A worker stopped mid-send sends the notification once more, never twice to a person</li><li>A load test of 10 times last month&#39;s peak</li></ul></section>
 </div><section class="block"><h3 id="rollout">Rollout</h3><ol data-floe-part="steps">
-<li class="todo"><strong>Write to the queue and send in the request</strong><div data-floe-text=""><p>Both ways for a week, comparing what goes out.</p></div></li>
+<li class="todo"><strong>Write to the queue and send in the request</strong><div data-floe-text=""><p>For a week the workers record what they would send without sending it, compared with what the request sent.</p></div></li>
 <li class="todo"><strong>Send from the workers only</strong><div data-floe-text=""><p>Turning the flag off goes back to sending in the request.</p></div></li>
 <li class="todo"><strong>Remove the sending from the web app</strong></li>
 </ol></section><section class="block"><h3 id="monitoring">Monitoring</h3><ul><li>The oldest waiting notification: someone is told past 10 minutes</li><li>Notifications marked <strong>dead</strong> in a day: someone is told past 5</li></ul></section>
 </section>
 <section class="block"><h2 id="risks">Risks</h2>
 <div data-floe-look="table"><table><thead><tr><th scope="col">Risks</th><th scope="col">Mitigation</th></tr></thead>
-<tbody><tr><td>Polling slows the database at peak</td><td>An index on <code>due_at</code>, and workers that wait longer when nothing is due</td></tr><tr><td>A provider takes the same mail twice</td><td></td></tr></tbody></table></div><h3 id="open-questions">Open questions</h3><ol><li>Do chat notifications need their own rate limit?<span class="by">Answers: Operations</span></li></ol>
+<tbody><tr><td>Polling slows the database at peak</td><td>An index on <code>due_at</code>, and workers that wait longer when nothing is due</td></tr><tr><td>A provider takes the same mail twice</td><td>Each send passes the notification&#39;s <code>id</code> to the provider as its idempotency key</td></tr></tbody></table></div><h3 id="open-questions">Open questions</h3><ol><li>Do chat notifications need their own rate limit?<span class="by">Answers: Operations</span></li></ol>
 </section>
 <section class="block"><h2 id="more-0">Glossary</h2>
 <dl data-floe-part="facts">
 <div class="card" data-floe-look="panel"><dt>Dead</dt><dd>A notification still failing after a day, kept for a person to look at</dd></div>
-<div class="card" data-floe-look="panel"><dt>Due</dt><dd>A notification whose next try has come</dd></div>
+<div class="card" data-floe-look="panel"><dt>Due</dt><dd>A notification whose next try (<code>due_at</code>) has come; its state is still <code>waiting</code></dd></div>
 </dl>
 </section>
 </main>

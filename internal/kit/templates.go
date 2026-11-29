@@ -12,6 +12,7 @@ import (
 	"sync"
 
 	"floe/internal/files"
+	"floe/internal/i18n"
 	"floe/internal/rules"
 	"floe/internal/schema"
 	"floe/internal/usererr"
@@ -174,7 +175,7 @@ type Template struct {
 	pages     pages // nil without a page.html
 	pageSrc   []byte
 	schemaSrc []byte // the schema.json read, nil for none: compiled again over one's own parts
-	example   []byte
+	examples  examples
 	hasSchema bool
 	unread    []string
 	assets    assets
@@ -202,8 +203,11 @@ func (t *Template) Checks() *rules.Checks { return t.checks }
 // Computed returns the computed values of t, nil for none.
 func (t *Template) Computed() *rules.Computed { return t.computed }
 
-// Example returns the example.yaml of t, nil for none.
-func (t *Template) Example() []byte { return bytes.Clone(t.example) }
+// Examples returns the examples of t, English first, each with the file its mistakes name.
+func (t *Template) Examples() []Example { return t.examples.all() }
+
+// ExampleIn returns the example of t in lang, else its English one; false for neither.
+func (t *Template) ExampleIn(lang i18n.Lang) (Example, bool) { return t.examples.in(lang) }
 
 // Unread returns the files of the directory of t it does not read.
 func (t *Template) Unread() []string { return slices.Clone(t.unread) }
@@ -242,16 +246,17 @@ func (k *Kit) readTemplates(d Dir, partsRead bool) error {
 
 // templateFiles are the files a template reads, in the order floe template show prints them: what a data file
 // may hold and its example first. assets/, its images, is not printed.
-var templateFiles = []string{
-	"schema.json", "checks.yaml", "computed.yaml", "example.yaml", "page.html", "page.css", "words.yaml", "assets/",
-}
+var templateFiles = slices.Concat(
+	[]string{"schema.json", "checks.yaml", "computed.yaml"}, exampleFiles(),
+	[]string{"page.html", "page.css", "words.yaml", "assets/"},
+)
 
 // readTemplate reads into k the template of d named name, its directory, its schema compiled when partsRead.
 func (k *Kit) readTemplate(d Dir, name string, partsRead bool) error {
 	d = d.recording()
 	t := &Template{
 		name: name, dir: d.path(name), schema: nil, css: nil, checks: nil, computed: nil, words: nil, pages: nil,
-		pageSrc: nil, schemaSrc: nil, example: nil, hasSchema: false, unread: nil,
+		pageSrc: nil, schemaSrc: nil, examples: nil, hasSchema: false, unread: nil,
 		assets: assets{reads: nil, files: nil, dir: ""}, files: nil,
 	}
 	var found usererr.List
@@ -273,7 +278,7 @@ func (k *Kit) readTemplate(d Dir, name string, partsRead bool) error {
 	if t.css, _, err = readCSS(d, name, "page.css"); err != nil {
 		return err
 	}
-	if t.example, _, err = readFile(d, name, "example.yaml"); err != nil {
+	if t.examples, err = readExamples(d, name, t.File); err != nil {
 		return err
 	}
 	t.checks, err = readChecks(d, name)

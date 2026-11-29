@@ -1,0 +1,8 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - facts:
+          - { name: '担当', value: 'プラットフォームチーム' }
+          - { name: '状況', value: { pill: '順調', tone: good } }

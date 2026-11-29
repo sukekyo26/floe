@@ -32,13 +32,13 @@ func TestFloePartExamples(t *testing.T) {
 		for name, b := range images {
 			sent[name] = &fstest.MapFile{Data: b}
 		}
-		page, warnings, err := tmpl.Draw(k, e.Name+"/example.yaml", p.Example(), tmpl.Options{
+		page, warnings, err := tmpl.Draw(k, e.Name+"/example.yaml", englishExample(p), tmpl.Options{
 			Theme: "", Default: "", Untitled: "", Images: sent, ImagesDir: "", ImageAt: nil, Icons: nil, CutOff: false,
 		})
 		switch {
 		case err != nil || warnings != nil:
 			t.Errorf("%s: %s\n%s", e.Name, laid(warnings), told(err))
-		case len(page) == 0 || !regexp.MustCompile(`(?m)^ *- `+e.Name+`:`).Match(p.Example()):
+		case len(page) == 0 || !regexp.MustCompile(`(?m)^ *- `+e.Name+`:`).Match(englishExample(p)):
 			t.Errorf("%s: its example does not draw it", e.Name)
 		}
 	}
