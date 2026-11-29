@@ -369,11 +369,17 @@ func TestChildOtherBuild(t *testing.T) {
 func TestChildStartFails(t *testing.T) {
 	t.Parallel()
 
-	for _, c := range []struct{ mode, told string }{
-		{"diestart", "no kit here"},
-		{"neverstart", "was not ready within 1 seconds"},
+	// The start's time: past a start under the race detector for the child that ends, 1 second for the one never ready
+	for _, c := range []struct {
+		mode, told string
+		start      time.Duration
+	}{
+		{"diestart", "no kit here", time.Minute},
+		{"neverstart", "was not ready within 1 seconds", time.Second},
 	} {
-		s := childrenFor(t, build, c.mode, time.Second).Start(t.Context())
+		d := childrenFor(t, build, c.mode, time.Second)
+		d.SetStart(c.start)
+		s := d.Start(t.Context())
 		began := time.Now()
 		got := s.Draw(job("p.yaml", page))
 		s.Close()

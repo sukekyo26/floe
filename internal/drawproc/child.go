@@ -151,7 +151,7 @@ type Child struct {
 	command func(ctx context.Context) *exec.Cmd
 	slots   chan struct{}
 	limit   time.Duration
-	// how long a child may take to take a request (to start, a new one): limit, another in a test
+	// how long a child may take to take a request (to start, a new one): guard.Time whatever the limit, another in a test
 	start time.Duration
 	after func(d time.Duration, f func()) stopper // time.AfterFunc, another in a test
 }
@@ -170,7 +170,8 @@ func afterFunc(d time.Duration, f func()) stopper {
 // ends it when it draws one page longer than limit (guard.Time).
 func NewChild(build string, limit time.Duration, command func(ctx context.Context) *exec.Cmd) *Child {
 	return &Child{
-		build: build, command: command, slots: make(chan struct{}, Children), limit: limit, start: limit, after: afterFunc,
+		build: build, command: command, slots: make(chan struct{}, Children), limit: limit, start: guard.Time,
+		after: afterFunc,
 	}
 }
 
