@@ -19,10 +19,10 @@ import (
 // (the brand, a row's title in the list and the search, a row's task and tags, a task's parent and children, the diff's contents,
 // the bar's count of the unread, a link of words: the user's choice, S422-P8), nor tabs (role=tab: the help's switches), nor the bar's links to
 // the screens (#screens a, links of a nav in a switch, the screen shown on its thumb: the user's choice) and a page whole's way back to a
-// task's page, a plain link (the user's choice, S422-P10)
+// task's page, a plain link (the user's choice, S422-P10), nor the help's link of words to a sample larger
 const notButtons = "#shelf *, #filter-dialog #shelf-more *, [data-testid=settings-item], #settings-back, [data-testid=menu] *, " +
 	"[data-testid=brand], #list li [data-testid=title], #find-list li [data-testid=title], [data-testid=task-tag], #list li [data-testid=tagpill], [data-testid=kin-row], #diff-toc button, [role=tab], #news, " +
-	"#screens a, #back"
+	"#screens a, #back, [data-testid=sample-larger]"
 
 func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)

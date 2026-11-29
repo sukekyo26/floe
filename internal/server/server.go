@@ -256,6 +256,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/themes", s.themes)
 	mux.HandleFunc("GET /api/help", s.help)
 	mux.HandleFunc("GET /api/themes/{name}/sample", s.themeSample)
+	mux.HandleFunc("GET /api/templates/{name}/sample", s.templateSample)
+	mux.HandleFunc("GET /api/icons", s.searchIcons)
 	mux.HandleFunc("POST /api/stop", s.stop)
 	mux.HandleFunc("GET /api/pages/{slug}/download", s.download)
 	mux.HandleFunc("GET /api/pages/{slug}/files", s.files)

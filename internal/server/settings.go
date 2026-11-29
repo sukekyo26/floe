@@ -2,13 +2,9 @@ package server
 
 import (
 	"net/http"
-	"slices"
 	"strings"
 
-	"floe/internal/drawproc"
-	"floe/internal/i18n"
 	"floe/internal/store"
-	"floe/internal/ui"
 	"floe/internal/usererr"
 )
 
@@ -119,33 +115,4 @@ func (s *Server) themes(w http.ResponseWriter, r *http.Request) {
 	}
 	out.Themes = described(drawing.Kit.Themes(), c, "theme_about_")
 	sendJSON(w, http.StatusOK, out)
-}
-
-// themeSample answers the sample page, in the language asked for, drawn in the theme named: headed as a page the
-// server draws (servePage), in the sandbox.
-// LIMIT: drawn each time it is asked for, once a theme each time the settings open (a few ms each); keep them for the
-// drawing they were drawn with if opening comes to be slow.
-func (s *Server) themeSample(w http.ResponseWriter, r *http.Request) {
-	name := r.PathValue("name")
-	drawing := s.latest()
-	if drawing.Err != nil {
-		refuse(w, r, drawing.Err)
-		return
-	}
-	_, _, themes, _ := drawing.Kit.Names()
-	if !slices.Contains(themes, name) {
-		notFound(w)
-		return
-	}
-	file, src := ui.Sample(i18n.FromAcceptLanguage(r.Header.Get("Accept-Language")))
-	drew := drawproc.Draw(r.Context(), drawing.Draw, drawproc.Job{
-		File: file, Source: src, Theme: name, Default: "", Untitled: "", CutOff: false, ImagesRoot: "", Sent: nil,
-		ImagesDir: "",
-	})
-	if drew.Err != nil {
-		refuse(w, r, drew.Err)
-		return
-	}
-	pageHeaders(w, r, true)
-	sendBytes(w, http.StatusOK, htmlType, drew.Page)
 }

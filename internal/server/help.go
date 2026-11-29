@@ -9,12 +9,13 @@ import (
 )
 
 // Help is what the management page's help lists of the drawing of now: the templates, parts and themes, as floe
-// template list, floe part list and floe theme list list them, and the directories of one's own, or the mistakes that
-// keep one's own from being read, as refuse words them.
+// template list, floe part list and floe theme list list them, the icon sets, and the directories of one's own, or the
+// mistakes that keep one's own from being read, as refuse words them.
 type Help struct {
 	Templates []KitEntry      `json:"templates"`
 	Parts     []KitEntry      `json:"parts"`
 	Themes    []KitEntry      `json:"themes"`
+	Icons     []HelpIcons     `json:"icons"`
 	Dirs      HelpDirs        `json:"dirs"`
 	Drawing   *usererr.Report `json:"drawing,omitzero"`
 }
@@ -31,7 +32,7 @@ type HelpDirs struct {
 func (s *Server) help(w http.ResponseWriter, r *http.Request) {
 	c := catalog(r)
 	out := Help{
-		Templates: []KitEntry{}, Parts: []KitEntry{}, Themes: []KitEntry{},
+		Templates: []KitEntry{}, Parts: []KitEntry{}, Themes: []KitEntry{}, Icons: []HelpIcons{},
 		Dirs:    HelpDirs{Templates: s.cfg.Templates, Parts: s.cfg.Parts, Themes: s.cfg.Themes},
 		Drawing: nil,
 	}
@@ -50,6 +51,7 @@ func (s *Server) help(w http.ResponseWriter, r *http.Request) {
 	out.Templates = described(drawing.Kit.Templates(), c, "help_template_")
 	out.Parts = described(parts, c, "help_part_")
 	out.Themes = described(drawing.Kit.Themes(), c, "theme_about_")
+	out.Icons = iconSets(drawing.Icons, c)
 	sendJSON(w, http.StatusOK, out)
 }
 

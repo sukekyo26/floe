@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { testBoot } from '@/components/test-boot';
 import { HelpDialog } from '@/features/help/components/help-dialog';
+import { IconsGot } from '@/features/help/components/help-icons';
 import type { HelpRead } from '@/features/help/api/help';
 import { createHelpLists } from '@/features/help/stores/help';
 import type { Section } from '@/features/help/utils/sections';
@@ -13,8 +14,21 @@ const READ: HelpRead = {
     { name: 'report', about: 'A page of sections', dir: '' },
     { name: 'memo', about: '', dir: '/t/templates/memo' },
   ],
-  parts: [],
-  themes: [],
+  parts: [{ name: 'table', about: 'A table', dir: '' }],
+  themes: [{ name: 'ink', about: 'Ink on paper', dir: '' }],
+  icons: [
+    {
+      set: 'lucide',
+      title: 'lucide',
+      about: 'Line icons',
+      builtin: true,
+      version: '1.72.0',
+      count: 2052,
+      absent: false,
+      said: '',
+    },
+    { set: 'aws', title: 'AWS', about: 'AWS', builtin: false, version: '', count: 0, absent: true, said: '' },
+  ],
   dirs: { templates: '/t/templates', parts: '/t/parts', themes: '/t/themes' },
 };
 
@@ -71,5 +85,75 @@ describe(HelpDialog, () => {
       drawing: { mistakes: [{ file: 'parts/x/part.html', text: 'bad' }] },
     });
     expect(html).toMatch(/ui_help_lists_broken.*parts\/x\/part\.html: bad/s);
+  });
+
+  it('tells the task mode among the settings, not on the task list, and what a task’s URLs are for', () => {
+    expect.assertions(4);
+    const settings = draw('settings');
+    expect(settings).toMatch(/ui_task_mode:.*ui_task_mode_about.*ui_task_mode_more/s);
+    expect(settings).toMatch(/ui_settings_theme:.*ui_settings_theme_about.*ui_help_theme_text/s);
+    const tasks = draw('tasks', 'taskList');
+    expect(tasks).not.toContain('ui_task_mode');
+    expect(tasks).toMatch(/ui_help_task_urls:.*ui_help_task_urls_text:10/s);
+  });
+
+  it('shows the samples of templates and themes, each with a link to it larger, and none of parts', () => {
+    expect.assertions(3);
+    expect(draw('templates')).toMatch(
+      /data-name="report".*data-testid="sample-shot".*src="\/api\/templates\/report\/sample".*href="\/api\/templates\/report\/sample" target="_blank"/s,
+    );
+    expect(draw('themes')).toMatch(/data-name="ink".*data-testid="sample-shot".*src="\/api\/themes\/ink\/sample"/s);
+    expect(draw('parts')).not.toContain('sample-shot');
+  });
+
+  it('lists the icon sets as the server holds them, a set not fetched in a note, and searches those it has', () => {
+    expect.assertions(4);
+    const html = draw('icons');
+    expect(html).toMatch(/data-name="lucide".*ui_help_icons_builtin.*ui_help_icons_count:2,052/s);
+    expect(html).toMatch(
+      /data-name="aws".*?ui_help_icons_absent.*?data-testid="icons-absent" role="note"[^>]*>(?:(?!<b).)*?ui_help_icons_ask:AWS/s,
+    );
+    expect(html).toMatch(/<select id="help-icons-set"[^>]*><option value="lucide"[^>]*>lucide<\/option><\/select>/);
+    expect(html).toContain('ui_help_icons_hint');
+  });
+
+  it('tells what a search came to: the icons, how many of how many, or the server’s words', () => {
+    expect.assertions(4);
+    const icon = { name: 'lucide/user', category: 'account', svg: 'data:image/svg+xml;base64,PHN2Zy8+' };
+    const got = (search: Parameters<typeof IconsGot>[0]['got']) => renderToString(<IconsGot got={search} />);
+    expect(got({ kind: 'found', found: { total: 1, icons: [icon] } })).toMatch(
+      /ui_help_icons_found:1.*<img src="data:image\/svg\+xml;base64,PHN2Zy8\+" alt="" [^>]*>.*lucide\/user/s,
+    );
+    expect(got({ kind: 'found', found: { total: 61, icons: [icon] } })).toContain('ui_help_icons_more:61');
+    expect(got({ kind: 'found', found: { total: 0, icons: [], none: 'no icon holds "zz"' } })).toMatch(
+      /data-testid="icons-none"[^>]*>no icon holds &quot;zz&quot;/,
+    );
+    expect(got({ kind: 'failed', said: 'run floe icons fetch aws' })).toMatch(
+      /data-testid="icons-failed"[^>]*>run floe/,
+    );
+  });
+
+  it('names f as the star it puts on or takes off, in every group of the shortcuts', () => {
+    expect.assertions(2);
+    expect(
+      draw('keys')
+        .match(/<kbd[^>]*>f<\/kbd>.*?(ui_keys_star|ui_view_favorites)/gs)
+        ?.map((m) => m.endsWith('ui_keys_star')),
+    ).toStrictEqual([true, true, true]);
+    expect(draw('keys')).not.toContain('ui_view_favorites');
+  });
+
+  it('tells how to start, the sandbox, and what to do when something goes wrong', () => {
+    expect.assertions(4);
+    expect(draw('floe')).toMatch(
+      /ui_help_floe_text.*data-testid="help-flow".*ui_help_start:.*ui_help_start_text.*ui_help_can:.*ui_help_other:.*ui_help_repo_text/s,
+    );
+    expect(draw('pages')).not.toMatch(
+      /ui_help_menu|ui_help_search|ui_help_shelf|ui_help_row|ui_help_beside|ui_help_news/,
+    );
+    expect(draw('page')).toContain('ui_help_safe_text');
+    expect(draw('trouble')).toMatch(
+      /ui_help_trouble_data_text.*ui_help_trouble_own_text.*ui_help_trouble_missing_text.*ui_help_trouble_server_text/s,
+    );
   });
 });

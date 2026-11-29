@@ -1,7 +1,19 @@
 import type { MessageKey } from '@/types/messages.gen';
 import type { Screen } from '@/types/screen';
 
-export type Section = 'floe' | 'pages' | 'tasks' | 'page' | 'templates' | 'parts' | 'themes' | 'own' | 'keys';
+export type Section =
+  | 'floe'
+  | 'pages'
+  | 'tasks'
+  | 'page'
+  | 'settings'
+  | 'keys'
+  | 'trouble'
+  | 'templates'
+  | 'parts'
+  | 'themes'
+  | 'icons'
+  | 'own';
 
 // The help's contents: its groups, each with its sections and their names, in the order they are listed
 export const CONTENTS: readonly { group: MessageKey; sections: readonly { section: Section; name: MessageKey }[] }[] = [
@@ -12,7 +24,9 @@ export const CONTENTS: readonly { group: MessageKey; sections: readonly { sectio
       { section: 'pages', name: 'ui_screen_pages' },
       { section: 'tasks', name: 'ui_screen_tasks' },
       { section: 'page', name: 'ui_help_page' },
+      { section: 'settings', name: 'ui_settings' },
       { section: 'keys', name: 'ui_keys' },
+      { section: 'trouble', name: 'ui_help_trouble' },
     ],
   },
   {
@@ -21,6 +35,7 @@ export const CONTENTS: readonly { group: MessageKey; sections: readonly { sectio
       { section: 'templates', name: 'ui_help_templates' },
       { section: 'parts', name: 'ui_help_parts' },
       { section: 'themes', name: 'ui_help_themes' },
+      { section: 'icons', name: 'ui_help_icons' },
       { section: 'own', name: 'ui_help_own' },
     ],
   },

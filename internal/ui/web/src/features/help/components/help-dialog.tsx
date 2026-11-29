@@ -4,6 +4,7 @@ import { Dialog, DialogActions, DialogClose, DialogHead } from '@/components/dia
 import { HelpIcon } from '@/components/icons';
 import { PickSelect } from '@/components/pick-select';
 import { getBoot } from '@/config/boot';
+import { HelpIcons } from '@/features/help/components/help-icons';
 import { HelpKeys } from '@/features/help/components/help-keys';
 import { HelpList, HelpOwn, ListsWhy } from '@/features/help/components/help-lists';
 import { helpLists as pageLists, type HelpLists } from '@/features/help/stores/help';
@@ -57,7 +58,7 @@ const FLOW: readonly (readonly [MessageKey, MessageKey | null])[] = [
 
 // Flow is how a page is made, from the data file to the page
 const Flow = () => (
-  <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 gap-y-2 p-0">
+  <ol data-testid="help-flow" className="m-0 flex list-none flex-wrap items-center gap-x-2 gap-y-2 p-0">
     {FLOW.map(([name, sub], i) => (
       <li key={name} className="flex items-center gap-2">
         {i > 0 ? (
@@ -121,6 +122,12 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
         return (
           <>
             <p className={LEAD}>{t('ui_help_floe_text')}</p>
+            <Part title="ui_help_made">
+              <Flow />
+            </Part>
+            <Part title="ui_help_start">
+              <p className={LEAD}>{t('ui_help_start_text')}</p>
+            </Part>
             <Part title="ui_help_can">
               <Terms
                 rows={[
@@ -131,13 +138,12 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
                   ['ui_help_can_find', t('ui_help_can_find_text')],
                   ['ui_help_task', t('ui_help_can_tasks_text')],
                   ['ui_help_can_look', t('ui_help_can_look_text')],
-                  ['ui_add_link_short', t('ui_help_can_link_text')],
                   ['ui_download', t('ui_help_can_download_text')],
                 ]}
               />
             </Part>
-            <Part title="ui_help_made">
-              <Flow />
+            <Part title="ui_help_other">
+              <Terms rows={[['ui_help_repo', t('ui_help_repo_text')]]} />
             </Part>
           </>
         );
@@ -147,30 +153,17 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
             <p data-testid="help-lead" className={LEAD}>
               {t('ui_help_pages_text')}
             </p>
-            <Part title="ui_help_on_screen">
-              <Terms
-                rows={[
-                  ['ui_help_shelf', t('ui_help_pages_shelf_text')],
-                  ['ui_help_search', t('ui_help_search_text')],
-                  ['ui_help_row', t('ui_help_pages_row_text')],
-                  ['ui_help_beside', t('ui_help_beside_text')],
-                  ['ui_help_bulk', t('ui_help_bulk_text')],
-                  ['ui_help_news', t('ui_help_news_text')],
-                  ['ui_add_link_short', t('ui_help_link_text')],
-                ]}
-              />
-            </Part>
-            <Part title="ui_help_words">
-              <Terms
-                rows={[
-                  ['ui_view_new', t('ui_help_new_text')],
-                  ['ui_view_favorites', t('ui_help_favorites_text')],
-                  ['ui_state_archived', t('ui_help_archive_text')],
-                  ['ui_project', t('ui_help_project_pages_text')],
-                  ['ui_tags', t('ui_help_tags_text')],
-                ]}
-              />
-            </Part>
+            <Terms
+              rows={[
+                ['ui_help_bulk', t('ui_help_bulk_text')],
+                ['ui_add_link_short', t('ui_help_link_text')],
+                ['ui_view_new', t('ui_help_new_text')],
+                ['ui_view_favorites', t('ui_help_favorites_text')],
+                ['ui_state_archived', t('ui_help_archive_text')],
+                ['ui_project', t('ui_help_project_pages_text')],
+                ['ui_tags', t('ui_help_tags_text')],
+              ]}
+            />
           </>
         );
       case 'tasks': {
@@ -181,28 +174,18 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
             <p data-testid="help-lead" className={LEAD}>
               {t('ui_help_tasks_text')}
             </p>
-            <Part title="ui_help_on_screen">
-              <Terms
-                rows={[
-                  ['ui_help_shelf', t('ui_help_tasks_shelf_text', ...states)],
-                  ['ui_help_row', t('ui_help_tasks_row_text')],
-                  ['ui_help_task_page', t('ui_help_task_page_text')],
-                  ['ui_task_mode', t('ui_help_task_mode_text')],
-                ]}
-              />
-            </Part>
-            <Part title="ui_help_words">
-              <Terms
-                rows={[
-                  ['ui_project', t('ui_help_project_tasks_text')],
-                  ['ui_help_task', t('ui_help_task_text')],
-                  ['ui_help_state', t('ui_help_state_text', ...states)],
-                  ['ui_task_category', t('ui_help_category_text')],
-                  ['ui_pins', t('ui_help_pin_text')],
-                  ['ui_help_children', t('ui_help_children_text')],
-                ]}
-              />
-            </Part>
+            <Terms
+              rows={[
+                ['ui_help_task_page', t('ui_help_task_page_text')],
+                ['ui_project', t('ui_help_project_tasks_text')],
+                ['ui_help_task', t('ui_help_task_text')],
+                ['ui_help_task_urls', t('ui_help_task_urls_text', getBoot().maxURLs)],
+                ['ui_help_state', t('ui_help_state_text', ...states)],
+                ['ui_task_category', t('ui_help_category_text')],
+                ['ui_pins', t('ui_help_pin_text')],
+                ['ui_help_children', t('ui_help_children_text')],
+              ]}
+            />
           </>
         );
       }
@@ -216,10 +199,45 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
                 ['ui_version', t('ui_help_versions_text', getBoot().keepVersions)],
                 ['ui_help_diff', t('ui_help_diff_text')],
                 ['ui_theme_item', t('ui_help_theme_text')],
-                ['ui_download', t('ui_help_download_text')],
+                ['ui_help_safe', t('ui_help_safe_text')],
               ]}
             />
           </>
+        );
+      case 'settings':
+        return (
+          <>
+            <p className={LEAD}>{t('ui_help_settings_text')}</p>
+            <Terms
+              rows={[
+                [
+                  'ui_settings_theme',
+                  <>
+                    <span className="block">{t('ui_settings_theme_about')}</span>
+                    <span className="block">{t('ui_help_theme_text')}</span>
+                  </>,
+                ],
+                [
+                  'ui_task_mode',
+                  <>
+                    <span className="block">{t('ui_task_mode_about')}</span>
+                    <span className="block">{t('ui_task_mode_more')}</span>
+                  </>,
+                ],
+              ]}
+            />
+          </>
+        );
+      case 'trouble':
+        return (
+          <Terms
+            rows={[
+              ['ui_help_trouble_data', t('ui_help_trouble_data_text')],
+              ['ui_help_trouble_own', t('ui_help_trouble_own_text')],
+              ['ui_help_trouble_missing', t('ui_help_trouble_missing_text')],
+              ['ui_help_trouble_server', t('ui_help_trouble_server_text')],
+            ]}
+          />
         );
       case 'templates':
       case 'parts':
@@ -229,6 +247,14 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
             <p className={LEAD}>{t(LIST_TEXT[s])}</p>
             <ListsWhy state={state} />
             <HelpList of={s} read={state.read} />
+          </>
+        );
+      case 'icons':
+        return (
+          <>
+            <p className={LEAD}>{t('ui_help_icons_text')}</p>
+            <ListsWhy state={state} />
+            <HelpIcons read={state.read} />
           </>
         );
       case 'own':
