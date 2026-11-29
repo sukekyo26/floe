@@ -2,6 +2,8 @@ package cli_test
 
 import (
 	"os"
+	"runtime"
+	"time"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -46,6 +48,23 @@ func TestServerDrawsApart(t *testing.T) {
 	// Far past what the pages stopped by their memory take on a slow CI runner (over 1 second once), far below the slow
 	// page's 30 rows of about 2 seconds.
 	e.vars[drawSeconds] = "10"
+	probe := filepath.Join(e.tmp, "probe.log")
+	e.vars["FLOE_PROBE_LOG"] = probe
+	mark := func(what string) {
+		f, err := os.OpenFile(probe, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600) //nolint:gosec // temporary probe
+		if err == nil {
+			_, _ = f.WriteString(time.Now().UTC().Format("15:04:05.000") + " test " + what + "\n")
+			_ = f.Close()
+		}
+	}
+	defer func() {
+		b, _ := os.ReadFile(probe) //nolint:gosec // temporary probe
+		if runtime.GOOS == "windows" {
+			t.Errorf("PROBE (temporary, S522):\n%s", b)
+		} else {
+			t.Logf("PROBE (temporary, S522):\n%s", b)
+		}
+	}()
 
 	for _, c := range []struct {
 		file, told string
@@ -53,11 +72,13 @@ func TestServerDrawsApart(t *testing.T) {
 		{"heavy.yaml", "heavy.yaml: drawing it needed more than 512 MiB of memory"},
 		{"slow.yaml", "slow.yaml: drawing it took more than 10 seconds"},
 	} {
+		mark("publish " + c.file)
 		if r := e.exe(t, selfBin, "publish", c.file); r.code != 1 || !strings.Contains(r.stderr, c.told) {
 			t.Errorf("floe publish %s = %d, %q; want 1 and %q (%s)", c.file, r.code, r.stderr, c.told, r.why())
 		}
 	}
 	for _, file := range []string{"light.yaml", "page.yaml"} {
+		mark("publish " + file)
 		if r := e.exe(t, selfBin, "publish", file); r.code != 0 {
 			t.Fatalf("floe publish %s = %d, %q (%s)", file, r.code, r.stderr, r.why())
 		}
