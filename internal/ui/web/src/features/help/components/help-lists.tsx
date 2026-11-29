@@ -1,7 +1,6 @@
 import { useRef } from 'react';
 
-import { SampleShot, sampleHref } from '@/components/sample-shot';
-import { TextLink } from '@/components/text-link';
+import { SAMPLE_GRID, SampleCard } from '@/components/sample-card';
 import type { HelpRead } from '@/features/help/api/help';
 import type { HelpState } from '@/features/help/stores/help';
 import { useShrink } from '@/hooks/use-shrink';
@@ -38,34 +37,23 @@ function Cards({ entries, of }: { readonly entries: readonly KitEntry[]; readonl
   const box = useRef<HTMLUListElement>(null);
   useShrink(box, entries);
   return (
-    <ul ref={box} className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-2.5 p-0">
-      {entries.map((e) => {
-        const kind = of !== 'parts' || e.sample ? of : null;
-        return (
-          <li
-            key={e.name}
-            data-name={e.name}
-            className="grid content-start gap-1 rounded-menu border border-line bg-frame-bg px-3.5 py-2.5"
-          >
-            {kind ? <SampleShot src={sampleHref(kind, e.name)} title={e.name} /> : null}
-            <span className="flex items-baseline gap-2">
-              <b className="font-mono text-small">{e.name}</b>
-              {kind ? (
-                <span className="ml-auto text-label">
-                  <TextLink href={sampleHref(kind, e.name)} target="_blank" rel="noopener" data-testid="sample-larger">
-                    {t('ui_help_larger')} ↗
-                  </TextLink>
+    <ul ref={box} className={`m-0 list-none p-0 ${SAMPLE_GRID}`}>
+      {entries.map((e) => (
+        <li key={e.name} data-name={e.name} className="grid">
+          <SampleCard
+            of={of !== 'parts' || e.sample ? of : null}
+            name={e.name}
+            title={<b className="font-mono text-small">{e.name}</b>}
+            body={
+              e.about ? (
+                <span title={e.about} className="line-clamp-3 text-small text-muted">
+                  {e.about}
                 </span>
-              ) : null}
-            </span>
-            {e.about ? (
-              <span title={e.about} className="line-clamp-3 text-small text-muted">
-                {e.about}
-              </span>
-            ) : null}
-          </li>
-        );
-      })}
+              ) : null
+            }
+          />
+        </li>
+      ))}
     </ul>
   );
 }
