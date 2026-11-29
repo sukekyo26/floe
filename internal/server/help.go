@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http"
+	"strconv"
 
 	"floe/internal/i18n"
 	"floe/internal/kit"
@@ -18,6 +19,15 @@ type Help struct {
 	Icons     []HelpIcons     `json:"icons"`
 	Dirs      HelpDirs        `json:"dirs"`
 	Drawing   *usererr.Report `json:"drawing,omitzero"`
+	Samples   HelpSamples     `json:"samples"`
+}
+
+// HelpSamples is what the samples are drawn of, for the help to draw them again only when it changes: the drawing read
+// (this server's start and the generation of its read, which a change to one's own or the icon sets moves), and the
+// theme of new pages a template's or part's is drawn in.
+type HelpSamples struct {
+	Drawing string `json:"drawing"`
+	Theme   string `json:"theme"`
 }
 
 // HelpDirs are the directories of the templates, parts and themes of one's own.
@@ -34,9 +44,13 @@ func (s *Server) help(w http.ResponseWriter, r *http.Request) {
 	out := Help{
 		Templates: []KitEntry{}, Parts: []KitEntry{}, Themes: []KitEntry{}, Icons: []HelpIcons{},
 		Dirs:    HelpDirs{Templates: s.cfg.Templates, Parts: s.cfg.Parts, Themes: s.cfg.Themes},
-		Drawing: nil,
+		Drawing: nil, Samples: HelpSamples{Drawing: "", Theme: ""},
 	}
-	drawing := s.latest()
+	s.look()
+	drawing, gen := s.now()
+	// A settings.json that cannot be read draws in floe's default, as the samples do.
+	set, _ := s.cfg.Store.ReadSettings() //nolint:errcheck // told by the settings
+	out.Samples = HelpSamples{Drawing: s.id + "." + strconv.Itoa(gen), Theme: set.Theme}
 	if drawing.Err != nil {
 		report := usererr.Tell(c, drawing.Err)
 		out.Drawing = &report

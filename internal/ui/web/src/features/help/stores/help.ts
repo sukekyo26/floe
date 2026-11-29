@@ -12,7 +12,7 @@ export interface HelpState {
 
 export interface HelpLists {
   state: Store<HelpState>;
-  // open reads the lists anew; an answer of an opening since gone is dropped
+  // open reads the lists anew, those read before shown until then; an answer of an opening since gone is dropped
   open: () => Promise<void>;
 }
 
@@ -26,7 +26,7 @@ export function createHelpLists({ readHelp = () => readHelpOf(client) }: Deps = 
     state,
     open: async () => {
       const opened = state.get().opened + 1;
-      state.set({ opened, read: null, failed: '' });
+      state.set({ opened, read: state.get().read, failed: '' });
       try {
         const read = await readHelp();
         if (state.get().opened === opened) state.set({ ...state.get(), read });
@@ -34,6 +34,7 @@ export function createHelpLists({ readHelp = () => readHelpOf(client) }: Deps = 
         if (state.get().opened !== opened) return;
         state.set({
           ...state.get(),
+          read: null,
           failed: t('ui_help_lists_failed', err instanceof Error ? err.message : String(err)),
         });
       }

@@ -33,6 +33,7 @@ const READ: HelpRead = {
     { set: 'aws', title: 'AWS', about: 'AWS', builtin: false, version: '', count: 0, absent: true, said: '' },
   ],
   dirs: { templates: '/t/templates', parts: '/t/parts', themes: '/t/themes' },
+  samples: { drawing: 'a.1', theme: '' },
 };
 
 const draw = (open: Section, screen: Screen = 'list', read: HelpRead | null = READ) => {

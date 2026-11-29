@@ -214,3 +214,25 @@ func TestHelpAbouts(t *testing.T) {
 		}
 	}
 }
+
+// The help tells what its samples are drawn of: the drawing read, which a change to one's own moves, and the theme of
+// new pages, which the settings set.
+func TestAPIHelpSamples(t *testing.T) {
+	t.Parallel()
+
+	e := newEnv(t)
+	first := helpOf(t, e, "en").Samples
+	if again := helpOf(t, e, "en").Samples; first.Drawing == "" || again != first {
+		t.Errorf("asked twice: %+v, then %+v; want the same, of a drawing", first, again)
+	}
+	writeFiles(t, e.tpl, map[string]string{"pic/example.yaml": "lang: en\ntemplate: pic\nnote: 'changed'\n"})
+	changed := helpOf(t, e, "en").Samples
+	if changed.Drawing == first.Drawing {
+		t.Errorf("one's own template changed: drawing %q, as before", changed.Drawing)
+	}
+	ink := "ink"
+	want(t, e.write(t, http.MethodPut, "/api/settings", store.SettingsEdit{Theme: &ink, TaskMode: nil}), http.StatusOK, "")
+	if got := helpOf(t, e, "en").Samples; got.Theme != "ink" || got.Drawing != changed.Drawing {
+		t.Errorf("the theme of new pages set to ink: %+v; want ink, drawing %q", got, changed.Drawing)
+	}
+}

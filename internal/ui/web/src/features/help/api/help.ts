@@ -11,6 +11,8 @@ export interface HelpRead {
   icons: IconSet[];
   dirs: { templates: string; parts: string; themes: string };
   drawing?: { mistakes?: Mistake[]; failure?: string };
+  // samples is what the samples are drawn of: the drawing read, and the theme of new pages a template's or part's is in
+  samples: { drawing: string; theme: string };
 }
 
 // IconSet is an icon set as the server holds it, title what it is called: absent when it is not fetched, said why its
