@@ -5,7 +5,7 @@ import type { KitEntry } from '@/types/kit';
 import type { MessageKey } from '@/types/messages.gen';
 
 const H4 = 'mt-1 mb-0 text-small font-semibold text-muted';
-const CODE = 'rounded-small bg-subtle px-1.25 py-0.5 font-mono text-label wrap-anywhere';
+const CODE = 'rounded-small bg-subtle px-1.25 py-0.5 font-mono text-label';
 
 export type Listed = 'templates' | 'parts' | 'themes';
 
@@ -78,46 +78,42 @@ const OWN: readonly { kind: Listed; name: MessageKey; command: string }[] = [
   { kind: 'themes', name: 'ui_help_themes', command: 'theme' },
 ];
 
-// HelpOwn is where one's own are read from, and the commands that make and check them and tell how to write them
+// HelpOwn is where one's own are read from, and the commands that make and check them and tell how to write them, a card
+// each
 export function HelpOwn({ read }: { readonly read: HelpRead | null }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-small [&_td]:border-t [&_td]:border-line [&_td]:px-2 [&_td]:py-2 [&_td]:align-top [&_th]:px-2 [&_th]:pb-1.5 [&_th]:text-left [&_th]:font-semibold [&_th]:text-muted">
-        <thead>
-          <tr>
-            <th scope="col">
-              <span className="sr-only">{t('ui_help_own')}</span>
-            </th>
-            <th scope="col">{t('ui_help_own_folder')}</th>
-            <th scope="col">{t('ui_help_own_make')}</th>
-            <th scope="col">{t('ui_help_own_check')}</th>
-            <th scope="col">{t('ui_help_own_guide')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {OWN.map(({ kind, name, command }) => (
-            <tr key={kind}>
-              <th scope="row" className="border-t border-line font-semibold whitespace-nowrap text-fg">
-                {t(name)}
-              </th>
-              <td>
-                <code data-testid="help-dir" className={CODE}>
-                  {read?.dirs[kind] ?? ''}
-                </code>
-              </td>
-              <td>
-                <code className={CODE}>{`floe ${command} new <name>`}</code>
-              </td>
-              <td>
-                <code className={CODE}>{`floe ${command} check`}</code>
-              </td>
-              <td>
-                <code className={CODE}>{`floe ${command} guide`}</code>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="grid gap-2.5">
+      {OWN.map(({ kind, name, command }) => (
+        <section
+          key={kind}
+          aria-labelledby={`help-own-${kind}`}
+          className="grid gap-2 rounded-menu border border-line bg-frame-bg px-4 py-3"
+        >
+          <h4 id={`help-own-${kind}`} className="m-0 text-small font-bold">
+            {t(name)}
+          </h4>
+          <dl className="m-0 grid grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1.5 text-small [&_dd]:m-0 [&_dt]:text-muted">
+            <dt>{t('ui_help_own_folder')}</dt>
+            <dd>
+              <code data-testid="help-dir" className={`${CODE} wrap-anywhere`}>
+                {read?.dirs[kind] ?? ''}
+              </code>
+            </dd>
+            <dt>{t('ui_help_own_make')}</dt>
+            <dd>
+              <code className={`${CODE} whitespace-nowrap`}>{`floe ${command} new <name>`}</code>
+            </dd>
+            <dt>{t('ui_help_own_check')}</dt>
+            <dd>
+              <code className={`${CODE} whitespace-nowrap`}>{`floe ${command} check`}</code>
+            </dd>
+            <dt>{t('ui_help_own_guide')}</dt>
+            <dd>
+              <code className={`${CODE} whitespace-nowrap`}>{`floe ${command} guide`}</code>
+            </dd>
+          </dl>
+        </section>
+      ))}
     </div>
   );
 }
