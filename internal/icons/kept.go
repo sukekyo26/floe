@@ -2,6 +2,7 @@ package icons
 
 import (
 	"errors"
+	"slices"
 
 	"floe/internal/usererr"
 )
@@ -16,10 +17,11 @@ type SetKept struct {
 	Err     error
 }
 
-// Kept returns every set floe knows, in the order of Sets, as s holds it.
+// Kept returns every set floe knows as s holds it: those built in, which anyone has, first, then the others in the
+// order of Sets.
 func (s *Store) Kept() []SetKept {
 	out := make([]SetKept, 0, len(kits))
-	for _, k := range kits {
+	for _, k := range slices.SortedStableFunc(slices.Values(kits), compareBuiltin) {
 		got := SetKept{Set: k.name, Builtin: k.builtin, Version: "", Count: 0, Err: nil}
 		if idx, err := s.loadIndex(k); err != nil {
 			got.Err = err
@@ -29,6 +31,18 @@ func (s *Store) Kept() []SetKept {
 		out = append(out, got)
 	}
 	return out
+}
+
+// compareBuiltin puts a set built in before one fetched.
+func compareBuiltin(a, b *kit) int {
+	switch {
+	case a.builtin == b.builtin:
+		return 0
+	case a.builtin:
+		return -1
+	default:
+		return 1
+	}
 }
 
 // NoMatch reports whether err is Search's telling that no icon of the set has a name holding the words: no mistake of

@@ -16,6 +16,7 @@ import (
 	"floe/internal/drawhere"
 	floefiles "floe/internal/files"
 	"floe/internal/i18n"
+	"floe/internal/icons"
 	"floe/internal/kit"
 	floepublish "floe/internal/publish"
 	"floe/internal/store"
@@ -53,7 +54,7 @@ func picKit(t *testing.T, head, schema string) store.Drawing {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return store.Drawing{Kit: k, Icons: nil, Draw: drawhere.Here(k, nil), Err: nil}
+	return store.Drawing{Kit: k, Icons: icons.Without(nil), Draw: drawhere.Here(k, nil), Err: nil}
 }
 
 func cmpOr(a, b string) string {

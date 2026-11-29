@@ -108,6 +108,7 @@ func TestAPIHelp(t *testing.T) {
 	if got.Dirs != (server.HelpDirs{Templates: "/t/templates", Parts: "/t/parts", Themes: "/t/themes"}) || got.Drawing != nil {
 		t.Errorf("dirs %+v, drawing %+v", got.Dirs, got.Drawing)
 	}
+	lucide := icons.Without(nil).Kept()[0]
 	sets := make([]string, 0, len(got.Icons))
 	for _, h := range got.Icons {
 		sets = append(sets, h.Set)
@@ -116,7 +117,7 @@ func TestAPIHelp(t *testing.T) {
 		}
 		switch h.Set {
 		case "lucide":
-			if !h.Builtin || h.Count < 1000 || h.Version == "" || h.Said != "" {
+			if !h.Builtin || h.Count != lucide.Count || h.Version != lucide.Version || h.Said != "" {
 				t.Errorf("lucide: %+v", h)
 			}
 		case "aws":
@@ -129,8 +130,8 @@ func TestAPIHelp(t *testing.T) {
 			}
 		}
 	}
-	if !slices.Equal(sets, icons.Sets()) {
-		t.Errorf("icon sets %v, want %v", sets, icons.Sets())
+	if want := []string{"lucide", "aws", "gcp", "azure"}; !slices.Equal(sets, want) {
+		t.Errorf("icon sets %v, want %v", sets, want)
 	}
 }
 
