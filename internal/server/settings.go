@@ -12,9 +12,9 @@ import (
 	"floe/internal/usererr"
 )
 
-// Theme is a theme of the drawing of now, as the management page's settings list it: About in the reader's language
-// for floe's.
-type Theme struct {
+// KitEntry is a template, part or theme of the drawing of now, as the management page lists it: About in the reader's
+// language for floe's.
+type KitEntry struct {
 	Name  string `json:"name"`
 	About string `json:"about"`
 	Dir   string `json:"dir"` // its directory when it is one's own, "" for floe's
@@ -23,7 +23,7 @@ type Theme struct {
 // Themes is what the management page's settings show: the themes, the default theme of settings.json ("" for none
 // chosen) and its task mode, and the mistakes that keep the one or the other from being read, as refuse words them.
 type Themes struct {
-	Themes   []Theme         `json:"themes"`
+	Themes   []KitEntry      `json:"themes"`
 	Default  string          `json:"default"`
 	TaskMode bool            `json:"taskMode"`
 	Drawing  *usererr.Report `json:"drawing,omitzero"`
@@ -102,7 +102,7 @@ func (s *Server) pickTheme(w http.ResponseWriter, r *http.Request) {
 // themes answers Themes. A settings.json that cannot be read still lists the themes, for one to be chosen, which
 // writes it whole.
 func (s *Server) themes(w http.ResponseWriter, r *http.Request) {
-	out := Themes{Themes: []Theme{}, Default: "", TaskMode: false, Drawing: nil, Settings: nil}
+	out := Themes{Themes: []KitEntry{}, Default: "", TaskMode: false, Drawing: nil, Settings: nil}
 	c := catalog(r)
 	if set, err := s.cfg.Store.ReadSettings(); err != nil {
 		report := usererr.Tell(c, err)

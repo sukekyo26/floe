@@ -33,7 +33,7 @@ func helpOf(t *testing.T, e env, lang string) server.Help {
 	return got
 }
 
-func names(entries []server.Theme) []string {
+func names(entries []server.KitEntry) []string {
 	out := make([]string, 0, len(entries))
 	for _, e := range entries {
 		out = append(out, e.Name)

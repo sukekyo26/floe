@@ -12,9 +12,9 @@ import (
 // template list, floe part list and floe theme list list them, and the directories of one's own, or the mistakes that
 // keep one's own from being read, as refuse words them.
 type Help struct {
-	Templates []Theme         `json:"templates"`
-	Parts     []Theme         `json:"parts"`
-	Themes    []Theme         `json:"themes"`
+	Templates []KitEntry      `json:"templates"`
+	Parts     []KitEntry      `json:"parts"`
+	Themes    []KitEntry      `json:"themes"`
 	Dirs      HelpDirs        `json:"dirs"`
 	Drawing   *usererr.Report `json:"drawing,omitzero"`
 }
@@ -31,7 +31,7 @@ type HelpDirs struct {
 func (s *Server) help(w http.ResponseWriter, r *http.Request) {
 	c := catalog(r)
 	out := Help{
-		Templates: []Theme{}, Parts: []Theme{}, Themes: []Theme{},
+		Templates: []KitEntry{}, Parts: []KitEntry{}, Themes: []KitEntry{},
 		Dirs:    HelpDirs{Templates: s.cfg.Templates, Parts: s.cfg.Parts, Themes: s.cfg.Themes},
 		Drawing: nil,
 	}
@@ -54,14 +54,14 @@ func (s *Server) help(w http.ResponseWriter, r *http.Request) {
 }
 
 // described lists entries by name, About of floe's own the message prefix+name of c.
-func described(entries []kit.Entry, c *i18n.Catalog, prefix string) []Theme {
-	out := make([]Theme, 0, len(entries))
+func described(entries []kit.Entry, c *i18n.Catalog, prefix string) []KitEntry {
+	out := make([]KitEntry, 0, len(entries))
 	for _, e := range entries {
 		about := e.About
 		if e.Dir == "" {
 			about = c.Msg(prefix + e.Name)
 		}
-		out = append(out, Theme{Name: e.Name, About: about, Dir: e.Dir})
+		out = append(out, KitEntry{Name: e.Name, About: about, Dir: e.Dir})
 	}
 	return out
 }
