@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `floe render --check` and `floe repository check` tell a page that is missing or is not what its data file draws without telling to write it with `floe render` or `floe repository render`: whether to draw it again is for the user to say, as for the page of a document an agent was not asked to change. `floe repository guide` tells an agent to draw the page of the document it was asked to change, and to tell the user when that page was not drawn again before.
 - The part `options` shows the advised option by its tile's ground instead of a ring: the accent's soft colour (`--accent-soft`), a light blue green in `default`, a light red in `swiss` (its red and green text a little darker there), a lighter pink in `app` and a lighter green in `cyber`, beside its `pick` badge and the theme's own mark of it. The ring melted into a band in most themes and lay over `washi`'s vermilion stroke.
 
 ## [0.5.0] - 2026-11-28
