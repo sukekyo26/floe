@@ -27,6 +27,7 @@ type Themes struct {
 	TaskMode bool            `json:"taskMode"`
 	Drawing  *usererr.Report `json:"drawing,omitzero"`
 	Settings *usererr.Report `json:"settings,omitzero"`
+	Samples  Samples         `json:"samples"`
 }
 
 // putSettings writes the keys store.SettingsEdit names to settings.json, the others as they are: the default theme, a
@@ -101,7 +102,10 @@ func (s *Server) pickTheme(w http.ResponseWriter, r *http.Request) {
 // themes answers Themes. A settings.json that cannot be read still lists the themes, for one to be chosen, which
 // writes it whole.
 func (s *Server) themes(w http.ResponseWriter, r *http.Request) {
-	out := Themes{Themes: []KitEntry{}, Default: "", TaskMode: false, Drawing: nil, Settings: nil}
+	out := Themes{
+		Themes: []KitEntry{}, Default: "", TaskMode: false, Drawing: nil, Settings: nil,
+		Samples: Samples{Drawing: "", Theme: ""},
+	}
 	c := catalog(r)
 	if set, err := s.cfg.Store.ReadSettings(); err != nil {
 		report := usererr.Tell(c, err)
@@ -109,7 +113,9 @@ func (s *Server) themes(w http.ResponseWriter, r *http.Request) {
 	} else {
 		out.Default, out.TaskMode = set.Theme, set.TaskMode
 	}
-	drawing := s.latest()
+	s.look()
+	drawing, gen := s.now()
+	out.Samples = s.samplesOf(gen, out.Default)
 	if drawing.Err != nil {
 		report := usererr.Tell(c, drawing.Err)
 		out.Drawing = &report

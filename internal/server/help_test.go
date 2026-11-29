@@ -215,13 +215,28 @@ func TestHelpAbouts(t *testing.T) {
 	}
 }
 
-// The help tells what its samples are drawn of: the drawing read, which a change to one's own moves, and the theme of
-// new pages, which the settings set.
+// themesSamples is what GET /api/themes tells its samples are drawn of.
+func themesSamples(t *testing.T, e env) server.Samples {
+	t.Helper()
+
+	w := e.do(t, http.MethodGet, "/api/themes", "")
+	var got server.Themes
+	if err := json.Unmarshal(w.Body.Bytes(), &got); w.Code != http.StatusOK || err != nil {
+		t.Fatalf("answered %d %s: %v", w.Code, w.Body, err)
+	}
+	return got.Samples
+}
+
+// The help and the theme choice tell what their samples are drawn of, the same: the drawing read, which a change to
+// one's own moves, and the theme of new pages, which the settings set.
 func TestAPIHelpSamples(t *testing.T) {
 	t.Parallel()
 
 	e := newEnv(t)
 	first := helpOf(t, e, "en").Samples
+	if themes := themesSamples(t, e); themes != first {
+		t.Errorf("the theme choice's samples %+v; want the help's %+v", themes, first)
+	}
 	if again := helpOf(t, e, "en").Samples; first.Drawing == "" || again != first {
 		t.Errorf("asked twice: %+v, then %+v; want the same, of a drawing", first, again)
 	}
@@ -232,7 +247,11 @@ func TestAPIHelpSamples(t *testing.T) {
 	}
 	ink := "ink"
 	want(t, e.write(t, http.MethodPut, "/api/settings", store.SettingsEdit{Theme: &ink, TaskMode: nil}), http.StatusOK, "")
-	if got := helpOf(t, e, "en").Samples; got.Theme != "ink" || got.Drawing != changed.Drawing {
+	got := helpOf(t, e, "en").Samples
+	if got.Theme != "ink" || got.Drawing != changed.Drawing {
 		t.Errorf("the theme of new pages set to ink: %+v; want ink, drawing %q", got, changed.Drawing)
+	}
+	if themes := themesSamples(t, e); themes != got {
+		t.Errorf("after the changes, the theme choice's samples %+v; want the help's %+v", themes, got)
 	}
 }
