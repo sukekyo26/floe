@@ -10,7 +10,8 @@ export type Search =
 
 export interface IconSearch {
   state: Store<Search>;
-  // ask searches set for words: none sent for no words, and the answer of an ask since gone dropped
+  // ask searches set for words: none sent for no words, which drops an answer still to come as a later ask does, and the
+  // answer of an ask since gone dropped
   ask: (set: string, words: string) => Promise<void>;
 }
 
@@ -20,8 +21,11 @@ export function createIconSearch(search: (set: string, words: string) => Promise
   return {
     state,
     ask: async (set, words) => {
-      if (!words.trim()) return;
       const at = ++asked;
+      if (!words.trim()) {
+        state.set({ kind: 'none' });
+        return;
+      }
       state.set({ kind: 'going' });
       try {
         const found = await search(set, words);

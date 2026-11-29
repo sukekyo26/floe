@@ -42,4 +42,20 @@ describe(createIconSearch, () => {
     await s.ask('aws', 'lambda');
     expect(s.state.get()).toStrictEqual({ kind: 'failed', said: 'run floe icons fetch aws' });
   });
+
+  it('drops the answer still to come of an ask before one of no words', async () => {
+    expect.assertions(1);
+    let answer: (f: IconsFound) => void = () => undefined;
+    const s = createIconSearch(
+      () =>
+        new Promise((go) => {
+          answer = go;
+        }),
+    );
+    const first = s.ask('lucide', 'arrow');
+    await s.ask('lucide', '');
+    answer(found(3));
+    await first;
+    expect(s.state.get()).toStrictEqual({ kind: 'none' });
+  });
 });

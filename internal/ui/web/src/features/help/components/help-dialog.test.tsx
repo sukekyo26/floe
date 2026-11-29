@@ -139,7 +139,9 @@ describe(HelpDialog, () => {
     expect(draw('floe')).toMatch(
       /ui_help_floe_text.*data-testid="help-flow".*ui_help_start:.*ui_help_start_text.*ui_help_can:.*ui_help_other:.*ui_help_repo_text/s,
     );
-    expect(draw('pages')).not.toMatch(/ui_help_menu|ui_help_search/);
+    expect(draw('pages')).not.toMatch(
+      /ui_help_menu|ui_help_search|ui_help_shelf|ui_help_row|ui_help_beside|ui_help_news/,
+    );
     expect(draw('page')).toContain('ui_help_safe_text');
     expect(draw('trouble')).toMatch(
       /ui_help_trouble_data_text.*ui_help_trouble_own_text.*ui_help_trouble_missing_text.*ui_help_trouble_server_text/s,
