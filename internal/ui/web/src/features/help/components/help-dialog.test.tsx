@@ -110,8 +110,8 @@ describe(HelpDialog, () => {
     expect(parts).toMatch(
       /data-name="table".*data-testid="sample-shot".*src="\/api\/parts\/table\/sample".*href="\/api\/parts\/table\/sample"/s,
     );
-    // html's card ends before any sample
-    expect(parts).toMatch(/data-name="html"((?!sample-shot).)*?<\/li>/s);
+    // html's card ends before any sample or link to it
+    expect(parts).toMatch(/data-name="html"((?!sample-shot|sample-larger).)*?<\/li>/s);
   });
 
   it('lists the icon sets as the server holds them, a set not fetched in a note, and searches those it has', () => {

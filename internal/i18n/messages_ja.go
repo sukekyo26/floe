@@ -964,6 +964,7 @@ var messagesJA = map[string]string{
 	"ui_help_keys_task_back":       "タスク一覧へ戻る（タスクのページ）",
 	"ui_keys_star":                 "お気に入りに追加・外す",
 	"ui_help_larger":               "大きく見る",
+	"ui_help_larger_of":            "大きく見る：%s",
 	"ui_help_icons_more":           "%[1]d 個のうち %[2]d 個を出しています。言葉を足して絞ってください。",
 	"ui_help_icons_found":          "%d 個",
 	"ui_help_icons_hint":           "集を選び、言葉を入れて探します。",
