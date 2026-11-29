@@ -311,3 +311,51 @@ func TestUIThemesFit(t *testing.T) { //nolint:paralleltest // the browser tests 
 	}
 	check(t, "themes fit", out, strings.Repeat("true true true true 4|", 4)+strings.Repeat("true true true true 2|", 3)+"true true true true 2")
 }
+
+// TestUIThemeCardEdge: a theme card is chosen by a press anywhere on it, its edge inside its frame too, and its link to
+// the sample larger, pressed, chooses nothing.
+func TestUIThemeCardEdge(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
+	s := newSite(t)
+	b := s.b
+	b.size(1440, 900, false)
+	defer b.unsize()
+	b.navigate("/")
+	b.eval("document.getElementById('settings-open').click()")
+	b.until("the list", "document.getElementById('settings').open")
+	b.eval("document.querySelector('[data-testid=settings-item][data-panel=theme]').click()")
+	b.until("the cards", "document.querySelectorAll('#theme-grid [data-testid=theme-card]').length >= 12")
+	// at is a point of the card of the theme name, as "x y": where says where in it
+	at := func(name, where string) (float64, float64) {
+		t.Helper()
+		got := strings.Fields(b.eval("(() => { const c = document.querySelector('#theme-grid [data-testid=theme-card]:has(input[value=" +
+			name + "])'); c.scrollIntoView({ block: 'center' }); " + where + " })()"))
+		x, errX := strconv.ParseFloat(got[0], 64)
+		y, errY := strconv.ParseFloat(got[1], 64)
+		if errX != nil || errY != nil {
+			t.Fatalf("no point of %s: %v", name, got)
+		}
+		return x, y
+	}
+	const chosen = "document.querySelector('#theme-grid input:checked').value"
+	out := make([]string, 0, 4)
+
+	// The edge: 3px inside the frame, at the left and at the bottom
+	x, y := at("ink", "const r = c.getBoundingClientRect(); return (r.left + 3) + ' ' + (r.top + r.height / 2);")
+	b.click(x, y)
+	b.until("ink chosen", chosen+" === 'ink'")
+	x, y = at("swiss", "const r = c.getBoundingClientRect(); return (r.left + r.width / 2) + ' ' + (r.bottom - 3);")
+	b.click(x, y)
+	b.until("swiss chosen", chosen+" === 'swiss'")
+	out = append(out, b.eval(chosen))
+
+	// The link of another card: the sample opens (its tab kept from opening here), and swiss stays chosen
+	x, y = at("ink", "const a = c.querySelector('[data-testid=sample-larger]'); "+
+		"a.addEventListener('click', (e) => { window.opened = a.href; e.preventDefault(); }, { once: true }); "+
+		"const r = a.getBoundingClientRect(); return (r.left + r.width / 2) + ' ' + (r.top + r.height / 2);")
+	b.click(x, y)
+	b.until("the link pressed", "Boolean(window.opened)")
+	out = append(out, b.eval("new URL(window.opened).pathname"), b.settled(chosen))
+	closeSettings(b)
+
+	check(t, "theme card edge", out, "swiss|/api/themes/ink/sample|swiss")
+}

@@ -63,7 +63,7 @@ describe(SettingsDialog, () => {
   });
 
   it('gives each theme card a link to its sample larger, outside the label, so that it picks nothing', () => {
-    expect.assertions(2);
+    expect.assertions(3);
     const html = draw({}, { slug: 'a', title: 'A', theme: 'mine' } as Page);
     const labels = [...html.matchAll(/<label[^>]*>(.*?)<\/label>(<span[^>]*><a [^>]*>)?/gs)].filter((m) =>
       m[1]?.includes('type="radio"'),
@@ -72,6 +72,11 @@ describe(SettingsDialog, () => {
     expect(labels.map((m) => String(/href="([^"]*)" target="_blank"/.exec(String(m[2]))?.[1]))).toStrictEqual([
       '/api/themes/default/sample',
       '/api/themes/mine/sample',
+    ]);
+    // Each link named by its theme, as a dozen of them stand in one list
+    expect(labels.map((m) => String(/aria-label="([^"]*)"/.exec(String(m[2]))?.[1]))).toStrictEqual([
+      'ui_help_larger_of:default',
+      'ui_help_larger_of:mine',
     ]);
   });
 

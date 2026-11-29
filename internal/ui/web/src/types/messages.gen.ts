@@ -180,6 +180,7 @@ export type MessageKey =
   | 'ui_help_keys_task_back'
   | 'ui_help_keys_tasks'
   | 'ui_help_larger'
+  | 'ui_help_larger_of'
   | 'ui_help_link_text'
   | 'ui_help_lists_broken'
   | 'ui_help_lists_failed'

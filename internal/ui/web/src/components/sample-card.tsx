@@ -23,26 +23,45 @@ interface SampleCardProps {
 }
 
 // SampleCard is a card of a sample: the sample, its name with a link to it larger, and what it is. The link stands
-// beside the name but outside the label, so that it opens the sample and picks nothing
+// beside the name's first line but outside the label, so that it opens the sample and picks nothing; the label's
+// ::after covers the whole card, its edge too, the link over it. A card without a sample has no row for it
 export function SampleCard({ of, name, title, body, pick, className = '', testid }: SampleCardProps) {
   const inner = (
     <>
       {pick}
-      <span className="col-span-2 grid">{of ? <SampleShot src={sampleHref(of, name)} title={name} /> : null}</span>
-      <span className="col-start-1 flex min-w-0 flex-wrap items-center gap-1.5">{title}</span>
+      {of ? (
+        <span className="col-span-2 grid">
+          <SampleShot src={sampleHref(of, name)} title={name} />
+        </span>
+      ) : null}
+      <span
+        className={`${of ? 'col-start-1' : 'col-span-2'} flex min-w-0 flex-wrap items-center gap-1.5 self-baseline`}
+      >
+        {title}
+      </span>
       <span className="col-span-2 grid content-start gap-1">{body}</span>
     </>
   );
-  const grid = 'col-span-2 row-span-3 col-start-1 row-start-1 grid grid-cols-subgrid grid-rows-subgrid';
+  const grid = `col-span-2 ${of ? 'row-span-3' : 'row-span-2'} col-start-1 row-start-1 grid grid-cols-subgrid grid-rows-subgrid`;
   return (
     <div
       data-testid={testid}
-      className={`relative grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_auto_1fr] gap-x-2 gap-y-1.5 rounded-menu border border-line bg-frame-bg px-2.25 pt-2.25 pb-2.75 ${className}`}
+      className={`relative grid grid-cols-[minmax(0,1fr)_auto] ${of ? 'grid-rows-[auto_auto_1fr]' : 'grid-rows-[auto_1fr]'} gap-x-2 gap-y-1.5 rounded-menu border border-line bg-frame-bg px-2.25 pt-2.25 pb-2.75 ${className}`}
     >
-      {pick ? <label className={`${grid} cursor-pointer`}>{inner}</label> : <div className={grid}>{inner}</div>}
+      {pick ? (
+        <label className={`${grid} cursor-pointer after:absolute after:inset-0 after:content-['']`}>{inner}</label>
+      ) : (
+        <div className={grid}>{inner}</div>
+      )}
       {of ? (
-        <span className="relative col-start-2 row-start-2 self-center text-label">
-          <TextLink href={sampleHref(of, name)} target="_blank" rel="noopener" data-testid="sample-larger">
+        <span className="relative col-start-2 row-start-2 self-baseline text-label">
+          <TextLink
+            href={sampleHref(of, name)}
+            target="_blank"
+            rel="noopener"
+            aria-label={t('ui_help_larger_of', name)}
+            data-testid="sample-larger"
+          >
             {t('ui_help_larger')} ↗
           </TextLink>
         </span>
