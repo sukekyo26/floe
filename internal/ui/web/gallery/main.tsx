@@ -330,6 +330,7 @@ const gallerySettings = createSettings({
             themes: THEMES,
             default: defaults.theme,
             taskMode: defaults.taskMode,
+            samples: { drawing: 'gallery.1', theme: defaults.theme },
             ...(themesAs === 'settings' ? { settings: { errors: [] } } : {}),
             ...(themesAs === 'broken'
               ? {

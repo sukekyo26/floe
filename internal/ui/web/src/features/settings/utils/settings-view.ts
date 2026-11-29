@@ -81,36 +81,57 @@ export interface Cards {
 export const toldAt = (m: Mistake): string =>
   (m.file ? `${[m.file, m.line, m.line && m.column].filter(Boolean).join(':')}: ` : '') + m.text;
 
-// themeCards are the cards of the default's choice or of a page's: unset is the first card's about, of a page's
-export function themeCards(read: ThemesRead | null, failed: string, pageTheme: string | null): Cards {
-  if (failed) return { now: { kind: 'failed', why: failed }, cards: [], checked: null, mistakes: [] };
-  if (!read) return { now: { kind: 'reading' }, cards: [], checked: null, mistakes: [] };
-  if (read.drawing) {
-    const mistakes = [...(read.drawing.mistakes ?? []).map(toldAt), read.drawing.failure ?? ''].filter(Boolean);
-    return { now: { kind: 'ownBroken' }, cards: [], checked: null, mistakes };
-  }
-  const cards = (now: (name: string) => boolean) =>
-    read.themes.map((th) => ({ name: th.name, about: th.about, dir: th.dir, now: now(th.name) }));
+// Marks are what the cards mark of an opening's read: the line over them, the theme now, the card checked
+interface Marks {
+  now: Now;
+  nowName: string | null;
+  checked: string | null;
+}
+
+// marksOf are the marks of read: unset is the first card's about, of a page's
+function marksOf(read: ThemesRead, pageTheme: string | null): Marks {
+  const there = (name: string) => read.themes.some((th) => th.name === name);
   if (pageTheme !== null) {
-    const there = read.themes.some((th) => th.name === pageTheme);
+    const on = there(pageTheme);
     return {
-      now: there ? { kind: 'pageMore' } : { kind: 'pickedGone', name: pageTheme },
-      cards: cards(() => false),
-      checked: there ? pageTheme : null,
-      mistakes: [],
+      now: on ? { kind: 'pageMore' } : { kind: 'pickedGone', name: pageTheme },
+      nowName: null,
+      checked: on ? pageTheme : null,
     };
   }
   const shown = read.default || 'default';
-  const there = read.themes.some((th) => th.name === shown);
+  const settled = there(shown) && read.settings === undefined;
   const now: Now =
     read.settings !== undefined
       ? { kind: 'settingsBroken' }
-      : there
+      : settled
         ? { kind: 'now', name: shown }
         : { kind: 'gone', name: shown };
-  const drawn = cards((name) => name === shown && there && read.settings === undefined);
   // The default as it is, or the first card where it is none of them
-  return { now, cards: drawn, checked: drawn.find((c) => c.now)?.name ?? drawn[0]?.name ?? null, mistakes: [] };
+  return { now, nowName: settled ? shown : null, checked: settled ? shown : (read.themes[0]?.name ?? null) };
+}
+
+// themeCards are the cards of the default's choice or of a page's: drawn of what is kept, so that they stay while read
+// again; marked of this opening's read alone, so that the last opening's never shows, none marked until it comes
+export function themeCards(
+  kept: ThemesRead | null,
+  read: ThemesRead | null,
+  failed: string,
+  pageTheme: string | null,
+): Cards {
+  if (failed) return { now: { kind: 'failed', why: failed }, cards: [], checked: null, mistakes: [] };
+  if (!kept) return { now: { kind: 'reading' }, cards: [], checked: null, mistakes: [] };
+  if (kept.drawing) {
+    const mistakes = [...(kept.drawing.mistakes ?? []).map(toldAt), kept.drawing.failure ?? ''].filter(Boolean);
+    return { now: { kind: 'ownBroken' }, cards: [], checked: null, mistakes };
+  }
+  const marks: Marks = read ? marksOf(read, pageTheme) : { now: { kind: 'reading' }, nowName: null, checked: null };
+  return {
+    now: marks.now,
+    cards: kept.themes.map((th) => ({ name: th.name, about: th.about, dir: th.dir, now: th.name === marks.nowName })),
+    checked: marks.checked,
+    mistakes: [],
+  };
 }
 
 // pageShown is the page whose themes the settings draw: the one opened for, from the first draw of the opening (the

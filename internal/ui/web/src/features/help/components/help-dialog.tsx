@@ -6,8 +6,7 @@ import { PickSelect } from '@/components/pick-select';
 import { getBoot } from '@/config/boot';
 import { HelpIcons } from '@/features/help/components/help-icons';
 import { HelpKeys } from '@/features/help/components/help-keys';
-import { HelpList, HelpOwn, ListsWhy, type Listed } from '@/features/help/components/help-lists';
-import type { HelpRead } from '@/features/help/api/help';
+import { HelpList, HelpOwn, ListsWhy } from '@/features/help/components/help-lists';
 import { helpLists as pageLists, type HelpLists } from '@/features/help/stores/help';
 import { CONTENTS, SECTIONS, type Section } from '@/features/help/utils/sections';
 import { useStore } from '@/hooks/use-store';
@@ -98,15 +97,10 @@ function moveSection(e: KeyboardEvent<HTMLButtonElement>) {
   tabs[to]?.click();
 }
 
-// samplesKey is what the samples of a list are drawn of: the drawing read, and for templates and parts the theme of new
-// pages. A list is drawn anew, its samples asked again, when it changes
-const samplesKey = (s: Listed, read: HelpRead | null): string =>
-  read ? `${read.samples.drawing}/${s === 'themes' ? '' : read.samples.theme}` : '';
-
 // HelpDialog is the help of floe, one for every screen: its contents at the side (a choice at 40rem or less), one
 // section shown. It opens on the section it is asked for; the lists of templates, parts and themes are read as it opens.
 // A section is drawn when first chosen and kept, hidden, closed too, so that its samples are not drawn again on coming
-// back: the lists are drawn anew only when what their samples are drawn of changes (samplesKey)
+// back: the cards are drawn anew only when what their samples are drawn of changes (SampleGrid)
 export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: HelpDialogProps) {
   const [section, setSection] = useState<Section>('floe');
   const [seen, setSeen] = useState<Section | null>(null);
@@ -257,7 +251,7 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
           <>
             <p className={LEAD}>{t(LIST_TEXT[s])}</p>
             <ListsWhy state={state} />
-            <HelpList key={samplesKey(s, state.read)} of={s} read={state.read} />
+            <HelpList of={s} read={state.kept} />
           </>
         );
       case 'icons':
@@ -265,14 +259,14 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
           <>
             <p className={LEAD}>{t('ui_help_icons_text')}</p>
             <ListsWhy state={state} />
-            <HelpIcons read={state.read} />
+            <HelpIcons read={state.kept} />
           </>
         );
       case 'own':
         return (
           <>
             <p className={LEAD}>{t('ui_help_own_text')}</p>
-            <HelpOwn read={state.read} />
+            <HelpOwn read={state.kept} />
           </>
         );
       case 'keys':

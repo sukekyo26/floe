@@ -118,7 +118,9 @@ func TestUIHelpSamples(t *testing.T) { //nolint:paralleltest // the browser test
 	b.until("What floe is", "document.getElementById('help-floe').offsetParent !== null")
 	out = append(out, b.settled(flowShown))
 
-	check(t, "help samples", out, strings.Join([]string{"true", "0", "templates _blank 3", "themes _blank 3", "parts _blank 3",
+	check(t, "help samples", out, strings.Join([]string{
+		"true", "0", "templates _blank 3", "themes _blank 3", "parts _blank 3",
 		"templates true, themes true asked again 0, templates asked again 0",
-		"templates true, themes true asked again 0, templates asked again 0", "templates false, themes true asked again 0", "1 true", "true", "true", "true"}, "|"))
+		"templates true, themes true asked again 0, templates asked again 0", "templates false, themes true asked again 0", "1 true", "true", "true", "true",
+	}, "|"))
 }

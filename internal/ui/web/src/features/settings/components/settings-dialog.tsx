@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '@/components/button';
 import { Dialog, DialogActions, DialogClose } from '@/components/dialog';
 import { NoteBox } from '@/components/note-box';
-import { SAMPLE_GRID } from '@/components/sample-card';
+import { SampleGrid } from '@/components/sample-card';
 import { BackChevronIcon, ChevronIcon, SettingsIcon, TaskModeIcon, ThemeIcon } from '@/components/icons';
 import { ThemeCard } from '@/features/settings/components/theme-card';
 import { themeWrites as pageWrites, type ThemeWrites } from '@/features/settings/stores/choose-theme';
@@ -11,7 +11,6 @@ import { settings as pageSettings, type Settings } from '@/features/settings/sto
 import { pageShown, settingsView, themeCards, type Now, type Panel } from '@/features/settings/utils/settings-view';
 import { useHold } from '@/hooks/use-hold';
 import { useMovedOverlay } from '@/hooks/use-moved-overlay';
-import { useShrink } from '@/hooks/use-shrink';
 import { useStore } from '@/hooks/use-store';
 import { t } from '@/lib/t';
 import type { FocusBack } from '@/types/focus';
@@ -86,11 +85,11 @@ export function SettingsDialog({
   writes = pageWrites,
 }: SettingsDialogProps) {
   const hold = useHold();
-  const { read, failed } = useStore(settings.state);
+  const { read, kept, failed } = useStore(settings.state);
   const [panel, setPanel] = useState<Panel>('list');
   const [seen, setSeen] = useState<SettingsTarget | null>(null);
-  const [kept, setKept] = useState<Page | null>(null);
-  const page = pageShown(kept, target);
+  const [pageKept, setPageKept] = useState<Page | null>(null);
+  const page = pageShown(pageKept, target);
   const [back, setBack] = useState<FocusBack | null>(null);
   // The card chosen and the task mode checked, as the person left them, drawn anew from each read
   const [choice, setChoice] = useState<{ of: unknown; name: string | null }>({ of: null, name: null });
@@ -99,28 +98,27 @@ export function SettingsDialog({
   const focusTo = useRef<Panel | 'title' | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const list = useRef<HTMLDivElement>(null);
-  const grid = useRef<HTMLDivElement>(null);
   const toastBox = useRef<HTMLDivElement>(null);
   if (target !== seen) {
     setSeen(target);
-    setKept(page);
+    setPageKept(page);
     if (target) {
       setPanel(target.page ? 'theme' : 'list');
       setBack(() => target.back);
     }
   }
-  // Read anew each opening, before it is drawn (a layout effect: the last opening's page and cards never show), once
-  // (StrictMode's second run is the same opening, asking again harmlessly)
+  // Read anew each opening, before it is drawn (a layout effect: the last opening's page and marks never show), once
+  // (StrictMode's second run is the same opening, asking again harmlessly). The cards kept meanwhile stay, their samples
+  // not drawn again (SampleGrid)
   useLayoutEffect(() => {
     if (target) void settings.open();
   }, [target, settings]);
   const open = target !== null;
   useMovedOverlay(open, { toasts: toastBox });
   const view = settingsView(panel, page !== null, read, failed, t('ui_settings_broken'));
-  const cards = themeCards(read, failed, page ? (page.theme ?? '') : null);
+  const cards = themeCards(kept, read, failed, page ? (page.theme ?? '') : null);
   if (choice.of !== read) setChoice({ of: read, name: cards.checked });
   if (modeOn.of !== read) setModeOn({ of: read, on: Boolean(read?.taskMode) });
-  useShrink(grid, read);
 
   useLayoutEffect(() => {
     const to = focusTo.current;
@@ -255,13 +253,15 @@ export function SettingsDialog({
         <p id="theme-now" hidden={!view.themes} className="m-0 text-small text-muted">
           <NowLine now={cards.now} />
         </p>
-        <div
+        <SampleGrid
+          as="div"
+          of="themes"
+          samples={kept?.samples}
           id="theme-grid"
-          ref={grid}
           role="radiogroup"
           aria-labelledby="settings-title"
           hidden={!view.themes}
-          className={`-m-1 min-h-0 shrink overflow-auto p-1 ${SAMPLE_GRID} max-[600px]:grid-cols-2 max-[600px]:gap-2.5`}
+          className="-m-1 min-h-0 shrink overflow-auto p-1 max-[600px]:grid-cols-2 max-[600px]:gap-2.5"
         >
           {cards.mistakes.length > 0 ? (
             <p className="m-0 rounded-small bg-danger-soft px-4 py-3 font-mono text-small wrap-anywhere whitespace-pre-wrap text-danger">
@@ -278,7 +278,7 @@ export function SettingsDialog({
               }}
             />
           ))}
-        </div>
+        </SampleGrid>
         {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control -- its words are the task mode's, in the spans */}
         <label
           id="settings-mode"
