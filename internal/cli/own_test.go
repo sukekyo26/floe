@@ -408,8 +408,8 @@ func TestOwnSyntax(t *testing.T) {
 	}
 }
 
-// floe template check draws the example.yaml of each template of one's own, its assets read when page.html
-// names them, every mistake told together.
+// floe template check draws the example.yaml of each template of one's own, and its example.ja.yaml, its assets read
+// when page.html names them, every mistake told together.
 func TestTemplateCheck(t *testing.T) {
 	t.Parallel()
 
@@ -447,6 +447,12 @@ func TestTemplateCheck(t *testing.T) {
 		{"an example of another template", files("", strings.Replace(example, "template: memo", "template: report", 1), ""), func(dir string) string {
 			return at(dir, "example.yaml") + ":2:11: example.yaml names the template report; name it memo, after the template's directory"
 		}},
+		{"a Japanese example of another template", withJa(files("", example, ""), strings.Replace(example, "template: memo", "template: report", 1)), func(dir string) string {
+			return at(dir, "example.ja.yaml") + ":2:11: example.ja.yaml names the template report; name it memo, after the template's directory"
+		}},
+		{"a Japanese example's mistake", withJa(files("", example, ""), strings.Replace(example, "logo: img/a.svg", "logo: img/z.svg", 1)), func(dir string) string {
+			return at(dir, "page.html") + `:3:19: assets/ has no "img/z.svg": name a file under it, as a path from assets/ like img/logo.svg`
+		}},
 		{"a page cut short", files("<svg><foreignObject><template>x</template></foreignObject></svg><p>after</p>", example, ""), func(dir string) string {
 			return at(dir, "example.yaml") + ":2:11: the page drawn was cut short: HTML's reader leaves out the rest of a page past a <template> inside an <svg> or a <math>; take the <template> out of it (page.html, a part.html or an item of format html)"
 		}},
@@ -468,7 +474,8 @@ func TestTemplateCheck(t *testing.T) {
 }
 
 // floe part check draws the example.yaml of each part of one's own that has one, with floe's templates and the images
-// of its assets/, every mistake told together, and names those it drew; a part without one is not drawn. A template of one's own is not read,
+// of its assets/, every mistake told together, and names those it drew, the Japanese one too, its mistakes at its own
+// file; a part without one is not drawn. A template of one's own is not read,
 // though there is one that would draw the example.
 func TestPartCheckExample(t *testing.T) {
 	t.Parallel()
@@ -482,20 +489,29 @@ func TestPartCheckExample(t *testing.T) {
 			"templates/memo/page.html":    "<!doctype html><html><head><title>t</title></head><body></body></html>",
 			"templates/memo/example.yaml": "lang: en\ntemplate: memo\n",
 		}
-		for name, example := range examples {
-			p := "parts/" + name
-			f[p+"/schema.json"], f[p+"/part.html"], f[p+"/example.yaml"] = ownSchema, ownPage, example
+		// A key names a part, and its language after a space for the example in it.
+		for key, example := range examples {
+			p := "parts/" + strings.Fields(key)[0]
+			f[p+"/schema.json"], f[p+"/part.html"], f[p+"/"+exampleOf(key)] = ownSchema, ownPage, example
 			f[p+"/part.css"], f[p+"/assets/a.svg"] = "", `<svg xmlns="http://www.w3.org/2000/svg"/>`
 		}
 		return f
 	}
-	at := func(dir, name string) string { return filepath.Join(dir, "parts", name, "example.yaml") }
+	at := func(dir, key string) string {
+		return filepath.Join(dir, "parts", strings.Fields(key)[0], exampleOf(key))
+	}
+	rightJa := strings.Replace(right, "lang: en", "lang: ja", 1)
 	for _, tt := range []struct {
 		name     string
 		examples map[string]string
 		want     func(dir string) []string
 	}{
-		{"right", map[string]string{"mine": right}, func(string) []string { return nil }},
+		{"right", map[string]string{"mine": right, "mine ja": rightJa}, func(string) []string { return nil }},
+		{"a Japanese mistake", map[string]string{
+			"mine": right, "mine ja": strings.Replace(rightJa, "mine: hi", "mine: 1", 1),
+		}, func(dir string) []string {
+			return []string{at(dir, "mine ja") + ":5:15: "}
+		}},
 		{"two mistakes", map[string]string{
 			"mine":  strings.Replace(right, "mine: hi", "mine: 1", 1),
 			"other": strings.Replace(right, "a.svg", "z.svg", 1),
@@ -515,7 +531,7 @@ func TestPartCheckExample(t *testing.T) {
 			code, stdout, stderr := runEnv(dir, env, "part", "check")
 			want := tt.want(dir)
 			got := strings.Split(strings.TrimSuffix(mistakes(stderr), "\n"), "\n")
-			drew := strings.Contains(stderr, "; examples drawn: 1 (mine); ")
+			drew := strings.Contains(stderr, "; examples drawn: 2 (mine, mine ja); ")
 			ok := code == map[bool]int{true: 0, false: 1}[want == nil] && stdout == "" && (want != nil || mistakes(stderr) == "" && drew)
 			for i, w := range want {
 				ok = ok && len(got) == len(want) && strings.HasPrefix(got[i], w)
@@ -525,6 +541,20 @@ func TestPartCheckExample(t *testing.T) {
 			}
 		})
 	}
+}
+
+// withJa is the files of a template memo with example as its example.ja.yaml too.
+func withJa(files map[string]string, example string) map[string]string {
+	files["templates/memo/example.ja.yaml"] = strings.Replace(example, "lang: en", "lang: ja", 1)
+	return files
+}
+
+// exampleOf is the file of the example a key of TestPartCheckExample names: a part, and a language after a space.
+func exampleOf(key string) string {
+	if _, lang, ok := strings.Cut(key, " "); ok {
+		return "example." + lang + ".yaml"
+	}
+	return "example.yaml"
 }
 
 // An asset floe cannot read when page.html names it is told at the asset's file.

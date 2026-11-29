@@ -8,8 +8,26 @@ import (
 	"testing/fstest"
 
 	"floe/internal/doc"
+	"floe/internal/i18n"
 	"floe/internal/usererr"
 )
+
+// The words of a file floe does not read in a part or a template name every file it reads there, in English and in
+// Japanese: they are written by hand from partFiles and templateFiles, and a file added to those is easily left out.
+func TestUnreadWords(t *testing.T) {
+	t.Parallel()
+
+	for key, reads := range map[string][]string{"kit_part_unread": partFiles, "kit_template_unread": templateFiles} {
+		for _, lang := range i18n.Langs() {
+			said := i18n.New(lang).Msg(key)
+			for _, name := range reads {
+				if !strings.Contains(said, name) {
+					t.Errorf("%s in %s does not name %s: %s", key, lang, name, said)
+				}
+			}
+		}
+	}
+}
 
 // The tables of names in the docs for agents name what floe holds, each in its first column and no other: the keys
 // every data file shares, the files of a part and of a template, the values of marks:, which the table of part.yaml

@@ -102,7 +102,7 @@ func lookTone(t *testing.T, s *site) measured {
 		if err != nil {
 			t.Fatal(err)
 		}
-		s.floe(t, "publish", s.write(t, tmpl+".yaml", string(tpl.Example())), "--slug", "tone-"+tmpl)
+		s.floe(t, "publish", s.write(t, tmpl+".yaml", string(englishExample(tpl))), "--slug", "tone-"+tmpl)
 		b.navigate("/a/tone-" + tmpl + "/?raw")
 		m.add(b.measure(tmpl, measure))
 	}

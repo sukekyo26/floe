@@ -14,7 +14,8 @@ type KitEntry struct {
 	Name  string `json:"name"`
 	About string `json:"about"`
 	Dir   string `json:"dir"` // its directory when it is one's own, "" for floe's
-	// Sample, of a part, is whether it has an example.yaml, which GET /api/parts/{name}/sample draws.
+	// Sample, of a part, is whether it has an example in the language asked for or English, which
+	// GET /api/parts/{name}/sample draws.
 	Sample bool `json:"sample,omitzero"`
 }
 

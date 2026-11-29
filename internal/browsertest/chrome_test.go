@@ -638,7 +638,7 @@ func (s *site) floePages(t *testing.T, visit func(what string)) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		example := s.write(t, tmpl+".yaml", string(tpl.Example()))
+		example := s.write(t, tmpl+".yaml", string(englishExample(tpl)))
 		for _, name := range themes {
 			slug := "template-" + tmpl + "-" + name
 			s.floe(t, "publish", example, "--slug", slug, "--theme", name)

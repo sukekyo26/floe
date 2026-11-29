@@ -13,6 +13,7 @@ import (
 
 	"floe/internal/files"
 	"floe/internal/i18n"
+	"floe/internal/kit"
 	"floe/internal/store"
 	floeversion "floe/internal/version"
 	"floe/internal/yamlpos"
@@ -56,11 +57,15 @@ func TestPageRendersInTheReadersLanguage(t *testing.T) {
 // TestSourcesAreInEnglish keeps the files users and template authors read in English: their wording
 // is in the catalogs, and their comments are English too. A part's words.yaml holds its words in every
 // language, as a catalog does: its comment lines and its en, which a page of a language it has no words
-// of is drawn in, are kept in English.
+// of is drawn in, are kept in English. An example in another language (example.ja.yaml) is a page in it, which the
+// help draws in that language: the show commands do not print it (kit.ShowsFile).
 func TestSourcesAreInEnglish(t *testing.T) {
 	t.Parallel()
 
 	for name, src := range builtinSources(t) {
+		if !kit.ShowsFile(path.Base(name)) {
+			continue
+		}
 		if isWords(name) {
 			src = englishOfWords(t, name, src)
 		}
