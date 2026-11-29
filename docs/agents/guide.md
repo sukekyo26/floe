@@ -1,11 +1,13 @@
 # Using floe
 
-floe draws a page from a YAML data file you write, checks it, and serves it at the URL `floe publish` prints or keeps it in a repository as HTML. To show the user a page, start at *Writing a page*; to write or change a document a repository keeps, at *Documents in a repository*. `floe <command> --help` and the `list` and `show` commands say the rest.
+floe draws a page from a YAML data file you write, checks it, and serves it at the URL `floe publish` prints or keeps it in a repository as HTML. `floe <command> --help` and the `list` and `show` commands say the rest.
 
-## Guides to read first
+## What to read
 
-| Before you | Run, and follow |
+| To | Read, and follow |
 |---|---|
+| show the user a page | *Writing a page*, then *Publishing* |
+| show a page again after changing its data file | *Publishing a file again* |
 | write or change a document a repository keeps (*Documents in a repository*) | `floe repository guide` |
 | set a repository up to keep a project's documents, or to check them in CI, when the user asks | `floe repository guide` |
 | write a diagram | `floe diagram guide`; it tells of the icons too (`lucide`, built in, for users, servers, databases and other common things, and those of AWS, Google Cloud and Azure) |
@@ -56,7 +58,7 @@ A document a repository keeps is a YAML file with `template` and `lang` at its t
 
 ### The page's project
 
-- A project groups pages on the management page and the task list. A new page's project has the name of the git repository `floe publish` runs in: the last part of its `origin`'s URL without `.git`, else its root directory's name (in a worktree, the main checkout's); outside a repository, the directory's name. Where the data file is does not matter (`cd ~/work/app && floe publish ~/notes/db-choice.yaml`).
+- A project groups pages on the management page and the task list. A new page's project has the name of the git repository `floe publish` runs in: the last part of its `origin`'s URL without `.git`, else its root directory's name (in a worktree, the main checkout's); outside a repository, the directory's name. Where the data file is does not matter: `floe publish ~/notes/db-choice.yaml` run in `~/work/app` puts the page in the project `app`.
 - When a page is new or its project changes (it had none, it replaced another file's page, or `--move-project` moved it), `floe publish` prints the project on stderr after the URL (`page in project app`). If it is not the name of the repository the page is about, move to that repository and publish again with `--move-project` (not for a `--link` page: *Linked files*).
 - `--move-project` takes the page off its task, as a task is of its project, and says so (`page in project app, off task #9`); the task stays in the old project without the page. Tell the user, who decides whether to put the page on a task.
 - A page in the wrong project, of any kind, can have its project changed on the management page. Tell the user how: the page's `…` menu (on its row in the list, or over the page when it is open), Edit, open Slug and project, which is folded, type the project's name in Project, and Save. The screen is in the browser's language: in Japanese these are 編集, URL 名とプロジェクト, プロジェクト and 保存.
@@ -74,7 +76,7 @@ A document a repository keeps is a YAML file with `template` and `lang` at its t
 
 - Its page is in the project of the linked file's directory (for a folder, the folder itself), not of where `floe publish` runs: link a file inside the repository the page is about.
 - Linking it again keeps that project, `--move-project` does not go with `--link`, and only the management page changes it (*The page's project*).
-- On Windows, the file or folder MUST be on a local drive (*Limits*) and, in addition, MUST NOT be in `AppData`, `%TEMP%` included: write it in the repository the page is about.
+- On Windows, the file or folder MUST be on a local drive (*Limits*) and, in addition, MUST NOT be in `AppData` (the default `%TEMP%` is in it): write it in the repository the page is about.
 
 ### Limits
 
@@ -147,7 +149,7 @@ Each item of `parts` is one key naming the part. `floe part list` says what each
 | Independent blocks side by side, each with its own parts, such as before-and-after screens or code | `columns` |
 | A few key values at the top | `facts` |
 | Numbers over time, or compared | `chart` |
-| Structure or flow: boxes and arrows | `diagram` (*Guides to read first*) |
+| Structure or flow: boxes and arrows | `diagram` (*What to read*) |
 | Code; commands with what they printed | `code`; `terminal` (write no `$ `) |
 
 - Do not draw a table or a diagram with characters in `text` or `code`: use `table` or `diagram`.
@@ -181,7 +183,7 @@ Write so:
 - Write a text value in `'…'`, or over several lines as a `|` block, without judging whether it needs quotes: `heading: 'Step 1: plan'`, ``text: '`algorithms` fixes the methods.'``.
 - In `'…'`, all on one line, write a `'` as `''`; YAML reads nothing else there specially, not a `\` nor a `"` (Markdown does, as below). In a `|` block, write the text as it is, its first line indented as the lines after it, with spaces only.
 - Leave bare only a number, `true` or `false` that is not meant as text, and a word that starts with an ASCII letter or digit, holds only ASCII letters, digits, `_`, `.`, `/` and `-`, and does not read as a number or `null` (`template: report`, `tone: warn`; not `1.10` or `08`, as below).
-- Write a comment on a line of its own, before the key it is about, not on a value's line; one on a `|` block goes on its `|` line (`text: | # note`), also where `|` blocks follow each other. A comment MUST NOT follow a bare text on its line, in `{ }` or `[ ]` too, nor come right after a `|` or `>` block, at any depth.
+- Write a comment on a line of its own, before the key it is about, not on a value's line; one on a `|` block goes on its `|` line (`text: | # note`), also where `|` blocks follow each other.
 - To change a data file from a program, write it with a YAML library set to write no anchors or aliases, to keep non-ASCII text as it is, and to keep the keys' order.
 
 These pass `floe check` and change what you wrote:
@@ -199,6 +201,7 @@ These pass `floe check` and change what you wrote:
 floe refuses these (*Reading mistakes*):
 
 - A text MUST NOT be left bare where YAML reads it as something else: with a `: ` (a key) or a ` #` (a comment) in it, starting with a backtick or `%`, or reading as a number, `null` or `~` where only text goes (`'42'` in a table's cell, `'0x1F'`, `'null'`, `'-'`): put it in `'…'`.
+- A comment MUST NOT follow a bare text on its line, in `{ }` or `[ ]` too, nor come right after a `|` or `>` block, at any depth.
 - A file MUST be one document (no `---`), with no anchors, aliases, merge keys (`<<`) or tags, and each key written once in its keys and values.
 
 ## Reading mistakes

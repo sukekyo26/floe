@@ -39,21 +39,16 @@ Read the sections of your task:
 
 `floe repository` uses no server: in a repository, make the template in place with `floe repository template new` and check it with `floe repository template check`.
 
-The server reads your templates again as soon as you save one, so a template half written stops the server's pages for everyone who uses it. Write a new template in another directory, and move it in once it is checked (in sh, where the shell expands `~`):
+The server reads your templates again as soon as you save one, so a template half written stops the server's pages for everyone who uses it. Write a new template in another directory, and move it in once it is checked:
 
-```sh
-export FLOE_TEMPLATES_DIR=~/.config/floe/staging-templates
-mkdir -p "$FLOE_TEMPLATES_DIR"
-floe template new memo                      # made ~/.config/floe/staging-templates/memo
-floe template check                         # mend memo until it tells no mistake
-floe render --out-dir /tmp/memo notes.yaml  # a data file of template: memo; open /tmp/memo/notes.html
-unset FLOE_TEMPLATES_DIR
-mkdir -p ~/.config/floe/templates
-mv ~/.config/floe/staging-templates/memo ~/.config/floe/templates/
-```
+1. Make a directory for new templates on the same file system as your templates' directory (so that moving the template in is done at once), and set `FLOE_TEMPLATES_DIR` to its whole path for each command below (in a shell that keeps no variable between commands, on each command).
+2. `floe template new memo` makes `memo` there.
+3. Write its files (*What to read*).
+4. Run `floe template check` until it tells no mistake.
+5. Write a data file of `template: memo` for each language the template has words of, draw each with `floe render` (`--out-dir` names where the page goes), and open the pages: the check does not look at how the page is laid out, nor at CSS that does nothing (*What `floe template check` refuses*), and it draws `example.yaml` in its language alone.
+6. Move the directory `memo` into your templates' directory, and stop setting `FLOE_TEMPLATES_DIR`.
 
 - `floe template check` and `floe render` draw without the server. Do not `floe publish` while `FLOE_TEMPLATES_DIR` is set to the other directory: a server running refuses it (it draws with the directories it was started with), and with none running, the publish starts one on the other directory.
-- Stage the template on the same file system as the templates' directory, so that `mv` moves it in at once.
 - To change a template you have, copy it to the other directory, change and check it there, and move it back in place of the old one.
 - To keep templates in a repository with the documents drawn of them, see `floe repository guide`.
 - Parts and themes are made the same way, with `FLOE_PARTS_DIR`, `floe part new` and `floe part check`, and `FLOE_THEMES_DIR`, `floe theme new` and `floe theme check` (`floe part guide`, `floe theme guide`).
@@ -92,6 +87,7 @@ A JSON Schema (2020-12) of the data file's items.
 - In a schema of draft 2020-12, `items` beside `prefixItems` takes only the items after them, as JSON Schema reads it, and an item `prefixItems` takes comes to `page.html` as written (a part or a format of floe's in `items` does not draw it, and a key it leaves out is not there, not nil, so `.more` stops the drawing where `more` is left out).
 - A `$ref` MUST name a part or a schema the parts share, whole (`floe:///parts/table.json`), or a place in the schema's own file (`#/$defs/row`). One out of floe (`file://`, `https://`), into a part (`floe:///parts/table.json#/properties/rows`) or to a part there is none of is refused.
 - The root of the schema MUST NOT take an `$id`.
+- An entry of `$defs` that no `$ref` reaches is not read: floe neither draws nor checks what it holds.
 - A `$ref` MUST NOT lead back to itself through `$ref`s alone (a `$defs` that names itself, two that name each other), under `not`, `anyOf` or `if` too: no value passes it, and floe refuses it where it is written. A schema may name itself across `properties`, `additionalProperties` or `items`, as a tree's does.
 - Write `"additionalProperties": false` so that a misspelt key is refused: the `schema.json` that `floe template new memo` makes has none.
 - To refuse a key only under a condition, list under `then` the keys the condition takes, with `"additionalProperties": false`: the refusal names the key, where `false` for the key says only `false schema`. The list copies `properties`: add a key to both.
@@ -357,7 +353,7 @@ The page's colours and faces are CSS variables that the theme's `palette.css` se
 
 - `--tone`, `--tone-soft` and `--tone-fill` take the tone from `data-floe-tone` (`floe part guide`, *Tones*). A template marks a tone so too.
 - `--radius` rounds a box (a panel, a note, code, a quote), `--radius-small` a small box within one (a key, a bar, an image, code in a line), and `--radius-pill` a pill (a cell, a tab's title; a cell that wraps rounds no more than floe's `--floe-pill-end`).
-- `--radius-small` and `--radius-pill` MUST each be one item, a length or one function (`var()`, `calc()` and `min()` pass; two lengths or a `/` void a bar's `rx` and a pill's `min()`). Give `--radius` one length too (`floe theme guide`, *Corners*).
+- `--radius-small` and `--radius-pill` MUST each be one item: two lengths or a `/` void a bar's `rx` and a pill's `min()`. Give each a length or one function (`var()`, `calc()` and `min()`): floe counts the items alone. Give `--radius` one length too (`floe theme guide`, *Corners*).
 - Name a face before `monospace` in `--mono` (a browser sizes text in `monospace` alone from 13px).
 - A template sets its column to `--text-width` by `--column-width: var(--text-width)` (as `adr` and `runbook` do). Text itself takes the width of the column or the box it is in.
 
@@ -385,7 +381,7 @@ Relations between items that a schema cannot say, each checked on every item of 
 - `expr` is an expr expression that must hold. It sees the list's item as `item` and the data file's items as `doc`. Each item it fails for is reported at its `field`, with `message` (at the item itself when `field` is left out or the item lacks it).
 - `message` is one text for pages of every language, told as written whatever the data file's `lang:` (`words.yaml` does not reach it).
 - expr counts what one run of an expression makes against a budget of 1,000,000 (an item of a list counts 1, a text the bytes it adds to its longest input). Past it, expr says `memory budget exceeded`: compare items by a key, not by `toJSON` of each.
-- Drawing a page MUST stay within the limits of `floe guide` (*Limits*): 512 MiB of memory for its expressions and `page.html` together, 30 seconds on the server, 80 MiB of HTML. Do not repeat a long text for each item of a list, in an expression (`map(rows, intro + ": " + .name)`) or in `page.html`.
+- Drawing a page MUST stay within the limits of `floe guide` (*Limits*): 512 MiB of memory for its expressions and `page.html` together, 30 seconds, 80 MiB of HTML. Do not repeat a long text for each item of a list, in an expression (`map(rows, intro + ": " + .name)`) or in `page.html`.
 - A check runs only on data that passed `schema.json`: to refuse a missing key with a message of your own, leave it out of `required` and write the check here.
 - An expression with a ` #` in it (expr's `#` in `filter(xs, # > 1)`) MUST be in quotes: floe refuses a `#` that begins a YAML comment where it may have cut a value short.
 

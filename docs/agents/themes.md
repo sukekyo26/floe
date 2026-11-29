@@ -10,7 +10,20 @@ In a repository with `.floe/repository.yaml`, put `floe repository` before every
 - The name MUST be lower case letters, digits, `-` and `_`, starting with a letter or a digit, and MUST NOT be the name of one of floe's themes.
 - A theme directory, and anything in it, MUST NOT be a link to a directory (a link to a file is read).
 - Your themes' directory MUST NOT be the directory of your parts or templates, contain it, or be in it: floe would read the files of one as those of the other.
-- A mistake in any theme of yours stops every page, whether or not the page uses that theme, until it is fixed (`floe template guide`, *Where templates are*). A new theme made in another directory and moved in once `floe theme check` is clean stops none: set `FLOE_THEMES_DIR` to that directory for `floe theme new` and `floe theme check` (`floe template guide`, *Make one in another directory*). `floe repository` uses no server: in a repository, make the theme in place with `floe repository theme new` and check it with `floe repository theme check`.
+- A mistake in any theme of yours stops every page, whether or not the page uses that theme, until it is fixed (`floe template guide`, *Where templates are*).
+
+### Make a theme
+
+`floe repository` uses no server: in a repository, make the theme in place with `floe repository theme new` and check it with `floe repository theme check`. Elsewhere, make it in another directory, and move it in once it is checked (a theme half written in your themes' directory stops the server's pages):
+
+1. Make a directory for new themes on the same file system as your themes' directory (so that moving the theme in is done at once), and set `FLOE_THEMES_DIR` to its whole path for each command below (in a shell that keeps no variable between commands, on each command).
+2. `floe theme new harbor` makes `harbor` there.
+3. Write its files (*Files*, *Variables*).
+4. Run `floe theme check` until it tells no mistake.
+5. Write data files of `theme: harbor` that hold the parts the theme restyles (`floe template show report example.yaml` is one to start from), draw each with `floe render` (`--out-dir` names where the page goes), and open the pages: the check does not look at what a page shows, nor at CSS that does nothing (*What `floe theme check` refuses*).
+6. Move the directory `harbor` into your themes' directory, and stop setting `FLOE_THEMES_DIR`.
+
+- Do not `floe publish` while `FLOE_THEMES_DIR` is set to the other directory: a server running refuses it (it draws with the directories it was started with), and with none running, the publish starts one on the other directory.
 
 ## Files
 
@@ -23,6 +36,21 @@ A theme holds these files, each optional. `floe theme show <name>` lists the fil
 | `base.css` | Rules for the page around the parts. They reach the page, not what a part holds and not a text's Markdown, and sit under the template's `page.css` and the looks. The root is `:scope`: `:root` and `html` are outside the scope. What a part holds is styled in that part's file. |
 | `markdown.css` | The look of Markdown (quotes, headings) wherever it stands: on the page, in a text and in what the parts hold. A rule for `p` or `ul` reaches a part's own `p` and `ul` too. Every part's, look's and template's CSS wins over it. |
 | `<name>.css` | The style of the part or look `<name>`. `panel.css` reaches every panel, `code.css` code, a diff and a terminal. It is scoped as the part's `part.css` is: `floe part guide` (*The CSS layers and @scope*) says how. |
+
+### Layers
+
+floe puts a page's CSS in these layers, a later one winning over an earlier one whatever their selectors (an `!important` turns the order round). `floe part guide` (*The CSS layers and @scope*) says how each is scoped.
+
+| Layer | What is in it |
+|---|---|
+| `floe.defaults` | floe's defaults of the variables it sets on the page's root |
+| `floe.palette` | `default`'s `palette.css`, then the theme's `palette.css`, then the tones floe builds from them |
+| `floe.base` | floe's base |
+| `floe.theme` | The theme's `base.css` and `markdown.css` |
+| `floe.looks` | Each look's `part.css`, then the theme's file of the look |
+| `floe.marks` | The layout of the rows with a mark |
+| `floe.page` | The template's `page.css` |
+| `floe.parts` | Each part's `part.css`, then the theme's file of the part |
 
 ## Variables
 
@@ -179,7 +207,7 @@ In `cards.css`, `:scope` is the cards as a whole (the part's root) and `.card` i
 
 ### Corners
 
-- `--radius-small` and `--radius-pill` MUST each be one item, a length or one function: `var()`, `calc()` and `min()` pass (refused: two lengths or a `/` void a bar's `rx` and a pill's `min()`, without a word).
+- `--radius-small` and `--radius-pill` MUST each be one item (refused: two lengths or a `/` void a bar's `rx` and a pill's `min()`, without a word). Give each a length or one function (`var()`, `calc()` and `min()`): floe counts the items alone.
 - Give `--radius` one length too (floe's parts read it as it is, but a rule of yours that reads it in `calc()` or as one corner is void).
 - Make a pill that wraps round no more than `--floe-pill-end` with `min(var(--radius-pill), var(--floe-pill-end))`.
 - Name corners of other shapes with variables of your own, as in `:scope { --hand: 14px 6px 12px 8px / 8px 12px 6px 14px; }`.
@@ -188,7 +216,7 @@ In `cards.css`, `:scope` is the cards as a whole (the part's root) and `.card` i
 
 `floe theme check` checks every theme of yours and the parts, looks and shared schemas of yours, as `floe part check` does (a theme's `<name>.css` needs its part). It prints every mistake and exits with code 1 when there is one. For a theme it refuses:
 
-- a theme directory whose name breaks the naming rule or is the name of one of floe's themes, or that is a link to a directory, or a link to a directory in a theme, or your themes' directory equal to, containing or inside the directory of your parts or templates;
+- a theme directory whose name breaks the naming rule or is the name of one of floe's themes, or that is a link to a directory, or a link to a directory in a theme, or your themes' directory equal to, containing or inside the directory of your parts (that of your templates is refused by the commands that read templates: `floe check`, `floe render`, `floe template check` and `floe theme new`);
 - a file or a directory of a name floe does not read (*Files*; a name beginning with `.` is skipped), and a file floe cannot read (a link with no target, a file without permission, a FIFO or a device);
 - a `theme.yaml` that is not keys and values, a key other than `description:`, or a `description:` that is not text;
 - in a CSS file: CSS floe cannot read (a block, string, comment or `url()` left open at the end of the file, a `}` that closes no block, a string that runs past its line), an `@import`, an escape (`\`) outside a string, a `url()` or a comment, or a `url()` that is not one address or one quoted string alone (`url("a.png" x)`, `url(a b)`);

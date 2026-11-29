@@ -2,6 +2,20 @@
 
 A diagram is drawn from a spec: a canvas, and the parts placed on it. A page draws it as inline SVG, after floe has checked it. This doc says what a spec holds, what each part takes, how floe lays out a `graph`, how an edge written by hand runs, and what floe refuses.
 
+## Hand or graph
+
+| To draw | Write | Read |
+|---|---|---|
+| A picture where the arrangement in space matters, such as an architecture or a layout | Parts placed by hand: you decide where each goes, so you can keep flows straight, align related parts and place each label on its edge | *The spec*, *Placing parts by hand*, *The parts* |
+| A flow, a state machine, or a diagram that changes often or joins many things | A `graph`: you write what joins what, and floe decides where everything stands; adding to it takes no coordinates | *The spec*, *Graph* |
+| Services of AWS, Google Cloud or Azure, and things with an icon (users, a server, a database) | Icons, placed by hand or as nodes of a `graph` | *Icons* |
+| What no part can draw | `raw` SVG, only then: floe neither lays it out nor checks where it stands or what it meets | *raw* |
+
+Work in small steps: write a diagram of a few parts, run `floe diagram inspect <file>` on its data file (or its spec), add a few parts, inspect again, and once it is whole, run `floe check` on the data file, draw it with `floe render`, and open the page.
+
+- A diagram written by hand takes more work to change. Moving a part means moving what copies where it stands: the frame round it, and the `via` or `at` of its edges. Writing in an edge only the turns you choose avoids copying them (*Edges written by hand*); a frame is moved by hand.
+- A graph usually takes more space than the same diagram written by hand. A diagram wider than the page shrinks to fit, until it is zoomed. Try both `direction`s: one often comes out far better than the other for the same spec.
+
 ## The spec
 
 - The part `diagram` holds a spec. It stands in a section's `parts`, and in the `parts` of `details`, `tabs`, `columns` and of an item of `entries`, `checks` and `options`. `floe part show diagram schema.json` prints every key it takes.
@@ -37,16 +51,9 @@ A diagram is drawn from a spec: a canvas, and the parts placed on it. A page dra
 - A `title` MUST NOT be empty in any language, and neither MUST the text of a label: every `label` key (a graph's edges and groups among them) and the `text` of the part `label`. For no label, leave the key out.
 - A diagram paints its own background, the page's `--bg`, in its frame, and what hides the lines under it (a label's box, a hollow end or dot) is painted that background: on a panel or a theme's patterned page, the diagram stands as a box of the page's background.
 
-## Hand or graph
-
-- Write by hand a diagram read as a picture, such as an architecture or layout diagram, where the arrangement in space matters. You decide where each part goes, so you can keep flows straight, align related parts and place each label on its edge. The example above is written by hand.
-- Write a `graph` for a flow, a state machine, or a diagram that changes often or joins many things. You write what joins what, and floe decides where everything stands; adding to it takes no coordinates (*Graph*).
-- A diagram written by hand takes more work to change. Moving a part means moving what copies where it stands: the frame round it, and the `via` or `at` of its edges. Writing in an edge only the turns you choose avoids copying them (*Edges written by hand*); a frame is moved by hand.
-- A graph usually takes more space than the same diagram written by hand. A diagram wider than the page shrinks to fit, until it is zoomed. Try both `direction`s: one often comes out far better than the other for the same spec.
-
 ## Placing parts by hand
 
-Run `floe diagram inspect` on the data file after every few parts. It prints where each part went (`box "api" 400,72 136x46`), and each refusal at the line to change. Place the next part by the sizes it prints.
+`floe diagram inspect` prints where each part went (`box "api" 400,72 136x46`), and each refusal at the line to change. Place the next part by the sizes it prints.
 
 - Leave `w` and `h` out to let floe size a box to its text; write them when boxes must align. A `w` too small is refused with the one it needs: `box "a": "A long title here" needs w: <n> or more`.
 - Leave these spaces:
@@ -64,7 +71,7 @@ Run `floe diagram inspect` on the data file after every few parts. It prints whe
 
 ## Icons
 
-Draw each service of AWS, Google Cloud or Azure as its cloud's icon, in an architecture, a flow or any other diagram. Draw each other thing that has an icon (users, a browser, a smartphone, a server, a database, a file, a key, mail) with the cloud's set's icon where it holds the thing (`aws/res/users`), else as a `lucide` icon, not a box. A step, a check, a state or a component of the system you draw stays a box. Do not draw a box around an icon (an Azure service is a box until its set is kept: step 1). floe ships `lucide`, every icon of Lucide 1.72.0, built in. It ships no cloud's icons: it uses each cloud's official icon set, kept once on each machine.
+Draw each service of AWS, Google Cloud or Azure as its cloud's icon, in an architecture, a flow or any other diagram. Draw each other thing that has an icon (users, a browser, a smartphone, a server, a database, a file, a key, mail) with the cloud's set's icon where it holds the thing (`aws/res/users`), else as a `lucide` icon, not a box. A step, a check, a state or a component of the system you draw stays a box, as does a thing no set has an icon of. Do not draw a box around an icon (an Azure service is a box until its set is kept: step 1). floe ships `lucide`, every icon of Lucide 1.72.0, built in. It ships no cloud's icons: it uses each cloud's official icon set, kept once on each machine.
 
 | Set | How it is kept | Names |
 |---|---|---|
@@ -73,7 +80,7 @@ Draw each service of AWS, Google Cloud or Azure as its cloud's icon, in an archi
 | `azure` | `floe icons fetch azure <zip>`, with the zip the user downloads (step 1) | `azure/virtual-machine` |
 | `lucide` | Built into floe: nothing to keep | `lucide/users`, `lucide/database`, `lucide/server` |
 
-1. Keep the set of the cloud you draw (`lucide` needs none). Without it, `floe check`, `floe diagram render` and `floe diagram inspect` refuse a diagram that holds one of its icons (`inspect` prints where the parts went first): `floe: AWS icons are not in <dir>/aws; run "floe icons fetch aws"…`.
+1. Keep the set of the cloud you draw (`lucide` needs none): run `floe icons fetch aws` or `floe icons fetch gcp` yourself; only Azure's needs the user (below). Without it, `floe check`, `floe diagram render` and `floe diagram inspect` refuse a diagram that holds one of its icons (`inspect` prints where the parts went first): `floe: AWS icons are not in <dir>/aws; run "floe icons fetch aws"…`.
    - Azure icons need the user's agreement to Microsoft's terms, so ask the user to open `https://learn.microsoft.com/azure/architecture/icons/`, agree, download the zip, and tell you where it is. Then run `floe icons fetch azure <zip>` with that path. The zip may be anywhere, and may be removed afterwards (floe keeps the icons it holds in a directory of its own). Until then, draw an Azure service as a box, publish, and tell the user; change it to its icon once the set is kept.
 2. Find the name with `floe icons search <set> <word>`, naming the set (`lucide`, or the cloud's you draw): it lists the names of the set's icons that hold the word, each with its group. `floe icons search aws alb` lists `aws/res/elastic-load-balancing-application-load-balancer`, `floe icons search gcp storage` lists `gcp/category/storage` and `gcp/cloud-storage`, and `floe icons search lucide user` lists `lucide/user` first, then the icons whose name holds `user`. A short name such as `alb`, `gke`, `vnet` or `db` works. Write the name as it is printed, with its set in front: floe refuses `amazon-ec2` and an icon that is not in the set.
 3. Write the icon as an `icon` part with `x`, `y` and its name in `icon`, and join icons by edges that name their `name`s. Or write it as an `icon` node of a `graph`, which floe places (`floe diagram example aws-graph` is one). A frame takes an `icon` of its own in its corner, which may be any icon of a set: `floe icons search aws group` lists the AWS group icons (`aws/group/region`, `aws/group/virtual-private-cloud-vpc`), a service's icon such as `aws/aws-step-functions` works too, and `azure/resource-groups` and `azure/virtual-networks` frame an Azure resource group and virtual network.

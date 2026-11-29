@@ -11,7 +11,20 @@ In a repository with `.floe/repository.yaml`, put `floe repository` before every
 - A part's or look's name MUST NOT be `base`, `palette` or `markdown` (the names of a theme's files for every page), and MUST NOT be the name of a shared schema of yours too (a directory and a `<name>.json` of one name).
 - A directory in your parts' directory, and anything in a part's or look's directory, MUST NOT be a link to a directory (a link to a file is read), and a file MUST be a regular file (a FIFO or a device is refused unread).
 - Your parts' directory MUST NOT be the directory of your themes or templates, contain it, or be in it: floe would read the files of one as those of the other (`floe part check` compares it with the themes' directory; the commands that draw a page compare all three).
-- A mistake in any part of yours stops every page, whether or not the page uses that part, until it is fixed (`floe template guide`, *Where templates are*). A new part made in another directory and moved in once `floe part check` is clean stops none: set `FLOE_PARTS_DIR` to that directory for `floe part new quote` and `floe part check` (`floe template guide`, *Make one in another directory*). `floe repository` uses no server: in a repository, make the part in place with `floe repository part new` and check it with `floe repository part check`.
+- A mistake in any part of yours stops every page, whether or not the page uses that part, until it is fixed (`floe template guide`, *Where templates are*).
+
+### Make a part
+
+`floe repository` uses no server: in a repository, make the part in place with `floe repository part new` and check it with `floe repository part check`. Elsewhere, make it in another directory, and move it in once it is checked (a part half written in your parts' directory stops the server's pages):
+
+1. Make a directory for new parts on the same file system as your parts' directory (so that moving the part in is done at once), and set `FLOE_PARTS_DIR` to its whole path for each command below (in a shell that keeps no variable between commands, on each command).
+2. `floe part new quote` makes `quote` there.
+3. Write its files (*Files*).
+4. Run `floe part check` until it tells no mistake.
+5. Write a data file of `template: report` that holds the part among a section's `parts` (`- quote: { text: Hello }`), in each language the part has words of, draw each with `floe render` (`--out-dir` names where the page goes), and open the pages: the check does not look at how the part is laid out, nor at CSS that does nothing (*What `floe part check` refuses*).
+6. Move the directory `quote` into your parts' directory, and stop setting `FLOE_PARTS_DIR`.
+
+- Do not `floe publish` while `FLOE_PARTS_DIR` is set to the other directory: a server running refuses it (it draws with the directories it was started with), and with none running, the publish starts one on the other directory.
 
 ## Files
 
@@ -42,6 +55,7 @@ A key other than these MUST NOT be in `part.yaml`, and the file MUST be keys and
 
 - A schema names a part, floe's or yours, or a shared schema as `"$ref": "floe:///parts/<name>.json"`, in a template's schema and in a part's alike. It refers to no other file or URL: `$ref` MUST NOT name one, and `$id`, if written, MUST be an absolute URL of your own (not a `floe:` one), and MUST NOT be on the root, as floe gives the root its URL. `$schema` MUST name draft 2020-12 or 2019-09, or be left out.
 - A `$ref` MUST NOT lead back to itself through `$ref`s alone (a root that names a part whose root names it, a `$defs` that names itself), under `not`, `anyOf` or `if` too: no value passes it, and floe refuses it where it is written. A schema may name itself across `properties`, `additionalProperties` or `items`, as a tree's does.
+- An entry of `$defs` that no `$ref` reaches is not read: floe neither draws nor checks what it holds.
 - floe draws an item where `properties`, `additionalProperties` and `items` reach it from the root, through a `$ref` when nothing beside it draws. A part, or an item of a format of floe's, written where they do not reach (a `$dynamicRef`, a `patternProperties`, a `$ref` that points into a part of floe's or a shared schema rather than at the whole of it) MUST NOT be: floe refuses it, as the item would be checked and not drawn.
 - Read a key of an item `prefixItems` takes with `index`, as `{{with index . "more"}}…{{end}}`, not as `.more`: in a schema of draft 2020-12, `items` beside `prefixItems` takes only the items after them, as JSON Schema reads it, and an item `prefixItems` takes comes to `part.html` as written (a part or a format of floe's in `items` does not draw it, and a key it leaves out is not there, not nil, so `.more` stops the drawing where `more` is left out).
 - A mistake of running `part.html` (a key its schema does not declare, a value it cannot range over) is told at its line and column in `part.html`, not at the value that brought it: give the values their shape in the schema, so that a value of another shape is told at it.
@@ -114,7 +128,8 @@ The functions floe adds to html/template's own (`printf`, `index`, `eq` and the 
 | `chart` | As the part `chart` takes it |
 
 - Do not give them, nor `diagram` and `written`, an argument, after them or piped into them: `{{range bars .items}}`, `{{script .js .data}}` or `{{. | stats}}` is refused when the parts are read (`floe part check`, and every command that draws), at its line and column of `part.html`.
-- A part MUST NOT hold more than its list beside a list it gives `bars` or `stats` (a title and its bars), nor two texts for `code`: make each its own part.
+- A part MUST NOT hold more than its list beside a list it gives `bars` or `stats` (a title and its bars): make each its own part.
+- Do not give `code` two texts in one part (it reads `text` alone): make each its own part.
 
 ### copyButton
 
