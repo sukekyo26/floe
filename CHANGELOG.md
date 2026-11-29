@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `floe template check`, `floe part check` and `floe theme check` print on stderr, when there is no mistake, one line of the directory they read and the names of yours checked there, or none (`checked your own templates in /home/u/.config/floe/templates: 1 (memo)`), so that a check run without the `FLOE_*_DIR` meant shows it read another directory. They printed nothing; the exit code and stdout are as they were.
 - `floe render --check` and `floe repository check` name only the page and its data file when a page is missing or is not what its data file draws, and no longer tell to write it with `floe render` or `floe repository render`, since whether to draw it again is the user's choice. `floe repository guide` tells an agent to draw the page of a document it was asked to change, and to tell the user when that page was not drawn again before.
 - The part `options` shows the advised option by its tile's ground instead of a ring: the accent's soft colour (`--accent-soft`), a light blue green in `default`, a light red in `swiss` (its red and green text a little darker there), a lighter pink in `app` and a lighter green in `cyber`, beside its `pick` badge and the theme's own mark of it. The ring melted into a band in most themes and lay over `washi`'s vermilion stroke.
 

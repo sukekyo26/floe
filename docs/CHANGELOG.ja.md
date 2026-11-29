@@ -8,6 +8,7 @@ floe の主要な変更を記録します。フォーマットは
 
 ### 変更
 
+- `floe template check`・`floe part check`・`floe theme check` は、誤りが無ければ、読んだ置き場所と、そこで確かめた自分のものの名前（無ければ none）を、標準エラーに 1 行出すようにしました（`checked your own templates in /home/u/.config/floe/templates: 1 (memo)`）。付けるつもりの `FLOE_*_DIR` を付け忘れて別の置き場所を読んだことが分かります。前は何も出しませんでした。終了コードと標準出力は変わりません。
 - `floe render --check` と `floe repository check` は、無いページ・データファイルが描くものと違うページについて、ページとデータファイルの名前だけを言い、`floe render`・`floe repository render` で書くようには言わなくなりました（描き直すかどうかはユーザーが決めるため）。`floe repository guide` は、頼まれた文書のページを直しと一緒に描き、始める前から描き直されていなかったならユーザーに知らせるように言います。
 - 部品 `options` の勧めの案の輪をやめ、タイルの地の色で示すようにしました。地は accent の淡い色（`--accent-soft`）で、`default` では淡い青緑、`swiss` では薄い赤（その上の赤と緑の字は少し濃くなります）、`app` では淡い桃色、`cyber` では少し明るい緑です。`pick` の札と、各テーマの印はそのまま残ります。輪は多くのテーマで帯の色に溶けて見えず、`washi` では朱の線と重なっていました。
 

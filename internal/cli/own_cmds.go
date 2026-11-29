@@ -89,7 +89,8 @@ nothing is made.`),
 		Short: "Check the parts, looks, shared schemas and themes of your own",
 		Long: "Read the parts, looks and shared schemas under " + h.place("parts") + " and the themes under " +
 			h.place("themes") + h.text(`, over floe's own, and print every mistake of them. The exit code is 1
-when there is one; nothing is printed when they are right. A mistake of one of your own stops
+when there is one. When they are right, it prints on stderr the directories it read and the names of
+yours there, or none, on one line. A mistake of one of your own stops
 floe check and floe render too. With parts of your own, it compiles floe's templates with them too.
 floe theme check does the same: a theme's <part>.css needs its part, so parts and themes are checked
 together.`),
@@ -161,7 +162,8 @@ floe template check takes. Nothing is written over: with anything of that name t
 		Long: "Read the templates under " + h.place("templates") + h.text(` with the parts and themes of your own,
 as floe part check does, then draw the example.yaml of each template of your own as floe check draws a
 data file.`) + ` Every mistake is printed, and then the warnings of the examples drawn; the exit code is 1
-when there is a mistake, and nothing is printed when they are right and have no warning.`,
+when there is a mistake. When there is none, it prints on stderr the directory it read and the names of
+the templates of yours there, or none, on one line.`,
 		Args: cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
 			k, places, err := a.checkTemplates()

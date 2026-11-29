@@ -44,7 +44,7 @@ The server reads your templates again as soon as you save one, so a template hal
 1. Make a directory for new templates on the same file system as your templates' directory (so that moving the template in is done at once), and set `FLOE_TEMPLATES_DIR` to its whole path for each command below (in a shell that keeps no variable between commands, on each command).
 2. `floe template new memo` makes `memo` there.
 3. Write its files (*What to read*).
-4. Run `floe template check` until it tells no mistake.
+4. Run `floe template check` until it tells no mistake. It then prints the directory it read and the templates of yours there: check that it names the other directory and `memo`.
 5. Write a data file of `template: memo` for each language the template has words of, draw each with `floe render` (`--out-dir` names where the page goes), and open the pages: the check does not look at how the page is laid out, nor at CSS that does nothing (*What `floe template check` refuses*), and it draws `example.yaml` in its language alone.
 6. Move the directory `memo` into your templates' directory, and stop setting `FLOE_TEMPLATES_DIR`.
 
@@ -446,7 +446,7 @@ An image is one of the data (an item of `"format": "image"`) or one of `assets/`
 
 ## What `floe template check` refuses
 
-`floe template check` reads every template of yours and the parts, looks, shared schemas and themes of yours, as `floe part check` does, and draws each template's `example.yaml` as `floe check` draws a data file. It prints every mistake and exits with code 1 when there is one.
+`floe template check` reads every template of yours and the parts, looks, shared schemas and themes of yours, as `floe part check` does, and draws each template's `example.yaml` as `floe check` draws a data file. It prints every mistake and exits with code 1 when there is one; with none, it prints on stderr one line of the directory it read and the templates of yours there (`checked your own templates in <directory>: 1 (memo)`, or `none`).
 
 A data file is checked in this order, each stage only on data that passed the one before (`floe check` runs them all):
 
