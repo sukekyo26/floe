@@ -8,7 +8,7 @@ A repository with `.floe/repository.yaml` at its root keeps documents as data fi
 ## Change a document
 
 1. Find `.floe/repository.yaml` at the repository's root (some searches leave out names that start with a dot).
-   - None, but pages committed beside their data files: use the commands the repository's AGENTS.md, CLAUDE.md, README, CI or scripts name.
+   - None, but pages committed beside their data files: use the commands the repository's AGENTS.md, CLAUDE.md, README, CI or scripts name, in place of the commands of the steps below.
    - Neither: the document is not kept in a repository; follow *Writing a page* of `floe guide`, or *Set up a repository* when the user asks for one.
 2. Run `floe repository check`. When it fails for anything you were not asked to mend, change nothing and tell the user (*When the check fails*). When it tells the page of a document you were asked to change, draw it with your change, and tell the user the page was not drawn again before you began.
 3. Read the template: `floe repository template show <template> schema.json`, and `example.yaml` for a new document; `floe repository part list`, `floe repository part show <part> schema.json` and `floe repository theme list` tell what it may take.
