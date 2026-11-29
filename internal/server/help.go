@@ -9,8 +9,8 @@ import (
 )
 
 // Help is what the management page's help lists of the drawing of now: the templates, parts and themes, as floe
-// template list, floe part list and floe theme list list them, the icon sets, and the directories of one's own, or the mistakes that
-// keep one's own from being read, as refuse words them.
+// template list, floe part list and floe theme list list them, the icon sets, and the directories of one's own, or the
+// mistakes that keep one's own from being read, as refuse words them.
 type Help struct {
 	Templates []KitEntry      `json:"templates"`
 	Parts     []KitEntry      `json:"parts"`
