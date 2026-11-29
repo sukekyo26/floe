@@ -549,7 +549,7 @@ body { line-height: 1.6; }
 </head>
 <body>
 <header class="slide cover" data-floe-look="band">
-<h1 id="what-the-disk-full-outage-taught-us">What the disk-full outage taught us</h1><p class="subtitle">Back-office systems team · review of 2030-05-13 · <a href="/a/postmortem-disk-full/">the postmortem</a></p>
+<h1 id="what-the-disk-full-outage-taught-us">What the disk-full outage taught us</h1><p class="subtitle">Back-office systems team · review on 2030-05-14 of the 2030-05-13 outage · <a href="/a/postmortem-disk-full/">the postmortem</a></p>
 <p class="hint">Scroll for the next slide</p>
 </header>
 <main>
@@ -567,9 +567,9 @@ body { line-height: 1.6; }
 </li>
 <li class="slide">
 <p class="number"><span class="floe-hidden">Slide </span>2<span aria-hidden="true"> / </span><span class="floe-hidden"> of </span>5</p>
-<h2 id="an-app-log-with-no-rotation-filled-the-disk">An app log with no rotation filled the disk</h2>
+<h2 id="a-rotation-setting-that-kept-a-year-of-logs-filled-the-disk">A rotation setting that kept a year of logs filled the disk</h2>
 <div class="content">
-<div data-floe-text=""><p>After the server move in April, <code>/var/log/orders/orders.log</code> grew to 38 GB on the 50 GB disk of <code>app-01</code>. No alert watched the disk: sales operations called us.</p></div>
+<div data-floe-text=""><p>After the server move in April, <code>/etc/logrotate.d/orders</code> said <code>rotate 365</code>, not <code>rotate 14</code>. By 2030-05-13 about 40 days of logs (14 GB) filled the 20 GB disk of <code>app-01</code>. No alert watched the disk: sales operations called us.</p></div>
 <ol data-floe-part="timeline">
 <li data-floe-tone="bad"><span class="date">10:12</span><div><strong>Saving an order starts to fail</strong></div></li>
 <li data-floe-tone="warn"><span class="date">10:20</span><div><strong>Sales operations call</strong></div></li>
@@ -583,9 +583,10 @@ body { line-height: 1.6; }
 </li>
 <li class="slide">
 <p class="number"><span class="floe-hidden">Slide </span>4<span aria-hidden="true"> / </span><span class="floe-hidden"> of </span>5</p>
-<h2 id="three-follow-ups-each-with-an-owner-and-a-date">Three follow-ups, each with an owner and a date</h2>
+<h2 id="follow-ups-each-with-an-owner-and-a-date">Follow-ups, each with an owner and a date</h2>
 <div class="content">
 <ol data-floe-part="steps">
+<li class="done" data-floe-mark="solid" data-floe-tone="good"><strong><span class="floe-hidden">Done: </span>`rotate 14` on app-02 too, at 72% (Ito, 2030-05-13)</strong></li>
 <li class="doing" data-floe-mark="ring" aria-current="step"><strong>Alert at 80% disk use (Ito, 2030-05-20)</strong></li>
 <li class="todo"><strong>Check rotation settings in the server move checklist (Ito, 2030-05-31)</strong></li>
 <li class="todo"><strong>A clear error when the app cannot write (Tanaka, 2030-06-14)</strong></li>
@@ -594,7 +595,7 @@ body { line-height: 1.6; }
 </li>
 <li class="slide">
 <p class="number"><span class="floe-hidden">Slide </span>5<span aria-hidden="true"> / </span><span class="floe-hidden"> of </span>5</p>
-<h2 id="next-time-the-runbook-disk-full-runbook">Next time: the <code>runbook-disk-full</code> runbook</h2>
+<h2 id="next-time-the-runbook-a-web-servers-disk-is-full">Next time: the runbook “A web server&#39;s disk is full”</h2>
 <div class="content">
 <ul data-floe-part="links">
 <li><a href="/a/runbook-disk-full/"><span class="to">docs</span><span class="title">A web server&#39;s disk is full</span></a><span class="text">Free the disk, restart the app, check the log rotation</span></li>

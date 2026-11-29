@@ -353,10 +353,11 @@ section > h2 { font-size: 1.1rem; }
 <section><h2 id="context">Context</h2><div data-floe-markdown=""><p>The order desk is getting an <strong>Export CSV</strong> button on the order list (<a href="docs/order-csv-prd.html">the PRD</a>). Sales
 operations open the file in their spreadsheet program by double-clicking it, and customers&#39; names hold Japanese
 text, so the file&#39;s encoding decides whether those names show as written.</p></div></section>
-<section class="decision"><h2 id="decision">Decision</h2><div data-floe-markdown=""><p>Write the file in UTF-8 with a byte order mark (BOM) at the start, and end each line with CRLF. When we tried it,
-the spreadsheet program sales uses opened the file by double-click with the Japanese text shown correctly.</p></div></section>
+<section class="decision"><h2 id="decision">Decision</h2><div data-floe-markdown=""><p>Write the file in UTF-8 with a byte order mark (BOM) at the start, and end each line with CRLF, as RFC 4180 says
+for CSV. When we tried it, the spreadsheet program sales uses opened the file by double-click with the Japanese
+text shown correctly.</p></div></section>
 <section><h2 id="options-set-aside">Options set aside</h2><ul class="alternatives"><li><span class="title">Shift_JIS</span> <span class="why">It cannot hold every character customers&#39; names use</span></li><li><span class="title">UTF-8 without a BOM</span> <span class="why">The spreadsheet program sales uses showed the Japanese text <strong>garbled</strong> when the file was opened by double-click</span></li></ul></section>
-<section><h2 id="consequences">Consequences</h2><div class="consequences"><div data-floe-tone="good"><h3 id="gains">Gains</h3><ul><li>Every character of a customer&#39;s name is kept</li><li>Sales operations open the file with a double-click, as they do today</li></ul></div><div data-floe-tone="bad"><h3 id="costs">Costs</h3><ul><li>A program reading the file must skip the BOM at the start</li><li>The test of the export compares the bytes, the BOM and the CRLF included</li></ul></div>
+<section><h2 id="consequences">Consequences</h2><div class="consequences"><div data-floe-tone="good"><h3 id="gains">Gains</h3><ul><li>Every character of a customer&#39;s name is kept</li><li>Sales operations open the file with a double-click</li></ul></div><div data-floe-tone="bad"><h3 id="costs">Costs</h3><ul><li>A program reading the file must skip the BOM at the start</li><li>The server must write CRLF itself, not the line end of the platform it runs on</li></ul></div>
 </div></section>
 <section><h2 id="related-records">Related records</h2>
 <ul data-floe-part="links">

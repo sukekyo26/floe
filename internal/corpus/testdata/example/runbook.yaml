@@ -4,7 +4,7 @@
 template: runbook
 lang: en
 title: 'A web server''s disk is full'
-summary: 'Free the disk of an order desk web server (`app-01` or `app-02`) when orders fail to save because `/var` is full, then make sure the app''s log is rotated. Work on one server at a time.'
+summary: 'Free the disk of an order desk web server (`app-01` or `app-02`) when orders fail to save because `/var` is full, then make sure the app''s log rotation keeps 14 days. Work on one server at a time.'
 owner: 'Back-office systems team'
 updated: 2030-05-14
 needs:
@@ -18,20 +18,20 @@ steps:
         - run: 'df -h /var'
           out: |
             Filesystem      Size  Used Avail Use% Mounted on
-            /dev/sda1        50G   50G     0 100% /
+            /dev/sda1        20G   19G     0 100% /
         - run: 'sudo du -sh /var/log/orders /var/log/journal'
     if_fails: 'If neither `/var/log/orders` nor `/var/log/journal` is large, stop here and call operations (Daichi Ito).'
   - title: 'Delete rotated logs older than 14 days'
-    text: 'Rotated logs are `orders.log.1`, `orders.log.2.gz` and so on; the command leaves the live `orders.log` alone.'
+    text: 'Rotated logs are `orders.log.1`, `orders.log.2` and so on; the command leaves the live `orders.log` alone.'
     run:
       shell: bash
       steps:
         - run: 'sudo find /var/log/orders -name ''orders.log.*'' -mtime +14 -delete'
-  - title: 'Trim the journal'
+  - title: 'If the journal is large, delete old journal files'
     run:
       shell: bash
       steps:
-        - run: 'journalctl --disk-usage'
+        - run: 'sudo journalctl --disk-usage'
         - run: 'sudo journalctl --vacuum-size=500M'
     if_fails: 'If `df -h /var` still shows 100% after these steps, do not restart the app; call operations (Daichi Ito).'
   - title: 'Restart the app and check that orders save'
@@ -43,11 +43,13 @@ steps:
         - run: 'sudo systemctl restart orders'
         - run: 'curl -fsS localhost:8080/health'
           out: 'ok'
-  - title: 'Check the rotation setting; if the file is missing, create it as below and check again'
+  - title: 'Check that the rotation setting says `rotate 14`'
+    text: 'If it says anything else, fix it as below and check again.'
     run:
       shell: bash
       steps:
         - run: 'sudo logrotate --debug /etc/logrotate.d/orders'
+          out: 'rotating pattern: /var/log/orders/*.log  after 1 days (14 rotations)'
 rollback:
   - title: 'If the app does not come back after the restart'
     text: 'Read its status. If it is not `active (running)`, do not restart it again and again: go on below.'
@@ -66,8 +68,6 @@ more:
             /var/log/orders/*.log {
                 daily
                 rotate 14
-                compress
-                delaycompress
                 missingok
                 notifempty
                 copytruncate

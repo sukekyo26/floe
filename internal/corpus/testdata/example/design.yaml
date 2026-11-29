@@ -7,7 +7,7 @@ title: 'CSV export screens'
 status: 'In review'
 owner: 'Ken Kimura'
 date: 2030-05-15
-summary: 'One button on the order list and one dialog to choose the period. The file downloads at once, or the dialog says why it cannot.'
+summary: 'One button on the order list and one dialog to choose the period. The browser downloads the file, or the dialog says why it cannot.'
 related:
   - { title: 'Design file: CSV export', url: 'design/order-csv.fig', text: 'Where the screens are drawn' }
   - { title: 'Requirements: export the order list to CSV', url: 'docs/order-csv-prd.html' }
@@ -20,7 +20,7 @@ users:
   - { who: 'Administrator', need: 'Export now and then, and tell a colleague "this button on the order list"' }
 flow:
   - { from: 'Order list', action: 'Press **Export CSV**', to: 'Choose the period' }
-  - { from: 'Choose the period', action: 'Press **Download**', to: 'The file is downloaded' }
+  - { from: 'Choose the period', action: 'Press **Download**', to: 'The browser saves the file' }
 screens:
   - name: 'Order list'
     pc: assets/list-pc.svg
@@ -33,15 +33,15 @@ screens:
     phone: assets/period.svg
     text: 'Opened by **Export CSV**; on a phone it fills the screen'
     states:
-      - { name: 'More than 50,000 orders', image: assets/too-many.svg, text: 'No file is made; the button says to narrow the period' }
-      - { name: 'Preparing the file', image: assets/preparing.svg, text: 'The button turns busy until the download starts' }
+      - { name: 'Too many orders', image: assets/too-many.svg, text: 'Over 50,000 orders; **Download** cannot be pressed and the dialog says to narrow the period' }
+      - { name: 'The end date is before the start date', image: assets/bad-period.svg, text: 'The error is under the To field; **Download** cannot be pressed' }
     notes:
       - 'The period opens on last month, by order date. It can be at most 1 year'
-  - name: 'The file is downloaded'
-    phone: assets/done.svg
-    text: 'Back on the list, a toast names the file and the number of orders'
+  - name: 'Order list without the role'
+    phone: assets/no-button.svg
+    text: 'Staff without the sales or admin role see the same list with no **Export CSV** button'
     notes:
-      - 'The toast closes by itself after 6 seconds, or with a tap'
+      - 'An export asked for directly is refused by the server too'
   - name: 'Choose the period (computer)'
     pc: assets/period-pc.svg
     text: 'On a computer the same dialog opens over the list, the two dates side by side'
@@ -50,27 +50,27 @@ screens:
       - 'Esc closes the dialog, as Cancel does'
 colors:
   - { name: 'Accent', value: '#1d6670', use: 'Buttons and links' }
-  - { name: 'Good', value: '#1d7542', use: 'The Shipped tag and the tick in the toast' }
-  - { name: 'Quiet', value: '#e2e0db', use: 'A button that cannot be pressed' }
-  - { name: 'Mistake', value: '#b3261e', use: 'The words of a period too long' }
-  - { name: 'Ground', value: '#f4f3f0', use: 'The screens'' ground' }
+  - { name: 'Success', value: '#1d7542', use: 'The Shipped tag' }
+  - { name: 'Disabled', value: '#e2e0db', use: 'A button that cannot be pressed' }
+  - { name: 'Error', value: '#b3261e', use: 'The errors in the period dialog' }
+  - { name: 'Background', value: '#f4f3f0', use: 'The screens'' background' }
 type:
   - { name: 'Screen title', size: '24px', weight: 700, use: 'One on each screen' }
   - { name: 'Body', size: '16px' }
-  - { name: 'Field label and mistake', size: '13px' }
+  - { name: 'Field label and error', size: '13px' }
 components:
-  - { name: 'Date field', text: 'Its label over it, a mistake under it; opens the date picker of the device' }
-  - { name: 'Main button', text: 'One on a screen, 52px tall' }
-  - { name: 'Toast', text: 'Dark, at the bottom, over the list; one line of words and one of the file name' }
+  - { name: 'Date field', text: 'Its label over it, an error under it; opens the date picker of the device' }
+  - { name: 'Primary button', text: 'One on a screen, 52px tall' }
+  - { name: 'Status tag', text: 'A rounded tag on each order, coloured by its status' }
 copy:
   - { where: 'Order list: button', text: 'Export CSV' }
   - { where: 'Choose the period: title', text: 'Choose the period' }
   - { where: 'Choose the period: button', text: 'Download' }
-  - { where: 'More than 50,000 orders: body', text: 'More than 50,000 orders in this period. No file was made.' }
-  - { where: 'The file is downloaded: toast', text: 'Downloaded 412 orders' }
+  - { where: 'Too many orders: error', text: 'More than 50,000 orders in this period. Narrow the period.' }
+  - { where: 'The end date is before the start date: error', text: 'The end date is before the start date.' }
 accessibility:
   - 'Text on buttons and fields is 4.5:1 or more against its ground'
-  - 'A mistake is told in words as well as colour, tied to its field by `aria-describedby`'
-  - 'The toast is read out when it appears (`role="status"`)'
+  - 'An error is told in words as well as colour, tied to its field by `aria-describedby`'
+  - 'An error in the dialog is read out when it appears (`role="alert"`)'
 open:
-  - { question: 'Should the dialog show how many orders the period holds before Download is pressed?', by: 'Yui Tanaka' }
+  - { question: 'Should the dialog show how many orders the period holds even under 50,000?', by: 'Yui Tanaka' }

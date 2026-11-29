@@ -571,15 +571,15 @@ section > h2 { font-size: 1.15rem; }
 <section><h2 id="timeline">Timeline</h2><ol data-floe-part="timeline">
 <li data-floe-tone="bad"><span class="date">2030-05-13 10:12</span><div><strong>Saving an order starts to fail on app-01</strong></div></li>
 <li data-floe-tone="warn"><span class="date">10:20</span><div><strong>Sales operations call the team</strong><div data-floe-text=""><p>The users noticed first: there was no disk alert.</p></div></div></li>
-<li data-floe-tone="good"><span class="date">10:47</span><div><strong>Old logs deleted, the app restarted; orders save again</strong><div data-floe-text=""><p>Rotated old logs deleted and the journal trimmed.</p></div></div></li>
+<li data-floe-tone="good"><span class="date">10:47</span><div><strong>Old logs deleted, the app restarted; orders save again</strong><div data-floe-text=""><p>Rotated logs older than 14 days deleted, then the app restarted.</p></div></div></li>
 <li><span class="date">11:30</span><div><strong>Sales operations have entered the 14 orders again</strong></div></li>
-<li><span class="date">Same day</span><div><strong>The logrotate setting for the app&#39;s log is added on app-01</strong></div></li>
+<li><span class="date">Same day</span><div><strong>`rotate 14` set on app-01 and app-02</strong><div data-floe-text=""><p>app-02 moved two weeks later and its disk was at 72%.</p></div></div></li>
 <li><span class="date">2030-05-14</span><div><strong>Review held</strong></div></li>
 </ol></section>
 <div class="side">
-<section class="cause"><h2 id="cause">Cause</h2><div data-floe-markdown=""><p>When the servers moved in April, the log rotation setting for the app&#39;s log (<code>/var/log/orders/orders.log</code>) was not copied. The log grew to 38 GB and filled the 50 GB disk.</p>
+<section class="cause"><h2 id="cause">Cause</h2><div data-floe-markdown=""><p>When the servers moved in April, the app&#39;s log rotation setting <code>/etc/logrotate.d/orders</code> on the new servers was written with <code>rotate 365</code>, copied from a setting meant for another log, instead of <code>rotate 14</code>. The log was rotated every night, but every day&#39;s log was kept, uncompressed. <code>app-01</code> moved first, on 2030-04-02: by 2030-05-13 it held about 40 days of logs (about 0.35 GB a day, 14 GB) and its 20 GB disk was full.</p>
 <p>With the disk full, the app could not write its temporary files, so saving an order failed.</p></div></section>
-<section><h2 id="lessons">Lessons</h2><div class="lessons"><div data-floe-tone="good"><h3 id="went-well">Went well</h3><ul><li>Sales operations called eight minutes after saving began to fail</li><li>Sales entered the 14 failed orders again by 11:30, so no order was lost</li></ul></div><div data-floe-tone="bad"><h3 id="went-badly">Went badly</h3><ul><li>No alert watched the disk</li><li>The server move had no step to check the rotation settings</li><li>The app showed no clear error when it could not write</li></ul></div><div data-floe-tone="warn"><h3 id="got-lucky">Got lucky</h3><ul><li>Only one of the two web servers was full</li></ul></div>
+<section><h2 id="lessons">Lessons</h2><div class="lessons"><div data-floe-tone="good"><h3 id="went-well">Went well</h3><ul><li>Sales operations called eight minutes after saving began to fail</li><li>Sales entered the 14 failed orders again by 11:30, so no order was lost</li></ul></div><div data-floe-tone="bad"><h3 id="went-badly">Went badly</h3><ul><li>No alert watched the disk</li><li>The server move had no step to check the rotation settings</li><li>The app showed no clear error when it could not write</li></ul></div><div data-floe-tone="warn"><h3 id="got-lucky">Got lucky</h3><ul><li>app-02 moved two weeks after app-01, so it held fewer days of logs and was not yet full</li></ul></div>
 </div></section>
 <section><h2 id="actions">Actions</h2><div data-floe-look="table"><table>
 <thead><tr><th>Action</th><th>Owner</th><th>State</th></tr></thead>
@@ -587,6 +587,7 @@ section > h2 { font-size: 1.15rem; }
 <tr><td>Alert when a disk is 80% full, by 2030-05-20</td><td>Daichi Ito</td><td><span class="state doing" data-floe-part="cell">In progress</span></td></tr>
 <tr><td>Add &#34;check the rotation settings&#34; to the server move checklist, by 2030-05-31</td><td>Daichi Ito</td><td><span class="state todo" data-floe-part="cell" data-floe-tone="warn">To do</span></td></tr>
 <tr><td>Make the app return a clear error when it cannot write, by 2030-06-14</td><td>Yui Tanaka</td><td><span class="state todo" data-floe-part="cell" data-floe-tone="warn">To do</span></td></tr>
+<tr><td>Set <code>rotate 14</code> on app-02 too (it was at 72%), 2030-05-13</td><td>Daichi Ito</td><td><span class="state done" data-floe-part="cell" data-floe-tone="good">Done</span></td></tr>
 </tbody>
 </table></div></section>
 </div>

@@ -1,7 +1,7 @@
 template: slides
 lang: ja
 title: 'ディスク満杯の障害から学んだこと'
-subtitle: '業務システムチーム · 2030-05-13 の振り返り · [ポストモーテム](/a/postmortem-disk-full/)'
+subtitle: '業務システムチーム · 2030-05-13 の障害の振り返り（2030-05-14 実施） · [ポストモーテム](/a/postmortem-disk-full/)'
 slides:
   - heading: '35 分間、受注を保存できなかった'
     parts:
@@ -9,21 +9,22 @@ slides:
           - { label: '継続時間', value: '35', unit: '分' }
           - { label: '保存に失敗した受注', value: '14', note: '11:30 までに入力し直し' }
           - { label: '失われた受注', value: 'なし', tone: good }
-  - heading: 'ローテーションされないログがディスクを埋めた'
+  - heading: '1 年分のログを残す設定がディスクを埋めた'
     parts:
-      - text: '4 月のサーバー移行の後、`app-01` の 50 GB のディスクで `/var/log/orders/orders.log` が 38 GB まで増えた。ディスクを見張るアラートはなく、営業事務からの電話で気付いた。'
+      - text: '4 月のサーバー移行の後、`/etc/logrotate.d/orders` が `rotate 14` でなく `rotate 365` になっていた。2030-05-13 までに約 40 日分（14 GB）のログが `app-01` の 20 GB のディスクを埋めた。ディスクを見張るアラートはなく、営業事務からの電話で気付いた。'
       - timeline:
           - { date: '10:12', title: '受注の保存が失敗し始める', tone: bad }
           - { date: '10:20', title: '営業事務から連絡', tone: warn }
           - { date: '10:47', title: '受注を保存できるようになる', tone: good }
   - heading: '[サーバー移行のチェックリスト](/a/server-move-checklist/)と `/etc/logrotate.d/orders` で変わること'
-  - heading: '対策は 3 つ、それぞれに担当と期限'
+  - heading: '対策と、それぞれの担当と期限'
     parts:
       - steps:
+          - { title: 'app-02 も `rotate 14` に直す（使用率 72%。伊藤、2030-05-13）', state: done }
           - { title: 'ディスク使用率 80% でアラート（伊藤、2030-05-20）', state: doing }
           - { title: 'サーバー移行のチェックリストでローテーション設定を確かめる（伊藤、2030-05-31）' }
           - { title: '書き込めないときにアプリが分かりやすいエラーを返す（田中、2030-06-14）' }
-  - heading: '次に起きたら：手順書 `runbook-disk-full`'
+  - heading: '次に起きたら：手順書「Web サーバーのディスクがいっぱいになったとき」'
     parts:
       - links:
           - { title: 'Web サーバーのディスクがいっぱいになったとき', url: '/a/runbook-disk-full/', text: 'ディスクを空け、アプリを再起動し、ログのローテーションを確かめる' }

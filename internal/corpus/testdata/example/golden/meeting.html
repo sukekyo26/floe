@@ -474,14 +474,14 @@ main > section { display: grid; gap: var(--floe-room); }
 <main class="floe-column">
 <div class="outcome">
 <section data-floe-look="panel"><h2 id="decided">Decided <span class="count">3</span></h2>
-<ul data-floe-look="marked" class="decided"><li><span>The period stays at <strong>one year</strong> at most</span></li><li><span>Over 50,000 rows, the button asks to narrow the period; no partial file</span></li><li><span>The release stays in the June release, on 2030-06-30</span></li></ul>
+<ul data-floe-look="marked" class="decided"><li><span>The period stays at <strong>one year</strong> at most</span></li><li><span>Over 50,000 rows, nothing downloads and the period dialog says to narrow the period</span></li><li><span>The release stays in the June release, on 2030-06-28</span></li></ul>
 </section>
 <section data-floe-look="panel"><h2 id="actions">Action items <span class="count">Done 1 / 4</span></h2>
 <div data-floe-look="table"><table>
 <thead><tr><th scope="col">Action</th><th scope="col">Owner</th><th scope="col">Due</th></tr></thead>
 <tbody>
 <tr><td>Finish writing the file as the orders are read, and the test with three orders</td><td class="owner">Yui Tanaka</td><td class="due">2030-05-27</td></tr>
-<tr><td>Write the words of the &#34;too many rows&#34; state and the done toast</td><td class="owner">Ken Kimura</td><td class="due">2030-05-27</td></tr>
+<tr><td>Check the screens on a 360px phone with sales operations</td><td class="owner">Ken Kimura</td><td class="due">2030-05-27</td></tr>
 <tr class="done"><td><span data-floe-part="cell" data-floe-tone="good">Done</span> List the columns sales needs in the monthly report (from last week)</td><td class="owner">Mika Mori</td><td class="due">2030-05-13</td></tr>
 <tr><td>Tell Daichi Ito what was decided and ask about the export log</td><td class="owner">Aya Sato</td><td class="due">2030-05-21</td></tr>
 </tbody>
@@ -493,11 +493,11 @@ main > section { display: grid; gap: var(--floe-room); }
 <li><h3 id="last-weeks-actions">Last week&#39;s actions</h3><div data-floe-markdown=""><p>The one carried over is done: sales need the six columns in the PRD, in that order.</p></div></li>
 <li><h3 id="where-the-work-stands">Where the work stands</h3><div data-floe-markdown=""><p>The design is done; the server side is about half done.</p>
 <ul>
-<li>The screens are drawn: the button, the period dialog, the &#34;too many rows&#34; state and the toast</li>
+<li>The screens are drawn: the button, the period dialog with its two errors, and the list without the button</li>
 <li>The server reads orders by period and writes the file as it reads; the row count check is next</li>
 </ul>
 <p>Nothing is late for the June release.</p></div></li>
-<li><h3 id="the-one-year-limit">The one-year limit</h3><div data-floe-markdown=""><p>Longer periods came up, but the monthly reports need one month at a time, so the limit stays. If a longer period is needed later, we look at it again after the release.</p></div></li>
+<li><h3 id="the-one-year-limit">The one-year limit</h3><div data-floe-markdown=""><p>The PRD asked whether a year is enough for the yearly report. A year is about 48,000 rows, under 50,000, so the yearly report fits one export, and the limit stays. If orders grow, we look at it again after the release.</p></div></li>
 </ol>
 </section>
 <p class="next"><b>Next meeting:</b> Monday 2030-05-27, 10:00, the same room</p>

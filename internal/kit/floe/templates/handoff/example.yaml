@@ -7,14 +7,14 @@ title: 'Upgrading the order desk''s database to PostgreSQL 16'
 date: '2030-05-17 18:00'
 from: 'Yui Tanaka'
 to: 'Daichi Ito'
-summary: 'Staging runs on PostgreSQL 16; production waits on two decisions, and the slow-query check (`slow_queries`) is 12 of 20 done.'
+summary: 'Staging runs on PostgreSQL 16; production waits on two decisions, and the slow-query check is 12 of 20 done.'
 asks:
   - question: 'When to stop production for the upgrade, about 30 minutes?'
     options: ['Saturday night', 'A weekday night']
     recommend: 'Saturday night'
     why: 'Sales operations do not enter orders on Saturday nights'
     by: 'Aya Sato'
-  - question: 'Keep the old PostgreSQL 14 data for a week after the upgrade?'
+  - question: 'How long to keep the backup taken just before the production upgrade?'
     by: 'Daichi Ito'
   - question: 'Go from 14 straight to 16, or through 15?'
     options: ['Straight to 16', 'Through 15']
@@ -22,7 +22,7 @@ asks:
 done:
   - { what: 'Staging upgraded to PostgreSQL 16 with pg_upgrade on 2030-05-09', ref: '#231' }
   - { what: 'The app''s tests pass on 16', ref: '#234' }
-  - { what: 'A **full** backup taken before the upgrade' }
+  - { what: 'A **full** backup of staging taken before its upgrade' }
 doing:
   - who: 'Daichi Ito'
     what: 'Checking the slow-query list against 16 on staging'

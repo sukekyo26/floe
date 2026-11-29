@@ -4,7 +4,7 @@
 template: slides
 lang: en
 title: 'What the disk-full outage taught us'
-subtitle: 'Back-office systems team · review of 2030-05-13 · [the postmortem](/a/postmortem-disk-full/)'
+subtitle: 'Back-office systems team · review on 2030-05-14 of the 2030-05-13 outage · [the postmortem](/a/postmortem-disk-full/)'
 slides:
   - heading: 'Orders could not be saved for 35 minutes'
     parts:
@@ -12,21 +12,22 @@ slides:
           - { label: Duration, value: '35', unit: min }
           - { label: 'Orders that failed', value: '14', note: 'entered again by 11:30' }
           - { label: 'Orders lost', value: none, tone: good }
-  - heading: 'An app log with no rotation filled the disk'
+  - heading: 'A rotation setting that kept a year of logs filled the disk'
     parts:
-      - text: 'After the server move in April, `/var/log/orders/orders.log` grew to 38 GB on the 50 GB disk of `app-01`. No alert watched the disk: sales operations called us.'
+      - text: 'After the server move in April, `/etc/logrotate.d/orders` said `rotate 365`, not `rotate 14`. By 2030-05-13 about 40 days of logs (14 GB) filled the 20 GB disk of `app-01`. No alert watched the disk: sales operations called us.'
       - timeline:
           - { date: '10:12', title: 'Saving an order starts to fail', tone: bad }
           - { date: '10:20', title: 'Sales operations call', tone: warn }
           - { date: '10:47', title: 'Orders save again', tone: good }
   - heading: 'What changes in the [server move checklist](/a/server-move-checklist/) and `/etc/logrotate.d/orders`'
-  - heading: 'Three follow-ups, each with an owner and a date'
+  - heading: 'Follow-ups, each with an owner and a date'
     parts:
       - steps:
+          - { title: '`rotate 14` on app-02 too, at 72% (Ito, 2030-05-13)', state: done }
           - { title: 'Alert at 80% disk use (Ito, 2030-05-20)', state: doing }
           - { title: 'Check rotation settings in the server move checklist (Ito, 2030-05-31)' }
           - { title: 'A clear error when the app cannot write (Tanaka, 2030-06-14)' }
-  - heading: 'Next time: the `runbook-disk-full` runbook'
+  - heading: 'Next time: the runbook “A web server''s disk is full”'
     parts:
       - links:
           - { title: 'A web server''s disk is full', url: '/a/runbook-disk-full/', text: 'Free the disk, restart the app, check the log rotation' }

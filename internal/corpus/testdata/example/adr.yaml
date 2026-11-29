@@ -13,18 +13,19 @@ context: |
   operations open the file in their spreadsheet program by double-clicking it, and customers' names hold Japanese
   text, so the file's encoding decides whether those names show as written.
 decision: |
-  Write the file in UTF-8 with a byte order mark (BOM) at the start, and end each line with CRLF. When we tried it,
-  the spreadsheet program sales uses opened the file by double-click with the Japanese text shown correctly.
+  Write the file in UTF-8 with a byte order mark (BOM) at the start, and end each line with CRLF, as RFC 4180 says
+  for CSV. When we tried it, the spreadsheet program sales uses opened the file by double-click with the Japanese
+  text shown correctly.
 alternatives:
   - { title: 'Shift_JIS', why: 'It cannot hold every character customers'' names use' }
   - { title: 'UTF-8 without a BOM', why: 'The spreadsheet program sales uses showed the Japanese text **garbled** when the file was opened by double-click' }
 consequences:
   good:
     - 'Every character of a customer''s name is kept'
-    - 'Sales operations open the file with a double-click, as they do today'
+    - 'Sales operations open the file with a double-click'
   bad:
     - 'A program reading the file must skip the BOM at the start'
-    - 'The test of the export compares the bytes, the BOM and the CRLF included'
+    - 'The server must write CRLF itself, not the line end of the platform it runs on'
 more:
   - heading: 'Related records'
     parts:

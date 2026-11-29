@@ -16,22 +16,23 @@ effects:
 timeline:
   - { date: '2030-05-13 10:12', title: 'Saving an order starts to fail on app-01', tone: bad }
   - { date: '10:20', title: 'Sales operations call the team', text: 'The users noticed first: there was no disk alert.', tone: warn }
-  - { date: '10:47', title: 'Old logs deleted, the app restarted; orders save again', text: 'Rotated old logs deleted and the journal trimmed.', tone: good }
+  - { date: '10:47', title: 'Old logs deleted, the app restarted; orders save again', text: 'Rotated logs older than 14 days deleted, then the app restarted.', tone: good }
   - { date: '11:30', title: 'Sales operations have entered the 14 orders again' }
-  - { date: 'Same day', title: 'The logrotate setting for the app''s log is added on app-01' }
+  - { date: 'Same day', title: '`rotate 14` set on app-01 and app-02', text: 'app-02 moved two weeks later and its disk was at 72%.' }
   - { date: '2030-05-14', title: 'Review held' }
 cause: |
-  When the servers moved in April, the log rotation setting for the app's log (`/var/log/orders/orders.log`) was not copied. The log grew to 38 GB and filled the 50 GB disk.
+  When the servers moved in April, the app's log rotation setting `/etc/logrotate.d/orders` on the new servers was written with `rotate 365`, copied from a setting meant for another log, instead of `rotate 14`. The log was rotated every night, but every day's log was kept, uncompressed. `app-01` moved first, on 2030-04-02: by 2030-05-13 it held about 40 days of logs (about 0.35 GB a day, 14 GB) and its 20 GB disk was full.
 
   With the disk full, the app could not write its temporary files, so saving an order failed.
 lessons:
   good: ['Sales operations called eight minutes after saving began to fail', 'Sales entered the 14 failed orders again by 11:30, so no order was lost']
   bad: ['No alert watched the disk', 'The server move had no step to check the rotation settings', 'The app showed no clear error when it could not write']
-  lucky: ['Only one of the two web servers was full']
+  lucky: ['app-02 moved two weeks after app-01, so it held fewer days of logs and was not yet full']
 actions:
   - { what: 'Alert when a disk is 80% full, by 2030-05-20', owner: 'Daichi Ito', state: doing }
   - { what: 'Add "check the rotation settings" to the server move checklist, by 2030-05-31', owner: 'Daichi Ito', state: todo }
   - { what: 'Make the app return a clear error when it cannot write, by 2030-06-14', owner: 'Yui Tanaka', state: todo }
+  - { what: 'Set `rotate 14` on app-02 too (it was at 72%), 2030-05-13', owner: 'Daichi Ito', state: done }
 more:
   - heading: Related
     parts:

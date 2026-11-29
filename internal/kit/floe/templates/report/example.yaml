@@ -7,7 +7,7 @@ lead: 'Each customer''s address is now three columns, region, city and street: 1
 sections:
   - heading: 'The migration'
     parts:
-      - text: 'It ran on the night of 2030-05-16 and took **40 minutes**; then the app was restarted and checked.'
+      - text: 'It ran on the night of 2030-05-16 and took **15 minutes**, the checks included; then the app was restarted and checked.'
       - terminal:
           shell: bash
           steps:
@@ -17,7 +17,7 @@ sections:
     sections:
       - heading: 'The new columns'
         parts:
-          - text: 'The free-text column `address` stays beside them, read-only, until 2030-06-30.'
+          - text: 'The free-text column `address` stays beside them until 2030-06-28, but the app no longer writes it.'
           - code:
               file: add-address-columns.sql
               text: |
@@ -40,15 +40,15 @@ sections:
             - Customers
             - { title: Count, num: true }
             - 'What happened'
-            - { title: State, pills: { done: good, 'until 2030-06-30': warn } }
+            - { title: State, pills: { done: good, 'until 2030-06-28': warn } }
           rows:
             - ['Split automatically', '12,311', 'Region, city and street filled by the migration', done]
             - ['Could not be split', '169', 'No region, or written in another order; fixed by hand by **2030-05-22**', done]
-            - ['All customers', '12,480', 'The old `address` column kept read-only, then dropped', 'until 2030-06-30']
+            - ['All customers', '12,480', 'The old `address` column kept, no longer written by the app, then dropped', 'until 2030-06-28']
       - note:
           tone: warn
           title: 'Heads up'
-          text: '`address` is dropped on 2030-06-30: anything that still reads it stops working then.'
+          text: '`address` is dropped on 2030-06-28: anything that still reads it stops working then.'
   - heading: 'What changes for whom'
     parts:
       - columns:

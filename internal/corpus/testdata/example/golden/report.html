@@ -885,7 +885,7 @@ main > .body, .body > .sections { display: grid; gap: 2.5rem; grid-template-colu
 <div class="sections">
 <section id="section.0">
 <h2 id="the-migration">The migration</h2>
-<div data-floe-text=""><p>It ran on the night of 2030-05-16 and took <strong>40 minutes</strong>; then the app was restarted and checked.</p></div>
+<div data-floe-text=""><p>It ran on the night of 2030-05-16 and took <strong>15 minutes</strong>, the checks included; then the app was restarted and checked.</p></div>
 <figure class="bash" data-floe-part="terminal"><figcaption>bash</figcaption><pre><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">sudo systemctl restart orders</span><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">curl -fsS localhost:8080/health</span><span class="out">ok</span></pre><script>(function copyButton(words) {
   const part = document.currentScript.closest('[data-floe-part]');
   const icon = (d) =>
@@ -952,7 +952,7 @@ main > .body, .body > .sections { display: grid; gap: 2.5rem; grid-template-colu
 })({"copied":"Copied","copy":"Copy","failed":"Could not copy"});</script></figure>
 <section class="sub" id="section.0.0">
 <h3 id="the-new-columns">The new columns</h3>
-<div data-floe-text=""><p>The free-text column <code>address</code> stays beside them, read-only, until 2030-06-30.</p></div>
+<div data-floe-text=""><p>The free-text column <code>address</code> stays beside them until 2030-06-28, but the app no longer writes it.</p></div>
 <figure data-floe-part="code"><figcaption><span class="names"><span class="file">add-address-columns.sql</span></span></figcaption><pre><code class="lines"><span data-floe-copy="">-- region, city and street replace the free-text address
 </span><span data-floe-copy="">ALTER TABLE customers
 </span><span data-floe-copy="">  ADD COLUMN region text, ADD COLUMN city text, ADD COLUMN street text;
@@ -1036,10 +1036,10 @@ main > .body, .body > .sections { display: grid; gap: 2.5rem; grid-template-colu
 <tbody>
 <tr><td>Split automatically</td><td class="num">12,311</td><td>Region, city and street filled by the migration</td><td><span data-floe-tone="good" data-floe-part="cell">done</span></td></tr>
 <tr><td>Could not be split</td><td class="num">169</td><td>No region, or written in another order; fixed by hand by <strong>2030-05-22</strong></td><td><span data-floe-tone="good" data-floe-part="cell">done</span></td></tr>
-<tr><td>All customers</td><td class="num">12,480</td><td>The old <code>address</code> column kept read-only, then dropped</td><td><span data-floe-tone="warn" data-floe-part="cell">until 2030-06-30</span></td></tr>
+<tr><td>All customers</td><td class="num">12,480</td><td>The old <code>address</code> column kept, no longer written by the app, then dropped</td><td><span data-floe-tone="warn" data-floe-part="cell">until 2030-06-28</span></td></tr>
 </tbody>
 </table></div>
-<div data-floe-tone="warn" data-floe-part="note"><span class="floe-hidden">Warning: </span><strong class="title">Heads up</strong><div data-floe-text=""><p><code>address</code> is dropped on 2030-06-30: anything that still reads it stops working then.</p></div></div>
+<div data-floe-tone="warn" data-floe-part="note"><span class="floe-hidden">Warning: </span><strong class="title">Heads up</strong><div data-floe-text=""><p><code>address</code> is dropped on 2030-06-28: anything that still reads it stops working then.</p></div></div>
 </section>
 <section id="section.3">
 <h2 id="what-changes-for-whom">What changes for whom</h2>

@@ -511,7 +511,7 @@ main > section { display: grid; gap: var(--floe-room); }
 <div class="floe-column">
 <p class="when"><span class="kind" data-floe-part="cell">Handoff</span><span class="date">2030-05-17 18:00</span><span class="hands">Yui Tanaka → Daichi Ito</span></p>
 <h1 id="upgrading-the-order-desks-database-to-postgresql-16">Upgrading the order desk&#39;s database to PostgreSQL 16</h1>
-<p class="summary">Staging runs on PostgreSQL 16; production waits on two decisions, and the slow-query check (<code>slow_queries</code>) is 12 of 20 done.</p>
+<p class="summary">Staging runs on PostgreSQL 16; production waits on two decisions, and the slow-query check is 12 of 20 done.</p>
 <ul class="counts">
 <li><a href="#done"><b>3</b> Done</a></li>
 <li><a href="#doing"><b>3</b> In progress</a></li>
@@ -524,13 +524,13 @@ main > section { display: grid; gap: var(--floe-room); }
 <section class="asks"><h2 id="asks">To decide</h2>
 <ul data-floe-part="asks">
 <li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q</span> When to stop production for the upgrade, about 30 minutes?</div></div><ul class="choices"><li data-floe-tone="accent" class="marked"><span>Saturday night</span><span data-floe-tone="accent" data-floe-part="cell">Recommended</span></li><li><span>A weekday night</span></li></ul><p>Sales operations do not enter orders on Saturday nights</p><p>Who decides: Aya Sato</p></li>
-<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q</span> Keep the old PostgreSQL 14 data for a week after the upgrade?</div></div><p>Who decides: Daichi Ito</p></li>
+<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q</span> How long to keep the backup taken just before the production upgrade?</div></div><p>Who decides: Daichi Ito</p></li>
 <li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q</span> Go from 14 straight to 16, or through 15?</div><span class="check" data-floe-tone="good"><span class="floe-hidden">Decided</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.7 11.5 12.5 4.5"></path></svg></span></div><ul class="choices"><li data-floe-tone="good" class="marked"><span>Straight to 16</span><span data-floe-tone="good" data-floe-part="cell">Decided</span></li><li class="other"><span>Through 15</span></li></ul></li>
 </ul>
 </section>
 <div class="board">
 <section data-floe-look="panel"><h2 id="done">Done</h2>
-<ul class="done" data-floe-look="marked"><li><span>Staging upgraded to PostgreSQL 16 with pg_upgrade on 2030-05-09</span><span class="ref">#231</span></li><li><span>The app&#39;s tests pass on 16</span><span class="ref">#234</span></li><li><span>A <strong>full</strong> backup taken before the upgrade</span></li></ul>
+<ul class="done" data-floe-look="marked"><li><span>Staging upgraded to PostgreSQL 16 with pg_upgrade on 2030-05-09</span><span class="ref">#231</span></li><li><span>The app&#39;s tests pass on 16</span><span class="ref">#234</span></li><li><span>A <strong>full</strong> backup of staging taken before its upgrade</span></li></ul>
 </section>
 <section data-floe-look="panel"><h2 id="doing">In progress</h2>
 <ul class="doing"><li><b class="who">Daichi Ito</b><span class="state doing" data-floe-part="cell">Working</span><span class="what">Checking the slow-query list against 16 on staging</span><span class="where">12 of 20 queries checked; the order list&#39;s queries are next</span></li><li><b class="who">Aya Sato</b><span class="state waiting" data-floe-part="cell" data-floe-tone="warn">Waiting</span><span class="what">The night production stops</span><span class="where">Waiting on sales operations to agree the night</span></li><li><b class="who">Daichi Ito</b><span class="state blocked" data-floe-part="cell" data-floe-tone="bad">Blocked</span><span class="what">Timing the upgrade on a copy of production</span><span class="where">The spare server for the copy is not ready yet</span></li></ul>

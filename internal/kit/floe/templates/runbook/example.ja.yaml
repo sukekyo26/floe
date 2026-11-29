@@ -1,7 +1,7 @@
 template: runbook
 lang: ja
 title: 'Web サーバーのディスクがいっぱいになったとき'
-summary: '受注管理システムの Web サーバー（`app-01` または `app-02`）で `/var` がいっぱいになり受注を保存できないときに、ディスクを空けて、アプリのログがローテーションされることを確かめる。作業は 1 台ずつ行う。'
+summary: '受注管理システムの Web サーバー（`app-01` または `app-02`）で `/var` がいっぱいになり受注を保存できないときに、ディスクを空けて、アプリのログのローテーションが 14 日分を残す設定であることを確かめる。作業は 1 台ずつ行う。'
 owner: '業務システムチーム'
 updated: 2030-05-14
 needs:
@@ -15,20 +15,20 @@ steps:
         - run: 'df -h /var'
           out: |
             Filesystem      Size  Used Avail Use% Mounted on
-            /dev/sda1        50G   50G     0 100% /
+            /dev/sda1        20G   19G     0 100% /
         - run: 'sudo du -sh /var/log/orders /var/log/journal'
     if_fails: '`/var/log/orders` も `/var/log/journal` も大きくなければ、ここで止めて運用担当（伊藤 大地）に連絡する。'
   - title: '14 日より古いローテーション済みのログを削除する'
-    text: 'ローテーション済みのログは `orders.log.1`、`orders.log.2.gz` などで、このコマンドは今書かれている `orders.log` には触れない。'
+    text: 'ローテーション済みのログは `orders.log.1`、`orders.log.2` などで、このコマンドは今書かれている `orders.log` には触れない。'
     run:
       shell: bash
       steps:
         - run: 'sudo find /var/log/orders -name ''orders.log.*'' -mtime +14 -delete'
-  - title: 'ジャーナルを縮める'
+  - title: 'ジャーナルが大きければ、古いジャーナルを削除する'
     run:
       shell: bash
       steps:
-        - run: 'journalctl --disk-usage'
+        - run: 'sudo journalctl --disk-usage'
         - run: 'sudo journalctl --vacuum-size=500M'
     if_fails: 'ここまでの後も `df -h /var` が 100% のままなら、アプリは再起動せず、運用担当（伊藤 大地）に連絡する。'
   - title: 'アプリを再起動し、受注を保存できることを確かめる'
@@ -40,11 +40,13 @@ steps:
         - run: 'sudo systemctl restart orders'
         - run: 'curl -fsS localhost:8080/health'
           out: 'ok'
-  - title: 'ローテーションの設定を確かめる（ファイルが無ければ下の内容で作り、もう一度確かめる）'
+  - title: 'ローテーションの設定が `rotate 14` であることを確かめる'
+    text: 'ほかの値なら下の内容に直し、もう一度確かめる。'
     run:
       shell: bash
       steps:
         - run: 'sudo logrotate --debug /etc/logrotate.d/orders'
+          out: 'rotating pattern: /var/log/orders/*.log  after 1 days (14 rotations)'
 rollback:
   - title: '再起動してもアプリが動かないとき'
     text: '状態を見る。`active (running)` でなければ、再起動を繰り返さずに次へ進む。'
@@ -63,8 +65,6 @@ more:
             /var/log/orders/*.log {
                 daily
                 rotate 14
-                compress
-                delaycompress
                 missingok
                 notifempty
                 copytruncate

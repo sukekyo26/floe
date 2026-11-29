@@ -7,7 +7,7 @@ title: 'Export the order list to CSV'
 status: 'In review'
 version: '0.3'
 owner: 'Back-office systems team'
-date: 2030-05-12
+date: 2030-05-10
 summary: 'Sales operations take the orders of a period out of the order desk as a CSV file, instead of copying them by hand.'
 related:
   - { title: 'Tech spec: CSV export of orders', url: 'docs/order-csv-spec.html', text: 'How it is built' }
@@ -16,7 +16,8 @@ background: |
   Today sales operations copy orders from the order list into a spreadsheet **by hand** for the monthly reports.
   It takes about 3 hours a month for each person.
 
-  Six people do it, so the team spends about 18 hours a month copying what the order desk already holds.
+  Six people do it, so the team spends about 18 hours a month copying what the order desk already holds. The order
+  desk takes about 4,000 orders a month, so a year is about 48,000 rows.
 goals:
   - { what: 'Less time spent on the monthly reports', measure: 'about 3 h → under 10 min a month per person' }
   - { what: 'No orders copied by hand', measure: 'all 6 people use the export' }
@@ -61,7 +62,7 @@ functional:
     priority: should
     actor: 'Administrator'
     acceptance:
-      - { when: 'anyone exports orders', then: 'the log holds who, when, the period and the number of rows' }
+      - { when: 'anyone exports orders', then: 'the log holds who, when, the period, the number of rows and the seconds it took' }
   - { id: FR-5, title: 'See the export log', priority: should, actor: 'Administrator' }
   - { id: FR-6, title: 'See the number of exports by month', priority: could, actor: 'Operations' }
 nonfunctional:
@@ -74,11 +75,11 @@ nonfunctional:
       - { given: 'A period of 50,000 orders on staging', when: 'it is exported', then: 'the download finishes within 10 seconds' }
   - id: NFR-2
     kind: operations
-    title: 'At most 50,000 rows at once, and never a partial file'
-    target: '50,000 rows'
+    title: 'Over 50,000 rows, nothing downloads'
+    target: '50,000 rows (a year is about 48,000)'
     priority: must
     acceptance:
-      - { given: 'A period of more than 50,000 orders', when: 'they press **Export CSV**', then: 'no file downloads, and the button says to narrow the period' }
+      - { given: 'A period of more than 50,000 orders', when: 'it is chosen in the period dialog', then: 'the period dialog says to narrow the period, and no file downloads' }
   - id: NFR-3
     kind: security
     title: 'Only staff with the sales or admin role can export'
@@ -98,15 +99,15 @@ nonfunctional:
     acceptance:
       - { when: 'staff export on a phone 360px wide', then: 'the period dialog fills the screen, and nothing scrolls sideways' }
 constraints:
-  - 'Orders are read from today''s database; no copy is kept for reports'
+  - 'Orders are read from the production database; no copy is kept for reports'
   - 'The file is encoded as ADR-0008 decided: UTF-8 with BOM, CRLF line ends'
-  - 'It ships in the June release on 2030-06-30'
+  - 'It ships in the June release on 2030-06-28'
 glossary:
   - { term: 'Period', meaning: 'The dates from and to, by order date, both included; at most 1 year' }
-  - { term: 'Export log', meaning: 'A record of each export: who, when, the period and the number of rows' }
+  - { term: 'Export log', meaning: 'A record of each export: who, when, the period, the number of rows and the seconds it took' }
 open:
   - { question: 'Is a period of 1 year at most enough for the yearly report?', by: 'Sales operations lead' }
-  - { question: 'How long is the export log (FR-5) kept?', by: 'Operations' }
+  - { question: 'How long is the export log (FR-4) kept?', by: 'Operations' }
 more:
   - heading: 'Release plan'
     parts:

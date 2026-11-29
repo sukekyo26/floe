@@ -7,11 +7,11 @@ attendees: ['Aya Sato (chair)', 'Ken Kimura', 'Yui Tanaka', 'Mika Mori (notes)']
 absent: ['Daichi Ito']
 decided:
   - 'The period stays at **one year** at most'
-  - 'Over 50,000 rows, the button asks to narrow the period; no partial file'
-  - 'The release stays in the June release, on 2030-06-30'
+  - 'Over 50,000 rows, nothing downloads and the period dialog says to narrow the period'
+  - 'The release stays in the June release, on 2030-06-28'
 actions:
   - { what: 'Finish writing the file as the orders are read, and the test with three orders', owner: 'Yui Tanaka', due: '2030-05-27' }
-  - { what: 'Write the words of the "too many rows" state and the done toast', owner: 'Ken Kimura', due: '2030-05-27' }
+  - { what: 'Check the screens on a 360px phone with sales operations', owner: 'Ken Kimura', due: '2030-05-27' }
   - { what: 'List the columns sales needs in the monthly report (from last week)', owner: 'Mika Mori', due: '2030-05-13', done: true }
   - { what: 'Tell Daichi Ito what was decided and ask about the export log', owner: 'Aya Sato', due: '2030-05-21' }
 topics:
@@ -21,10 +21,10 @@ topics:
     text: |
       The design is done; the server side is about half done.
 
-      - The screens are drawn: the button, the period dialog, the "too many rows" state and the toast
+      - The screens are drawn: the button, the period dialog with its two errors, and the list without the button
       - The server reads orders by period and writes the file as it reads; the row count check is next
 
       Nothing is late for the June release.
   - title: 'The one-year limit'
-    text: 'Longer periods came up, but the monthly reports need one month at a time, so the limit stays. If a longer period is needed later, we look at it again after the release.'
+    text: 'The PRD asked whether a year is enough for the yearly report. A year is about 48,000 rows, under 50,000, so the yearly report fits one export, and the limit stays. If orders grow, we look at it again after the release.'
 next: 'Monday 2030-05-27, 10:00, the same room'

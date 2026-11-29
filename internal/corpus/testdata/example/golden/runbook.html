@@ -715,12 +715,12 @@ h2 { font-size: 1.15rem; }
 <div class="floe-column">
 <header>
 <p class="kind"><span class="name">Runbook</span> <span>Owner: Back-office systems team</span> <span>Updated: 2030-05-14</span></p>
-<h1 id="a-web-servers-disk-is-full">A web server&#39;s disk is full</h1><p class="summary">Free the disk of an order desk web server (<code>app-01</code> or <code>app-02</code>) when orders fail to save because <code>/var</code> is full, then make sure the app&#39;s log is rotated. Work on one server at a time.</p>
+<h1 id="a-web-servers-disk-is-full">A web server&#39;s disk is full</h1><p class="summary">Free the disk of an order desk web server (<code>app-01</code> or <code>app-02</code>) when orders fail to save because <code>/var</code> is full, then make sure the app&#39;s log rotation keeps 14 days. Work on one server at a time.</p>
 </header>
 <section class="needs" data-floe-look="panel"><h2 id="before-you-start">Before you start</h2><ul><li>You can log in to <code>app-01</code> and <code>app-02</code> and run <code>sudo</code></li></ul></section><div class="caution" data-floe-part="note" data-floe-tone="warn"><p><span class="floe-hidden">Caution: </span>Do not delete <code>/var/log/orders/orders.log</code> itself: the app keeps it open, so deleting it frees no space until the app restarts, and the current log is lost.</p></div>
 <section><h2 id="steps">Steps</h2><ol class="steps" data-floe-look="numbered">
 <li data-floe-mark="solid"><div class="head"><h3 id="find-what-fills-the-disk">Find what fills the disk</h3></div><figure class="bash" data-floe-part="terminal"><figcaption>bash</figcaption><pre><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">df -h /var</span><span class="out">Filesystem      Size  Used Avail Use% Mounted on
-/dev/sda1        50G   50G     0 100% /
+/dev/sda1        20G   19G     0 100% /
 </span><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">sudo du -sh /var/log/orders /var/log/journal</span></pre><script>(function copyButton(words) {
   const part = document.currentScript.closest('[data-floe-part]');
   const icon = (d) =>
@@ -785,7 +785,7 @@ h2 { font-size: 1.15rem; }
   show(words.copy, false);
   document.currentScript.after(button, status);
 })({"copied":"Copied","copy":"Copy","failed":"Could not copy"});</script></figure><div class="fails" data-floe-part="note" data-floe-tone="bad"><strong class="title">If it fails</strong><p>If neither <code>/var/log/orders</code> nor <code>/var/log/journal</code> is large, stop here and call operations (Daichi Ito).</p></div></li>
-<li data-floe-mark="solid"><div class="head"><h3 id="delete-rotated-logs-older-than-14-days">Delete rotated logs older than 14 days</h3></div><div data-floe-text=""><p>Rotated logs are <code>orders.log.1</code>, <code>orders.log.2.gz</code> and so on; the command leaves the live <code>orders.log</code> alone.</p></div><figure class="bash" data-floe-part="terminal"><figcaption>bash</figcaption><pre><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">sudo find /var/log/orders -name &#39;orders.log.*&#39; -mtime +14 -delete</span></pre><script>(function copyButton(words) {
+<li data-floe-mark="solid"><div class="head"><h3 id="delete-rotated-logs-older-than-14-days">Delete rotated logs older than 14 days</h3></div><div data-floe-text=""><p>Rotated logs are <code>orders.log.1</code>, <code>orders.log.2</code> and so on; the command leaves the live <code>orders.log</code> alone.</p></div><figure class="bash" data-floe-part="terminal"><figcaption>bash</figcaption><pre><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">sudo find /var/log/orders -name &#39;orders.log.*&#39; -mtime +14 -delete</span></pre><script>(function copyButton(words) {
   const part = document.currentScript.closest('[data-floe-part]');
   const icon = (d) =>
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
@@ -849,7 +849,7 @@ h2 { font-size: 1.15rem; }
   show(words.copy, false);
   document.currentScript.after(button, status);
 })({"copied":"Copied","copy":"Copy","failed":"Could not copy"});</script></figure></li>
-<li data-floe-mark="solid"><div class="head"><h3 id="trim-the-journal">Trim the journal</h3></div><figure class="bash" data-floe-part="terminal"><figcaption>bash</figcaption><pre><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">journalctl --disk-usage</span><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">sudo journalctl --vacuum-size=500M</span></pre><script>(function copyButton(words) {
+<li data-floe-mark="solid"><div class="head"><h3 id="if-the-journal-is-large-delete-old-journal-files">If the journal is large, delete old journal files</h3></div><figure class="bash" data-floe-part="terminal"><figcaption>bash</figcaption><pre><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">sudo journalctl --disk-usage</span><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">sudo journalctl --vacuum-size=500M</span></pre><script>(function copyButton(words) {
   const part = document.currentScript.closest('[data-floe-part]');
   const icon = (d) =>
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
@@ -977,7 +977,7 @@ h2 { font-size: 1.15rem; }
   show(words.copy, false);
   document.currentScript.after(button, status);
 })({"copied":"Copied","copy":"Copy","failed":"Could not copy"});</script></figure></li>
-<li data-floe-mark="solid"><div class="head"><h3 id="check-the-rotation-setting-if-the-file-is-missing-create-it-as-below-and-check-again">Check the rotation setting; if the file is missing, create it as below and check again</h3></div><figure class="bash" data-floe-part="terminal"><figcaption>bash</figcaption><pre><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">sudo logrotate --debug /etc/logrotate.d/orders</span></pre><script>(function copyButton(words) {
+<li data-floe-mark="solid"><div class="head"><h3 id="check-that-the-rotation-setting-says-rotate-14">Check that the rotation setting says <code>rotate 14</code></h3></div><div data-floe-text=""><p>If it says anything else, fix it as below and check again.</p></div><figure class="bash" data-floe-part="terminal"><figcaption>bash</figcaption><pre><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">sudo logrotate --debug /etc/logrotate.d/orders</span><span class="out">rotating pattern: /var/log/orders/*.log  after 1 days (14 rotations)</span></pre><script>(function copyButton(words) {
   const part = document.currentScript.closest('[data-floe-part]');
   const icon = (d) =>
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
@@ -1113,8 +1113,6 @@ h2 { font-size: 1.15rem; }
 <figure data-floe-part="code"><figcaption><span class="names"><span class="file">/etc/logrotate.d/orders</span></span></figcaption><pre><code class="lines"><span data-floe-copy="">/var/log/orders/*.log {
 </span><span data-floe-copy="">    daily
 </span><span data-floe-copy="">    rotate 14
-</span><span data-floe-copy="">    compress
-</span><span data-floe-copy="">    delaycompress
 </span><span data-floe-copy="">    missingok
 </span><span data-floe-copy="">    notifempty
 </span><span data-floe-copy="">    copytruncate

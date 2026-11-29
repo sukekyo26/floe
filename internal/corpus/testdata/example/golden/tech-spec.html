@@ -1045,15 +1045,18 @@ main { display: grid; gap: 2.6rem; align-content: start; min-width: 0; }
 </section>
 <section class="block"><h2 id="background">Background</h2><div data-floe-markdown=""><p>Today the order list can only be <strong>read on screen</strong>. Sales operations copy its orders into a spreadsheet by hand
 for the monthly reports, about 3 hours a month for each of the six people.</p>
-<p>The requirements ask for a file of the orders of a period, up to 50,000 rows, downloaded from the order list.</p></div>
+<p>The requirements ask for a file of the orders of a period, up to 50,000 rows, downloaded from the order list. The
+order desk takes about 4,000 orders a month, so a year, the longest period, is about 48,000 rows.</p></div>
 <div class="goals">
-<div><h3 id="goals">Goals</h3><ul data-floe-look="marked" class="yes"><li><span>A file of up to 50,000 rows downloads while the server holds only a small part of it</span></li><li><span>The same orders always give the same bytes</span></li><li><span>Every export is logged: who, when, the period and the rows</span></li></ul></div><div><h3 id="non-goals">Non-goals</h3><ul data-floe-look="marked" class="no-goals"><li><span>Choosing which columns go in the file</span></li><li><span>Exports that run in the background and are sent later</span></li></ul></div>
+<div><h3 id="goals">Goals</h3><ul data-floe-look="marked" class="yes"><li><span>A file of up to 50,000 rows downloads while the server holds only a small part of it</span></li><li><span>The same orders always give the same bytes</span></li><li><span>Every export is logged: who, when, the period, the rows and the seconds it took</span></li></ul></div><div><h3 id="non-goals">Non-goals</h3><ul data-floe-look="marked" class="no-goals"><li><span>Choosing which columns go in the file</span></li><li><span>Exports that run in the background and are sent later</span></li></ul></div>
 </div>
 </section>
 <section class="block"><h2 id="solution">Proposed solution</h2><div data-floe-markdown=""><p>A new endpoint <code>GET /orders/export.csv</code> takes the period and the status filter of the list. It checks the role,
-then one query counts the orders that match; over 50,000 it answers with a mistake and writes no file. Otherwise it
+then one query counts the orders that match; over 50,000 it answers with an error and writes no file. Otherwise it
 reads the orders 1,000 rows at a time, ordered by order number, and writes each page to the response as soon as it
-is read, so the server never holds more than one page. After the last row it writes a line to the export log.</p></div><div class="figure"><div data-floe-part="diagram"><script>(function zoomable({ words, frame: frameClass, tools: toolsClass }) {
+is read, so the server never holds more than one page. After the last row it writes a line to the export log.
+The period dialog asks <code>GET /orders/export/count</code> with the same period and filter, so it says &#34;too many&#34; before
+<strong>Download</strong> is pressed.</p></div><div class="figure"><div data-floe-part="diagram"><script>(function zoomable({ words, frame: frameClass, tools: toolsClass }) {
   const MAX = 4;
   const lang = (document.documentElement.lang || 'en').toLowerCase().replace(/_/g, '-');
   const msg = words[lang] || words[lang.split('-')[0]] || words.en;
@@ -1251,7 +1254,7 @@ is read, so the server never holds more than one page. After the last row it wri
 </section>
 <section class="block"><h2 id="decisions">Options</h2>
 <section class="decision" aria-labelledby="q-0"><h3 id="q-0">How to build the file</h3><div class="numbered" data-floe-part="options">
-<div class="card option pick" data-floe-look="panel"><div class="title">Write each page to the response as it is read <span data-floe-part="cell">Recommended</span></div><div class="body"><ul class="points" data-floe-look="marked"><li class="pro"><span><span class="floe-hidden">Pro: </span>The server holds one page of 1,000 rows</span></li><li class="pro"><span><span class="floe-hidden">Pro: </span>The download starts at once</span></li><li class="con"><span><span class="floe-hidden">Con: </span>A failure part way leaves a cut file in the browser</span></li></ul></div></div>
+<div class="card option pick" data-floe-look="panel"><div class="title">Write each page to the response as it is read <span data-floe-part="cell">Recommended</span></div><div class="body"><ul class="points" data-floe-look="marked"><li class="pro"><span><span class="floe-hidden">Pro: </span>The server holds one page of 1,000 rows</span></li><li class="pro"><span><span class="floe-hidden">Pro: </span>The download starts at once</span></li><li class="con"><span><span class="floe-hidden">Con: </span>A failure part way cuts the download; the user exports again</span></li></ul></div></div>
 <div class="card option" data-floe-look="panel"><div class="title">Build the whole file in memory, then send it</div><div class="body"><ul class="points" data-floe-look="marked"><li class="pro"><span><span class="floe-hidden">Pro: </span>A failure is told before any byte is sent</span></li><li class="con"><span><span class="floe-hidden">Con: </span>Memory grows with the rows: all 50,000 at once</span></li></ul></div></div>
 </div></section>
 <section class="decision" aria-labelledby="q-1"><h3 id="q-1">How to read the orders page by page</h3><div class="numbered" data-floe-part="options">
@@ -1340,19 +1343,19 @@ is read, so the server never holds more than one page. After the last row it wri
   document.currentScript.after(button, status);
 })({"copied":"Copied","copy":"Copy","failed":"Could not copy"});</script></figure></section><section class="block"><h3 id="impact">Impact</h3>
 <div data-floe-look="table"><table><thead><tr><th scope="col">Area</th><th scope="col">Effect</th></tr></thead>
-<tbody><tr><td>Web app</td><td>A new endpoint, and the <strong>Export CSV</strong> button on the order list</td></tr><tr><td>Database</td><td>A new table <code>export_log</code>; the orders are only read</td></tr><tr><td>Operations</td><td>No new process to run; exports are seen in the export log</td></tr></tbody></table></div></section>
+<tbody><tr><td>Web app</td><td>Two new endpoints, and the <strong>Export CSV</strong> button on the order list</td></tr><tr><td>Database</td><td>A new table <code>export_log</code>; the orders are only read</td></tr><tr><td>Operations</td><td>No new process to run; each export and its seconds are in the export log</td></tr></tbody></table></div></section>
 </section>
 <section class="group"><h2 id="ship" class="grouphead">Ship</h2>
-<div class="pair"><section data-floe-look="panel" class="card"><h3 id="security-and-privacy">Security and privacy</h3><ul><li>Only staff with the sales or admin role may call the endpoint; others get <code>403</code></li><li>The export log holds who, when, the period and the number of rows, not the orders</li></ul></section><section data-floe-look="panel" class="card"><h3 id="testing">Testing</h3><ul><li>A fixture of 3 orders is exported and compared byte for byte: the BOM, CRLF, and a customer name with a comma and a double quote, quoted as RFC 4180 says</li><li>An export of 50,000 rows on staging: measured at about 4 seconds</li></ul></section>
+<div class="pair"><section data-floe-look="panel" class="card"><h3 id="security-and-privacy">Security and privacy</h3><ul><li>Only staff with the sales or admin role may call the endpoint; others get <code>403</code></li><li>The export log holds who, when, the period, the number of rows and the seconds it took, not the orders</li></ul></section><section data-floe-look="panel" class="card"><h3 id="testing">Testing</h3><ul><li>A fixture of 3 orders is exported and compared byte for byte: the BOM, CRLF, and a customer name with a comma and a double quote, quoted as RFC 4180 says</li><li>An export of 50,000 rows on staging: measured at about 4 seconds</li></ul></section>
 </div><section class="block"><h3 id="rollout">Rollout</h3><ol data-floe-part="steps">
 <li class="todo"><strong>Ship behind a flag, on for sales operations only</strong><div data-floe-text=""><p>They export the May orders on staging and compare the file with their own report.</p></div></li>
-<li class="todo"><strong>Turn it on for every sales and admin user</strong><div data-floe-text=""><p>In the June release on 2030-06-30.</p></div></li>
+<li class="todo"><strong>Turn it on for every sales and admin user</strong><div data-floe-text=""><p>In the June release on 2030-06-28.</p></div></li>
 <li class="todo"><strong>Remove the flag</strong></li>
-</ol></section><section class="block"><h3 id="monitoring">Monitoring</h3><ul><li>Time of an export: someone is told past 10 seconds</li><li>Exports refused for over <strong>50,000</strong> rows in a week: someone looks past 10</li></ul></section>
+</ol></section><section class="block"><h3 id="monitoring">Monitoring</h3><ul><li>Time of an export, from the export log: someone looks past <strong>10</strong> seconds</li><li>Exports a day, from the export log</li></ul></section>
 </section>
 <section class="block"><h2 id="risks">Risks</h2>
 <div data-floe-look="table"><table><thead><tr><th scope="col">Risks</th><th scope="col">Mitigation</th></tr></thead>
-<tbody><tr><td>A failure part way leaves a cut file</td><td>The log line is written only after the last row, so a cut export is seen as missing from the log; the user exports again</td></tr><tr><td>Orders saved during an export make the count and the rows differ</td><td>The count and the reads run in one <code>REPEATABLE READ</code> transaction, so they see the same orders</td></tr></tbody></table></div><h3 id="open-questions">Open questions</h3><ol><li>Is the export log shown in the admin screens, or read from the database only?<span class="by">Answers: Daichi Ito</span></li></ol>
+<tbody><tr><td>A failure part way cuts the export</td><td>When the server stops part way, it closes the connection without ending the response, and the browser saves no file (checked in Chrome: a complete download saved <code>orders.csv</code>, one cut part way saved nothing); the user exports again</td></tr><tr><td>Orders saved during an export make the count and the rows differ</td><td>The count and the reads run in one <code>REPEATABLE READ</code> transaction, so they see the same orders</td></tr></tbody></table></div><h3 id="open-questions">Open questions</h3><ol><li>Is the export log shown in the admin screens, or read from the database only?<span class="by">Answers: Daichi Ito</span></li></ol>
 </section>
 <section class="block"><h2 id="more-0">Glossary</h2>
 <dl data-floe-part="facts">

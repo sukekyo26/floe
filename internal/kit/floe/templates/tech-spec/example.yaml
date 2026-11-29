@@ -16,19 +16,22 @@ background: |
   Today the order list can only be **read on screen**. Sales operations copy its orders into a spreadsheet by hand
   for the monthly reports, about 3 hours a month for each of the six people.
 
-  The requirements ask for a file of the orders of a period, up to 50,000 rows, downloaded from the order list.
+  The requirements ask for a file of the orders of a period, up to 50,000 rows, downloaded from the order list. The
+  order desk takes about 4,000 orders a month, so a year, the longest period, is about 48,000 rows.
 goals:
   - 'A file of up to 50,000 rows downloads while the server holds only a small part of it'
   - 'The same orders always give the same bytes'
-  - 'Every export is logged: who, when, the period and the rows'
+  - 'Every export is logged: who, when, the period, the rows and the seconds it took'
 non_goals:
   - 'Choosing which columns go in the file'
   - 'Exports that run in the background and are sent later'
 solution: |
   A new endpoint `GET /orders/export.csv` takes the period and the status filter of the list. It checks the role,
-  then one query counts the orders that match; over 50,000 it answers with a mistake and writes no file. Otherwise it
+  then one query counts the orders that match; over 50,000 it answers with an error and writes no file. Otherwise it
   reads the orders 1,000 rows at a time, ordered by order number, and writes each page to the response as soon as it
   is read, so the server never holds more than one page. After the last row it writes a line to the export log.
+  The period dialog asks `GET /orders/export/count` with the same period and filter, so it says "too many" before
+  **Download** is pressed.
 diagram:
   title: 'The web app reads the orders page by page and writes the CSV as it reads'
   parts:
@@ -52,7 +55,7 @@ decisions:
       - title: 'Write each page to the response as it is read'
         pick: Recommended
         pros: ['The server holds one page of 1,000 rows', 'The download starts at once']
-        cons: ['A failure part way leaves a cut file in the browser']
+        cons: ['A failure part way cuts the download; the user exports again']
       - title: 'Build the whole file in memory, then send it'
         pros: ['A failure is told before any byte is sent']
         cons: ['Memory grows with the rows: all 50,000 at once']
@@ -88,24 +91,24 @@ interfaces:
 
         func ExportCSV(ctx context.Context, w io.Writer, q OrderQuery) (rows int, err error)
 impact:
-  - { what: 'Web app', text: 'A new endpoint, and the **Export CSV** button on the order list' }
+  - { what: 'Web app', text: 'Two new endpoints, and the **Export CSV** button on the order list' }
   - { what: Database, text: 'A new table `export_log`; the orders are only read' }
-  - { what: Operations, text: 'No new process to run; exports are seen in the export log' }
+  - { what: Operations, text: 'No new process to run; each export and its seconds are in the export log' }
 security:
   - 'Only staff with the sales or admin role may call the endpoint; others get `403`'
-  - 'The export log holds who, when, the period and the number of rows, not the orders'
+  - 'The export log holds who, when, the period, the number of rows and the seconds it took, not the orders'
 testing:
   - 'A fixture of 3 orders is exported and compared byte for byte: the BOM, CRLF, and a customer name with a comma and a double quote, quoted as RFC 4180 says'
   - 'An export of 50,000 rows on staging: measured at about 4 seconds'
 rollout:
   - { title: 'Ship behind a flag, on for sales operations only', text: 'They export the May orders on staging and compare the file with their own report.' }
-  - { title: 'Turn it on for every sales and admin user', text: 'In the June release on 2030-06-30.' }
+  - { title: 'Turn it on for every sales and admin user', text: 'In the June release on 2030-06-28.' }
   - { title: 'Remove the flag' }
 monitoring:
-  - 'Time of an export: someone is told past 10 seconds'
-  - 'Exports refused for over **50,000** rows in a week: someone looks past 10'
+  - 'Time of an export, from the export log: someone looks past **10** seconds'
+  - 'Exports a day, from the export log'
 risks:
-  - { risk: 'A failure part way leaves a cut file', mitigation: 'The log line is written only after the last row, so a cut export is seen as missing from the log; the user exports again' }
+  - { risk: 'A failure part way cuts the export', mitigation: 'When the server stops part way, it closes the connection without ending the response, and the browser saves no file (checked in Chrome: a complete download saved `orders.csv`, one cut part way saved nothing); the user exports again' }
   - { risk: 'Orders saved during an export make the count and the rows differ', mitigation: 'The count and the reads run in one `REPEATABLE READ` transaction, so they see the same orders' }
 open:
   - { question: 'Is the export log shown in the admin screens, or read from the database only?', by: 'Daichi Ito' }

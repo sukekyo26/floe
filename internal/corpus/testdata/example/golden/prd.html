@@ -419,7 +419,7 @@ main > section > h2, .foot section > h2 { font-size: 1.2rem; }
 <body>
 <header class="head">
 <div class="floe-column">
-<p class="meta"><span class="kind" data-floe-part="cell">Product requirements</span><span>In review</span><span>Version 0.3</span><span>Owner Back-office systems team</span><span>2030-05-12</span></p>
+<p class="meta"><span class="kind" data-floe-part="cell">Product requirements</span><span>In review</span><span>Version 0.3</span><span>Owner Back-office systems team</span><span>2030-05-10</span></p>
 <h1 id="export-the-order-list-to-csv">Export the order list to CSV</h1><p class="summary">Sales operations take the orders of a period out of the order desk as a CSV file, instead of copying them by hand.</p><div class="related"><p class="label">Related documents</p><ul data-floe-part="links">
 <li><a href="docs/order-csv-spec.html"><span class="to">docs</span><span class="title">Tech spec: CSV export of orders</span></a><span class="text">How it is built</span></li>
 <li><a href="/a/order-csv-design/"><span class="to">docs</span><span class="title">Design: the CSV export screens</span></a><span class="text">Screens and wording</span></li>
@@ -455,7 +455,7 @@ main > section > h2, .foot section > h2 { font-size: 1.2rem; }
 <h3><span data-floe-part="cell" data-floe-tone="warn">Should</span></h3>
 <article class="card" data-floe-look="panel" id="FR-4"><p class="top"><span class="id">FR-4</span><span class="who">Administrator</span></p>
 <p class="title">Log every export</p>
-<ol class="verify" aria-label="Acceptance criteria"><li><span class="no">AC1</span><span>anyone exports orders</span><b>the log holds who, when, the period and the number of rows</b></li></ol></article>
+<ol class="verify" aria-label="Acceptance criteria"><li><span class="no">AC1</span><span>anyone exports orders</span><b>the log holds who, when, the period, the number of rows and the seconds it took</b></li></ol></article>
 <article class="card" data-floe-look="panel" id="FR-5"><p class="top"><span class="id">FR-5</span><span class="who">Administrator</span></p>
 <p class="title">See the export log</p>
 <p><span data-floe-part="cell" data-floe-tone="warn">No acceptance criteria</span></p></article>
@@ -477,8 +477,8 @@ main > section > h2, .foot section > h2 { font-size: 1.2rem; }
 <p class="title">A large export finishes soon</p><p class="target">under 10 s at 50,000 rows</p>
 <ol class="verify" aria-label="Acceptance criteria"><li><span class="no">AC1</span><span><span class="given">A period of 50,000 orders on staging, </span>it is exported</span><b>the download finishes within 10 seconds</b></li></ol></article>
 <article class="card" data-floe-look="panel" id="NFR-2"><p class="top"><span class="id">NFR-2</span><span class="who">Operations</span></p>
-<p class="title">At most 50,000 rows at once, and never a partial file</p><p class="target">50,000 rows</p>
-<ol class="verify" aria-label="Acceptance criteria"><li><span class="no">AC1</span><span><span class="given">A period of more than 50,000 orders, </span>they press <strong>Export CSV</strong></span><b>no file downloads, and the button says to narrow the period</b></li></ol></article>
+<p class="title">Over 50,000 rows, nothing downloads</p><p class="target">50,000 rows (a year is about 48,000)</p>
+<ol class="verify" aria-label="Acceptance criteria"><li><span class="no">AC1</span><span><span class="given">A period of more than 50,000 orders, </span>it is chosen in the period dialog</span><b>the period dialog says to narrow the period, and no file downloads</b></li></ol></article>
 <article class="card" data-floe-look="panel" id="NFR-3"><p class="top"><span class="id">NFR-3</span><span class="who">Security</span></p>
 <p class="title">Only staff with the sales or admin role can export</p>
 <ol class="verify" aria-label="Acceptance criteria"><li><span class="no">AC1</span><span>staff without the sales or admin role open the order list</span><b>there is <strong>no</strong> Export CSV button, and an export asked for directly is refused</b></li></ol></article>
@@ -496,8 +496,9 @@ main > section > h2, .foot section > h2 { font-size: 1.2rem; }
 </section>
 <section aria-labelledby="background"><h2 id="background">Background</h2><div data-floe-markdown=""><p>Today sales operations copy orders from the order list into a spreadsheet <strong>by hand</strong> for the monthly reports.
 It takes about 3 hours a month for each person.</p>
-<p>Six people do it, so the team spends about 18 hours a month copying what the order desk already holds.</p></div></section>
-<div class="foot"><section aria-labelledby="constraints"><h2 id="constraints">Constraints</h2><ul><li>Orders are read from today&#39;s database; no copy is kept for reports</li><li>The file is encoded as ADR-0008 decided: UTF-8 with BOM, CRLF line ends</li><li>It ships in the June release on 2030-06-30</li></ul></section><section aria-labelledby="glossary"><h2 id="glossary">Glossary</h2><dl class="glossary"><div><dt>Period</dt><dd>The dates from and to, by order date, both included; at most 1 year</dd></div><div><dt>Export log</dt><dd>A record of each export: who, when, the period and the number of rows</dd></div></dl></section><section aria-labelledby="open"><h2 id="open">Open questions</h2><ol><li>Is a period of 1 year at most enough for the yearly report?<span class="more">Answers: Sales operations lead</span></li><li>How long is the export log (FR-5) kept?<span class="more">Answers: Operations</span></li></ol></section>
+<p>Six people do it, so the team spends about 18 hours a month copying what the order desk already holds. The order
+desk takes about 4,000 orders a month, so a year is about 48,000 rows.</p></div></section>
+<div class="foot"><section aria-labelledby="constraints"><h2 id="constraints">Constraints</h2><ul><li>Orders are read from the production database; no copy is kept for reports</li><li>The file is encoded as ADR-0008 decided: UTF-8 with BOM, CRLF line ends</li><li>It ships in the June release on 2030-06-28</li></ul></section><section aria-labelledby="glossary"><h2 id="glossary">Glossary</h2><dl class="glossary"><div><dt>Period</dt><dd>The dates from and to, by order date, both included; at most 1 year</dd></div><div><dt>Export log</dt><dd>A record of each export: who, when, the period, the number of rows and the seconds it took</dd></div></dl></section><section aria-labelledby="open"><h2 id="open">Open questions</h2><ol><li>Is a period of 1 year at most enough for the yearly report?<span class="more">Answers: Sales operations lead</span></li><li>How long is the export log (FR-4) kept?<span class="more">Answers: Operations</span></li></ol></section>
 </div>
 <section aria-labelledby="more-0"><h2 id="more-0">Release plan</h2>
 <div data-floe-text=""><p>Sales operations try it on staging with the May orders first, then it ships to everyone in the June release.</p></div>
