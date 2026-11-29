@@ -816,6 +816,13 @@ func TestUIFindTrap(t *testing.T) { //nolint:paralleltest // the browser tests s
 		b.pressKey(kb.Escape)
 		b.until("the help closed", "!document.getElementById('keys').open")
 	}
+	// Taken in the task the window opens in, before the effects React runs after the draw: taken back all the same
+	b.eval("new MutationObserver((_, o) => { if (!document.getElementById('find').open) return; o.disconnect(); document.getElementById('frame').contentWindow.focus(); window.tookAtOpen = document.activeElement.id; })" +
+		".observe(document.getElementById('find'), { attributes: true, attributeFilter: ['open'] })")
+	focusIn(b, "frame")
+	realKey(b, "k", 2)
+	b.until("the page to take it as the window opens", "window.tookAtOpen === 'frame'")
+	b.until("the focus back", "document.getElementById('find').contains(document.activeElement)")
 	check(t, "trap", out, "0 true|false")
 }
 

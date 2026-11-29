@@ -1,4 +1,4 @@
-import { createContext, use, useEffect, useEffectEvent, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { createContext, use, useEffectEvent, useLayoutEffect, useRef, type ReactNode } from 'react';
 
 import { Button, ButtonSizeOf } from '@/components/button';
 import type { Hold } from '@/hooks/use-hold';
@@ -130,8 +130,9 @@ export function Dialog({
   // task: given back within the window's blur, the focus shows in the modal, but Chrome sends the keys on to the page
   // LIMIT: a key pressed between a page taking the focus and the next task goes to the page. A menu open closes, as on
   // any blur of the window (useOpenMenus)
+  // A layout effect, bound in the commit that shows the modal: one after the draw left a page that took the focus between the two with it
   const lastIn = useRef<HTMLElement | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const d = ref.current;
     lastIn.current = null;
     if (!open || !d) return;
