@@ -279,7 +279,7 @@ const galleryHelp = createHelpLists({
               { name: 'memo', about: 'My own memo', dir: '~/.config/floe/templates/memo' },
             ],
             parts: [
-              { name: 'table', about: 'A table of short values', dir: '' },
+              { name: 'table', about: 'A table of short values', dir: '', sample: true },
               { name: 'card', about: 'My own card', dir: '~/.config/floe/parts/card' },
             ],
             themes: THEMES,

@@ -1,0 +1,9 @@
+template: report
+lang: en
+title: 'Moving the wiki'
+sections:
+  - parts:
+      - image:
+          file: 'assets/screen.svg'
+          alt: 'The new wiki: its bar, the list of spaces and two pages'
+          caption: 'Figure 1: the new wiki'

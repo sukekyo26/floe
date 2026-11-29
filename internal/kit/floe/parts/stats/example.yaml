@@ -1,0 +1,10 @@
+template: report
+lang: en
+title: 'Moving the wiki'
+sections:
+  - parts:
+      - stats:
+          - { label: 'Pages', value: '1,840' }
+          - { label: 'Broken links', value: '120', from: '155', better: 'lower' }
+          - { label: 'Copied', value: '95', unit: '%', note: 'Attachments still copying', tone: 'good' }
+          - { label: 'Owners left', value: '3', note: 'Ask before the freeze', tone: 'warn' }

@@ -30,8 +30,17 @@ type Part struct {
 	pageSrc []byte
 	unread  []string         // the files of its directory it does not read, for the check of what it holds
 	schema  *schema.Compiled // its schema as a root
-	files   []Source         // the files of partFiles it read, for floe part show
+	example []byte           // its example.yaml, nil for none
+	assets  assets
+	files   []Source // the files of partFiles it read, for floe part show
 }
+
+// Example returns the example.yaml of p, nil for none.
+func (p *Part) Example() []byte { return bytes.Clone(p.example) }
+
+// Images returns the files of the assets/ of p by their path from p's directory (assets/…), as its example names
+// them (assets.images).
+func (p *Part) Images() (map[string][]byte, error) { return p.assets.images() }
 
 // taken is a name a part.yaml writes, a look it takes or its marks:, and where it writes it.
 type taken struct {
@@ -281,7 +290,9 @@ func (k *Kit) readShared(d Dir, name string) error {
 
 // The files a part and a look read, in the order floe part show prints them: what a data file may hold first.
 var (
-	partFiles = []string{"schema.json", "checks.yaml", "part.yaml", "part.html", "part.css", "words.yaml"}
+	partFiles = []string{
+		"schema.json", "checks.yaml", "example.yaml", "part.yaml", "part.html", "part.css", "words.yaml", "assets/",
+	}
 	lookFiles = []string{"part.yaml", "part.css"}
 )
 
@@ -331,6 +342,14 @@ func (k *Kit) readPart(d Dir, name string) error {
 	if failed := found.Add(err); failed != nil {
 		return failed
 	}
+	example, _, err := readFile(d, name, "example.yaml")
+	if err != nil {
+		return err
+	}
+	a, err := readAssets(d, name)
+	if failed := found.Add(err); failed != nil {
+		return failed
+	}
 	if found != nil {
 		return found.Sorted().Err()
 	}
@@ -341,7 +360,7 @@ func (k *Kit) readPart(d Dir, name string) error {
 	}
 	k.parts[name] = &Part{
 		name: name, dir: dir, looks: looks, marks: marks, css: css, hasCSS: hasCSS, checks: checks, words: w, pages: ps,
-		pageSrc: pageSrc, unread: unread, schema: nil,
+		pageSrc: pageSrc, unread: unread, schema: nil, example: example, assets: a,
 		files: inOrder(partFiles, d),
 	}
 	return nil

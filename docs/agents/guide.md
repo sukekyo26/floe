@@ -20,7 +20,7 @@ floe draws a page from a YAML data file you write, checks it, and serves it at t
 
 1. Pick a template from `floe template list`: the one made for the page's purpose if there is one (`prd` for what to build and how it is known to be done, `tech-spec` for how it is built, `design` for how the screens look, `meeting` for minutes, `handoff`, `runbook`, …), else `report`. Read its example and schema before writing: `floe template show <template> example.yaml` and `floe template show <template> schema.json`. The example shows the file's structure, not a fixed set of parts.
 2. Name the file for the page, as `db-choice.yaml` (*The data file*).
-3. Choose parts from `floe part list` that the template's schema allows where you put them (*Picking parts*). A part MUST NOT hold a key its schema does not list: look up the keys of each part the example does not show, in `floe part list` or, where it lists none (`chart`, `stats`, `diagram`, …), in `floe part show <part> schema.json`.
+3. Choose parts from `floe part list` that the template's schema allows where you put them (*Picking parts*). A part MUST NOT hold a key its schema does not list: look up the keys of each part the example does not show, in `floe part show <part> example.yaml` (a data file that draws the part, to copy from), `floe part list`, or, where it lists none (`chart`, `stats`, `diagram`, …), `floe part show <part> schema.json`.
 4. Run `floe check db-choice.yaml`, fix every mistake, and run it again until none is left (*Reading mistakes*). `warning:` lines are advice: a file with only those is done.
 5. Run `floe publish db-choice.yaml` from the repository the page is about, and give the user the URL it prints (*Publishing*). You need not fetch the page.
 
@@ -133,7 +133,7 @@ The user keeps a task list, and wants each new page put on a task, under one of 
 
 ## Picking parts
 
-Each item of `parts` is one key naming the part. `floe part list` says what each part is for and gives most parts' keys, `floe part show <part> schema.json` a part's keys, types and details. The template's `schema.json` says which parts each section or field takes.
+Each item of `parts` is one key naming the part. `floe part list` says what each part is for and gives most parts' keys, `floe part show <part> example.yaml` a data file that draws the part, and `floe part show <part> schema.json` a part's keys, types and details. The template's `schema.json` says which parts each section or field takes.
 
 | Content | Part |
 |---|---|

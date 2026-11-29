@@ -1,5 +1,6 @@
-// sampleHref is the sample the server draws of a theme or a template: what SampleShot shows, and a tab opens larger
-export const sampleHref = (kind: 'themes' | 'templates', name: string): string =>
+// sampleHref is the sample the server draws of a theme, a template or a part: what SampleShot shows, and a tab opens
+// larger
+export const sampleHref = (kind: 'themes' | 'templates' | 'parts', name: string): string =>
   `/api/${kind}/${encodeURIComponent(name)}/sample`;
 
 // SampleShot is a sample page, drawn by the server in the sandbox and never used, shrunk to its box (useShrink)

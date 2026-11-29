@@ -21,7 +21,7 @@ In a repository with `.floe/repository.yaml`, put `floe repository` before every
 2. `floe part new quote` makes `quote` there.
 3. Write its files (*Files*).
 4. Run `floe part check` until it tells no mistake. It then prints the directories it read and the parts of yours there: check that it names the other directory and `quote`.
-5. Write a data file of `template: report` that holds the part among a section's `parts` (`- quote: { text: Hello }`), and one of each template of yours the part is for, in each language the part has words of, draw each with `floe render` (`--out-dir` names where the page goes), and open the pages: the check does not look at how the part is laid out, nor at CSS that does nothing (*What `floe part check` refuses*).
+5. Write a data file of `template: report` that holds the part among a section's `parts` (`- quote: { text: Hello }`), and one of each template of yours the part is for, in each language the part has words of, draw each with `floe render` (`--out-dir` names where the page goes), and open the pages: the check does not look at how the part is laid out, nor at CSS that does nothing (*What `floe part check` refuses*). Keep the data file of `template: report` in the part's directory as `example.yaml`, with the images it names in `assets/`: `floe part check` then draws it, and the management page's help shows it as the part's sample.
 6. Move the directory `quote` into your parts' directory, and stop setting `FLOE_PARTS_DIR`.
 
 - Do not `floe publish` while `FLOE_PARTS_DIR` is set to the other directory: a server running refuses it (it draws with the directories it was started with), and with none running, the publish starts one on the other directory.
@@ -38,6 +38,8 @@ In a repository with `.floe/repository.yaml`, put `floe repository` before every
 | `part.yaml` | optional | optional | The looks it takes, its rows with a mark, a look's description (*part.yaml*) |
 | `checks.yaml` | optional | MUST NOT | Relations between its items, written as a template's (`floe template guide`, *checks.yaml*) |
 | `words.yaml` | optional | MUST NOT | Its words by language, written as a template's (`floe template guide`, *words.yaml*) |
+| `example.yaml` | optional | MUST NOT | A data file that draws the part with a template of floe's (`template: report`): the help's sample of the part, and what `floe part show <part> example.yaml` prints to copy from |
+| `assets/` | optional | MUST NOT | The images `example.yaml` names by their path from the part's directory (`file: assets/screen.svg`); images alone, as a template's `assets/` (`floe template guide`, *Images*) |
 
 A file or directory of any other name MUST NOT be in a part or a look: floe refuses it. A name that begins with `.` (`.git/`, `.DS_Store`) is skipped, neither read nor refused.
 
@@ -89,7 +91,7 @@ A schema takes floe's `format`s as a template's does, declared under `properties
 - An item its schema declares but the value leaves out is nil, as in `page.html`'s `.Data`. A key left out of an item `prefixItems` takes is not there at all (*schema.json*).
 - A `{{word "x"}}` of a word `words.yaml` has not is refused when a page is drawn with the part, at its line and column in `part.html`, once however many times the part is used. A page's language takes the first of its tag (`ja-JP`), the tag without its last subtag (`ja`) and `en` that `words.yaml` has, and a word that language lacks is refused.
 - `data-floe-part` MUST be the name of a part, and `data-floe-look` the name of a part or look: a page drawn with the part refuses a `data-floe-part` that is empty, names a look or names no part, and a `data-floe-look` that names neither. A `part.html` without `data-floe-part`, and `data-floe-look` on a part's own box, draw.
-- `floe part check` parses `part.html` and runs html/template's escaping on it, without data: it refuses an unknown function, a syntax mistake, and what html/template refuses in a context. It does not draw the part: `floe template check` draws the example of a template that uses it. A page drawn with the part holds no `<style>`, `<base>`, `<noscript>` or `<meta>` but for its charset and viewport, and no element of a `<select>` that is read as text (`floe template guide`, *page.html*): refused at the data file's `template:`, not by `floe part check`.
+- `floe part check` parses `part.html` and runs html/template's escaping on it, without data: it refuses an unknown function, a syntax mistake, and what html/template refuses in a context. It draws the part only from its `example.yaml` (*What `floe part check` refuses*); `floe template check` draws the example of your template that uses it. A page drawn with the part holds no `<style>`, `<base>`, `<noscript>` or `<meta>` but for its charset and viewport, and no element of a `<select>` that is read as text (`floe template guide`, *page.html*): refused at the data file's `template:`, not by `floe part check`.
 
 ## Functions of part.html
 
@@ -419,7 +421,7 @@ A part that takes code's look (`looks: [code]`, as `diff` and `terminal` do) rea
 
 ## What `floe part check` refuses
 
-`floe part check` reads every part, look and shared schema of yours and every theme (whose files need the parts), over floe's own, and prints every mistake (exit code 1); when they are right, one line on stderr of the directories it read and the names of yours there (`checked your own parts in <directory>: 1 (quote); your own themes in <directory>: none`). With parts of yours it compiles floe's templates with them too. It refuses, by kind:
+`floe part check` reads every part, look and shared schema of yours and every theme (whose files need the parts), over floe's own, and prints every mistake (exit code 1); when they are right, one line on stderr of the directories it read, the names of yours there and the parts whose `example.yaml` it drew (`checked your own parts in <directory>: 1 (quote); examples drawn: 1 (quote); your own themes in <directory>: none`). With parts of yours it compiles floe's templates with them too, and draws the `example.yaml` of each that has one. It refuses, by kind:
 
 - a name, a link, a file or a directory that breaks the rules of *Where parts are* and *Files*;
 - a part without a `part.html` or `part.css`, a look without a `part.css`, and a look with a file a look does not read;
@@ -431,6 +433,7 @@ A part that takes code's look (`looks: [code]`, as `diff` and `terminal` do) rea
 - YAML that floe does not take: anchors, aliases, merge keys, tags, and a second document;
 - a `part.html` that does not parse (a syntax mistake, an unknown function), and what html/template's escaping refuses;
 - CSS floe cannot read: a block, string, comment or `url()` left open at the end of the file, a `}` that closes no block, a string that runs past its line, an `@import`, an escape (`\`) outside a string, a `url()` or a comment, or a `url()` that is not one address or one quoted string alone;
+- in the `example.yaml` of a part of yours, drawn with floe's templates and your parts and themes and the images of its `assets/`, what `floe check` refuses of a data file: a template of yours (`unknown template "memo"`; floe's templates alone draw it), a value the schema refuses, and an image `assets/` does not hold;
 - in every theme and part of yours, a `--radius-small` or `--radius-pill` of more than one item, a length or one function (floe reads each as one corner, a bar's `rx` and a pill's `min()`; `floe theme guide`, *Corners*).
 
 The check tests files, names and syntax, and of values those two corners alone, not places. A part's CSS that breaks a *How a part's CSS takes effect* item (a `box-shadow` on its box, a margin on its box, a padding on a look's rows, a variable read where nothing sets it), a `part.html` that leaves out `data-floe-part`, and a `for` of `checks.yaml` that the schema does not forbid and that does not lead to a list in the data (`floe check` refuses it, on the data of a page that uses the part; `floe template guide`, *checks.yaml*), pass with exit code 0.

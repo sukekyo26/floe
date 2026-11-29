@@ -1,0 +1,12 @@
+template: report
+lang: en
+title: 'Moving the wiki'
+sections:
+  - parts:
+      - bars:
+          - { label: Copied, value: 1840, unit: pages, tone: good }
+          - { label: Checked, value: 1200 }
+          - { label: Moved, value: 900, tone: accent }
+          - { label: Pending, value: 400, tone: warn }
+          - { label: Broken, value: 120, tone: bad }
+          - { label: Skipped, value: 60, tone: muted }

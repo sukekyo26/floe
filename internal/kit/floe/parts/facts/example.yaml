@@ -1,0 +1,8 @@
+template: report
+lang: en
+title: 'Moving the wiki'
+sections:
+  - parts:
+      - facts:
+          - { name: Owner, value: 'The platform team' }
+          - { name: State, value: { pill: 'on track', tone: good } }

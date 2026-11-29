@@ -31,45 +31,41 @@ export function ListsWhy({ state }: { readonly state: HelpState }) {
   );
 }
 
-// Shown is a list whose entries have a sample the server draws: each card shows it shrunk, with a link to it larger
-const SHOWN: Readonly<Record<Listed, 'themes' | 'templates' | null>> = {
-  templates: 'templates',
-  themes: 'themes',
-  parts: null,
-};
-
-// Cards are entries, a card each: its sample if it has one, its name and what it is. Each list watches its own samples'
-// widths, as a section is drawn only when it is chosen
+// Cards are entries, a card each: its sample the server draws (every template and theme, a part with an example) with a
+// link to it larger, its name and what it is. Each list watches its own samples' widths, as a section is drawn only when
+// it is chosen
 function Cards({ entries, of }: { readonly entries: readonly KitEntry[]; readonly of: Listed }) {
   const box = useRef<HTMLUListElement>(null);
   useShrink(box, entries);
-  const kind = SHOWN[of];
   return (
     <ul ref={box} className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-2.5 p-0">
-      {entries.map((e) => (
-        <li
-          key={e.name}
-          data-name={e.name}
-          className="grid content-start gap-1 rounded-menu border border-line bg-frame-bg px-3.5 py-2.5"
-        >
-          {kind ? <SampleShot src={sampleHref(kind, e.name)} title={e.name} /> : null}
-          <span className="flex items-baseline gap-2">
-            <b className="font-mono text-small">{e.name}</b>
-            {kind ? (
-              <span className="ml-auto text-label">
-                <TextLink href={sampleHref(kind, e.name)} target="_blank" rel="noopener" data-testid="sample-larger">
-                  {t('ui_help_larger')} ↗
-                </TextLink>
+      {entries.map((e) => {
+        const kind = of !== 'parts' || e.sample ? of : null;
+        return (
+          <li
+            key={e.name}
+            data-name={e.name}
+            className="grid content-start gap-1 rounded-menu border border-line bg-frame-bg px-3.5 py-2.5"
+          >
+            {kind ? <SampleShot src={sampleHref(kind, e.name)} title={e.name} /> : null}
+            <span className="flex items-baseline gap-2">
+              <b className="font-mono text-small">{e.name}</b>
+              {kind ? (
+                <span className="ml-auto text-label">
+                  <TextLink href={sampleHref(kind, e.name)} target="_blank" rel="noopener" data-testid="sample-larger">
+                    {t('ui_help_larger')} ↗
+                  </TextLink>
+                </span>
+              ) : null}
+            </span>
+            {e.about ? (
+              <span title={e.about} className="line-clamp-3 text-small text-muted">
+                {e.about}
               </span>
             ) : null}
-          </span>
-          {e.about ? (
-            <span title={e.about} className="line-clamp-3 text-small text-muted">
-              {e.about}
-            </span>
-          ) : null}
-        </li>
-      ))}
+          </li>
+        );
+      })}
     </ul>
   );
 }

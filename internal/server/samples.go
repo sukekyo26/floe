@@ -27,8 +27,7 @@ func (s *Server) themeSample(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// templateSample answers the example of the template named, drawn as a page in the theme of new pages, with the
-// images of its assets/ that it names.
+// templateSample answers the example of the template named (serveExample).
 func (s *Server) templateSample(w http.ResponseWriter, r *http.Request) {
 	drawing := s.latest()
 	if drawing.Err != nil {
@@ -44,7 +43,31 @@ func (s *Server) templateSample(w http.ResponseWriter, r *http.Request) {
 		notFound(w)
 		return
 	}
-	images, err := t.Images()
+	s.serveExample(w, r, drawing, t.File("example.yaml"), t.Example(), t.Name(), t.Images)
+}
+
+// partSample answers the example of the part named, as templateSample a template's: not found for a part without one.
+func (s *Server) partSample(w http.ResponseWriter, r *http.Request) {
+	drawing := s.latest()
+	if drawing.Err != nil {
+		refuse(w, r, drawing.Err)
+		return
+	}
+	p, ok := drawing.Kit.Part(r.PathValue("name"))
+	if !ok || p.Example() == nil {
+		notFound(w)
+		return
+	}
+	s.serveExample(w, r, drawing, p.File("example.yaml"), p.Example(), p.Name(), p.Images)
+}
+
+// serveExample answers example, file of the template or part named, drawn as a page in the theme of new pages, with
+// the images of its assets/.
+func (s *Server) serveExample(
+	w http.ResponseWriter, r *http.Request, drawing store.Drawing, file string, example []byte, name string,
+	images func() (map[string][]byte, error),
+) {
+	sent, err := images()
 	if err != nil {
 		refuse(w, r, err)
 		return
@@ -52,8 +75,8 @@ func (s *Server) templateSample(w http.ResponseWriter, r *http.Request) {
 	// A settings.json that cannot be read draws in floe's default, as the settings tell why.
 	set, _ := s.cfg.Store.ReadSettings() //nolint:errcheck // told by the settings
 	serveSample(w, r, drawing, drawproc.Job{
-		File: t.File("example.yaml"), Source: t.Example(), Theme: "", Default: set.Theme, Untitled: t.Name(),
-		CutOff: false, ImagesRoot: "", Sent: images, ImagesDir: "",
+		File: file, Source: example, Theme: "", Default: set.Theme, Untitled: name, CutOff: false, ImagesRoot: "",
+		Sent: sent, ImagesDir: "",
 	})
 }
 

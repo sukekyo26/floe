@@ -1,0 +1,18 @@
+template: report
+lang: en
+title: 'Moving the wiki'
+sections:
+  - parts:
+      - decision:
+          title: 'The wiki moves to the new host'
+          status: { pill: decided, tone: good }
+          date: 2030-03-28
+          text: |
+            The old server is out of support in **May**.
+
+            | Host | Support |
+            | --- | --- |
+            | Old | May |
+
+            The new host is supported for five years.
+          rejected: ['Stay on the old server', 'Move to a hosted wiki']
