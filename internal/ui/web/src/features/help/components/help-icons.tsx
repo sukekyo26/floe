@@ -79,7 +79,6 @@ export function HelpIcons({ read, search = (set, words) => searchIconsOf(client,
             id="help-icons-words"
             type="search"
             aria-label={t('ui_help_icons_words')}
-            placeholder={t('ui_help_icons_words')}
             value={words}
             onChange={(e) => {
               setWords(e.target.value);

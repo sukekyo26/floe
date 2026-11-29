@@ -979,7 +979,7 @@ var messagesEN = map[string]string{
 	"ui_help_icons_more":           "Showing %[2]d of %[1]d icons. Add words to narrow them.",
 	"ui_help_icons_found":          "%d icons",
 	"ui_help_icons_hint":           "Choose a set and enter words to search for.",
-	"ui_help_icons_words":          "Words of the name",
+	"ui_help_icons_words":          "Search terms",
 	"ui_help_icons_set":            "Icon set",
 	"ui_help_icons_search":         "Search",
 	"ui_help_icons_count":          "%[1]d icons · %[2]s",
