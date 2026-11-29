@@ -16,7 +16,7 @@ A repository with `.floe/repository.yaml` at its root keeps documents as data fi
 5. Run `floe repository render` until it tells no mistake (*Reading mistakes* of `floe guide`).
 6. Run `floe repository check`, and commit each `.yaml` with its page. When pages you did not change came out different and you changed no template, part or theme, do not commit them, and tell the user (*When the check fails*).
 
-- To change a template's keys, change its `schema.json`, `page.html` and `example.yaml` (`floe repository template guide`) and every data file that names it, draw, and commit it all in one change.
+- To change a template's keys, change its `schema.json`, `page.html`, `example.yaml`, and `words.yaml` where the page draws a word for the key (`floe repository template guide`, *What to read*) and every data file that names it, draw, and commit it all in one change.
 - In a merge conflict, settle the `.yaml` and draw again; do not mend the page by hand.
 - To delete or rename a document, delete its old page too: the check does not find it.
 - A page is drawn in the theme its data file names with `theme:`, else `default`: the theme picked on the management page does not reach it, and a template has none. When the user names a theme, write `theme:` in each data file.
