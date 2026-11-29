@@ -63,7 +63,7 @@ floe repository template new api-spec
 floe repository render
 ```
 
-確かめます（CI がすることです）。リポジトリのテンプレート・部品・テーマを、各テンプレートの `example.yaml` を描いて確かめ、次に全部の文書を確かめて、誤りを全部言います。文書の誤りが無くなると、無いページ・描き直していないページを言います。
+確かめます（CI がすることです）。リポジトリのテンプレート・部品・テーマを、各テンプレートの `example.yaml` を描いて確かめ、次に全部の文書を確かめて、誤りを全部言います。文書の誤りが無くなると、無いページ・描き直していないページを言います（描くのは `floe repository render` です）。
 
 ```sh
 floe repository check

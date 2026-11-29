@@ -10,7 +10,7 @@ A repository with `.floe/repository.yaml` at its root keeps documents as data fi
 1. Find `.floe/repository.yaml` at the repository's root (some searches leave out names that start with a dot).
    - None, but pages committed beside their data files: use the commands the repository's AGENTS.md, CLAUDE.md, README, CI or scripts name.
    - Neither: the document is not kept in a repository; follow *Writing a page* of `floe guide`, or *Set up a repository* when the user asks for one.
-2. Run `floe repository check`. When it fails for anything you were not asked to mend, change nothing and tell the user (*When the check fails*).
+2. Run `floe repository check`. When it fails for anything you were not asked to mend, change nothing and tell the user (*When the check fails*). When it tells the page of a document you were asked to change, draw it with your change, and tell the user the page was not drawn again before you began.
 3. Read the template: `floe repository template show <template> schema.json`, and `example.yaml` for a new document; `floe repository part list`, `floe repository part show <part> schema.json` and `floe repository theme list` tell what it may take.
 4. Edit the `.yaml` as `floe guide` says (*The data file*, *YAML that floe reads as you meant*). Do not edit the `.html`.
 5. Run `floe repository render` until it tells no mistake (*Reading mistakes* of `floe guide`).
@@ -116,7 +116,7 @@ The documents in docs/specs are drawn by floe. To change one, run `floe reposito
 
 The check tells every mistake of the templates, parts, themes and documents, and a directory of `documents` that is not there in place of the documents (make it, and run the check again). Once there is no mistake, it tells each page missing or not drawn again: fix, and run it again. `floe repository render` writes no page while a data file has a mistake.
 
-- For a document you changed, added or took away: draw again, and delete the page of one taken away.
+- For a document you changed, added or took away: draw again (`floe repository render`), and delete the page of one taken away.
 - For one you did not touch: tell the user what the check printed, with `floe --version` and the version `.floe/repository.yaml` names, and do not guess why. It may be a floe of another version than drew the pages, or a template, part, theme or icon set changed in a pull request merged meanwhile (when the user says so, take in the latest and draw again).
 
 To upgrade floe, write the new version in `.floe/repository.yaml` and in CI, install it, run `floe repository render` and commit the pages, in one change.
