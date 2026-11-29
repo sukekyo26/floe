@@ -21,7 +21,7 @@ In a repository with `.floe/repository.yaml`, put `floe repository` before every
 2. `floe part new quote` makes `quote` there.
 3. Write its files (*Files*).
 4. Run `floe part check` until it tells no mistake.
-5. Write a data file of `template: report` that holds the part among a section's `parts` (`- quote: { text: Hello }`), in each language the part has words of, draw each with `floe render` (`--out-dir` names where the page goes), and open the pages: the check does not look at how the part is laid out, nor at CSS that does nothing (*What `floe part check` refuses*).
+5. Write a data file of `template: report` that holds the part among a section's `parts` (`- quote: { text: Hello }`), and one of each template of yours the part is for, in each language the part has words of, draw each with `floe render` (`--out-dir` names where the page goes), and open the pages: the check does not look at how the part is laid out, nor at CSS that does nothing (*What `floe part check` refuses*).
 6. Move the directory `quote` into your parts' directory, and stop setting `FLOE_PARTS_DIR`.
 
 - Do not `floe publish` while `FLOE_PARTS_DIR` is set to the other directory: a server running refuses it (it draws with the directories it was started with), and with none running, the publish starts one on the other directory.

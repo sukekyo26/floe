@@ -6,9 +6,9 @@ floe draws a page from a YAML data file you write, checks it, and serves it at t
 
 | To | Read, and follow |
 |---|---|
+| write or change a document a repository keeps (*Documents in a repository*): before any other row, when the repository has `.floe/repository.yaml` | `floe repository guide` |
 | show the user a page | *Writing a page*, then *Publishing* |
 | show a page again after changing its data file | *Publishing a file again* |
-| write or change a document a repository keeps (*Documents in a repository*) | `floe repository guide` |
 | set a repository up to keep a project's documents, or to check them in CI, when the user asks | `floe repository guide` |
 | write a diagram | `floe diagram guide`; it tells of the icons too (`lucide`, built in, for users, servers, databases and other common things, and those of AWS, Google Cloud and Azure) |
 | put a page on a task, or read or change the user's tasks, when the user asks | `floe task guide` |
