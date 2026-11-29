@@ -36,3 +36,4 @@ paths:
 - **文の中のリンクは `TextLink` 1 つ**：Tailwind の preflight がリンクの下線を外すので、`<a>` を素で書かない。別の形のリンク（行の題、ボタンの形、帯）は、下線の有無を自分で書く。`TestLinksOfAShape`
 - **戻るリンクは `BackLink` 1 つ**：帯のリンクのほかの戻るリンク（全面のページ・タスクのページ）は `BackLink` が描く。タスクのページから一覧への行き先は `TasksRoute` の `up` 1 つで、「‹」・帯の「タスク一覧」・`h` が同じ値を使う。`TestUITaskUp`
 - **管理ページの id は 1 つずつ**：描いた管理ページの document で、同じ id を 2 つの要素に付けない（枠の中のページは見ない）。ブラウザのテストの `until` の待ちが、通るたびに確かめて落とす。`TestUINoDuplicateIDs`
+- **見本の絵は `samples` が取っておく**：見本（`/api/{templates,parts,themes}/<name>/sample`）の本文は、描いた後に鍵 `{世代, 種類, 名前, 言語, テーマ}` で取っておく。見本の描きに入力を足すときは、kit の世代で変わらないものなら鍵に足す（足さないと古い絵を返す）。失敗は取っておかない。`TestSamplesKept`
