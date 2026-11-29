@@ -8,6 +8,7 @@ floe の主要な変更を記録します。フォーマットは
 
 ### 追加
 
+- 追加：floe のテンプレートと部品のそれぞれに、日本語の見本を付けました。管理ページのヘルプが日本語のときは、テーマと同じく、テンプレートと部品の見本も日本語で描きます。自作のテンプレートと部品にも、`example.yaml` の隣に同じ形の `example.ja.yaml` を置けます。ヘルプが日本語のときにそれを描き（無ければ英語の見本）、`floe template check` と `floe part check` もそれを描きます（`examples drawn: 2 (quote, quote ja)`）。`floe template show` と `floe part show` は出しません（エージェントが写すのは英語の見本だけにするため）。
 - 追加：floe の部品それぞれに見本を付け、`floe part show <part> example.yaml` で写せるようにしました。自作の部品にも、テンプレートと同じく `example.yaml` と、それが使う画像の `assets/` を置けます。`floe part check` と `floe theme check` は、それを floe のテンプレートで描き、誤りをその場所で言い、誤りが無いときに出す 1 行に、見本を描いた部品の名前を足します（`examples drawn: 1 (quote)`）。
 
 ### 変更
