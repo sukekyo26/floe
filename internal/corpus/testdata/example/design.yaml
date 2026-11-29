@@ -13,8 +13,8 @@ related:
   - { title: 'Requirements: password reset', url: 'docs/password-reset-prd.html' }
   - { title: 'Tech spec: reset links and tokens', url: '/a/password-reset-spec/' }
 goal: |
-  A member who forgot their password signs back in **within a minute, on a phone too**. Every screen shows one thing to
-  do next.
+  A member who forgot their password gets through the screens **within a minute, on a phone too**, not counting the
+  wait for the email. Every screen shows one thing to do next.
 users:
   - { who: 'Member', need: 'Cannot sign in and is in a hurry: short words and a large button, straight to the next step' }
   - { who: 'Support agent', need: 'Points a member to "this button on this screen", and checks how a reset went' }
@@ -33,7 +33,7 @@ screens:
     phone: assets/sent.svg
     text: 'Shown every time, whether the email is registered or not'
     notes:
-      - 'The email address is not shown, so that no one learns whether it is registered'
+      - 'The address entered is shown the same way whether it is registered or not, so that a typo can be spotted'
       - '**No email?** points to the spam folder and to sending again'
   - name: 'Choose a new password'
     phone: assets/new.svg
@@ -67,7 +67,7 @@ copy:
   - { where: 'Enter the email: title', text: 'Forgot your password?' }
   - { where: 'Enter the email: button', text: 'Send the link' }
   - { where: 'Learn it was sent: title', text: 'Check your email' }
-  - { where: 'Learn it was sent: body', text: 'We sent a link to choose a new password to your registered email. Open it within 30 minutes.' }
+  - { where: 'Learn it was sent: body', text: 'If the email you entered is registered, we sent it a link to choose a new password. Open it within 30 minutes.' }
   - { where: 'The link has ended: title', text: 'This link has ended' }
 accessibility:
   - 'Text on buttons and fields is 4.5:1 or more against its ground'

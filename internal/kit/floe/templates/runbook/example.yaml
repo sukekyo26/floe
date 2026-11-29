@@ -4,7 +4,7 @@
 template: runbook
 lang: en
 title: 'Issue and deploy a new certificate for the payment gateway'
-summary: 'Replace the TLS certificate of the gateway''s internal endpoint before it expires, or at once when it has. Takes about 20 minutes; checkout keeps working throughout.'
+summary: 'Replace the TLS certificate of the gateway''s internal endpoint before it expires, or at once when it has. Takes about 20 minutes; done before it expires, checkout keeps working throughout.'
 owner: 'Platform team'
 updated: 2030-05-16
 needs:
@@ -33,25 +33,34 @@ steps:
     run:
       shell: bash
       steps:
-        - run: 'kubectl -n payments set volume deploy/gateway --add --name=tls --secret-name=gateway-tls-20300516 --overwrite'
+        - run: 'kubectl -n payments patch deploy/gateway -p ''{"spec":{"template":{"spec":{"volumes":[{"name":"tls","secret":{"secretName":"gateway-tls-20300516"}}]}}}}'''
+          out: 'deployment.apps/gateway patched'
         - run: 'kubectl -n payments rollout status deploy/gateway'
           out: 'deployment "gateway" successfully rolled out'
     if_fails: 'Roll back at once (below), then page the on-call engineer.'
   - title: 'Check that checkout works'
     who: 'Payments on-call'
-    text: 'Place a test order on the staging shop and watch the checkout error rate on the dashboard for five minutes.'
+    text: 'Check that the gateway now serves the new certificate, then place a small order on the production shop, refund it, and watch the checkout error rate on the dashboard for five minutes.'
+    run:
+      shell: bash
+      steps:
+        - run: 'openssl s_client -connect gateway.internal:443 -servername gateway.internal </dev/null 2>/dev/null | openssl x509 -noout -enddate'
+          out: 'notAfter=May 16 09:00:00 2031 GMT'
   - title: 'Delete the old secret'
     run:
       shell: bash
       steps:
-        - run: 'kubectl -n payments delete secret gateway-tls-20290514'
+        - run: 'kubectl -n payments delete secret gateway-tls-20280514'
 rollback:
   - title: 'Point the gateway back at the old secret'
+    text: 'If the old certificate has already expired, going back does not fix checkout: page the on-call engineer instead.'
     run:
       shell: bash
       steps:
-        - run: 'kubectl -n payments rollout undo deploy/gateway'
-          out: 'deployment.apps/gateway rolled back'
+        - run: 'kubectl -n payments patch deploy/gateway -p ''{"spec":{"template":{"spec":{"volumes":[{"name":"tls","secret":{"secretName":"gateway-tls-20280514"}}]}}}}'''
+          out: 'deployment.apps/gateway patched'
+        - run: 'kubectl -n payments rollout status deploy/gateway'
+          out: 'deployment "gateway" successfully rolled out'
   - title: 'Tell the on-call engineer'
     text: 'Say which step failed and what it printed.'
 more:

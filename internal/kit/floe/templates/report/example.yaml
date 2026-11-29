@@ -23,7 +23,7 @@ sections:
               text: |
                 # Read-only from the first Friday evening
                 read_only = true
-                banner = "This wiki has moved to the new host."
+                banner = "This wiki is moving to the new host and is read-only until then."
   - heading: 'Who does what'
     parts:
       - entries:
@@ -43,12 +43,12 @@ sections:
             - { title: State, pills: { watching: warn, covered: good, open: accent } }
           rows:
             - ['Broken links', '120', 'A link check after the copy', watching]
-            - ['Lost attachments', '8', 'Keep the old host for **a month**', covered]
+            - ['Lost attachments', '8', 'Keep the old host for **a month** under another address, and move the missing ones by hand', covered]
             - ['Slow search', '-', 'Rebuild the index with `wiki reindex`', open]
       - note:
           tone: warn
           title: 'Heads up'
-          text: 'Anyone editing during the freeze loses their changes.'
+          text: 'Edits not saved before the freeze are lost.'
   - heading: 'What changes for whom'
     parts:
       - columns:

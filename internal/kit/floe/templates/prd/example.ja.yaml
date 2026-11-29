@@ -75,7 +75,7 @@ nonfunctional:
     target: '30 分、1 回'
     priority: must
     acceptance:
-      - { given: '再設定リンクを受け取った会員がいる', when: 'リンクを 2 回目に開くか、送信から 31 分後に開くと', then: 'リンクの期限切れが表示され、再送信が案内される' }
+      - { given: '再設定リンクを受け取った会員がいる', when: '新しいパスワードの設定に使ったリンクをもう一度開くか、送信から 31 分後に開くと', then: 'リンクの期限切れが表示され、再送信が案内される' }
   - id: NFR-3
     kind: security
     title: 'メールアドレスが登録済みかどうかを画面から判別できない'
@@ -84,7 +84,7 @@ nonfunctional:
       - { when: '未登録のメールアドレスを入力すると', then: '画面には登録済みのときと**同じ**文言が表示され、メールは送られない' }
   - id: NFR-4
     kind: availability
-    title: '夜間も利用できる'
+    title: '時間帯によらず利用できる'
     target: '月間 99.9%'
     priority: should
   - id: NFR-5

@@ -26,4 +26,4 @@ slides:
   - heading: '次に起きたら：手順書 `runbook-certs`'
     parts:
       - links:
-          - { title: '新しい証明書を発行してデプロイする', url: '/a/runbook-certs/', text: '所要 20 分。作業中も決済は止まらない' }
+          - { title: '新しい証明書を発行してデプロイする', url: '/a/runbook-certs/', text: '所要 20 分。期限前に行えば作業中も決済は止まらない' }

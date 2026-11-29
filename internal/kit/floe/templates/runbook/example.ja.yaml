@@ -1,7 +1,7 @@
 template: runbook
 lang: ja
 title: '決済ゲートウェイの証明書を発行してデプロイする'
-summary: 'ゲートウェイの内部エンドポイントの TLS 証明書を、期限が切れる前に（切れた場合は直ちに）差し替える。所要時間は約 20 分で、作業中も決済は止まらない。'
+summary: 'ゲートウェイの内部エンドポイントの TLS 証明書を、期限が切れる前に（切れた場合は直ちに）差し替える。所要時間は約 20 分で、期限前に行えば作業中も決済は止まらない。'
 owner: 'プラットフォームチーム'
 updated: 2030-05-16
 needs:
@@ -30,25 +30,34 @@ steps:
     run:
       shell: bash
       steps:
-        - run: 'kubectl -n payments set volume deploy/gateway --add --name=tls --secret-name=gateway-tls-20300516 --overwrite'
+        - run: 'kubectl -n payments patch deploy/gateway -p ''{"spec":{"template":{"spec":{"volumes":[{"name":"tls","secret":{"secretName":"gateway-tls-20300516"}}]}}}}'''
+          out: 'deployment.apps/gateway patched'
         - run: 'kubectl -n payments rollout status deploy/gateway'
           out: 'deployment "gateway" successfully rolled out'
     if_fails: '直ちに切り戻し（下記）、オンコール担当者を呼び出す。'
   - title: '決済が動くことを確かめる'
     who: '決済チームのオンコール担当'
-    text: 'ステージングのショップでテスト注文を出し、ダッシュボードで決済のエラー率を 5 分間見守る。'
+    text: 'ゲートウェイが新しい証明書を返すことを確かめてから、本番のショップで少額の注文を出して返金し、ダッシュボードで決済のエラー率を 5 分間見守る。'
+    run:
+      shell: bash
+      steps:
+        - run: 'openssl s_client -connect gateway.internal:443 -servername gateway.internal </dev/null 2>/dev/null | openssl x509 -noout -enddate'
+          out: 'notAfter=May 16 09:00:00 2031 GMT'
   - title: '古いシークレットを削除する'
     run:
       shell: bash
       steps:
-        - run: 'kubectl -n payments delete secret gateway-tls-20290514'
+        - run: 'kubectl -n payments delete secret gateway-tls-20280514'
 rollback:
   - title: 'ゲートウェイの参照先を古いシークレットに戻す'
+    text: '古い証明書の期限が既に切れている場合は、戻しても決済は直らない。その場合はオンコール担当者を呼び出す。'
     run:
       shell: bash
       steps:
-        - run: 'kubectl -n payments rollout undo deploy/gateway'
-          out: 'deployment.apps/gateway rolled back'
+        - run: 'kubectl -n payments patch deploy/gateway -p ''{"spec":{"template":{"spec":{"volumes":[{"name":"tls","secret":{"secretName":"gateway-tls-20280514"}}]}}}}'''
+          out: 'deployment.apps/gateway patched'
+        - run: 'kubectl -n payments rollout status deploy/gateway'
+          out: 'deployment "gateway" successfully rolled out'
   - title: 'オンコール担当者に伝える'
     text: 'どの手順で失敗し、何が出力されたかを伝える。'
 more:

@@ -12,7 +12,7 @@ decided:
 actions:
   - { what: 'Redraw option B of the home screen at a phone''s width', owner: 'Jordan', due: '2030-05-17' }
   - { what: 'Write the notice shown on the old contact form for its last month', owner: 'Alex', due: '2030-05-21' }
-  - { what: 'Measure the slow pages and list the five slowest', owner: 'Taylor', due: '2030-05-21', done: true }
+  - { what: 'Measure the slow pages and list the five slowest (from last week)', owner: 'Taylor', due: '2030-05-13', done: true }
   - { what: 'Tell Morgan what was decided and ask whether the launch date suits them', owner: 'Sam', due: '2030-05-15' }
 topics:
   - title: 'Last week''s actions'
