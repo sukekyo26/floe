@@ -55,14 +55,14 @@ The server reads your templates again as soon as you save one, so a template hal
 
 ## Files
 
-`floe template show <template>` lists the themes and the files a template reads (floe's too), its schema and example first, and `floe template show <template> page.css` prints one.
+`floe template show <template>` lists the themes and the files a template reads (floe's too), its schema and example first, and `floe template show <template> page.css` prints one. It leaves `example.ja.yaml` out of both: the list does not name it, and named, it is refused as a file the template has not, though it is there.
 
 | File | In a template | What it holds |
 |---|---|---|
 | `page.html` | required | The page, a Go html/template (*page.html*) |
 | `schema.json` | required | What a data file may write of the template, as JSON Schema (*schema.json*) |
 | `example.yaml` | required | A data file to start from, which `floe template check` draws (*example.yaml*) |
-| `example.ja.yaml` | optional | `example.yaml` written in Japanese, with the same shape: the management page's help draws it as the template's sample when the help is in Japanese (`example.yaml` without it). `floe template check` draws it too; `floe template show <template>` does not print it (*example.yaml*) |
+| `example.ja.yaml` | optional | `example.yaml` written in Japanese, with the same shape: the management page's help draws it as the template's sample when the help is in Japanese (`example.yaml` without it). `floe template check` draws it too; `floe template show <template>` does not list or print it (*example.yaml*) |
 | `page.css` | optional | The page's CSS, around the parts (*page.css*) |
 | `checks.yaml` | optional | Relations between items that a schema cannot say (*checks.yaml*) |
 | `computed.yaml` | optional | Values computed from the data (*computed.yaml*) |

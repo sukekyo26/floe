@@ -28,7 +28,7 @@ In a repository with `.floe/repository.yaml`, put `floe repository` before every
 
 ## Files
 
-`floe part show <part>` lists the files a part or look reads (floe's too) on a `files:` line, and `floe part show <part> part.css` prints one. A directory with a `schema.json` is a part; one without is a look.
+`floe part show <part>` lists the files a part or look reads (floe's too) on a `files:` line, and `floe part show <part> part.css` prints one. It leaves `example.ja.yaml` out of both: the line does not name it, and named, it is refused as a file the part has not, though it is there. A directory with a `schema.json` is a part; one without is a look.
 
 | File | In a part | In a look | What it holds |
 |---|---|---|---|
@@ -39,7 +39,7 @@ In a repository with `.floe/repository.yaml`, put `floe repository` before every
 | `checks.yaml` | optional | MUST NOT | Relations between its items, written as a template's (`floe template guide`, *checks.yaml*) |
 | `words.yaml` | optional | MUST NOT | Its words by language, written as a template's (`floe template guide`, *words.yaml*) |
 | `example.yaml` | optional | MUST NOT | A data file that draws the part with a template of floe's (`template: report`): the help's sample of the part, and what `floe part show <part> example.yaml` prints to copy from |
-| `example.ja.yaml` | optional | MUST NOT | `example.yaml` written in Japanese, with the same shape: the help's sample of the part when the help is in Japanese (`example.yaml` without it). `floe part check` draws it too; `floe part show <part>` does not print it |
+| `example.ja.yaml` | optional | MUST NOT | `example.yaml` written in Japanese, with the same shape: the help's sample of the part when the help is in Japanese (`example.yaml` without it). `floe part check` draws it too; `floe part show <part>` does not list or print it |
 | `assets/` | optional | MUST NOT | The images `example.yaml` names by their path from the part's directory (`file: assets/screen.svg`); images alone, as a template's `assets/` (`floe template guide`, *Images*) |
 
 A file or directory of any other name MUST NOT be in a part or a look: floe refuses it. A name that begins with `.` (`.git/`, `.DS_Store`) is skipped, neither read nor refused.
