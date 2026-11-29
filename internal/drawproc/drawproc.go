@@ -7,7 +7,6 @@ package drawproc
 import (
 	"context"
 	"errors"
-	"time"
 
 	"floe/internal/guard"
 	"floe/internal/usererr"
@@ -57,9 +56,6 @@ func Draw(ctx context.Context, d Drawer, job Job) Result {
 	defer s.Close()
 	return s.Draw(job)
 }
-
-// Limit is how long the server lets one page be drawn.
-const Limit = 30 * time.Second
 
 // memoryLimit is what floe __draw may hold, as its watch tells it.
 const memoryLimit = guard.Limit

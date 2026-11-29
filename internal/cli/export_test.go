@@ -31,7 +31,8 @@ func SetDrawLimit(n uint64) {
 	drawLimit = n
 }
 
-// SetDrawTime sets how long the server lets one page be drawn, for a test that runs floe as a process of its own.
+// SetDrawTime sets how long one page, or one file of the commands that draw, may take to draw, for a test that
+// runs floe as a process of its own.
 func SetDrawTime(d time.Duration) {
 	drawTime = d
 }

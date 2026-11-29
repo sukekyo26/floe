@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"floe/internal/guard"
 	"floe/internal/usererr"
 	"floe/internal/yamlpos"
 )
@@ -23,8 +24,9 @@ const Stopped = 3
 // TimedOut is the exit code of floe __draw that drew one page past ChildLimit, its server gone or late to end it.
 const TimedOut = 4
 
-// ChildLimit is how long floe __draw draws one page before it ends itself: past Limit, by when its server ends it.
-const ChildLimit = Limit + 10*time.Second
+// ChildLimit is how long floe __draw draws one page before it ends itself: past guard.Time, by when its server ends
+// it.
+const ChildLimit = guard.Time + 10*time.Second
 
 // Children is how many floe __draw the server runs at once, and so twice the memory one may hold, at most.
 const Children = 2
@@ -131,9 +133,9 @@ func Serve(
 }
 
 // Child is the Drawer of the server: each session runs floe __draw, command, one more after one that stopped, and
-// ends it when it takes longer than Limit for a page; Children sessions at once.
+// ends it when it takes longer than its limit for a page; Children sessions at once.
 // LIMIT: a session holds its slot until it is closed: a rebuild holds one until it ends or its command is stopped, and
-// two pages that never end hold both for Limit, every other drawing (a theme's sample too) waiting. Give a rebuild a
+// two pages that never end hold both for that limit, every other drawing (a theme's sample too) waiting. Give a rebuild a
 // slot a page if that comes to matter.
 type Child struct {
 	build   string
@@ -154,7 +156,7 @@ func afterFunc(d time.Duration, f func()) stopper {
 }
 
 // NewChild is the Child of the server of build, which runs floe __draw by command, the process ended with ctx, and
-// ends it when it draws one page longer than limit (Limit).
+// ends it when it draws one page longer than limit (guard.Time).
 func NewChild(build string, limit time.Duration, command func(ctx context.Context) *exec.Cmd) *Child {
 	return &Child{build: build, command: command, slots: make(chan struct{}, Children), limit: limit, after: afterFunc}
 }
@@ -261,7 +263,7 @@ func (c *Child) run(ctx context.Context) (*proc, error) {
 	}, nil
 }
 
-// end ends p, which failed with err as it drew file, and says why: past Limit or its memory, the user's mistake at
+// end ends p, which failed with err as it drew file, and says why: past its limit or its memory, the user's mistake at
 // file; else floe's failure, with the end of what it wrote on stderr.
 func (p *proc) end(ctx context.Context, file string, limit time.Duration, err error) error {
 	p.cancel()
