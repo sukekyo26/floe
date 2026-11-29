@@ -424,7 +424,8 @@ func (a *assetsOf) placed(p string, err error) error {
 	return assetPlaced(a.dir, p, err)
 }
 
-// assetPlaced is err, of the file p of the assets in dir: a mistake of its name at it; err as it is when it has a place.
+// assetPlaced is err, of the file p of the assets in dir: a mistake of its name at it; err as it is when it has a
+// place.
 func assetPlaced(dir, p string, err error) error {
 	var e *usererr.Error
 	if errors.As(err, &e) && e.File() == "" {
