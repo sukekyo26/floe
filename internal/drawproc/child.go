@@ -135,8 +135,8 @@ func Serve(
 // Child is the Drawer of the server: each session runs floe __draw, command, one more after one that stopped, and
 // ends it when it takes longer than its limit for a page; Children sessions at once.
 // LIMIT: a session holds its slot until it is closed: a rebuild holds one until it ends or its command is stopped, and
-// two pages that never end hold both for that limit, every other drawing (a theme's sample too) waiting. Give a rebuild a
-// slot a page if that comes to matter.
+// two pages that never end hold both for that limit, every other drawing (a theme's sample too) waiting. Give a
+// rebuild a slot a page if that comes to matter.
 type Child struct {
 	build   string
 	command func(ctx context.Context) *exec.Cmd
