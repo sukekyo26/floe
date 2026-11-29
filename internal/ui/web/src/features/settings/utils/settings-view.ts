@@ -1,4 +1,5 @@
-import type { Mistake, ThemesRead } from '@/features/settings/api/themes';
+import type { ThemesRead } from '@/features/settings/api/themes';
+import type { Mistake } from '@/types/kit';
 import type { MessageKey } from '@/types/messages.gen';
 import type { Page } from '@/types/page';
 

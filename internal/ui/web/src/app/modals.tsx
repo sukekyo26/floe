@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react';
 
 import type { Openers } from '@/components/page-menu';
 import { FindDialog } from '@/features/find/components/find-dialog';
-import { KeysDialog, type HelpTab } from '@/features/help/components/keys-dialog';
+import { HelpDialog } from '@/features/help/components/help-dialog';
+import { openedOn, type HelpOpen, type Section } from '@/features/help/utils/sections';
 import { EditDialog, type EditTarget } from '@/features/page-edit/components/edit-dialog';
 import { SettingsDialog, type SettingsTarget } from '@/features/settings/components/settings-dialog';
 import { pageTags, TagDialog, type TagTarget } from '@/features/tags/components/tag-dialog';
@@ -11,11 +12,7 @@ import { TaskSetDialog } from '@/features/tasks/components/task-set-dialog';
 import { openTaskSet, type TaskSetOpen } from '@/features/tasks/stores/task-set';
 import { useOpenMenus } from '@/hooks/use-open-menu';
 import { isMac } from '@/lib/platform';
-import { openPage, type OpenPage } from '@/stores/open-page';
-import { pages } from '@/stores/pages';
-import type { Page } from '@/types/page';
 import type { Screen } from '@/types/screen';
-import { canDiff } from '@/utils/list-view';
 
 // freeOf tells no modal open in opened, the ids of those open, but closing: the one closed in the same press, which is
 // still open till React draws (the search, as its foot's menu opens the settings)
@@ -28,35 +25,13 @@ export const freeToOpen = (closing = ''): boolean =>
     closing,
   );
 
-// diffGoes tells that d goes to a diff where the help opens: the bar's diff button shows over the page open, whole or
-// beside the list (page-actions' own test). Not in a diff, nor for a page whole not found
-export function diffGoes(
-  open: Pick<OpenPage, 'frameAt' | 'picked' | 'diff'> = openPage,
-  entries: readonly Page[] = pages.state.get().entries,
-): boolean {
-  const at = open.frameAt() ?? open.picked.get();
-  const page = at ? entries.find((a) => a.slug === at.slug) : undefined;
-  return Boolean(at && page && !page.missing && !at.file && !open.diff() && canDiff(page));
-}
-
-// FrameHelp is what a page whole's help says of it: whether it shows a diff (its n and p), and where h goes back to
-export interface FrameHelp {
-  readonly diff: boolean;
-  readonly backWords: string;
-}
-
-interface Help {
-  tab: HelpTab;
-  diffGo: boolean;
-}
-
 export interface ScreenModals {
   readonly openers: Openers;
   // fromFind is openers for the search's foot menu, which opens them as the search closes
   readonly fromFind: Openers;
   readonly openFind: () => void;
   readonly findToggle: () => void;
-  readonly openHelp: (tab: HelpTab) => void;
+  readonly openHelp: (by: HelpOpen) => void;
   readonly openSettings: () => void;
   readonly openTags: (target: TagTarget) => void;
   // modals are the modals every screen holds, closed till opened
@@ -66,10 +41,10 @@ export interface ScreenModals {
 // useScreenModals is the modals every screen opens and their ways in: the search, the settings, the help, the tags, the
 // edit, a task to set and the question of a move, with the one menu open (useOpenMenus). A screen calls it once, inside
 // the app's DrawGuard: a draw that throws takes the modals' state with the screen, so that no second opens over one gone
-export function useScreenModals(screen: Screen, frame?: FrameHelp): ScreenModals {
+export function useScreenModals(screen: Screen): ScreenModals {
   const [finding, setFinding] = useState(false);
   const [settings, setSettings] = useState<SettingsTarget | null>(null);
-  const [help, setHelp] = useState<Help | null>(null);
+  const [help, setHelp] = useState<Section | null>(null);
   const [tags, setTags] = useState<TagTarget | null>(null);
   const [edit, setEdit] = useState<EditTarget | null>(null);
   const [set, setSet] = useState<TaskSetOpen | null>(null);
@@ -78,8 +53,8 @@ export function useScreenModals(screen: Screen, frame?: FrameHelp): ScreenModals
   const openFind = () => {
     if (freeToOpen()) setFinding(true);
   };
-  const openHelp = (tab: HelpTab) => {
-    if (freeToOpen()) setHelp({ tab, diffGo: diffGoes() });
+  const openHelp = (by: HelpOpen) => {
+    if (freeToOpen()) setHelp(openedOn(screen, by));
   };
   const openSettingsOn = (target: SettingsTarget, closing = '') => {
     if (freeToOpen(closing)) setSettings(target);
@@ -132,12 +107,9 @@ export function useScreenModals(screen: Screen, frame?: FrameHelp): ScreenModals
             setSettings(null);
           }}
         />
-        <KeysDialog
-          open={help?.tab ?? null}
+        <HelpDialog
+          open={help}
           screen={screen}
-          diff={frame?.diff ?? false}
-          diffGo={help?.diffGo ?? false}
-          backWords={frame?.backWords ?? ''}
           mac={isMac()}
           onClosed={() => {
             setHelp(null);

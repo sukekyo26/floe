@@ -14,6 +14,8 @@ export interface Boot {
   version: string;
   states: State[];
   maxURLs: number;
+  // floe is floe's version, as floe --version prints it
+  floe: string;
 }
 
 export const screenOf = (boot: Pick<Boot, 'screen'>, search: string): Screen => {

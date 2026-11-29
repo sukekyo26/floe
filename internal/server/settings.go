@@ -117,14 +117,7 @@ func (s *Server) themes(w http.ResponseWriter, r *http.Request) {
 		sendJSON(w, http.StatusOK, out)
 		return
 	}
-	for _, e := range drawing.Kit.Themes() {
-		about := e.About
-		if e.Dir == "" {
-			// floe's own, described in the reader's language; one's own as its theme.yaml has it
-			about = c.Msg("theme_about_" + e.Name)
-		}
-		out.Themes = append(out.Themes, Theme{Name: e.Name, About: about, Dir: e.Dir})
-	}
+	out.Themes = described(drawing.Kit.Themes(), c, "theme_about_")
 	sendJSON(w, http.StatusOK, out)
 }
 

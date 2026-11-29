@@ -16,11 +16,12 @@ import { BarActions, RowActions } from '@/components/page-actions';
 import type { Openers } from '@/components/page-menu';
 import { PageRow } from '@/components/page-row';
 import { Rows, type RowItem } from '@/components/rows';
-import { Tab, TabList } from '@/components/tabs';
 import { ServerState } from '@/components/server-state';
 import { Toasts } from '@/components/toasts';
 import { setBoot, type Boot } from '@/config/boot';
-import { KeysDialog, type HelpTab } from '@/features/help/components/keys-dialog';
+import { HelpDialog } from '@/features/help/components/help-dialog';
+import { createHelpLists } from '@/features/help/stores/help';
+import { openedOn, type HelpOpen, type Section as HelpSection } from '@/features/help/utils/sections';
 import { EditDialog, type EditTarget } from '@/features/page-edit/components/edit-dialog';
 import { createSaveEdit } from '@/features/page-edit/stores/save-edit';
 import { pageTags, TagDialog, type TagTarget } from '@/features/tags/components/tag-dialog';
@@ -265,6 +266,37 @@ const THEMES = [
   { name: 'paper', about: 'Warm paper, serif headings', dir: '' },
   { name: 'mine', about: 'One of my own', dir: '~/.config/floe/themes/mine' },
 ];
+// The fake /api/help: floe's two templates and a part of each kind, one of one's own, or one's own broken as themesAs
+const galleryHelp = createHelpLists({
+  readHelp: () =>
+    new Promise((go, fail) => {
+      setTimeout(() => {
+        if (themesAs === 'fails') fail(new Error('connection refused'));
+        else
+          go({
+            templates: [
+              { name: 'report', about: 'A page of sections', dir: '' },
+              { name: 'memo', about: 'My own memo', dir: '~/.config/floe/templates/memo' },
+            ],
+            parts: [
+              { name: 'table', about: 'A table of short values', dir: '' },
+              { name: 'card', about: 'My own card', dir: '~/.config/floe/parts/card' },
+            ],
+            themes: THEMES,
+            dirs: {
+              templates: '~/.config/floe/templates',
+              parts: '~/.config/floe/parts',
+              themes: '~/.config/floe/themes',
+            },
+            ...(themesAs === 'broken'
+              ? {
+                  drawing: { mistakes: [{ file: 'parts/card/part.html', line: 3, column: 7, text: 'unexpected "}"' }] },
+                }
+              : {}),
+          });
+      }, 300);
+    }),
+});
 const gallerySettings = createSettings({
   readThemes: () =>
     new Promise<ThemesRead>((go, fail) => {
@@ -658,7 +690,7 @@ function Gallery() {
   const [wholeNow, setWhole] = useState(false);
   const tagsOf = useStore(tagTarget);
   const editOf = useStore(editTarget);
-  const [help, setHelp] = useState<HelpTab | null>(null);
+  const [help, setHelp] = useState<HelpSection | null>(null);
   const [finding, setFinding] = useState(false);
   const picked = useStore(galleryOpen.picked);
   const readPage = pagesNow.find((p) => p.slug === picked?.slug) ?? null;
@@ -666,10 +698,7 @@ function Gallery() {
   const settingsOf = useStore(settingsTarget);
   const [themesNow, setThemesNow] = useState(themesAs);
   const [screen, setScreen] = useState<Screen>('list');
-  const [helpDiff, setHelpDiff] = useState(false);
-  const [diffGo, setDiffGo] = useState(true);
   const [mac, setMac] = useState(isMac());
-  const [tabNow, setTabNow] = useState<'one' | 'two'>('one');
   const [open, setOpen] = useState(false);
   const [width, setWidth] = useState(300);
   const hold = useHold();
@@ -1034,46 +1063,18 @@ function Gallery() {
             ))}
           </div>
         </Section>
-        <Section title="Tabs (← → between them; the narrow box wraps them)">
-          {[26, 12].map((rem) => (
-            <div key={rem} className="mb-3" style={{ width: `${String(rem)}rem` }}>
-              <TabList label="Tabs">
-                {(['one', 'two'] as const).map((name) => (
-                  <Tab
-                    key={name}
-                    id={`tab-${String(rem)}-${name}`}
-                    selected={tabNow === name}
-                    onSelect={() => {
-                      setTabNow(name);
-                    }}
-                  >
-                    {name === 'one' ? t('ui_help_about_tasks') : t('ui_keys')}
-                  </Tab>
-                ))}
-              </TabList>
-              <p
-                id={`panel-${String(rem)}`}
-                role="tabpanel"
-                aria-labelledby={`tab-${String(rem)}-${tabNow}`}
-                className="m-0 pt-2 text-small text-muted"
-              >
-                {tabNow}
-              </p>
-            </div>
-          ))}
-        </Section>
         <Section title="Help (? or the bar’s button)">
           <div className="flex flex-wrap gap-2">
             <Button
               onClick={() => {
-                setHelp('about');
+                setHelp(openedOn(screen, 'screen' satisfies HelpOpen));
               }}
             >
               The bar’s button
             </Button>
             <Button
               onClick={() => {
-                setHelp('keys');
+                setHelp(openedOn(screen, 'keys'));
               }}
             >
               ?
@@ -1089,22 +1090,6 @@ function Gallery() {
                 {name}
               </Button>
             ))}
-            <Button
-              pressed={helpDiff}
-              onClick={() => {
-                setHelpDiff(!helpDiff);
-              }}
-            >
-              A diff
-            </Button>
-            <Button
-              pressed={diffGo}
-              onClick={() => {
-                setDiffGo(!diffGo);
-              }}
-            >
-              d goes to a diff
-            </Button>
             <Button
               pressed={mac}
               onClick={() => {
@@ -1150,13 +1135,11 @@ function Gallery() {
           }}
           save={saveEdit}
         />
-        <KeysDialog
+        <HelpDialog
           open={help}
           screen={screen}
-          diff={helpDiff}
-          diffGo={diffGo}
-          backWords=""
           mac={mac}
+          lists={galleryHelp}
           onClosed={() => {
             setHelp(null);
           }}

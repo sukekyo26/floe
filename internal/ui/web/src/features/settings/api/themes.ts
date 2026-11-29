@@ -1,22 +1,10 @@
 import type { Client } from '@/lib/api-client';
 import { t } from '@/lib/t';
+import type { KitEntry, Mistake } from '@/types/kit';
 import type { MessageKey } from '@/types/messages.gen';
 import { PAGES_API } from '@/utils/page-urls';
 
-export interface Theme {
-  name: string;
-  about: string;
-  // dir is where one's own theme is, '' for a built-in one
-  dir: string;
-}
-
-// A mistake that stops every drawing: one's own parts, themes or templates
-export interface Mistake {
-  file?: string;
-  line?: number;
-  column?: number;
-  text: string;
-}
+export type Theme = KitEntry;
 
 // ThemesRead is GET /api/themes: the themes, the default chosen and the task mode; settings is why settings.json could
 // not be read, drawing what keeps every page from being drawn

@@ -74,7 +74,7 @@ export function TasksRoute({ name }: { readonly name: string | null }) {
         taskUp={name === null ? undefined : up}
         onFind={openFind}
         onHelp={() => {
-          openHelp('about');
+          openHelp('screen');
         }}
         onSettings={openSettings}
       />

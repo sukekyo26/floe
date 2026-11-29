@@ -14,6 +14,7 @@ import (
 	"floe/internal/files"
 	"floe/internal/i18n"
 	"floe/internal/store"
+	floeversion "floe/internal/version"
 	"floe/internal/yamlpos"
 )
 
@@ -342,7 +343,7 @@ func TestNewBoot(t *testing.T) {
 		got := newBoot(c, Frame, "a", true, "3")
 		want := boot{
 			Screen: Frame, Lang: lang, Messages: c.Formats("ui_"), Framed: "a", Served: true, Version: "3",
-			States: store.States, MaxURLs: store.MaxURLs,
+			States: store.States, MaxURLs: store.MaxURLs, Floe: floeversion.String(),
 		}
 		if !reflect.DeepEqual(got, want) {
 			t.Errorf("%s: newBoot gave %+v, want %+v", lang, got, want)
@@ -357,7 +358,7 @@ func TestReactPage(t *testing.T) {
 
 	b := boot{
 		Screen: Tasks, Lang: "ja", Messages: map[string]string{"x": "</script><b>", "y": "a b"}, Framed: "f",
-		Served: true, Version: "2", States: store.States, MaxURLs: 7,
+		Served: true, Version: "2", States: store.States, MaxURLs: 7, Floe: "1.2.3",
 	}
 	out, err := reactPage(b)
 	if err != nil {

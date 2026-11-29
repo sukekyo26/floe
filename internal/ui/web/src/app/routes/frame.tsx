@@ -71,10 +71,7 @@ export function FrameRoute() {
   const up = frameUp(back, order);
   const words = backWords(back);
 
-  const { openers, openFind, findToggle, openHelp, openSettings, modals } = useScreenModals('frame', {
-    diff,
-    backWords: words,
-  });
+  const { openers, openFind, findToggle, openHelp, openSettings, modals } = useScreenModals('frame');
   const actions = () => document.getElementById('frame-actions');
   const keys = appKeys({
     rows: frameRows({
@@ -150,7 +147,7 @@ export function FrameRoute() {
         seeking={seeking}
         onFind={openFind}
         onHelp={() => {
-          openHelp('about');
+          openHelp('screen');
         }}
         onSettings={openSettings}
       />
