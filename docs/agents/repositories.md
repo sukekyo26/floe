@@ -18,7 +18,7 @@ A repository with `.floe/repository.yaml` at its root keeps documents as data fi
 
 - To change a template's keys, change its `schema.json`, `page.html`, `example.yaml`, and `words.yaml` where the page draws a word for the key (`floe repository template guide`, *What to read*) and every data file that names it, draw, and commit it all in one change.
 - In a merge conflict, settle the `.yaml` and draw again; do not mend the page by hand.
-- To delete a document, delete its `.yaml` and its `.html`; to rename one, rename the `.yaml`, delete the old `.html`, and draw with `floe repository render`. Then run `floe repository check` and commit the change whole (the check does not find a page left without its data file). Keep a document in each directory of `documents`: git keeps no empty directory, and the check refuses a directory that is not there.
+- To delete a document, delete its `.yaml` and its `.html`; to rename one, rename the `.yaml`, delete the old `.html`, and draw with `floe repository render`. Then run `floe repository check` and commit the change whole (the check does not find a page left without its data file). Add a new document before you delete the last one of a directory of `documents`, or take that directory out of `documents` (deleting its last file with `git rm` removes the directory, git keeps no empty one, and the check refuses a directory that is not there).
 - A page is drawn in the theme its data file names with `theme:`, else `default`: the theme picked on the management page does not reach it, and a template has none. When the user names a theme, write `theme:` in each data file.
 
 ## Show the documents
