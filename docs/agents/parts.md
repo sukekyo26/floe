@@ -421,7 +421,7 @@ A part that takes code's look (`looks: [code]`, as `diff` and `terminal` do) rea
 
 ## What `floe part check` refuses
 
-`floe part check` reads every part, look and shared schema of yours and every theme (whose files need the parts), over floe's own, and prints every mistake (exit code 1); when they are right, one line on stderr of the directories it read and the names of yours there (`checked your own parts in <directory>: 1 (quote); your own themes in <directory>: none`). With parts of yours it compiles floe's templates with them too. It refuses, by kind:
+`floe part check` reads every part, look and shared schema of yours and every theme (whose files need the parts), over floe's own, and prints every mistake (exit code 1); when they are right, one line on stderr of the directories it read, the names of yours there and the parts whose `example.yaml` it drew (`checked your own parts in <directory>: 1 (quote); examples drawn: 1 (quote); your own themes in <directory>: none`). With parts of yours it compiles floe's templates with them too, and draws the `example.yaml` of each that has one. It refuses, by kind:
 
 - a name, a link, a file or a directory that breaks the rules of *Where parts are* and *Files*;
 - a part without a `part.html` or `part.css`, a look without a `part.css`, and a look with a file a look does not read;

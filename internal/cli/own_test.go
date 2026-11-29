@@ -468,7 +468,7 @@ func TestTemplateCheck(t *testing.T) {
 }
 
 // floe part check draws the example.yaml of each part of one's own that has one, with floe's templates and the images
-// of its assets/, every mistake told together; a part without one is not drawn. A template of one's own is not read,
+// of its assets/, every mistake told together, and names those it drew; a part without one is not drawn. A template of one's own is not read,
 // though there is one that would draw the example.
 func TestPartCheckExample(t *testing.T) {
 	t.Parallel()
@@ -515,7 +515,8 @@ func TestPartCheckExample(t *testing.T) {
 			code, stdout, stderr := runEnv(dir, env, "part", "check")
 			want := tt.want(dir)
 			got := strings.Split(strings.TrimSuffix(mistakes(stderr), "\n"), "\n")
-			ok := code == map[bool]int{true: 0, false: 1}[want == nil] && stdout == "" && (want != nil || mistakes(stderr) == "")
+			drew := strings.Contains(stderr, "; examples drawn: 1 (mine); ")
+			ok := code == map[bool]int{true: 0, false: 1}[want == nil] && stdout == "" && (want != nil || mistakes(stderr) == "" && drew)
 			for i, w := range want {
 				ok = ok && len(got) == len(want) && strings.HasPrefix(got[i], w)
 			}

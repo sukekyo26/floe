@@ -1,7 +1,7 @@
 $ floe part check
 exit 0
 --- stderr
-checked your own parts in no directory (FLOE_PARTS_DIR is not set): none; your own themes in no directory (FLOE_THEMES_DIR is not set): none
+checked your own parts in no directory (FLOE_PARTS_DIR is not set): none; examples drawn: none; your own themes in no directory (FLOE_THEMES_DIR is not set): none
 $ floe template check
 exit 0
 --- stderr

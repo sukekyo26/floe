@@ -8,7 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Add an example to each of floe's parts, which `floe part show <part> example.yaml` prints to copy from. A part of your own may have one too, `example.yaml` with the images it names in `assets/`, as a template does: `floe part check` and `floe theme check` draw it with floe's templates and tell its mistakes at it.
+- Add an example to each of floe's parts, which `floe part show <part> example.yaml` prints to copy from. A part of your own may have one too, `example.yaml` with the images it names in `assets/`, as a template does: `floe part check` and `floe theme check` draw it with floe's templates, tell its mistakes at it, and name the parts whose example they drew in the line they print when there is no mistake (`examples drawn: 1 (quote)`).
 
 ### Changed
 

@@ -213,7 +213,7 @@ floe のテンプレートの節に書ける部品（floe の `any.json` の鍵�
 
 ## `floe part check`
 
-`FLOE_PARTS_DIR` の部品・見た目・共有の schema と `FLOE_THEMES_DIR` のテーマを floe のものの上で読み、すべての誤りを出します（終了コード 1）。共有の schema は、どれかの schema が名指すかによらず、その根から確かめます。自分の部品があれば、floe のテンプレートもそれとともにコンパイルします。正しければ、読んだ置き場所と、そこにある自分のものの名前（無ければ none）を、標準エラーに 1 行出します（終了コード 0）：`checked your own parts in …/parts: 1 (quote); your own themes in …/themes: none`。`floe theme check` も同じです。テーマの `<部品名>.css` は部品があることを前提にするので、部品とテーマは一緒に確かめます。
+`FLOE_PARTS_DIR` の部品・見た目・共有の schema と `FLOE_THEMES_DIR` のテーマを floe のものの上で読み、すべての誤りを出します（終了コード 1）。共有の schema は、どれかの schema が名指すかによらず、その根から確かめます。自分の部品があれば、floe のテンプレートもそれとともにコンパイルし、`example.yaml` のある部品はそれを floe のテンプレートで描きます（その誤りはそのファイルで言います）。正しければ、読んだ置き場所と、そこにある自分のものの名前、見本を描いた部品の名前（無ければ none）を、標準エラーに 1 行出します（終了コード 0）：`checked your own parts in …/parts: 1 (quote); examples drawn: 1 (quote); your own themes in …/themes: none`。`floe theme check` も同じです。テーマの `<部品名>.css` は部品があることを前提にするので、部品とテーマは一緒に確かめます。
 
 部品の中身は [parts.md](agents/parts.md)、テーマの中身は [themes.md](agents/themes.md) にあります。
 

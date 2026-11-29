@@ -8,7 +8,7 @@ floe の主要な変更を記録します。フォーマットは
 
 ### 追加
 
-- 追加：floe の部品それぞれに見本を付け、`floe part show <part> example.yaml` で写せるようにしました。自作の部品にも、テンプレートと同じく `example.yaml` と、それが使う画像の `assets/` を置けます。`floe part check` と `floe theme check` は、それを floe のテンプレートで描き、誤りをその場所で言います。
+- 追加：floe の部品それぞれに見本を付け、`floe part show <part> example.yaml` で写せるようにしました。自作の部品にも、テンプレートと同じく `example.yaml` と、それが使う画像の `assets/` を置けます。`floe part check` と `floe theme check` は、それを floe のテンプレートで描き、誤りをその場所で言い、誤りが無いときに出す 1 行に、見本を描いた部品の名前を足します（`examples drawn: 1 (quote)`）。
 
 ### 変更
 

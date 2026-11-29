@@ -213,7 +213,7 @@ Make the part `<name>` in `FLOE_PARTS_DIR`: a `schema.json`, a `part.html` of it
 
 ## `floe part check`
 
-Read the parts, looks and shared schemas in `FLOE_PARTS_DIR` and the themes in `FLOE_THEMES_DIR`, over floe's own, and print every mistake of them (exit code 1), a shared schema's too, checked from its root whether a schema names it or not. With parts of your own, it compiles floe's templates with them too. When they are right, it prints on stderr one line of the directories read and the names of yours there, or none (exit code 0): `checked your own parts in …/parts: 1 (quote); your own themes in …/themes: none`. `floe theme check` does the same: a theme's `<part>.css` needs its part, so parts and themes are checked together.
+Read the parts, looks and shared schemas in `FLOE_PARTS_DIR` and the themes in `FLOE_THEMES_DIR`, over floe's own, and print every mistake of them (exit code 1), a shared schema's too, checked from its root whether a schema names it or not. With parts of your own, it compiles floe's templates with them too, and draws the `example.yaml` of each that has one with floe's templates (a mistake of it is told at it). When they are right, it prints on stderr one line of the directories read, the names of yours there and the parts whose example it drew, or none (exit code 0): `checked your own parts in …/parts: 1 (quote); examples drawn: 1 (quote); your own themes in …/themes: none`. `floe theme check` does the same: a theme's `<part>.css` needs its part, so parts and themes are checked together.
 
 [parts.md](agents/parts.md) tells what a part holds, and [themes.md](agents/themes.md) what a theme holds.
 

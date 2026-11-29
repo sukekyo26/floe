@@ -308,6 +308,7 @@ func (a *app) checkPartsThemes() error {
 	}
 	store := a.iconStore()
 	var found usererr.List
+	var drawn []string
 	defer a.drawn()
 	for _, e := range k.Parts() {
 		p, ok := k.Part(e.Name)
@@ -318,11 +319,12 @@ func (a *app) checkPartsThemes() error {
 		if failed := found.Add(err); failed != nil {
 			return failed
 		}
+		drawn = append(drawn, e.Name)
 	}
 	if err := found.Err(); err != nil {
 		return err
 	}
-	a.warn("cli_checked_parts_themes", placeOf(places, ownParts), checkedOwn(k.Parts()),
+	a.warn("cli_checked_parts_themes", placeOf(places, ownParts), checkedOwn(k.Parts()), checkedNames(drawn),
 		placeOf(places, ownThemes), checkedOwn(k.Themes()))
 	return nil
 }
@@ -346,6 +348,11 @@ func checkedOwn(entries []kit.Entry) string {
 			names = append(names, e.Name)
 		}
 	}
+	return checkedNames(names)
+}
+
+// checkedNames tells names: their count and the names, or none.
+func checkedNames(names []string) string {
 	if len(names) == 0 {
 		return english.Msg("cli_checked_none")
 	}

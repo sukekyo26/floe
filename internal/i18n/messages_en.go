@@ -388,7 +388,7 @@ var messagesEN = map[string]string{
 	"cli_new_exists":             "there is something of this name here already: pick another name, or remove it",
 	"cli_new_no_dir":             "there is no default directory, as %s is not an absolute path; set %s to an absolute path",
 	"cli_checked_templates":      "checked your own templates in %s: %s",
-	"cli_checked_parts_themes":   "checked your own parts in %s: %s; your own themes in %s: %s",
+	"cli_checked_parts_themes":   "checked your own parts in %s: %s; examples drawn: %s; your own themes in %s: %s",
 	"cli_checked_none":           "none",
 	"cli_checked_no_dir":         "no directory (%s is not set)",
 	"cli_checked_some":           "%d (%s)",
