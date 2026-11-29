@@ -1,0 +1,9 @@
+template: report
+lang: en
+title: 'The part facts'
+sections:
+  - heading: 'facts'
+    parts:
+      - facts:
+          - { name: Owner, value: 'The platform team' }
+          - { name: State, value: { pill: 'on track', tone: good } }

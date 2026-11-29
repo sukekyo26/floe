@@ -1,0 +1,11 @@
+template: report
+lang: en
+title: 'The part tree'
+sections:
+  - heading: 'tree'
+    parts:
+      - tree:
+          - { path: pages/, note: 'what export writes' }
+          - { path: pages/home.md, change: changed }
+          - { path: pages/old.md, change: removed }
+          - { path: pages/new/index.md, change: added }

@@ -1,0 +1,9 @@
+template: report
+lang: en
+title: 'The part keys'
+sections:
+  - heading: 'keys'
+    parts:
+      - keys:
+          - { keys: [Ctrl, K], text: 'Search the wiki' }
+          - { keys: [g, h], text: 'Go home' }

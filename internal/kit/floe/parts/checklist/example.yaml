@@ -1,0 +1,9 @@
+template: report
+lang: en
+title: 'The part checklist'
+sections:
+  - heading: 'checklist'
+    parts:
+      - checklist:
+          - { text: 'Freeze edits', done: true }
+          - text: 'Copy the **attachments**'

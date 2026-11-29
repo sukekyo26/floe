@@ -1,0 +1,16 @@
+template: report
+lang: en
+title: 'The part chart'
+sections:
+  - heading: 'chart'
+    parts:
+      - chart:
+          kind: line
+          title: 'Pages copied'
+          unit: pages
+          x: [Mon, Tue, Wed, Thu, Fri]
+          series:
+            - { name: Copied, values: [120, 340, 610, 980, 1200] }
+            - { name: Checked, values: [80, 200, 400, 700, 950] }
+            - { name: Failed, values: [10, 30, 25, 40, 20] }
+            - { name: Skipped, values: [5, 15, 60, 80, 100] }

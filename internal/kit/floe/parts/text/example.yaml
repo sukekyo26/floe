@@ -1,0 +1,14 @@
+template: report
+lang: en
+title: 'The part text'
+sections:
+  - heading: 'text'
+    parts:
+      - text: |
+          The pages move over **one weekend**; the old wiki stays readable until the new one opens.
+
+          > Read-only means read-only: [the freeze](/a/freeze/) covers `comments` too.
+
+          | Day | What |
+          | --- | --- |
+          | Saturday | copy the pages |

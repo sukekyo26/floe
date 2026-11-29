@@ -1,0 +1,13 @@
+template: report
+lang: en
+title: 'The part note'
+sections:
+  - heading: 'note'
+    parts:
+      - note:
+          tone: warn
+          title: 'Heads up'
+          text: |
+            Anyone editing during the freeze loses their changes; [the plan](/a/plan/) and `freeze.sh` say when.
+
+            > Saved drafts are lost too: [the drafts](/a/drafts/) and `drafts.sh`.

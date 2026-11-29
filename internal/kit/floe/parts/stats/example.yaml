@@ -1,0 +1,11 @@
+template: report
+lang: en
+title: 'The part stats'
+sections:
+  - heading: 'stats'
+    parts:
+      - stats:
+          - { label: 'Pages', value: '1,840' }
+          - { label: 'Broken links', value: '120', from: '155', better: 'lower' }
+          - { label: 'Copied', value: '95', unit: '%', tone: 'good' }
+          - { label: 'Owners left', value: '3', tone: 'warn' }

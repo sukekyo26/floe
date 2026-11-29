@@ -1,0 +1,10 @@
+template: report
+lang: en
+title: 'The part fields'
+sections:
+  - heading: 'fields'
+    parts:
+      - fields:
+          - { name: read_only, type: bool, required: true, text: 'Refuses edits', default: false }
+          - { name: banner, type: string, text: 'Shown on every page' }
+          - { name: port, type: number, default: '8080' }

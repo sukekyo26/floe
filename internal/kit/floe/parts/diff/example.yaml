@@ -1,0 +1,14 @@
+template: report
+lang: en
+title: 'The part diff'
+sections:
+  - heading: 'diff'
+    parts:
+      - diff:
+          file: wiki.conf
+          lang: ini
+          text: |
+            @@ -1,2 +1,2 @@
+            -read_only = false
+            +read_only = true
+             banner = "Moved"

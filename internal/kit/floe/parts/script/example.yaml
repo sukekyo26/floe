@@ -1,0 +1,12 @@
+template: report
+lang: en
+title: 'The part script'
+sections:
+  - heading: 'script'
+    parts:
+      - script:
+          data: { pages: 1840 }
+          js: |
+            function (el, data) {
+              el.textContent = `${data.pages} pages`;
+            }

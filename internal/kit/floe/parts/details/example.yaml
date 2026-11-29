@@ -1,0 +1,18 @@
+template: report
+lang: en
+title: 'The part details'
+sections:
+  - heading: 'details'
+    parts:
+      - details:
+          title: 'Can I edit during the freeze?'
+          open: true
+          parts:
+            - text: |
+                No: edits are lost.
+
+                | Edit | Kept |
+                | --- | --- |
+                | Page | no |
+
+                Wait for the new host.

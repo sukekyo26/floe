@@ -1,0 +1,16 @@
+template: report
+lang: en
+title: 'The part options'
+sections:
+  - heading: 'options'
+    parts:
+      - options:
+          - title: 'Copy in one go'
+            text: 'Two days of read-only, as [the plan](/a/plan/) says: `export --all`.'
+            pros: ['Simple', 'One check of the links']
+            cons: ['Longer freeze']
+            pick: 'Recommended'
+          - title: 'Copy by space'
+            text: 'Each space is copied apart, the most read first.'
+            pros: ['Short freezes']
+            cons: ['Links break between spaces', 'Twice the work']

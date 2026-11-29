@@ -1,0 +1,12 @@
+template: report
+lang: en
+title: 'The part terminal'
+sections:
+  - heading: 'terminal'
+    parts:
+      - terminal:
+          shell: bash
+          steps:
+            - run: 'wiki export --all --out pages/'
+              out: '1840 pages written to pages/'
+            - run: 'linkcheck pages/'

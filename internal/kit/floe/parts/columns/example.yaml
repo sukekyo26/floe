@@ -1,0 +1,23 @@
+template: report
+lang: en
+title: 'The part columns'
+sections:
+  - heading: 'columns'
+    parts:
+      - columns:
+          - title: 'Before'
+            parts:
+              - code:
+                  file: 'wiki.conf'
+                  lang: 'ini'
+                  text: |
+                    host = old-wiki
+                    read_only = false
+          - title: 'After'
+            parts:
+              - code:
+                  file: 'wiki.conf'
+                  lang: 'ini'
+                  text: |
+                    host = new-wiki
+                    read_only = true

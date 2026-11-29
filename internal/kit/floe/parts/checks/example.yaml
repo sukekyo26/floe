@@ -1,0 +1,17 @@
+template: report
+lang: en
+title: 'The part checks'
+sections:
+  - heading: 'checks'
+    parts:
+      - checks:
+          - title: 'Do names in Japanese go through?'
+            result: 'ok'
+            actual: 'Saved as UTF-8, and found by a search.'
+            how: '`curl`, adding and searching'
+          - title: 'Does a wrong password stop after five?'
+            result: 'ng'
+            actual: 'After four; `>=` is written for `>`.'
+          - title: 'Does it go through the proxy?'
+            result: 'unchecked'
+            actual: 'Not from here; the network team was asked.'

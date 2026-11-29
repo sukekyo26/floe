@@ -1,0 +1,12 @@
+template: report
+lang: en
+title: 'The part code'
+sections:
+  - heading: 'code'
+    parts:
+      - code:
+          file: old-wiki.conf
+          text: |
+            # Read-only from Friday evening
+            read_only = true
+            banner = "This wiki has moved to the new host."

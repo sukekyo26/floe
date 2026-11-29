@@ -1,0 +1,9 @@
+template: report
+lang: en
+title: 'The part links'
+sections:
+  - heading: 'links'
+    parts:
+      - links:
+          - { title: 'Migration guide', url: '/a/guide/', text: 'How the copy works' }
+          - { title: 'Old wiki', url: '/a/old-wiki/' }

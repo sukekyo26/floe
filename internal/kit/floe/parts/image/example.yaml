@@ -1,0 +1,10 @@
+template: report
+lang: en
+title: 'The part image'
+sections:
+  - heading: 'image'
+    parts:
+      - image:
+          file: 'assets/screen.svg'
+          alt: 'The new wiki: its bar, the list of spaces and two pages'
+          caption: 'Figure 1: the new wiki'
