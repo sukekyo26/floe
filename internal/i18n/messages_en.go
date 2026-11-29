@@ -917,7 +917,7 @@ var messagesEN = map[string]string{
 	"ui_help_page":               "Opening a page",
 	"ui_help_page_text":          "A page opens beside the list, or whole in a screen of its own.",
 	"ui_help_whole":              "Whole",
-	"ui_help_whole_text":         "Enter or a second press on a row opens it whole. j and k go on to the next pages of the list.",
+	"ui_help_whole_text":         "Press Enter on a row, or click again a row whose page is open beside the list (a double click does too), to open it whole. j and k go on to the next and previous pages of the list.",
 	"ui_help_versions_text":      "Each publish that changes a page keeps a new version. Pick one to read it.",
 	"ui_help_diff":               "Diff",
 	"ui_help_diff_text":          "What changed since the version you read before, in colour.",

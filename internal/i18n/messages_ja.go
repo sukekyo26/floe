@@ -906,7 +906,7 @@ var messagesJA = map[string]string{
 	"ui_help_page":               "ページを開く",
 	"ui_help_page_text":          "ページは一覧の横か、全画面で開きます。",
 	"ui_help_whole":              "全画面",
-	"ui_help_whole_text":         "行で Enter を押すか、もう一度押すと全画面で開きます。j と k で一覧の次のページへ移ります。",
+	"ui_help_whole_text":         "行で Enter キーを押すか、右に開いている行をもう一度クリックする（ダブルクリックでも）と、全画面で開きます。j と k で一覧の次・前のページへ移ります。",
 	"ui_help_versions_text":      "内容を変えて publish するたびに新しい版が残ります。版を選ぶと、その版を読めます。",
 	"ui_help_diff":               "差分",
 	"ui_help_diff_text":          "前に読んだ版から変わった所を、色で示します。",
