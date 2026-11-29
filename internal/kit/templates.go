@@ -344,13 +344,14 @@ func (t *Template) asset(name string) (template.URL, error) {
 }
 
 // Images returns the files of the assets/ of t by their path from t's directory (assets/…), as a data file beside
-// them names them: for its example to be drawn where the images are sent, not read from a directory.
+// them names them: for its example to be drawn where the images are sent, not read from a directory. Each is read as
+// any image is (ImageFile: a regular file, of maxImage at most), now, as a file may have changed since t was read.
 func (t *Template) Images() (map[string][]byte, error) {
 	out := make(map[string][]byte, len(t.assets))
-	for p := range t.assets {
-		b, err := fs.ReadFile(t.images, p)
+	for _, p := range slices.Sorted(maps.Keys(t.assets)) {
+		b, _, err := ImageFile(t.images, p, t.imagesDir, "assets/")
 		if err != nil {
-			return nil, usererr.CannotRead(under(t.imagesDir, p), err)
+			return nil, assetPlaced(t.imagesDir, p, err)
 		}
 		out["assets/"+p] = b
 	}
@@ -420,9 +421,14 @@ func (a *assetsOf) check(p string) error {
 // placed is err, of the file p of the assets: a mistake of its name at it; err as it is when it has a place (the
 // directory that cannot be opened) or is floe's failure.
 func (a *assetsOf) placed(p string, err error) error {
+	return assetPlaced(a.dir, p, err)
+}
+
+// assetPlaced is err, of the file p of the assets in dir: a mistake of its name at it; err as it is when it has a place.
+func assetPlaced(dir, p string, err error) error {
 	var e *usererr.Error
 	if errors.As(err, &e) && e.File() == "" {
-		return e.PlacedAt(under(a.dir, p), 0, 0)
+		return e.PlacedAt(under(dir, p), 0, 0)
 	}
 	return err
 }
