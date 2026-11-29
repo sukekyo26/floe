@@ -968,6 +968,7 @@ var messagesEN = map[string]string{
 	"ui_help_own_text":             "Templates, parts and themes of your own are made by your agent. Ask it, for example, for a template for meeting minutes: it reads the guide below, makes one and checks it.",
 	"ui_help_own_guides":           "The guides your agent reads",
 	"ui_help_own_dirs":             "Folders this server reads your own from",
+	"ui_help_icons_ask":            "Ask your agent to add the %s icons.",
 	"ui_help_other":                "Outside the management page",
 	"ui_help_icons_failed":         "Failed to search the icons: %s",
 	"ui_help_icons_absent":         "Not fetched",

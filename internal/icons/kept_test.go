@@ -47,7 +47,7 @@ func TestKept(t *testing.T) {
 			}
 		case "aws", "gcp", "azure":
 			// gcp's index is broken, the others are not fetched
-			if k.Builtin || k.Count != 0 || k.Err == nil || k.Absent == (k.Set == "gcp") {
+			if k.Builtin || k.Count != 0 || k.Err == nil || k.Absent == (k.Set == "gcp") || k.Title == "" || k.Title == k.Set {
 				t.Errorf("%s: %+v", k.Set, k)
 			}
 		}

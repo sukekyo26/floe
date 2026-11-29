@@ -160,6 +160,7 @@ export type MessageKey =
   | 'ui_help_group_use'
   | 'ui_help_icons'
   | 'ui_help_icons_absent'
+  | 'ui_help_icons_ask'
   | 'ui_help_icons_builtin'
   | 'ui_help_icons_count'
   | 'ui_help_icons_failed'

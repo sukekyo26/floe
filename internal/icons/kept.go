@@ -1,16 +1,19 @@
 package icons
 
 import (
+	"cmp"
 	"errors"
 	"slices"
 
 	"floe/internal/usererr"
 )
 
-// SetKept is an icon set as a store holds it: its version and how many icons it has, or Err, why they cannot be read:
-// Absent, not fetched, told with how to fetch it, or an index that is broken.
+// SetKept is an icon set as a store holds it, Title what it is called (its name when it has no other): its version and
+// how many icons it has, or Err, why they cannot be read: Absent, not fetched, told with how to fetch it, or an index
+// that is broken.
 type SetKept struct {
 	Set     string
+	Title   string
 	Builtin bool
 	Version string
 	Count   int
@@ -23,7 +26,9 @@ type SetKept struct {
 func (s *Store) Kept() []SetKept {
 	out := make([]SetKept, 0, len(kits))
 	for _, k := range slices.SortedStableFunc(slices.Values(kits), compareBuiltin) {
-		got := SetKept{Set: k.name, Builtin: k.builtin, Version: "", Count: 0, Absent: false, Err: nil}
+		got := SetKept{
+			Set: k.name, Title: cmp.Or(k.title, k.name), Builtin: k.builtin, Version: "", Count: 0, Absent: false, Err: nil,
+		}
 		switch idx, err := s.readIndex(k); {
 		case err != nil:
 			got.Err = err

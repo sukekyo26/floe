@@ -28,7 +28,7 @@ export function HelpIcons({ read, search = (set, words) => searchIconsOf(client,
   const [searching] = useState(() => createIconSearch(search));
   const got = useStore(searching.state);
   // The sets that can be searched: those of the server, none not fetched or broken
-  const kept = sets.filter((s) => !s.said);
+  const kept = sets.filter((s) => !s.absent && !s.said);
   const chosen = set || (kept[0]?.set ?? '');
   if (!read || read.drawing) return null;
 
@@ -100,12 +100,12 @@ export function HelpIcons({ read, search = (set, words) => searchIconsOf(client,
 
 // setState is the mark of a set: built in, fetched, or none for one that cannot be read
 function setState(s: IconSet): MessageKey | null {
-  if (s.said) return null;
+  if (s.absent || s.said) return null;
   return s.builtin ? 'ui_help_icons_builtin' : 'ui_help_icons_fetched';
 }
 
-// SetCard is a set's name, built in or fetched, what it holds, and how many of which version; or, not fetched, a note of
-// how to fetch it as the server words it; or why its index cannot be read, in the colour of a mistake
+// SetCard is a set's name, built in or fetched, what it holds, and how many of which version; or, not fetched, a note to
+// ask an agent to add it (the agent's command tells the rest); or why its index cannot be read, in the colour of a mistake
 function SetCard({ set: s }: { readonly set: IconSet }) {
   const state = setState(s);
   return (
@@ -116,8 +116,8 @@ function SetCard({ set: s }: { readonly set: IconSet }) {
       </span>
       <span className="text-small text-muted">{s.about}</span>
       {s.absent ? (
-        <NoteBox testid="icons-said" title={t('ui_help_icons_absent')}>
-          <span className="wrap-anywhere">{s.said}</span>
+        <NoteBox testid="icons-absent" title={t('ui_help_icons_absent')}>
+          {t('ui_help_icons_ask', s.title)}
         </NoteBox>
       ) : s.said ? (
         <span data-testid="icons-said" className="font-mono text-label wrap-anywhere whitespace-pre-wrap text-danger">

@@ -17,8 +17,17 @@ const READ: HelpRead = {
   parts: [{ name: 'table', about: 'A table', dir: '' }],
   themes: [{ name: 'ink', about: 'Ink on paper', dir: '' }],
   icons: [
-    { set: 'lucide', about: 'Line icons', builtin: true, version: '1.72.0', count: 2052, absent: false, said: '' },
-    { set: 'aws', about: 'AWS', builtin: false, version: '', count: 0, absent: true, said: 'run floe icons fetch aws' },
+    {
+      set: 'lucide',
+      title: 'lucide',
+      about: 'Line icons',
+      builtin: true,
+      version: '1.72.0',
+      count: 2052,
+      absent: false,
+      said: '',
+    },
+    { set: 'aws', title: 'AWS', about: 'AWS', builtin: false, version: '', count: 0, absent: true, said: '' },
   ],
   dirs: { templates: '/t/templates', parts: '/t/parts', themes: '/t/themes' },
 };
@@ -102,7 +111,7 @@ describe(HelpDialog, () => {
     const html = draw('icons');
     expect(html).toMatch(/data-name="lucide".*ui_help_icons_builtin.*ui_help_icons_count:2,052/s);
     expect(html).toMatch(
-      /data-name="aws".*data-testid="icons-said" role="note".*ui_help_icons_absent.*run floe icons fetch aws/s,
+      /data-name="aws".*data-testid="icons-absent" role="note".*ui_help_icons_absent.*ui_help_icons_ask:AWS/s,
     );
     expect(html).toMatch(/<select id="help-icons-set"[^>]*><option value="lucide"[^>]*>lucide<\/option><\/select>/);
     expect(html).toContain('ui_help_icons_hint');

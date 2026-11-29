@@ -10,11 +10,12 @@ import (
 	"floe/internal/usererr"
 )
 
-// HelpIcons is an icon set as the help lists it: built in, or fetched with its version and how many icons it has, or
-// Said, why its icons cannot be read (Absent, not fetched, told with how to fetch it, or broken); About in the reader's
-// language.
+// HelpIcons is an icon set as the help lists it, Title what it is called: built in, or fetched with its version and how
+// many icons it has, or Absent, not fetched (the help asks to have an agent fetch it), or Said, why its index cannot be
+// read; About in the reader's language.
 type HelpIcons struct {
 	Set     string `json:"set"`
+	Title   string `json:"title"`
 	About   string `json:"about"`
 	Builtin bool   `json:"builtin"`
 	Version string `json:"version"`
@@ -29,10 +30,10 @@ func iconSets(store *icons.Store, c *i18n.Catalog) []HelpIcons {
 	out := make([]HelpIcons, 0, len(kept))
 	for _, k := range kept {
 		h := HelpIcons{
-			Set: k.Set, About: c.Msg("help_icons_" + k.Set), Builtin: k.Builtin, Version: k.Version, Count: k.Count,
-			Absent: k.Absent, Said: "",
+			Set: k.Set, Title: k.Title, About: c.Msg("help_icons_" + k.Set), Builtin: k.Builtin, Version: k.Version,
+			Count: k.Count, Absent: k.Absent, Said: "",
 		}
-		if k.Err != nil {
+		if k.Err != nil && !k.Absent {
 			h.Said = usererr.Tell(c, k.Err).Render("")
 		}
 		out = append(out, h)

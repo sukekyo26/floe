@@ -13,10 +13,11 @@ export interface HelpRead {
   drawing?: { mistakes?: Mistake[]; failure?: string };
 }
 
-// IconSet is an icon set as the server holds it: said is why its icons cannot be read ('' when they can), absent when
-// it is not fetched, said then telling how to fetch it
+// IconSet is an icon set as the server holds it, title what it is called: absent when it is not fetched, said why its
+// index cannot be read ('' when it can)
 export interface IconSet {
   set: string;
+  title: string;
   about: string;
   builtin: boolean;
   version: string;

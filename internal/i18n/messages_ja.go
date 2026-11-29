@@ -957,6 +957,7 @@ var messagesJA = map[string]string{
 	"ui_help_own_text":             "テンプレート・部品・テーマは、エージェントに頼んで作れます。例えば「議事録のテンプレートを作って」と頼むと、エージェントが次の手引きを読んで作り、検証まで行います。",
 	"ui_help_own_guides":           "エージェントが読む手引き",
 	"ui_help_own_dirs":             "このサーバーが自作のものを読むフォルダ",
+	"ui_help_icons_ask":            "エージェントに「%s のアイコンを追加して」と依頼してください。",
 	"ui_help_other":                "管理ページの外で",
 	"ui_help_icons_failed":         "アイコンの検索に失敗しました：%s",
 	"ui_help_icons_absent":         "未取得",
