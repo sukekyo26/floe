@@ -108,6 +108,8 @@ func (gr *group) through(i int, up bool) int {
 // of 6, so that a box stands over the boxes it leads to: boxes of one link in and one out first, then the rest as
 // written. Points are not pulled: wire puts each at its link's column. It stops when nothing moves, or after
 // maxPulls, and returns the pulls taken.
+// LIMIT: the median of two is their middle, so a box with two edges out stands between the two boxes they reach, off
+// the line of either; a flow through it steps there.
 func (gr *group) pull() int {
 	pull := 0
 	for pull < maxPulls {
