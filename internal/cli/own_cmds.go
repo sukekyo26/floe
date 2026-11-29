@@ -164,7 +164,8 @@ floe template check takes. Nothing is written over: with anything of that name t
 		Short: "Check the templates of your own, drawing each one's example.yaml and example.ja.yaml",
 		Long: "Read the templates under " + h.place("templates") + h.text(` with the parts and themes of your own,
 as floe part check does, then draw the example.yaml of each template of your own, and its
-example.ja.yaml when it has one, as floe check draws a data file.`) + ` Every mistake is printed, and then the warnings of the examples drawn; the exit code is 1
+example.ja.yaml when it has one, as floe check draws a data file.`) + `
+Every mistake is printed, and then the warnings of the examples drawn; the exit code is 1
 when there is a mistake. When there is none, it prints on stderr the directory it read and the names of
 the templates of yours there, or none, on one line.`,
 		Args: cobra.NoArgs,
