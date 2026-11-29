@@ -208,7 +208,15 @@ func (a *app) ownPlaces(templates bool, made *ownAt) []ownAt {
 // kit returns floe's own with one's own over them, templates too when templates: what a page is drawn with. A
 // mistake of one's own, used or not, stops it.
 func (a *app) kit(templates bool) (*kit.Kit, error) {
-	return kitOf(a.ownPlaces(templates, nil), templates)
+	k, _, err := a.kitAt(templates)
+	return k, err
+}
+
+// kitAt is kit, with the places it read (ownPlaces), which a check tells.
+func (a *app) kitAt(templates bool) (*kit.Kit, []ownAt, error) {
+	places := a.ownPlaces(templates, nil)
+	k, err := kitOf(places, templates)
+	return k, places, err
 }
 
 // kitOf is kit of the places of one read (ownPlaces): templates' is told and read only when templates.

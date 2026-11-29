@@ -187,7 +187,7 @@ Make the template `<name>` in `FLOE_TEMPLATES_DIR`: a `page.html`, a `schema.jso
 
 Read the templates in `FLOE_TEMPLATES_DIR` with the parts and themes of your own, as `floe part check` does, then draw the `example.yaml` of each template of your own as `floe check` draws a data file.
 
-- The mistakes are printed (exit code 1): those of the files, and the examples drawn once the files have none; then the warnings of the examples drawn. Nothing is printed when they are right and have no warning (exit code 0).
+- The mistakes are printed (exit code 1): those of the files, and the examples drawn once the files have none; then the warnings of the examples drawn. When there is no mistake, it prints on stderr one line of the directory read and the templates of yours checked there, or none (exit code 0): `checked your own templates in /home/u/.config/floe/templates: 1 (memo)`.
 - A file floe does not read in a template (a `template.yaml`, say) is refused: a template holds `page.html`, `schema.json` and `example.yaml`, and `page.css`, `computed.yaml`, `checks.yaml`, `words.yaml` and `assets/` if it likes.
 - Drawing is held to 512 MiB of memory and 30 seconds a file as `floe check`'s is: past either, floe stops and says so at the file it was drawing (exit code 1).
 
@@ -213,7 +213,7 @@ Make the part `<name>` in `FLOE_PARTS_DIR`: a `schema.json`, a `part.html` of it
 
 ## `floe part check`
 
-Read the parts, looks and shared schemas in `FLOE_PARTS_DIR` and the themes in `FLOE_THEMES_DIR`, over floe's own, and print every mistake of them (exit code 1), a shared schema's too, checked from its root whether a schema names it or not. With parts of your own, it compiles floe's templates with them too. Nothing is printed when they are right (exit code 0). `floe theme check` does the same: a theme's `<part>.css` needs its part, so parts and themes are checked together.
+Read the parts, looks and shared schemas in `FLOE_PARTS_DIR` and the themes in `FLOE_THEMES_DIR`, over floe's own, and print every mistake of them (exit code 1), a shared schema's too, checked from its root whether a schema names it or not. With parts of your own, it compiles floe's templates with them too. When they are right, it prints on stderr one line of the directories read and the names of yours there, or none (exit code 0): `checked your own parts in …/parts: 1 (quote); your own themes in …/themes: none`. `floe theme check` does the same: a theme's `<part>.css` needs its part, so parts and themes are checked together.
 
 [parts.md](agents/parts.md) tells what a part holds, and [themes.md](agents/themes.md) what a theme holds.
 

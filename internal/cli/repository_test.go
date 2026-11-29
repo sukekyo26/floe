@@ -163,7 +163,7 @@ func TestRepositoryOwnPlaces(t *testing.T) {
 	}, "docs")
 	env := map[string]string{"FLOE_TEMPLATES_DIR": "relative", "FLOE_PARTS_DIR": "relative"}
 	for _, at := range []string{dir, filepath.Join(dir, ".floe")} {
-		if code, _, stderr := runIn(at, env, "repository", "template", "check"); code != 0 || stderr != "" {
+		if code, _, stderr := runIn(at, env, "repository", "template", "check"); code != 0 || mistakes(stderr) != "" {
 			t.Errorf("floe repository template check in %s = %d, %q", at, code, stderr)
 		}
 	}
@@ -256,7 +256,7 @@ func TestRepositoryOutside(t *testing.T) {
 			"shared/templates/memo/example.yaml": "lang: en\ntemplate: memo\n",
 		}, "docs")
 		testfs.Symlink(t, filepath.Join("..", "shared", "templates"), filepath.Join(dir, ".floe", "templates"))
-		if code, _, stderr := run(dir, "repository", "template", "check"); code != 0 || stderr != "" {
+		if code, _, stderr := run(dir, "repository", "template", "check"); code != 0 || mistakes(stderr) != "" {
 			t.Errorf("floe repository template check = %d, %q", code, stderr)
 		}
 	})

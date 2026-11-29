@@ -19,7 +19,7 @@ In a repository with `.floe/repository.yaml`, put `floe repository` before every
 1. Make a directory for new themes on the same file system as your themes' directory (so that moving the theme in is done at once), and set `FLOE_THEMES_DIR` to its whole path for each command below (in a shell that keeps no variable between commands, on each command).
 2. `floe theme new harbor` makes `harbor` there.
 3. Write its files (*Files*, *Variables*).
-4. Run `floe theme check` until it tells no mistake.
+4. Run `floe theme check` until it tells no mistake. It then prints the directories it read and the names of yours there: check that it names the other directory and `harbor`.
 5. Write data files of `theme: harbor` that hold the parts the theme restyles (`floe template show report example.yaml` is one to start from), draw each with `floe render` (`--out-dir` names where the page goes), and open the pages: the check does not look at what a page shows, nor at CSS that does nothing (*What `floe theme check` refuses*).
 6. Move the directory `harbor` into your themes' directory, and stop setting `FLOE_THEMES_DIR`.
 
@@ -214,7 +214,7 @@ In `cards.css`, `:scope` is the cards as a whole (the part's root) and `.card` i
 
 ## What `floe theme check` refuses
 
-`floe theme check` checks every theme of yours and the parts, looks and shared schemas of yours, as `floe part check` does (a theme's `<name>.css` needs its part). It prints every mistake and exits with code 1 when there is one. For a theme it refuses:
+`floe theme check` checks every theme of yours and the parts, looks and shared schemas of yours, as `floe part check` does (a theme's `<name>.css` needs its part). It prints every mistake and exits with code 1 when there is one; with none, one line on stderr of the directories it read and the names of yours there, as `floe part check` does. For a theme it refuses:
 
 - a theme directory whose name breaks the naming rule or is the name of one of floe's themes, or that is a link to a directory, or a link to a directory in a theme, or your themes' directory equal to, containing or inside the directory of your parts (that of your templates is refused by the commands that read templates: `floe check`, `floe render`, `floe template check` and `floe theme new`);
 - a file or a directory of a name floe does not read (*Files*; a name beginning with `.` is skipped), and a file floe cannot read (a link with no target, a file without permission, a FIFO or a device);

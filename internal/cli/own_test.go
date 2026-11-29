@@ -18,6 +18,18 @@ import (
 
 // runEnv runs floe with args in dir, with the environment env alone, and returns its exit code, stdout and
 // stderr.
+// mistakes is stderr without the line a check that passes prints of what it checked (TestCheckTellsChecked), for
+// tests of what else it prints.
+func mistakes(stderr string) string {
+	var kept []string
+	for line := range strings.Lines(stderr) {
+		if !strings.HasPrefix(line, "checked your own ") {
+			kept = append(kept, line)
+		}
+	}
+	return strings.Join(kept, "")
+}
+
 func runEnv(dir string, env map[string]string, args ...string) (int, string, string) {
 	var stdout, stderr bytes.Buffer
 	getenv := func(key string) string { return env[key] }
@@ -88,7 +100,7 @@ func TestOwnDirs(t *testing.T) {
 				link(t, parts, filepath.Join(dir, "plink"))
 			}
 			for _, args := range [][]string{{"part", "check"}, {"check", "d.yaml"}} {
-				if code, stdout, stderr := runEnv(dir, tt.env, args...); code != tt.code || stdout != "" || stderr != tt.errs {
+				if code, stdout, stderr := runEnv(dir, tt.env, args...); code != tt.code || stdout != "" || mistakes(stderr) != tt.errs {
 					t.Errorf("floe %v = %d, %q, %q; want %d, %q", args, code, stdout, stderr, tt.code, tt.errs)
 				}
 			}
@@ -114,7 +126,7 @@ func TestDirSettingTold(t *testing.T) {
 		t.Helper()
 		env := cli.HomeEnv(filepath.Join(dir, "home"), map[string]string{"FLOE_PORT": "1"})
 		maps.Copy(env, set)
-		if got, _, stderr := runEnv(dir, env, args...); got != code || stderr != errs {
+		if got, _, stderr := runEnv(dir, env, args...); got != code || mistakes(stderr) != errs {
 			t.Errorf("%v floe %v = %d, %q; want %d, %q", set, args, got, stderr, code, errs)
 		}
 	}
@@ -245,7 +257,7 @@ func TestOwnDirsOverlap(t *testing.T) {
 				args = []string{"part", "check"}
 			}
 			code, stdout, stderr := runEnv(dir, env, args...)
-			if code != map[bool]int{true: 0, false: 1}[tt.errs == ""] || stdout != "" || stderr != tt.errs {
+			if code != map[bool]int{true: 0, false: 1}[tt.errs == ""] || stdout != "" || mistakes(stderr) != tt.errs {
 				t.Errorf("floe %v = %d, %q, %q; want %q", args, code, stdout, stderr, tt.errs)
 			}
 		})
@@ -448,7 +460,7 @@ func TestTemplateCheck(t *testing.T) {
 			if want != "" {
 				want += "\n"
 			}
-			if code != map[bool]int{true: 0, false: 1}[want == ""] || stdout != "" || stderr != want {
+			if code != map[bool]int{true: 0, false: 1}[want == ""] || stdout != "" || mistakes(stderr) != want {
 				t.Errorf("floe template check = %d, %q, %q; want %q", code, stdout, stderr, want)
 			}
 		})
@@ -514,7 +526,7 @@ func TestAssetLinks(t *testing.T) {
 	}
 	link(t, filepath.Join(shared, "logo.svg"), filepath.Join(img, "logo.svg"))
 	env := map[string]string{"FLOE_TEMPLATES_DIR": filepath.Join(dir, "templates")}
-	if code, _, stderr := runEnv(dir, env, "template", "check"); code != 0 || stderr != "" {
+	if code, _, stderr := runEnv(dir, env, "template", "check"); code != 0 || mistakes(stderr) != "" {
 		t.Errorf("a file linked in = %d, %q", code, stderr)
 	}
 	t.Run("a directory linked in", func(t *testing.T) {
@@ -641,7 +653,7 @@ func TestThemeCheckIsPartCheck(t *testing.T) {
 			t.Parallel()
 			env := cli.HomeEnv(filepath.Join(dir, "home"), tt.env)
 			code, stdout, stderr := runEnv(dir, env, "part", "check")
-			if code != map[bool]int{true: 0, false: 1}[tt.want == ""] || stdout != "" || !strings.Contains(stderr, tt.want) || (stderr == "") != (tt.want == "") {
+			if code != map[bool]int{true: 0, false: 1}[tt.want == ""] || stdout != "" || !strings.Contains(stderr, tt.want) || (mistakes(stderr) == "") != (tt.want == "") {
 				t.Errorf("floe part check = %d, %q, %q; want one with %q", code, stdout, stderr, tt.want)
 			}
 			if themeCode, themeOut, themeErr := runEnv(dir, env, "theme", "check"); themeCode != code || themeOut != stdout || themeErr != stderr {

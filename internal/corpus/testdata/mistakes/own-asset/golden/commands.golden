@@ -1,7 +1,11 @@
 $ floe part check
 exit 0
+--- stderr
+checked your own parts in no directory (FLOE_PARTS_DIR is not set): none; your own themes in no directory (FLOE_THEMES_DIR is not set): none
 $ floe template check
 exit 0
+--- stderr
+checked your own templates in $SAMPLE/own/templates: 1 (memo)
 $ floe check memo.yaml
 exit 1
 --- stderr

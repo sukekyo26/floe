@@ -187,7 +187,7 @@ floe と自分のテンプレートを 1 行ずつ、タブで区切った 4 列
 
 `FLOE_TEMPLATES_DIR` のテンプレートを、自分の部品・テーマとともに `floe part check` と同じに読み、自分の各テンプレートの `example.yaml` を `floe check` と同じに描きます。
 
-- 誤りを出します（終了コード 1）。まずファイルの誤りを出し、ファイルに誤りが無ければ見本を描きます。その後に、描けた見本の警告を出します。正しく、警告も無ければ何も出しません（終了コード 0）。
+- 誤りを出します（終了コード 1）。まずファイルの誤りを出し、ファイルに誤りが無ければ見本を描きます。その後に、描けた見本の警告を出します。誤りが無ければ、読んだ置き場所と、そこで確かめた自分のテンプレートの名前（無ければ none）を、標準エラーに 1 行出します（終了コード 0）：`checked your own templates in /home/u/.config/floe/templates: 1 (memo)`。
 - テンプレートの中で floe が読まないファイル（`template.yaml` など）は断ります。テンプレートが持つのは `page.html`・`schema.json`・`example.yaml` と、要るなら `page.css`・`computed.yaml`・`checks.yaml`・`words.yaml`・`assets/` です。
 - 描くのに使えるのは `floe check` と同じに、メモリ 512 MiB と、ファイル 1 つにつき 30 秒までです。どちらかを超えると、floe は描くのを止め、描いていたファイルにそれを言います（終了コード 1）。
 
@@ -213,7 +213,7 @@ floe のテンプレートの節に書ける部品（floe の `any.json` の鍵�
 
 ## `floe part check`
 
-`FLOE_PARTS_DIR` の部品・見た目・共有の schema と `FLOE_THEMES_DIR` のテーマを floe のものの上で読み、すべての誤りを出します（終了コード 1）。共有の schema は、どれかの schema が名指すかによらず、その根から確かめます。自分の部品があれば、floe のテンプレートもそれとともにコンパイルします。正しければ何も出しません（終了コード 0）。`floe theme check` も同じです。テーマの `<部品名>.css` は部品があることを前提にするので、部品とテーマは一緒に確かめます。
+`FLOE_PARTS_DIR` の部品・見た目・共有の schema と `FLOE_THEMES_DIR` のテーマを floe のものの上で読み、すべての誤りを出します（終了コード 1）。共有の schema は、どれかの schema が名指すかによらず、その根から確かめます。自分の部品があれば、floe のテンプレートもそれとともにコンパイルします。正しければ、読んだ置き場所と、そこにある自分のものの名前（無ければ none）を、標準エラーに 1 行出します（終了コード 0）：`checked your own parts in …/parts: 1 (quote); your own themes in …/themes: none`。`floe theme check` も同じです。テーマの `<部品名>.css` は部品があることを前提にするので、部品とテーマは一緒に確かめます。
 
 部品の中身は [parts.md](agents/parts.md)、テーマの中身は [themes.md](agents/themes.md) にあります。
 

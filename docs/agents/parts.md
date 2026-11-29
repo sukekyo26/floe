@@ -20,7 +20,7 @@ In a repository with `.floe/repository.yaml`, put `floe repository` before every
 1. Make a directory for new parts on the same file system as your parts' directory (so that moving the part in is done at once), and set `FLOE_PARTS_DIR` to its whole path for each command below (in a shell that keeps no variable between commands, on each command).
 2. `floe part new quote` makes `quote` there.
 3. Write its files (*Files*).
-4. Run `floe part check` until it tells no mistake.
+4. Run `floe part check` until it tells no mistake. It then prints the directories it read and the parts of yours there: check that it names the other directory and `quote`.
 5. Write a data file of `template: report` that holds the part among a section's `parts` (`- quote: { text: Hello }`), and one of each template of yours the part is for, in each language the part has words of, draw each with `floe render` (`--out-dir` names where the page goes), and open the pages: the check does not look at how the part is laid out, nor at CSS that does nothing (*What `floe part check` refuses*).
 6. Move the directory `quote` into your parts' directory, and stop setting `FLOE_PARTS_DIR`.
 
@@ -419,7 +419,7 @@ A part that takes code's look (`looks: [code]`, as `diff` and `terminal` do) rea
 
 ## What `floe part check` refuses
 
-`floe part check` reads every part, look and shared schema of yours and every theme (whose files need the parts), over floe's own, and prints every mistake (exit code 1; nothing when they are right). With parts of yours it compiles floe's templates with them too. It refuses, by kind:
+`floe part check` reads every part, look and shared schema of yours and every theme (whose files need the parts), over floe's own, and prints every mistake (exit code 1); when they are right, one line on stderr of the directories it read and the names of yours there (`checked your own parts in <directory>: 1 (quote); your own themes in <directory>: none`). With parts of yours it compiles floe's templates with them too. It refuses, by kind:
 
 - a name, a link, a file or a directory that breaks the rules of *Where parts are* and *Files*;
 - a part without a `part.html` or `part.css`, a look without a `part.css`, and a look with a file a look does not read;
