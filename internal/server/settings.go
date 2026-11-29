@@ -113,8 +113,7 @@ func (s *Server) themes(w http.ResponseWriter, r *http.Request) {
 	} else {
 		out.Default, out.TaskMode = set.Theme, set.TaskMode
 	}
-	s.look()
-	drawing, gen := s.now()
+	drawing, gen := s.latestAt()
 	out.Samples = s.samplesOf(gen, out.Default)
 	if drawing.Err != nil {
 		report := usererr.Tell(c, drawing.Err)

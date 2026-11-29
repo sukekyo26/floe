@@ -52,8 +52,7 @@ func (s *Server) help(w http.ResponseWriter, r *http.Request) {
 		Dirs:    HelpDirs{Templates: s.cfg.Templates, Parts: s.cfg.Parts, Themes: s.cfg.Themes},
 		Drawing: nil, Samples: Samples{Drawing: "", Theme: ""},
 	}
-	s.look()
-	drawing, gen := s.now()
+	drawing, gen := s.latestAt()
 	set, _ := s.cfg.Store.ReadSettings() //nolint:errcheck // told by the settings
 	out.Samples = s.samplesOf(gen, set.Theme)
 	if drawing.Err != nil {
