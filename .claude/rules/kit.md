@@ -21,7 +21,7 @@ paths:
 - **show が出すのは読んだファイル**：`floe part show` などが出すファイルは、読み手が読んだもの（`readFile` が書き留めたもの）だけで、順は種類ごとの並び 1 つ（`unreadIn` も同じ並びを使う）。show のために別に選ばない。例外：ヘルプの絵のためだけに読むファイル（今は見本の日本語版 `example.ja.yaml`）は、kit は読むが show は出さない（`kit.ShowsFile`。ユーザーが決めた：エージェントには英語の見本だけを見せる）。`TestShowLeavesJa`
 - **stack は書いた部品を全部描く**：stack の part.html は部品の種類を書き並べず、report の page.html と同じ繰り返しで描く。置ける部品は stack の schema 1 か所で決める。置けるのは any.json から tabs・columns・html を除いた全部。`TestEveryPartDrawsEveryPart`・`TestStackTakesAny`。自分の部品は stack に入らず、any の写しにだけ入る（`AnyWith`）
 - **部品 text はコードの部品と並ぶ Markdown**：部品の並びの Markdown は部品 text で、Go の名前は `kit.TextPart` 1 つ。テンプレートや部品の自分の Markdown の欄は部品 text にしない。例外：同じ項目に部品の並びを持つ欄は部品 text にする。text は部品の箱でない外枠 `data-floe-text` に描き、外の面と tone を継ぐ。page.css とテーマの base.css は外枠で止まる
-- **組み込みのテンプレートは汎用**：floe の組み込みのテンプレートは、どのプロジェクトでも使う一般的な文書の形にする。floe の開発の流れだけの段は決まった段にせず、任意の節に書かせる。見本（example.yaml と日本語版の example.ja.yaml）の中身も一般的な題材にする。必須は、その文書が成り立たない段だけにする
+- **組み込みのテンプレートは汎用**：floe の組み込みのテンプレートは、どのプロジェクトでも使う一般的な文書の形にする。floe の開発の流れだけの段は決まった段にせず、任意の節に書かせる。見本（example.yaml と日本語版の example.ja.yaml）の題材は、ふつうのソフトウェアの仕事（機能の追加、版上げ、テスト、列の移行など）の、仕組みの単純なものにする。込み入った仕組み（暗号・証明書・トークン・キュー・再試行の方式）を主題にしない（書き手が誤りやすいため）。runbook と postmortem にはコマンドを書き、実際に動かすか公式の文書で確かめたものだけにする。必須は、その文書が成り立たない段だけにする
 - **report の見本はよく使う部品だけ**：部品を足しても example.yaml にも example.ja.yaml にも足さない。全部の部品を見せるのは every-part と `floe part list`・`floe part show`
 - **組み込みは schema だけで断る**：組み込みのテンプレートは checks.yaml を持たず、断るのは schema（必須・型・知らない鍵・空の字）だけ。見れば分かる誤り（判断に推しが 2 つ、など）は `LIMIT:` にする
 - **目次の id はテンプレートが付ける**：テンプレートが自分の段へリンクするときは、page.html が言語によらない決まった id を付け、floe が見出しの字から作る id に頼らない。見出しの字が決まっている段（tech-spec）は見出しに、書き手が見出しを書く段（report の節）は段の要素に、見出しの字から作れない `.` を含む id（`section.0`）で付ける

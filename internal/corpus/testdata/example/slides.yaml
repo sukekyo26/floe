@@ -3,30 +3,31 @@
 # slides side by side, moved by the ← and → keys.
 template: slides
 lang: en
-title: 'What the certificate outage taught us'
-subtitle: 'Payments team · review of 2030-05-14 · [the postmortem](/a/postmortem-certs/)'
+title: 'What the disk-full outage taught us'
+subtitle: 'Back-office systems team · review on 2030-05-14 of the 2030-05-13 outage · [the postmortem](/a/postmortem-disk-full/)'
 slides:
-  - heading: 'Checkout failed for 47 minutes'
+  - heading: 'Orders could not be saved for 35 minutes'
     parts:
       - stats:
-          - { label: Duration, value: '47', unit: min }
-          - { label: 'Failed checkouts', value: '3,100', note: about }
-          - { label: 'Data lost', value: none, tone: good }
-  - heading: 'A certificate issued by hand expired'
+          - { label: Duration, value: '35', unit: min }
+          - { label: 'Orders that failed', value: '14', note: 're-entered by 11:30' }
+          - { label: 'Orders lost', value: none, tone: good }
+  - heading: 'A rotation setting that kept a year of logs filled the disk'
     parts:
-      - text: 'It was not in the renewal job''s list, and its expiry warning went to a mailbox no one reads.'
+      - text: 'After the server move in April, `/etc/logrotate.d/orders` said `rotate 365`, not `rotate 14`. By 2030-05-13 about 40 days of logs (14 GB) filled the 20 GB disk of `app-01`. There was no disk usage alert: sales operations called us.'
       - timeline:
-          - { date: '10:42', title: 'The certificate expires', tone: bad }
-          - { date: '10:58', title: 'Cause found', tone: warn }
-          - { date: '11:29', title: 'Checkout recovers', tone: good }
-  - heading: 'What changes in the [certificate inventory](/a/cert-inventory/) and `alerts.yaml`'
-  - heading: 'Three actions, one done'
+          - { date: '10:12', title: 'Saving an order starts to fail', tone: bad }
+          - { date: '10:20', title: 'Sales operations call', tone: warn }
+          - { date: '10:47', title: 'Orders save again', tone: good }
+  - heading: 'What changes in the [server move checklist](/a/server-move-checklist/) and `/etc/logrotate.d/orders`'
+  - heading: 'Follow-ups, each with an owner and a date'
     parts:
       - steps:
-          - { title: 'Send expiry warnings to the on-call rota', state: done }
-          - { title: 'Put every certificate under the renewal job', state: doing }
-          - { title: 'Alert 14 days before any certificate expires' }
-  - heading: 'Next time: the `runbook-certs` runbook'
+          - { title: '`rotate 14` on app-02 too, at 72%, and its rotated logs older than 14 days deleted (Ito, 2030-05-13)', state: done }
+          - { title: 'Alert at 80% disk use (Ito, 2030-05-20)', state: doing }
+          - { title: 'Check rotation settings in the server move checklist (Ito, 2030-05-31)' }
+          - { title: 'A clear error when the app cannot write (Tanaka, 2030-06-14)' }
+  - heading: 'Next time: the runbook “A web server''s disk is full”'
     parts:
       - links:
-          - { title: 'Issue and deploy a new certificate', url: '/a/runbook-certs/', text: 'Twenty minutes; done before it expires, checkout keeps working throughout' }
+          - { title: 'A web server''s disk is full', url: '/a/runbook-disk-full/', text: 'Free the disk, restart the app, check the log rotation' }

@@ -3,30 +3,31 @@
 # and sections of your own, each a heading over parts, in more.
 template: adr
 lang: en
-title: 'Keep sessions in the database, not in memory'
-number: 'ADR 0007'
-date: 2030-03-02
-status: superseded
-superseded_by: '[ADR 0012](/a/adr-0012/): sessions in the cache cluster'
-deciders: 'Platform team'
+title: 'Write the order CSV in UTF-8 with a BOM and CRLF line ends'
+number: 'ADR-0008'
+date: 2030-05-08
+status: accepted
+deciders: 'Back-office systems team'
 context: |
-  The web app keeps each user's session in the memory of the server that made it. With a second server behind the
-  load balancer, a user sent to the other server is logged out ([incident 42](/a/incident-42/)).
+  The order desk is getting an **Export CSV** button on the order list ([the PRD](/a/order-csv-prd/)). Sales
+  operations open the file in their spreadsheet program by double-clicking it, and customers' names hold Japanese
+  text, so the file's encoding decides whether those names show as written.
 decision: |
-  Keep sessions in a `sessions` table in the database we have, as [the database guide](/a/database-guide/) asks:
-  every server reads the same sessions, and a server going down logs nobody out.
+  Write the file in UTF-8 with a byte order mark (BOM) at the start, and end each line with CRLF, as RFC 4180 says
+  for CSV. When we tried it, the spreadsheet program sales uses opened the file by double-click with the Japanese
+  text shown correctly.
 alternatives:
-  - { title: 'Sticky sessions at the load balancer', why: 'A server going down still logs its users out' }
-  - { title: 'A cache cluster for sessions', why: 'A new service to run, for **two** servers' }
+  - { title: 'Shift_JIS', why: 'It cannot hold every character customers'' names use' }
+  - { title: 'UTF-8 without a BOM', why: 'The spreadsheet program sales uses showed the Japanese text **garbled** when the file was opened by double-click' }
 consequences:
   good:
-    - 'Any server answers any request'
-    - 'Sessions outlive a deploy'
+    - 'Every character of a customer''s name is kept'
+    - 'Sales operations open the file with a double-click'
   bad:
-    - 'One read of the database on every request'
-    - 'Old sessions need a job to remove them'
+    - 'A program reading the file must skip the BOM at the start'
+    - 'The server must write CRLF itself, not the line end of the platform it runs on'
 more:
   - heading: 'Related records'
     parts:
       - links:
-          - { title: 'ADR 0003', url: '/a/adr-0003/', text: 'Run two web servers behind the load balancer' }
+          - { title: 'CSV export PRD', url: '/a/order-csv-prd/', text: 'Export the order list to CSV' }
