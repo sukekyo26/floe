@@ -38,6 +38,8 @@ In a repository with `.floe/repository.yaml`, put `floe repository` before every
 | `part.yaml` | optional | optional | The looks it takes, its rows with a mark, a look's description (*part.yaml*) |
 | `checks.yaml` | optional | MUST NOT | Relations between its items, written as a template's (`floe template guide`, *checks.yaml*) |
 | `words.yaml` | optional | MUST NOT | Its words by language, written as a template's (`floe template guide`, *words.yaml*) |
+| `example.yaml` | optional | MUST NOT | A data file that draws the part with a template of floe's (`template: report`): the help's sample of the part, and what `floe part show <part> example.yaml` prints to copy from |
+| `assets/` | optional | MUST NOT | The images `example.yaml` names by their path from the part's directory (`file: assets/screen.svg`); images alone, as a template's `assets/` (`floe template guide`, *Images*) |
 
 A file or directory of any other name MUST NOT be in a part or a look: floe refuses it. A name that begins with `.` (`.git/`, `.DS_Store`) is skipped, neither read nor refused.
 
@@ -89,7 +91,7 @@ A schema takes floe's `format`s as a template's does, declared under `properties
 - An item its schema declares but the value leaves out is nil, as in `page.html`'s `.Data`. A key left out of an item `prefixItems` takes is not there at all (*schema.json*).
 - A `{{word "x"}}` of a word `words.yaml` has not is refused when a page is drawn with the part, at its line and column in `part.html`, once however many times the part is used. A page's language takes the first of its tag (`ja-JP`), the tag without its last subtag (`ja`) and `en` that `words.yaml` has, and a word that language lacks is refused.
 - `data-floe-part` MUST be the name of a part, and `data-floe-look` the name of a part or look: a page drawn with the part refuses a `data-floe-part` that is empty, names a look or names no part, and a `data-floe-look` that names neither. A `part.html` without `data-floe-part`, and `data-floe-look` on a part's own box, draw.
-- `floe part check` parses `part.html` and runs html/template's escaping on it, without data: it refuses an unknown function, a syntax mistake, and what html/template refuses in a context. It does not draw the part: `floe template check` draws the example of a template that uses it. A page drawn with the part holds no `<style>`, `<base>`, `<noscript>` or `<meta>` but for its charset and viewport, and no element of a `<select>` that is read as text (`floe template guide`, *page.html*): refused at the data file's `template:`, not by `floe part check`.
+- `floe part check` parses `part.html` and runs html/template's escaping on it, without data: it refuses an unknown function, a syntax mistake, and what html/template refuses in a context. With an `example.yaml`, it draws that, with floe's templates and your parts and themes: an example that names a template of your own is refused (`floe template check` draws the example of your template that uses the part). A page drawn with the part holds no `<style>`, `<base>`, `<noscript>` or `<meta>` but for its charset and viewport, and no element of a `<select>` that is read as text (`floe template guide`, *page.html*): refused at the data file's `template:`, not by `floe part check`.
 
 ## Functions of part.html
 
