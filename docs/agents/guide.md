@@ -147,7 +147,8 @@ Each item of `parts` is one key naming the part. `floe part list` says what each
 | Events at dates | `timeline`; stages without dates are `steps` |
 | Short values compared in rows and columns; before-and-after values in separate columns (the first column's heading empty) | `table` |
 | Independent blocks side by side, each with its own parts, such as before-and-after screens or code | `columns` |
-| A few key values at the top | `facts` |
+| A few key values at the top, such as owner, due and state | `facts` |
+| Numbers to stand out large, with how they changed | `stats` |
 | Numbers over time, or compared | `chart` |
 | Structure or flow: boxes and arrows | `diagram` (*What to read*) |
 | Code; commands with what they printed | `code`; `terminal` (write no `$ `) |
@@ -202,7 +203,7 @@ floe refuses these (*Reading mistakes*):
 
 - A text MUST NOT be left bare where YAML reads it as something else: with a `: ` (a key) or a ` #` (a comment) in it, starting with a backtick or `%`, or reading as a number, `null` or `~` where only text goes (`'42'` in a table's cell, `'0x1F'`, `'null'`, `'-'`): put it in `'…'`.
 - A comment MUST NOT follow a bare text on its line, in `{ }` or `[ ]` too, nor come right after a `|` or `>` block, at any depth.
-- A file MUST be one document (no `---`), with no anchors, aliases, merge keys (`<<`) or tags, and each key written once in its keys and values.
+- A file MUST be one document (no second document after a `---`; one `---` at the top is fine), with no anchors, aliases, merge keys (`<<`) or tags, and each key written once in its keys and values.
 
 ## Reading mistakes
 

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "stats",
-  "description": "Numbers side by side, each large under its label: with from, what it was before it and the change under it, for the better or the worse; with a note under it, coloured by its tone",
+  "description": "Numbers side by side, each large under its label, to make them stand out (names with short values, as owner and due, go in facts): with from, what it was before it and the change under it, for the better or the worse; with a note under it, coloured by its tone",
   "type": "array",
   "minItems": 1,
   "items": {
