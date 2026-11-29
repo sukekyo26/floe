@@ -20,9 +20,16 @@ interface SampleGridProps extends HTMLAttributes<HTMLElement> {
   readonly samples: Samples | undefined;
 }
 
-function ShrunkGrid({ as, className = '', children, ...rest }: Omit<SampleGridProps, 'of' | 'samples'>) {
+function ShrunkGrid({
+  as,
+  drawn,
+  className = '',
+  children,
+  ...rest
+}: Omit<SampleGridProps, 'of' | 'samples'> & { readonly drawn: string }) {
   const box = useRef<HTMLUListElement & HTMLDivElement>(null);
-  useShrink(box, children);
+  // Its cards are those of drawn, the same while it is: watched once, not each time the modal draws
+  useShrink(box, drawn);
   const grid = `grid grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))] gap-3.5 ${className}`;
   return as === 'ul' ? (
     <ul {...rest} ref={box} className={grid}>
@@ -39,7 +46,8 @@ function ShrunkGrid({ as, className = '', children, ...rest }: Omit<SampleGridPr
 // contents, fewer as it narrows, each sample shrunk to its card. Its cards are kept while what their samples are drawn of
 // stays (samplesKey), as a frame drawn anew asks its sample again; it changing, they are all drawn anew
 export function SampleGrid({ of, samples, ...rest }: SampleGridProps) {
-  return <ShrunkGrid key={samplesKey(of, samples)} {...rest} />;
+  const drawn = samplesKey(of, samples);
+  return <ShrunkGrid key={drawn} drawn={drawn} {...rest} />;
 }
 
 interface SampleCardProps {

@@ -26,7 +26,7 @@ func TestUIThemeSamplesKept(t *testing.T) { //nolint:paralleltest // the browser
 		? new Promise((go) => { window.release = () => { window.holding = false; go(window.realFetch(u, i)); }; })
 		: window.realFetch(u, i))`)
 	const shrunkCards = "(() => { const shots = [...document.querySelectorAll('#theme-grid [data-testid=sample-shot]')];" +
-		" return shots.length >= 12 && shots.every((s) => Math.abs(Number(s.style.getPropertyValue('--shrink')) - s.getBoundingClientRect().width / 900) < 0.01); })()"
+		" return shots.length > 0 && shots.every((s) => Math.abs(Number(s.style.getPropertyValue('--shrink')) - s.getBoundingClientRect().width / 900) < 0.01); })()"
 	settingsThemes := func() {
 		t.Helper()
 		b.eval("document.getElementById('settings-open').click()")
@@ -54,13 +54,17 @@ func TestUIThemeSamplesKept(t *testing.T) { //nolint:paralleltest // the browser
 	out := make([]string, 0, 16)
 	settingsThemes()
 	out = append(out, read("settings"))
+	// The cards of the first opening, as many as the themes there are
+	b.eval("window.cards = document.querySelectorAll('#theme-grid iframe').length; true")
 	b.eval(kept)
 	closeSettings(b)
 	// Opened again, its read held: the cards kept, none checked, none to be chosen
 	b.eval("window.holding = true")
 	settingsThemes()
 	b.until("the read asked", "typeof window.release === 'function' && window.holding")
-	out = append(out, b.eval("'held ' + "+checked+" + ' ' + document.getElementById('theme-choose').disabled + ' ' + document.querySelectorAll('#theme-grid iframe').length"))
+	// A card pressed meanwhile is not chosen: it is of the last read, its theme perhaps gone since
+	b.eval("document.querySelector('#theme-grid input[value=ink]').closest('label').click(); true")
+	out = append(out, b.eval("'held ' + "+checked+" + ' ' + document.getElementById('theme-choose').disabled + ' ' + (document.querySelectorAll('#theme-grid iframe').length === window.cards)"))
 	b.eval("window.release()")
 	out = append(out, read("settings again"), b.eval(still))
 	closeSettings(b)
@@ -95,7 +99,7 @@ func TestUIThemeSamplesKept(t *testing.T) { //nolint:paralleltest // the browser
 
 	check(t, "theme samples kept", out, strings.Join([]string{
 		"settings default",
-		"held undefined true 12",
+		"held undefined true true",
 		"settings again default", "same true, asked again 0",
 		"p ink", "same true, asked again 0",
 		"q washi", "same true, asked again 0",

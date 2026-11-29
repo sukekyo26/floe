@@ -5,13 +5,15 @@ import type { Card } from '@/features/settings/utils/settings-view';
 interface ThemeCardProps {
   readonly card: Card;
   readonly checked: boolean;
+  // disabled while the opening reads: a card kept is of the last read, a theme perhaps gone since
+  readonly disabled: boolean;
   readonly onPick: () => void;
 }
 
 const PILL = 'rounded-full px-1.75 py-px text-label font-semibold';
 
 // ThemeCard is a theme to choose: its sample (SampleCard), the card but its link the radio's label
-export function ThemeCard({ card, checked, onPick }: ThemeCardProps) {
+export function ThemeCard({ card, checked, disabled, onPick }: ThemeCardProps) {
   return (
     <SampleCard
       testid="theme-card"
@@ -24,6 +26,7 @@ export function ThemeCard({ card, checked, onPick }: ThemeCardProps) {
           name="theme"
           value={card.name}
           checked={checked}
+          disabled={disabled}
           onChange={onPick}
           className="absolute opacity-0"
         />

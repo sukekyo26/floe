@@ -59,13 +59,9 @@ describe(createSettings, () => {
     await s.open();
     expect(s.state.get().read).toStrictEqual(read);
     s.saved({ taskMode: true });
-    // Written, settings.json is readable again
-    expect(s.state.get().read).toStrictEqual({
-      themes: [],
-      default: 'mine',
-      taskMode: true,
-      samples: { drawing: 'a.1', theme: 'mine' },
-    });
+    // Written, settings.json is readable again, as read and as kept
+    const written = { themes: [], default: 'mine', taskMode: true, samples: { drawing: 'a.1', theme: 'mine' } };
+    expect([s.state.get().read, s.state.get().kept]).toStrictEqual([written, written]);
   });
 });
 

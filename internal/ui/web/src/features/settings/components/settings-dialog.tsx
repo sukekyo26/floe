@@ -273,6 +273,7 @@ export function SettingsDialog({
               key={card.name}
               card={card}
               checked={choice.name === card.name}
+              disabled={read === null}
               onPick={() => {
                 setChoice({ of: read, name: card.name });
               }}

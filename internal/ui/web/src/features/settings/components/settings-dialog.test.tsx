@@ -63,10 +63,14 @@ describe(SettingsDialog, () => {
     expect(radios(html)).toStrictEqual(['default:false', 'mine:true']);
   });
 
-  it('draws the cards kept while the opening reads, none checked and nothing chosen until its read comes', () => {
-    expect.assertions(3);
+  it('draws the cards kept while the opening reads, none checked and none to choose until its read comes', () => {
+    expect.assertions(4);
     const html = draw({ read: null }, { slug: 'a', title: 'A', theme: 'mine' } as Page);
     expect(radios(html)).toStrictEqual(['default:false', 'mine:false']);
+    expect([...html.matchAll(/<input type="radio"[^>]*>/g)].map((m) => m[0].includes('disabled=""'))).toStrictEqual([
+      true,
+      true,
+    ]);
     expect(attrs(html, '<button[^>]*id="theme-choose"')).toContain('disabled=""');
     expect(html).not.toContain('ui_theme_now<');
   });

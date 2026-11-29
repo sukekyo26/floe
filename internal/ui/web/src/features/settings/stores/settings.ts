@@ -8,7 +8,7 @@ import { t } from '@/lib/t';
 export type SettingsState = KeptState<ThemesRead>;
 
 export interface Settings extends KeptRead<ThemesRead> {
-  // saved is the default theme or the task mode written: the settings read hold it, settings.json readable again
+  // saved is the default theme or the task mode written: the settings read and kept hold it, settings.json readable again
   saved: (change: { default: string } | { taskMode: boolean }) => void;
 }
 
@@ -24,7 +24,8 @@ export function createSettings({ readThemes = () => readThemesOf(client) }: Deps
       const now = kept.state.get();
       if (!now.read) return;
       const { settings: _gone, ...read } = now.read;
-      kept.state.set({ ...now, read: { ...read, ...change } });
+      const next = { ...read, ...change };
+      kept.state.set({ ...now, read: next, kept: next });
     },
   };
 }
