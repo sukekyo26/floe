@@ -1,5 +1,3 @@
-# スライド：必須は slides だけで、各スライドは見出しと部品からなる。見出しだけのスライドは話の区切りになる。
-# title は表紙、subtitle はその下の行。direction: across と書くとスライドを横に並べ、← と → のキーで送る。
 template: slides
 lang: ja
 title: '証明書の障害から学んだこと'

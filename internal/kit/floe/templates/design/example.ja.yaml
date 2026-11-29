@@ -1,5 +1,3 @@
-# デザイン仕様書：必要なのは goal と screens。各画面には、デザインファイル（related で示す）から書き出した
-# PC（pc）・スマホ（phone）の画像のどちらかか両方を置く。ほかの段は書いたときだけ描かれ、自分の節は more に書く。
 template: design
 lang: ja
 title: 'パスワード再設定の画面'

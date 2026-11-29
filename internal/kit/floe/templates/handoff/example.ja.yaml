@@ -1,5 +1,3 @@
-# 引き継ぎ：必須は date だけ。読み手に決めてほしいことは asks に書き、ページの先頭に出る。終えたこと・進行中・
-# 次にやることは done・doing・next に書き、横に並ぶ。見出しと部品からなる自分の節は more に書く。
 template: handoff
 lang: ja
 title: '決済画面のリニューアル'

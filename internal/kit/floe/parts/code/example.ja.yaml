@@ -6,6 +6,6 @@ sections:
       - code:
           file: old-wiki.conf
           text: |
-            # Read-only from Friday evening
+            # 金曜日の夜から読み取り専用
             read_only = true
-            banner = "This wiki has moved to the new host."
+            banner = "この Wiki は新しいホストへ移行しました。"

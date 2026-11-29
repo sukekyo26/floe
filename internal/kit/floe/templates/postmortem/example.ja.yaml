@@ -1,5 +1,3 @@
-# 障害の振り返り：summary・timeline・cause は必須。影響は effects に名前と値の組で、うまくいったこと・
-# まずかったこと・運が良かったことは lessons に、今後の対策は actions に、見出しと部品からなる自分の節は more に書く。
 template: postmortem
 lang: ja
 title: '証明書の期限切れで 47 分間決済ができなかった'

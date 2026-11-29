@@ -10,4 +10,4 @@ sections:
             @@ -1,2 +1,2 @@
             -read_only = false
             +read_only = true
-             banner = "Moved"
+             banner = "移行しました"

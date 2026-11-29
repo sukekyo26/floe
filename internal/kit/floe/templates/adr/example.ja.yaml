@@ -1,6 +1,3 @@
-# 決めたことの記録：status・context・decision は必須。置き換えられた記録は、置き換えた記録を superseded_by に書く。
-# 選ばなかった案は alternatives に、良くなることと引き受けることは consequences に、見出しと部品からなる
-# 自分の節は more に書く。
 template: adr
 lang: ja
 title: 'セッションはメモリでなくデータベースに保存する'

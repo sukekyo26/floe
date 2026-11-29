@@ -1,4 +1,3 @@
-# 構成の例：部品は floe part list から選び、部品の鍵は floe part show <part> schema.json で見られる。
 template: report
 lang: ja
 title: 'チーム Wiki の移行'

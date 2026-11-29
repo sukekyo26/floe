@@ -1,6 +1,3 @@
-# 基本設計書：必要なのは background・goals・solution。比較した案は decisions に書き、採る案に pick を付けると
-# ページの先頭に出る。案を比べずに決めたことは decided に書く。ほかの段は書いたときだけ描かれ、見出しと部品からなる
-# 自分の節は more に書く。
 template: tech-spec
 lang: ja
 title: '通知をキューから送る'
