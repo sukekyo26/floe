@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; img-src data: blob:; media-src data: blob:; style-src &#39;unsafe-inline&#39; https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; font-src data: blob: https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; script-src &#39;unsafe-inline&#39; https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; form-action &#39;none&#39;; base-uri &#39;none&#39;; connect-src &#39;none&#39;"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Moving the team wiki</title>
+<title>Splitting the customers&#39; address</title>
 <style>
 @layer floe.defaults, floe.palette, floe.base, floe.theme, floe.looks, floe.marks, floe.page, floe.parts;
 @layer floe.looks.boxes, floe.looks.depth2, floe.looks.depth1, floe.looks.depth0, floe.parts.boxes, floe.parts.depth2, floe.parts.depth1, floe.parts.depth0;
@@ -815,16 +815,16 @@ main > .body, .body > .sections { display: grid; gap: 2.5rem; grid-template-colu
 <body>
 <main class="floe-column">
 <header>
-<p class="eyebrow">Plan · 2030-04</p>
-<h1 id="moving-the-team-wiki">Moving the team wiki</h1>
-<p class="lead">The wiki moves to the new host in two weekends, with the old one read-only in between.</p>
+<p class="eyebrow">Report · 2030-05</p>
+<h1 id="splitting-the-customers-address">Splitting the customers&#39; address</h1>
+<p class="lead">Each customer&#39;s address is now three columns, region, city and street: 12,311 split automatically and 169 by hand.</p>
 </header>
 <div class="body">
 <nav data-floe-look="toc" aria-label="Contents"><p class="title" aria-hidden="true">Contents</p>
 <ol>
-<li><a href="#section.0">The move</a><ol><li><a href="#section.0.0">The old wiki</a></li></ol></li>
-<li><a href="#section.1">Who does what</a></li>
-<li><a href="#section.2">Risks</a></li>
+<li><a href="#section.0">The migration</a><ol><li><a href="#section.0.0">The new columns</a></li></ol></li>
+<li><a href="#section.1">Who did what</a></li>
+<li><a href="#section.2">Results</a></li>
 <li><a href="#section.3">What changes for whom</a></li>
 </ol>
 </nav><script>(function contents() {
@@ -884,9 +884,9 @@ main > .body, .body > .sections { display: grid; gap: 2.5rem; grid-template-colu
 })(null);</script>
 <div class="sections">
 <section id="section.0">
-<h2 id="the-move">The move</h2>
-<div data-floe-text=""><p>The pages move over <strong>two weekends</strong>; the old wiki stays readable until the new one opens.</p></div>
-<figure class="bash" data-floe-part="terminal"><figcaption>bash</figcaption><pre><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">wiki export --all --out pages/</span><span class="out">1840 pages written to pages/</span><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">linkcheck pages/</span></pre><script>(function copyButton(words) {
+<h2 id="the-migration">The migration</h2>
+<div data-floe-text=""><p>It ran on the night of 2030-05-16 and took <strong>40 minutes</strong>; then the app was restarted and checked.</p></div>
+<figure class="bash" data-floe-part="terminal"><figcaption>bash</figcaption><pre><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">sudo systemctl restart orders</span><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">curl -fsS localhost:8080/health</span><span class="out">ok</span></pre><script>(function copyButton(words) {
   const part = document.currentScript.closest('[data-floe-part]');
   const icon = (d) =>
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
@@ -951,11 +951,11 @@ main > .body, .body > .sections { display: grid; gap: 2.5rem; grid-template-colu
   document.currentScript.after(button, status);
 })({"copied":"Copied","copy":"Copy","failed":"Could not copy"});</script></figure>
 <section class="sub" id="section.0.0">
-<h3 id="the-old-wiki">The old wiki</h3>
-<div data-floe-text=""><p>It answers until the new one opens, with edits turned off.</p></div>
-<figure data-floe-part="code"><figcaption><span class="names"><span class="file">old-wiki.conf</span></span></figcaption><pre><code class="lines"><span data-floe-copy=""># Read-only from the first Friday evening
-</span><span data-floe-copy="">read_only = true
-</span><span data-floe-copy="">banner = &#34;This wiki is moving to the new host and is read-only until then.&#34;
+<h3 id="the-new-columns">The new columns</h3>
+<div data-floe-text=""><p>The free-text column <code>address</code> stays beside them, read-only, until 2030-06-30.</p></div>
+<figure data-floe-part="code"><figcaption><span class="names"><span class="file">add-address-columns.sql</span></span></figcaption><pre><code class="lines"><span data-floe-copy="">-- region, city and street replace the free-text address
+</span><span data-floe-copy="">ALTER TABLE customers
+</span><span data-floe-copy="">  ADD COLUMN region text, ADD COLUMN city text, ADD COLUMN street text;
 </span></code></pre><script>(function copyButton(words) {
   const part = document.currentScript.closest('[data-floe-part]');
   const icon = (d) =>
@@ -1023,29 +1023,29 @@ main > .body, .body > .sections { display: grid; gap: 2.5rem; grid-template-colu
 </section>
 </section>
 <section id="section.1">
-<h2 id="who-does-what">Who does what</h2>
+<h2 id="who-did-what">Who did what</h2>
 <dl data-floe-part="entries">
-<div><dt>Copy</dt><dd data-floe-look="tags"><span>First weekend</span><span><span data-floe-tone="good" data-floe-part="cell">ready</span></span></dd><dd class="text"><div data-floe-text=""><p>Copies the pages and keeps a list of what failed.</p></div></dd></div>
-<div><dt>Links</dt><dd data-floe-look="tags"><span>Second weekend</span><span><span data-floe-tone="warn" data-floe-part="cell">waits on the copy</span></span></dd><dd class="text"><div data-floe-text=""><p>Runs the link check and fixes what it finds.</p></div></dd></div>
+<div><dt>Migration</dt><dd data-floe-look="tags"><span>2030-05-16</span><span><span data-floe-tone="good" data-floe-part="cell">done</span></span></dd><dd class="text"><div data-floe-text=""><p>Added the three columns and split the 12,480 addresses; 169 could not be split.</p></div></dd></div>
+<div><dt>Hand fixes</dt><dd data-floe-look="tags"><span>Sales operations</span><span><span data-floe-tone="good" data-floe-part="cell">done by 2030-05-22</span></span></dd><dd class="text"><div data-floe-text=""><p>Fixed the 169 addresses with no region, or written in another order, by hand.</p></div></dd></div>
 </dl>
 </section>
 <section id="section.2">
-<h2 id="risks">Risks</h2>
+<h2 id="results">Results</h2>
 <div data-floe-part="table"><table>
-<thead><tr><th scope="col">Risk</th><th scope="col" class="num">Pages</th><th scope="col">What we do</th><th scope="col">State</th></tr></thead>
+<thead><tr><th scope="col">Customers</th><th scope="col" class="num">Count</th><th scope="col">What happened</th><th scope="col">State</th></tr></thead>
 <tbody>
-<tr><td>Broken links</td><td class="num">120</td><td>A link check after the copy</td><td><span data-floe-tone="warn" data-floe-part="cell">watching</span></td></tr>
-<tr><td>Lost attachments</td><td class="num">8</td><td>Keep the old host for <strong>a month</strong> under another address, and move the missing ones by hand</td><td><span data-floe-tone="good" data-floe-part="cell">covered</span></td></tr>
-<tr><td>Slow search</td><td class="num">-</td><td>Rebuild the index with <code>wiki reindex</code></td><td><span data-floe-tone="accent" data-floe-part="cell">open</span></td></tr>
+<tr><td>Split automatically</td><td class="num">12,311</td><td>Region, city and street filled by the migration</td><td><span data-floe-tone="good" data-floe-part="cell">done</span></td></tr>
+<tr><td>Could not be split</td><td class="num">169</td><td>No region, or written in another order; fixed by hand by <strong>2030-05-22</strong></td><td><span data-floe-tone="good" data-floe-part="cell">done</span></td></tr>
+<tr><td>All customers</td><td class="num">12,480</td><td>The old <code>address</code> column kept read-only, then dropped</td><td><span data-floe-tone="warn" data-floe-part="cell">until 2030-06-30</span></td></tr>
 </tbody>
 </table></div>
-<div data-floe-tone="warn" data-floe-part="note"><span class="floe-hidden">Warning: </span><strong class="title">Heads up</strong><div data-floe-text=""><p>Edits not saved before the freeze are lost.</p></div></div>
+<div data-floe-tone="warn" data-floe-part="note"><span class="floe-hidden">Warning: </span><strong class="title">Heads up</strong><div data-floe-text=""><p><code>address</code> is dropped on 2030-06-30: anything that still reads it stops working then.</p></div></div>
 </section>
 <section id="section.3">
 <h2 id="what-changes-for-whom">What changes for whom</h2>
 <div data-floe-part="columns">
-<div role="group" aria-label="Readers"><div class="title" aria-hidden="true">Readers</div><div data-floe-part="stack"><div data-floe-text=""><p>Nothing to do. Bookmarks still work, as the old address <strong>redirects</strong> to the new host.</p></div></div></div>
-<div role="group" aria-label="Scripts"><div class="title" aria-hidden="true">Scripts</div><div data-floe-part="stack"><div data-floe-text=""><p>Point the wiki&#39;s API at the new host.</p></div><figure data-floe-part="code"><figcaption><span class="names"><span class="file">wiki.env</span></span></figcaption><pre><code class="lines"><span data-floe-copy="">WIKI_HOST=new.example.com</span></code></pre><script>(function copyButton(words) {
+<div role="group" aria-label="Sales operations"><div class="title" aria-hidden="true">Sales operations</div><div data-floe-part="stack"><div data-floe-text=""><p>Orders can now be sorted and counted by <strong>region</strong>, and the delivery company&#39;s form gets the fields apart.</p></div></div></div>
+<div role="group" aria-label="Queries and reports"><div class="title" aria-hidden="true">Queries and reports</div><div data-floe-part="stack"><div data-floe-text=""><p>Read <code>region</code>, <code>city</code> and <code>street</code> instead of <code>address</code>.</p></div><figure data-floe-part="code"><figcaption><span class="names"><span class="file">customers-by-region.sql</span></span></figcaption><pre><code class="lines"><span data-floe-copy="">SELECT region, count(*) FROM customers GROUP BY region ORDER BY region;</span></code></pre><script>(function copyButton(words) {
   const part = document.currentScript.closest('[data-floe-part]');
   const icon = (d) =>
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +

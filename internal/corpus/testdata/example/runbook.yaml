@@ -3,68 +3,76 @@
 # your own, each a heading over parts, in more.
 template: runbook
 lang: en
-title: 'Issue and deploy a new certificate for the payment gateway'
-summary: 'Replace the TLS certificate of the gateway''s internal endpoint before it expires, or at once when it has. Takes about 20 minutes; done before it expires, checkout keeps working throughout.'
-owner: 'Platform team'
-updated: 2030-05-16
+title: 'A web server''s disk is full'
+summary: 'Free the disk of an order desk web server (`app-01` or `app-02`) when orders fail to save because `/var` is full, then make sure the app''s log is rotated. Work on one server at a time.'
+owner: 'Back-office systems team'
+updated: 2030-05-14
 needs:
-  - 'You can run `kubectl` against the `payments` cluster'
-  - 'You hold the `cert-issuer` role in the vault'
-  - 'The on-call engineer of the payments team knows you are starting'
-caution: 'Do not delete the old secret until checkout works on the new one; the gateway cannot start without a certificate.'
+  - 'You can log in to `app-01` and `app-02` and run `sudo`'
+caution: 'Do not delete `/var/log/orders/orders.log` itself: the app keeps it open, so deleting it frees no space until the app restarts, and the current log is lost.'
 steps:
-  - title: 'Issue the certificate'
+  - title: 'Find what fills the disk'
     run:
       shell: bash
       steps:
-        - run: 'vault write -format=json pki/issue/gateway common_name=gateway.internal ttl=8760h > cert.json'
-        - run: 'jq -r .data.certificate cert.json > cert.pem && jq -r .data.private_key cert.json > key.pem'
-        - run: 'jq -r .data.expiration cert.json'
-          out: '1936688400'
-    if_fails: 'A `permission denied` means the role is missing; ask the platform team for `cert-issuer`.'
-  - title: 'Store it as a new secret'
-    text: 'Name it with today''s date, so the old one stays until the end.'
+        - run: 'df -h /var'
+          out: |
+            Filesystem      Size  Used Avail Use% Mounted on
+            /dev/sda1        50G   50G     0 100% /
+        - run: 'sudo du -sh /var/log/orders /var/log/journal'
+    if_fails: 'If neither `/var/log/orders` nor `/var/log/journal` is large, stop here and call operations (Daichi Ito).'
+  - title: 'Delete rotated logs older than 14 days'
+    text: 'Rotated logs are `orders.log.1`, `orders.log.2.gz` and so on; the command leaves the live `orders.log` alone.'
     run:
       shell: bash
       steps:
-        - run: 'kubectl -n payments create secret tls gateway-tls-20300516 --cert=cert.pem --key=key.pem'
-          out: 'secret/gateway-tls-20300516 created'
-  - title: 'Point the gateway at the new secret'
+        - run: 'sudo find /var/log/orders -name ''orders.log.*'' -mtime +14 -delete'
+  - title: 'Trim the journal'
     run:
       shell: bash
       steps:
-        - run: 'kubectl -n payments patch deploy/gateway -p ''{"spec":{"template":{"spec":{"volumes":[{"name":"tls","secret":{"secretName":"gateway-tls-20300516"}}]}}}}'''
-          out: 'deployment.apps/gateway patched'
-        - run: 'kubectl -n payments rollout status deploy/gateway'
-          out: 'deployment "gateway" successfully rolled out'
-    if_fails: 'Roll back at once (below), then page the on-call engineer.'
-  - title: 'Check that checkout works'
-    who: 'Payments on-call'
-    text: 'Check that the gateway now serves the new certificate, then place a small order on the production shop, refund it, and watch the checkout error rate on the dashboard for five minutes.'
+        - run: 'journalctl --disk-usage'
+        - run: 'sudo journalctl --vacuum-size=500M'
+    if_fails: 'If `df -h /var` still shows 100% after these steps, do not restart the app; call operations (Daichi Ito).'
+  - title: 'Restart the app and check that orders save'
+    who: 'You, then sales operations'
+    text: 'Restart the app and check its health URL. Then ask sales operations to save one order and to enter again the orders that failed.'
     run:
       shell: bash
       steps:
-        - run: 'openssl s_client -connect gateway.internal:443 -servername gateway.internal </dev/null 2>/dev/null | openssl x509 -noout -enddate'
-          out: 'notAfter=May 16 09:00:00 2031 GMT'
-  - title: 'Delete the old secret'
+        - run: 'sudo systemctl restart orders'
+        - run: 'curl -fsS localhost:8080/health'
+          out: 'ok'
+  - title: 'Check the rotation setting; if the file is missing, create it as below and check again'
     run:
       shell: bash
       steps:
-        - run: 'kubectl -n payments delete secret gateway-tls-20280514'
+        - run: 'sudo logrotate --debug /etc/logrotate.d/orders'
 rollback:
-  - title: 'Point the gateway back at the old secret'
-    text: 'If the old certificate has already expired, going back does not fix checkout: page the on-call engineer instead.'
+  - title: 'If the app does not come back after the restart'
+    text: 'Read its status. If it is not `active (running)`, do not restart it again and again: go on below.'
     run:
       shell: bash
       steps:
-        - run: 'kubectl -n payments patch deploy/gateway -p ''{"spec":{"template":{"spec":{"volumes":[{"name":"tls","secret":{"secretName":"gateway-tls-20280514"}}]}}}}'''
-          out: 'deployment.apps/gateway patched'
-        - run: 'kubectl -n payments rollout status deploy/gateway'
-          out: 'deployment "gateway" successfully rolled out'
-  - title: 'Tell the on-call engineer'
+        - run: 'systemctl status orders --no-pager'
+  - title: 'Tell operations'
     text: 'Say which step failed and what it printed.'
 more:
+  - heading: 'The rotation setting'
+    parts:
+      - code:
+          file: '/etc/logrotate.d/orders'
+          text: |
+            /var/log/orders/*.log {
+                daily
+                rotate 14
+                compress
+                delaycompress
+                missingok
+                notifempty
+                copytruncate
+            }
   - heading: Related
     parts:
       - links:
-          - { title: 'Postmortem: checkout failed for 47 minutes', url: '/a/postmortem-certs/', text: 'The incident that led to this runbook' }
+          - { title: 'Postmortem: orders could not be saved for 35 minutes', url: '/a/postmortem-disk-full/', text: 'The incident that led to this runbook' }

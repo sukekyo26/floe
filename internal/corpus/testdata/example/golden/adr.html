@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; img-src data: blob:; media-src data: blob:; style-src &#39;unsafe-inline&#39; https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; font-src data: blob: https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; script-src &#39;unsafe-inline&#39; https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; form-action &#39;none&#39;; base-uri &#39;none&#39;; connect-src &#39;none&#39;"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Keep sessions in the database, not in memory</title>
+<title>Write the order CSV in UTF-8 with a BOM and CRLF line ends</title>
 <style>
 @layer floe.defaults, floe.palette, floe.base, floe.theme, floe.looks, floe.marks, floe.page, floe.parts;
 @layer floe.looks.boxes, floe.looks.depth1, floe.looks.depth0, floe.parts.boxes, floe.parts.depth1, floe.parts.depth0;
@@ -280,37 +280,6 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 }
 </style>
 <style>
-@layer floe.parts.depth1 {
-@scope ([data-floe-part="note"]:where(:is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-/* A mark of the tone stands at the left, the box a row (marks: box) that floe lays out, drawn by the style and
-   silent to a screen reader, to which the hidden word at the box's head tells the tone instead: its Markdown stands in a
-   text's box after the title, and what a note drawn in HTML holds is counted from after the word.
-   LIMIT: i is a letter in the CSS, past words.yaml, so it stays in English on a page in any language; make
-   it a mark or a word of the page's language once a part's CSS can take its text from words.yaml */
-:scope {
-  --floe-mark: 1.6rem; --floe-mark-gap: 0.85rem; background: var(--tone-soft); color: var(--fg); padding: var(--floe-pad-block) var(--floe-pad-inline); border-radius: var(--radius);
-}
-:scope::before {
-  content: "i"; content: "i" / ""; border-radius: 50%;
-  background: var(--tone); color: var(--on-fill); font-size: var(--floe-text-small); font-weight: 700; line-height: 1;
-}
-/* A tone's mark, no more specific than the mark's own rule, so that a theme's :scope::before (content: none) wins */
-:scope:where([data-floe-tone=good])::before { content: "✓"; content: "✓" / ""; }
-:scope:where([data-floe-tone=warn])::before { content: "!"; content: "!" / ""; }
-:scope:where([data-floe-tone=bad])::before { content: "×"; content: "×" / ""; }
-/* The gap between what a note drawn in HTML holds (a template's caution, a data item's note); a note of Markdown has its
-   title next to its text's box, and the box spaces its Markdown. It wins over a part's box held in it, whose other
-   margins stay its own */
-:scope > :not(.floe-hidden) + * { margin-top: 0.5rem; }
-.title { display: block; font-size: var(--floe-text-aside); color: var(--tone); }
-:scope > .title + * { margin-top: 0.1rem; }
-/* A part's box stands --floe-room from what is next to it, as what it draws outside itself reaches that far */
-:scope > :is([data-floe-part], [data-floe-look]) + *, :scope > :not(.floe-hidden) + :is([data-floe-part], [data-floe-look]) { margin-top: var(--floe-room); }
-:scope code { background: var(--face, var(--surface)); }
-}
-}
-</style>
-<style>
 @layer floe.looks.depth0 {
 @scope ([data-floe-look~="panel"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A panel: a face of the surface in a thin frame, its corners round, lifted a little. On its ground it sets its text's
@@ -330,39 +299,10 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 }
 </style>
 <style>
-@layer floe.parts.depth1 {
-@scope ([data-floe-part="note"]:where(:is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-/* A tile paler than its tone's soft colour, holding all it says, in a thin edge of its tone a little deeper than that
-   colour, drawn within the note to --default-pad. The colours are mixed here, not in base.css, as --tone-soft is each
-   note's own and the root's would take the root's tone */
-:scope {
-  background: color-mix(in srgb, var(--tone-soft) 45%, var(--surface)); --floe-mark: 1.75rem;
-  --floe-inset: inset 0 0 0 var(--default-pad) color-mix(in srgb, var(--tone) 15%, var(--tone-soft));
-  --quiet: var(--default-panel); --default-quote: var(--default-panel); --default-quote-quiet: var(--surface);
-}
-/* A line's code on the tile takes its quiet ground, as the tile would melt into it */
-:scope code { background: var(--quiet); }
-}
-}
-</style>
-<style>
 @layer floe.looks.depth0 {
 @scope ([data-floe-look~="panel"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A face of the panel's ground, on which what is quiet is of the surface */
 :scope { background: var(--default-panel); border: 0; --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
-}
-}
-</style>
-<style>
-@layer floe.marks {
-:where([data-floe-part="note"]) {
-  position: relative; anchor-scope: --floe-mark; display: grid; gap: 0;
-  grid-template: [mark-start] auto [mark-end] / [mark-start] auto [mark-end text-start] minmax(0, 1fr) [text-end];
-}
-:where([data-floe-part="note"]) > * { grid-column: text; align-self: first baseline; }
-:where([data-floe-part="note"])::before {
-  anchor-name: --floe-mark; grid-area: mark; align-self: first baseline; display: grid; place-items: center;
-  box-sizing: border-box; width: var(--floe-mark); height: var(--floe-mark); margin-inline-end: var(--floe-mark-gap);
 }
 }
 </style>
@@ -407,19 +347,20 @@ section > h2 { font-size: 1.1rem; }
 <div class="floe-column">
 <article data-floe-look="panel">
 <header>
-<p class="kind">Decision record <span class="number">ADR 0007</span> <span class="date">2030-03-02</span></p>
-<h1 id="keep-sessions-in-the-database-not-in-memory">Keep sessions in the database, not in memory</h1><p class="status superseded" data-floe-part="cell" data-floe-tone="muted">Superseded</p><p class="deciders">Decided by: Platform team</p>
-</header><div class="superseded-by" data-floe-part="note" data-floe-tone="warn"><p>Superseded by: <a href="/a/adr-0012/">ADR 0012</a>: sessions in the cache cluster</p></div>
-<section><h2 id="context">Context</h2><div data-floe-markdown=""><p>The web app keeps each user&#39;s session in the memory of the server that made it. With a second server behind the
-load balancer, a user sent to the other server is logged out (<a href="/a/incident-42/">incident 42</a>).</p></div></section>
-<section class="decision"><h2 id="decision">Decision</h2><div data-floe-markdown=""><p>Keep sessions in a <code>sessions</code> table in the database we have, as <a href="/a/database-guide/">the database guide</a> asks:
-every server reads the same sessions, and a server going down logs nobody out.</p></div></section>
-<section><h2 id="options-set-aside">Options set aside</h2><ul class="alternatives"><li><span class="title">Sticky sessions at the load balancer</span> <span class="why">A server going down still logs its users out</span></li><li><span class="title">A cache cluster for sessions</span> <span class="why">A new service to run, for <strong>two</strong> servers</span></li></ul></section>
-<section><h2 id="consequences">Consequences</h2><div class="consequences"><div data-floe-tone="good"><h3 id="gains">Gains</h3><ul><li>Any server answers any request</li><li>Sessions outlive a deploy</li></ul></div><div data-floe-tone="bad"><h3 id="costs">Costs</h3><ul><li>One read of the database on every request</li><li>Old sessions need a job to remove them</li></ul></div>
+<p class="kind">Decision record <span class="number">ADR 0008</span> <span class="date">2030-05-08</span></p>
+<h1 id="write-the-order-csv-in-utf-8-with-a-bom-and-crlf-line-ends">Write the order CSV in UTF-8 with a BOM and CRLF line ends</h1><p class="status accepted" data-floe-part="cell" data-floe-tone="good">Accepted</p><p class="deciders">Decided by: Back-office systems team</p>
+</header>
+<section><h2 id="context">Context</h2><div data-floe-markdown=""><p>The order desk is getting an <strong>Export CSV</strong> button on the order list (<a href="docs/order-csv-prd.html">the PRD</a>). Sales
+operations open the file in their spreadsheet program by double-clicking it, and customers&#39; names hold Japanese
+text, so the file&#39;s encoding decides whether those names show as written.</p></div></section>
+<section class="decision"><h2 id="decision">Decision</h2><div data-floe-markdown=""><p>Write the file in UTF-8 with a byte order mark (BOM) at the start, and end each line with CRLF. When we tried it,
+the spreadsheet program sales uses opened the file by double-click with the Japanese text shown correctly.</p></div></section>
+<section><h2 id="options-set-aside">Options set aside</h2><ul class="alternatives"><li><span class="title">Shift_JIS</span> <span class="why">It cannot hold every character customers&#39; names use</span></li><li><span class="title">UTF-8 without a BOM</span> <span class="why">The spreadsheet program sales uses showed the Japanese text <strong>garbled</strong> when the file was opened by double-click</span></li></ul></section>
+<section><h2 id="consequences">Consequences</h2><div class="consequences"><div data-floe-tone="good"><h3 id="gains">Gains</h3><ul><li>Every character of a customer&#39;s name is kept</li><li>Sales operations open the file with a double-click, as they do today</li></ul></div><div data-floe-tone="bad"><h3 id="costs">Costs</h3><ul><li>A program reading the file must skip the BOM at the start</li><li>The test of the export compares the bytes, the BOM and the CRLF included</li></ul></div>
 </div></section>
 <section><h2 id="related-records">Related records</h2>
 <ul data-floe-part="links">
-<li><a href="/a/adr-0003/"><span class="to">docs</span><span class="title">ADR 0003</span></a><span class="text">Run two web servers behind the load balancer</span></li>
+<li><a href="docs/order-csv-prd.html"><span class="to">docs</span><span class="title">CSV export PRD</span></a><span class="text">Export the order list to CSV</span></li>
 </ul>
 </section>
 </article>

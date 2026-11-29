@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; img-src data: blob:; media-src data: blob:; style-src &#39;unsafe-inline&#39; https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; font-src data: blob: https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; script-src &#39;unsafe-inline&#39; https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; form-action &#39;none&#39;; base-uri &#39;none&#39;; connect-src &#39;none&#39;"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Send notifications through a queue</title>
+<title>CSV export of orders</title>
 <style>
 @layer floe.defaults, floe.palette, floe.base, floe.theme, floe.looks, floe.marks, floe.page, floe.parts;
 @layer floe.looks.boxes, floe.looks.depth2, floe.looks.depth1, floe.looks.depth0, floe.parts.boxes, floe.parts.depth2, floe.parts.depth1, floe.parts.depth0;
@@ -1029,31 +1029,31 @@ main { display: grid; gap: 2.6rem; align-content: start; min-width: 0; }
 <main>
 <header class="head">
 <p class="kindline"><span>Tech spec</span></p>
-<h1 id="send-notifications-through-a-queue">Send notifications through a queue</h1><p class="summary">Notifications leave the web request and go out from a queue, so that a slow mail server never slows a page.</p>
-<dl class="fields"><div><dt>Status</dt><dd><span data-floe-part="cell" data-floe-tone="accent">In review</span></dd></div><div><dt>Date</dt><dd>2030-05-14</dd></div><div><dt>Owner</dt><dd>Platform team</dd></div><div><dt>Reviewers</dt><dd>Security team, Operations</dd></div><div class="wide"><dt>Related</dt><dd><ul data-floe-part="links">
-<li><a href="docs/notifications-prd.html"><span class="to">docs</span><span class="title">Requirements: notifications that never slow a page</span></a><span class="text">What this meets</span></li>
-<li><a href="/a/outage-march/"><span class="to">docs</span><span class="title">Outage report of March</span></a><span class="text">Saves failed for 20 minutes</span></li>
+<h1 id="csv-export-of-orders">CSV export of orders</h1><p class="summary">The server reads the orders of a period 1,000 rows at a time and writes the CSV as it reads, so memory stays small even at 50,000 rows.</p>
+<dl class="fields"><div><dt>Status</dt><dd><span data-floe-part="cell" data-floe-tone="accent">In review</span></dd></div><div><dt>Date</dt><dd>2030-05-14</dd></div><div><dt>Owner</dt><dd>Back-office systems team</dd></div><div><dt>Reviewers</dt><dd>Daichi Ito, Aya Sato</dd></div><div class="wide"><dt>Related</dt><dd><ul data-floe-part="links">
+<li><a href="docs/order-csv-prd.html"><span class="to">docs</span><span class="title">Requirements: export the order list to CSV</span></a><span class="text">What this meets</span></li>
+<li><a href="/a/adr-0008/"><span class="to">docs</span><span class="title">ADR-0008: the encoding of CSV files</span></a><span class="text">UTF-8 with BOM, CRLF</span></li>
 </ul></dd></div>
 </dl>
 </header>
 <section class="verdict" aria-labelledby="conclusion">
 <h2 id="conclusion">Conclusion</h2>
 <ol>
-<li><span class="question">Which queue</span><strong class="pick">A table in the database we have</strong><span class="why">It needs no new service to run, and the load is well within what the database takes</span></li>
-<li><span class="question">How to try a failed <code>send</code> again</span><strong class="pick">Back off exponentially</strong></li>
+<li><span class="question">How to build the file</span><strong class="pick">Write each page to the response as it is read</strong><span class="why">Memory stays small at 50,000 rows, and the download starts at once</span></li>
+<li><span class="question">How to read the orders page by page</span><strong class="pick">After the last order number read</strong></li>
 </ol>
 </section>
-<section class="block"><h2 id="background">Background</h2><div data-floe-markdown=""><p>Today a notification is sent <strong>inside the web request</strong> that causes it: saving a comment sends its email before the
-page answers. When the mail provider is slow, so is the page, and a provider outage turns into failed saves.</p>
-<p>Last month 2% of comment saves took over five seconds, all of them waiting on the mail provider.</p></div>
+<section class="block"><h2 id="background">Background</h2><div data-floe-markdown=""><p>Today the order list can only be <strong>read on screen</strong>. Sales operations copy its orders into a spreadsheet by hand
+for the monthly reports, about 3 hours a month for each of the six people.</p>
+<p>The requirements ask for a file of the orders of a period, up to 50,000 rows, downloaded from the order list.</p></div>
 <div class="goals">
-<div><h3 id="goals">Goals</h3><ul data-floe-look="marked" class="yes"><li><span>A page answers without waiting for any notification</span></li><li><span>A notification that fails is tried again, and none is lost</span></li><li><span>Email, push and chat go out the same way</span></li></ul></div><div><h3 id="non-goals">Non-goals</h3><ul data-floe-look="marked" class="no-goals"><li><span>Changing what the notifications say</span></li><li><span>A user&#39;s settings of which notifications they get</span></li></ul></div>
+<div><h3 id="goals">Goals</h3><ul data-floe-look="marked" class="yes"><li><span>A file of up to 50,000 rows downloads while the server holds only a small part of it</span></li><li><span>The same orders always give the same bytes</span></li><li><span>Every export is logged: who, when, the period and the rows</span></li></ul></div><div><h3 id="non-goals">Non-goals</h3><ul data-floe-look="marked" class="no-goals"><li><span>Choosing which columns go in the file</span></li><li><span>Exports that run in the background and are sent later</span></li></ul></div>
 </div>
 </section>
-<section class="block"><h2 id="solution">Proposed solution</h2><div data-floe-markdown=""><p>The web app writes each notification to a table <code>notifications</code> in the same transaction as what causes it, and
-answers at once. Two worker processes poll the table, take what is due with its rows locked (<code>FOR UPDATE SKIP LOCKED</code>)
-so that no two take the same one, send it and mark it sent, trying a failed one again with a growing delay. Email,
-push and chat are three senders behind one interface.</p></div><div class="figure"><div data-floe-part="diagram"><script>(function zoomable({ words, frame: frameClass, tools: toolsClass }) {
+<section class="block"><h2 id="solution">Proposed solution</h2><div data-floe-markdown=""><p>A new endpoint <code>GET /orders/export.csv</code> takes the period and the status filter of the list. It checks the role,
+then one query counts the orders that match; over 50,000 it answers with a mistake and writes no file. Otherwise it
+reads the orders 1,000 rows at a time, ordered by order number, and writes each page to the response as soon as it
+is read, so the server never holds more than one page. After the last row it writes a line to the export log.</p></div><div class="figure"><div data-floe-part="diagram"><script>(function zoomable({ words, frame: frameClass, tools: toolsClass }) {
   const MAX = 4;
   const lang = (document.documentElement.lang || 'en').toLowerCase().replace(/_/g, '-');
   const msg = words[lang] || words[lang.split('-')[0]] || words.en;
@@ -1247,29 +1247,34 @@ push and chat are three senders behind one interface.</p></div><div class="figur
   const init = () => document.querySelectorAll('.' + frameClass).forEach(setup);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-})({"frame":"floe-zoom","tools":"floe-zoom-tools","words":{"en":{"zoom_fit":"Fit","zoom_fit_label":"Show the whole figure","zoom_frame":"Zoomable figure","zoom_hint":"Ctrl / ⌘ + wheel or pinch to zoom. Click or Tab to the figure, then + - 0 to zoom in, out and fit. Drag or use the arrow keys to move while zoomed","zoom_in":"Zoom in","zoom_one":"1:1","zoom_one_label":"Show at actual size","zoom_out":"Zoom out"},"ja":{"zoom_fit":"全体","zoom_fit_label":"全体を表示","zoom_frame":"拡大できる図","zoom_hint":"Ctrl / ⌘ + ホイール・ピンチで拡大。クリックか Tab で図を選ぶと + - 0 で拡大・縮小・全体。拡大中はドラッグか矢印キーで移動","zoom_in":"拡大","zoom_one":"原寸","zoom_one_label":"原寸で表示","zoom_out":"縮小"}}});</script><div class="floe-zoom" style="aspect-ratio: 723.6 / 88; max-height: min(85vh, 108px)"><svg viewBox="0 0 723.6 88" class="dg" role="img" aria-label="The web app writes each notification to a table, and workers send it from there"><defs><marker id="dg1-8aaac4_arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-fill"></path></marker></defs><path d="M116,44 H186" class="edge" marker-end="url(#dg1-8aaac4_arrow)"></path><path d="M314,44 H376.8" class="edge" marker-end="url(#dg1-8aaac4_arrow)"></path><path d="M472.8,44 H535.6" class="edge" marker-end="url(#dg1-8aaac4_arrow)"></path><g class="box"><rect x="20" y="20" width="96" height="48" rx="8"></rect><text x="68" y="44" text-anchor="middle" class="main">Web app</text></g><g class="box"><rect x="186" y="20" width="128" height="48" rx="8"></rect><text x="250" y="35.5" text-anchor="middle" class="main">Database</text><text x="250" y="52.5" text-anchor="middle" class="sub">notifications</text></g><g class="box"><rect x="376.8" y="20" width="96" height="48" rx="8"></rect><text x="424.8" y="44" text-anchor="middle" class="main">Workers</text></g><g class="box"><rect x="535.6" y="20" width="168" height="48" rx="8"></rect><text x="619.6" y="44" text-anchor="middle" class="main">Mail, push, chat</text></g><rect x="128" y="35" width="46" height="18" class="label-bg"></rect><text x="151" y="44" text-anchor="middle" class="label">write</text><rect x="326" y="35" width="38.8" height="18" class="label-bg"></rect><text x="345.4" y="44" text-anchor="middle" class="label">poll</text><rect x="484.8" y="35" width="38.8" height="18" class="label-bg"></rect><text x="504.2" y="44" text-anchor="middle" class="label">send</text></svg></div></div></div>
+})({"frame":"floe-zoom","tools":"floe-zoom-tools","words":{"en":{"zoom_fit":"Fit","zoom_fit_label":"Show the whole figure","zoom_frame":"Zoomable figure","zoom_hint":"Ctrl / ⌘ + wheel or pinch to zoom. Click or Tab to the figure, then + - 0 to zoom in, out and fit. Drag or use the arrow keys to move while zoomed","zoom_in":"Zoom in","zoom_one":"1:1","zoom_one_label":"Show at actual size","zoom_out":"Zoom out"},"ja":{"zoom_fit":"全体","zoom_fit_label":"全体を表示","zoom_frame":"拡大できる図","zoom_hint":"Ctrl / ⌘ + ホイール・ピンチで拡大。クリックか Tab で図を選ぶと + - 0 で拡大・縮小・全体。拡大中はドラッグか矢印キーで移動","zoom_in":"拡大","zoom_one":"原寸","zoom_one_label":"原寸で表示","zoom_out":"縮小"}}});</script><div class="floe-zoom" style="aspect-ratio: 569.6 / 160; max-height: min(85vh, 197px)"><svg viewBox="0 0 569.6 160" class="dg" role="img" aria-label="The web app reads the orders page by page and writes the CSV as it reads"><defs><marker id="dg1-a39abc_arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-fill"></path></marker></defs><path d="M124,80 H230" class="edge" marker-end="url(#dg1-a39abc_arrow)"></path><path d="M326,71.33 H338 V44 H441.6" class="edge" marker-end="url(#dg1-a39abc_arrow)"></path><path d="M326,92.67 H338 V116 H429.6" class="edge" marker-end="url(#dg1-a39abc_arrow)"></path><g class="box"><rect x="20" y="56" width="104" height="48" rx="8"></rect><text x="72" y="71.5" text-anchor="middle" class="main">Database</text><text x="72" y="88.5" text-anchor="middle" class="sub">orders</text></g><g class="box"><rect x="230" y="50" width="96" height="64" rx="8"></rect><text x="278" y="82" text-anchor="middle" class="main">Web app</text></g><g class="box"><rect x="441.6" y="20" width="96" height="48" rx="8"></rect><text x="489.6" y="44" text-anchor="middle" class="main">Browser</text></g><g class="box"><rect x="429.6" y="92" width="120" height="48" rx="8"></rect><text x="489.6" y="116" text-anchor="middle" class="main">Export log</text></g><rect x="136" y="71" width="82" height="18" class="label-bg"></rect><text x="177" y="80" text-anchor="middle" class="label">1,000 rows</text><rect x="374" y="35" width="31.6" height="18" class="label-bg"></rect><text x="389.8" y="44" text-anchor="middle" class="label">CSV</text><rect x="350" y="107" width="67.6" height="18" class="label-bg"></rect><text x="383.8" y="116" text-anchor="middle" class="label">one line</text></svg></div></div></div>
 </section>
 <section class="block"><h2 id="decisions">Options</h2>
-<section class="decision" aria-labelledby="q-0"><h3 id="q-0">Which queue</h3><div class="numbered" data-floe-part="options">
-<div class="card option pick" data-floe-look="panel"><div class="title">A table in the database we have <span data-floe-part="cell">Recommended</span></div><div class="body"><ul class="points" data-floe-look="marked"><li class="pro"><span><span class="floe-hidden">Pro: </span>No new service to run or watch</span></li><li class="pro"><span><span class="floe-hidden">Pro: </span>Written in the same transaction as the comment</span></li><li class="con"><span><span class="floe-hidden">Con: </span>Polling adds load to the database</span></li></ul></div></div>
-<div class="card option" data-floe-look="panel"><div class="title">A message broker</div><div class="body"><ul class="points" data-floe-look="marked"><li class="pro"><span><span class="floe-hidden">Pro: </span>Made for this, and scales further</span></li><li class="con"><span><span class="floe-hidden">Con: </span>A new service to run, watch and back up</span></li></ul></div></div>
+<section class="decision" aria-labelledby="q-0"><h3 id="q-0">How to build the file</h3><div class="numbered" data-floe-part="options">
+<div class="card option pick" data-floe-look="panel"><div class="title">Write each page to the response as it is read <span data-floe-part="cell">Recommended</span></div><div class="body"><ul class="points" data-floe-look="marked"><li class="pro"><span><span class="floe-hidden">Pro: </span>The server holds one page of 1,000 rows</span></li><li class="pro"><span><span class="floe-hidden">Pro: </span>The download starts at once</span></li><li class="con"><span><span class="floe-hidden">Con: </span>A failure part way leaves a cut file in the browser</span></li></ul></div></div>
+<div class="card option" data-floe-look="panel"><div class="title">Build the whole file in memory, then send it</div><div class="body"><ul class="points" data-floe-look="marked"><li class="pro"><span><span class="floe-hidden">Pro: </span>A failure is told before any byte is sent</span></li><li class="con"><span><span class="floe-hidden">Con: </span>Memory grows with the rows: all 50,000 at once</span></li></ul></div></div>
 </div></section>
-<section class="decision" aria-labelledby="q-1"><h3 id="q-1">How to try a failed <code>send</code> again</h3><div class="numbered" data-floe-part="options">
-<div class="card option pick" data-floe-look="panel"><div class="title">Back off exponentially <span data-floe-part="cell">Recommended</span></div><div class="body"><div data-floe-text=""><p>1 minute, then 2, 4 and on, up to a day.</p></div></div></div>
-<div class="card option" data-floe-look="panel"><div class="title">A fixed delay</div><div class="body"><div data-floe-text=""><p>Every 5 minutes, up to 50 times.</p></div></div></div>
-</div></section><h3 id="decided">Decided</h3><ul data-floe-look="rows" class="decided"><li>A notification is written to the queue in the same transaction as what causes it</li><li>Workers take at most <code>20</code> notifications at a time</li><li>A notification still failing after a day is kept, marked <strong>dead</strong>, for a person to look at</li></ul>
+<section class="decision" aria-labelledby="q-1"><h3 id="q-1">How to read the orders page by page</h3><div class="numbered" data-floe-part="options">
+<div class="card option pick" data-floe-look="panel"><div class="title">After the last order number read <span data-floe-part="cell">Recommended</span></div><div class="body"><div data-floe-text=""><p>Each page asks for the orders after the last one read; the last page is as fast as the first.</p></div></div></div>
+<div class="card option" data-floe-look="panel"><div class="title">`OFFSET`</div><div class="body"><div data-floe-text=""><p>Simpler, but each page skips every row before it, so the pages get slower.</p></div></div></div>
+</div></section><h3 id="decided">Decided</h3><ul data-floe-look="rows" class="decided"><li>The file is UTF-8 with BOM, and lines end with CRLF (ADR-0008)</li><li>Orders are read <code>1000</code> at a time</li><li>Over <strong>50,000</strong> rows the export is refused before any row is written</li></ul>
 </section>
 <section class="group"><h2 id="build" class="grouphead">Build</h2><section class="block"><h3 id="data">Data</h3><div data-floe-part="table"><table>
-<thead><tr><th scope="col">Column</th><th scope="col">Type</th><th scope="col">Meaning</th></tr></thead>
+<thead><tr><th scope="col">Column</th><th scope="col">From</th><th scope="col">Example</th></tr></thead>
 <tbody>
-<tr><td><code>id</code></td><td>bigint</td><td>The notification</td></tr>
-<tr><td><code>channel</code></td><td>text</td><td><code>email</code>, <code>push</code> or <code>chat</code></td></tr>
-<tr><td><code>due_at</code></td><td>timestamp</td><td>When to try it next</td></tr>
-<tr><td><code>state</code></td><td>text</td><td><code>waiting</code>, <code>sent</code> or <code>dead</code></td></tr>
+<tr><td>Order number</td><td><code>orders.order_no</code></td><td>ORD-30412</td></tr>
+<tr><td>Order date</td><td><code>orders.ordered_on</code></td><td>2030-04-30</td></tr>
+<tr><td>Customer name</td><td><code>customers.name</code></td><td>Kita Foods</td></tr>
+<tr><td>Product count</td><td><code>order_items</code>, counted</td><td>3</td></tr>
+<tr><td>Total</td><td><code>orders.total</code>, yen, no comma</td><td>12800</td></tr>
+<tr><td>Status</td><td><code>orders.status</code></td><td>Shipped</td></tr>
 </tbody>
-</table></div></section><section class="block"><h3 id="interfaces">Interfaces</h3><figure data-floe-part="code"><figcaption><span class="lang">go</span></figcaption><pre><code class="lines"><span data-floe-copy="">type Sender interface {
-</span><span data-floe-copy="">	Send(ctx context.Context, n Notification) error
+</table></div></section><section class="block"><h3 id="interfaces">Interfaces</h3><figure data-floe-part="code"><figcaption><span class="lang">go</span></figcaption><pre><code class="lines"><span data-floe-copy="">type OrderQuery struct {
+</span><span data-floe-copy="">	From, To time.Time
+</span><span data-floe-copy="">	Status   string
 </span><span data-floe-copy="">}
+</span><span data-floe-copy="">
+</span><span data-floe-copy="">func ExportCSV(ctx context.Context, w io.Writer, q OrderQuery) (rows int, err error)
 </span></code></pre><script>(function copyButton(words) {
   const part = document.currentScript.closest('[data-floe-part]');
   const icon = (d) =>
@@ -1335,24 +1340,24 @@ push and chat are three senders behind one interface.</p></div><div class="figur
   document.currentScript.after(button, status);
 })({"copied":"Copied","copy":"Copy","failed":"Could not copy"});</script></figure></section><section class="block"><h3 id="impact">Impact</h3>
 <div data-floe-look="table"><table><thead><tr><th scope="col">Area</th><th scope="col">Effect</th></tr></thead>
-<tbody><tr><td>Web app</td><td>Writes to the queue instead of sending; answers faster</td></tr><tr><td>Database</td><td>A new table <code>notifications</code>, polled by the workers</td></tr><tr><td>Operations</td><td>Two worker processes to deploy and watch</td></tr></tbody></table></div></section>
+<tbody><tr><td>Web app</td><td>A new endpoint, and the <strong>Export CSV</strong> button on the order list</td></tr><tr><td>Database</td><td>A new table <code>export_log</code>; the orders are only read</td></tr><tr><td>Operations</td><td>No new process to run; exports are seen in the export log</td></tr></tbody></table></div></section>
 </section>
 <section class="group"><h2 id="ship" class="grouphead">Ship</h2>
-<div class="pair"><section data-floe-look="panel" class="card"><h3 id="security-and-privacy">Security and privacy</h3><ul><li>A notification holds no password or token: the link in it is made when it is sent</li><li>Rows older than 30 days are deleted</li></ul></section><section data-floe-look="panel" class="card"><h3 id="testing">Testing</h3><ul><li>A worker stopped mid-send sends the notification once more, never twice to a person</li><li>A load test of 10 times last month&#39;s peak</li></ul></section>
+<div class="pair"><section data-floe-look="panel" class="card"><h3 id="security-and-privacy">Security and privacy</h3><ul><li>Only staff with the sales or admin role may call the endpoint; others get <code>403</code></li><li>The export log holds who, when, the period and the number of rows, not the orders</li></ul></section><section data-floe-look="panel" class="card"><h3 id="testing">Testing</h3><ul><li>A fixture of 3 orders is exported and compared byte for byte: the BOM, CRLF, and a customer name with a comma and a double quote, quoted as RFC 4180 says</li><li>An export of 50,000 rows on staging: measured at about 4 seconds</li></ul></section>
 </div><section class="block"><h3 id="rollout">Rollout</h3><ol data-floe-part="steps">
-<li class="todo"><strong>Write to the queue and send in the request</strong><div data-floe-text=""><p>For a week the workers record what they would send without sending it, compared with what the request sent.</p></div></li>
-<li class="todo"><strong>Send from the workers only</strong><div data-floe-text=""><p>Turning the flag off goes back to sending in the request.</p></div></li>
-<li class="todo"><strong>Remove the sending from the web app</strong></li>
-</ol></section><section class="block"><h3 id="monitoring">Monitoring</h3><ul><li>The oldest waiting notification: someone is told past 10 minutes</li><li>Notifications marked <strong>dead</strong> in a day: someone is told past 5</li></ul></section>
+<li class="todo"><strong>Ship behind a flag, on for sales operations only</strong><div data-floe-text=""><p>They export the May orders on staging and compare the file with their own report.</p></div></li>
+<li class="todo"><strong>Turn it on for every sales and admin user</strong><div data-floe-text=""><p>In the June release on 2030-06-30.</p></div></li>
+<li class="todo"><strong>Remove the flag</strong></li>
+</ol></section><section class="block"><h3 id="monitoring">Monitoring</h3><ul><li>Time of an export: someone is told past 10 seconds</li><li>Exports refused for over <strong>50,000</strong> rows in a week: someone looks past 10</li></ul></section>
 </section>
 <section class="block"><h2 id="risks">Risks</h2>
 <div data-floe-look="table"><table><thead><tr><th scope="col">Risks</th><th scope="col">Mitigation</th></tr></thead>
-<tbody><tr><td>Polling slows the database at peak</td><td>An index on <code>due_at</code>, and workers that wait longer when nothing is due</td></tr><tr><td>A provider takes the same mail twice</td><td>Each send passes the notification&#39;s <code>id</code> to the provider as its idempotency key</td></tr></tbody></table></div><h3 id="open-questions">Open questions</h3><ol><li>Do chat notifications need their own rate limit?<span class="by">Answers: Operations</span></li></ol>
+<tbody><tr><td>A failure part way leaves a cut file</td><td>The log line is written only after the last row, so a cut export is seen as missing from the log; the user exports again</td></tr><tr><td>Orders saved during an export make the count and the rows differ</td><td>The count and the reads run in one <code>REPEATABLE READ</code> transaction, so they see the same orders</td></tr></tbody></table></div><h3 id="open-questions">Open questions</h3><ol><li>Is the export log shown in the admin screens, or read from the database only?<span class="by">Answers: Daichi Ito</span></li></ol>
 </section>
 <section class="block"><h2 id="more-0">Glossary</h2>
 <dl data-floe-part="facts">
-<div class="card" data-floe-look="panel"><dt>Dead</dt><dd>A notification still failing after a day, kept for a person to look at</dd></div>
-<div class="card" data-floe-look="panel"><dt>Due</dt><dd>A notification whose next try (<code>due_at</code>) has come; its state is still <code>waiting</code></dd></div>
+<div class="card" data-floe-look="panel"><dt>Page</dt><dd>The 1,000 orders read by one query</dd></div>
+<div class="card" data-floe-look="panel"><dt>BOM</dt><dd>Three bytes at the start of the file (<code>EF BB BF</code>) that mark it as UTF-8</dd></div>
 </dl>
 </section>
 </main>

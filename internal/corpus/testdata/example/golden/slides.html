@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; img-src data: blob:; media-src data: blob:; style-src &#39;unsafe-inline&#39; https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; font-src data: blob: https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; script-src &#39;unsafe-inline&#39; https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; form-action &#39;none&#39;; base-uri &#39;none&#39;; connect-src &#39;none&#39;"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>What the certificate outage taught us</title>
+<title>What the disk-full outage taught us</title>
 <style>
 @layer floe.defaults, floe.palette, floe.base, floe.theme, floe.looks, floe.marks, floe.page, floe.parts;
 @layer floe.looks.boxes, floe.looks.depth1, floe.looks.depth0, floe.parts.boxes, floe.parts.depth1, floe.parts.depth0;
@@ -549,55 +549,55 @@ body { line-height: 1.6; }
 </head>
 <body>
 <header class="slide cover" data-floe-look="band">
-<h1 id="what-the-certificate-outage-taught-us">What the certificate outage taught us</h1><p class="subtitle">Payments team · review of 2030-05-14 · <a href="/a/postmortem-certs/">the postmortem</a></p>
+<h1 id="what-the-disk-full-outage-taught-us">What the disk-full outage taught us</h1><p class="subtitle">Back-office systems team · review of 2030-05-13 · <a href="/a/postmortem-disk-full/">the postmortem</a></p>
 <p class="hint">Scroll for the next slide</p>
 </header>
 <main>
 <ol class="slides" role="list">
 <li class="slide">
 <p class="number"><span class="floe-hidden">Slide </span>1<span aria-hidden="true"> / </span><span class="floe-hidden"> of </span>5</p>
-<h2 id="checkout-failed-for-47-minutes">Checkout failed for 47 minutes</h2>
+<h2 id="orders-could-not-be-saved-for-35-minutes">Orders could not be saved for 35 minutes</h2>
 <div class="content">
 <dl data-floe-part="stats">
-<div class="card stat" data-floe-look="panel"><dt>Duration</dt><dd class="value">47<span class="unit">min</span></dd></div>
-<div class="card stat" data-floe-look="panel"><dt>Failed checkouts</dt><dd class="value">3,100</dd><dd class="note">about</dd></div>
-<div class="card stat" data-floe-tone="good" data-floe-look="panel"><dt>Data lost</dt><dd class="value">none</dd></div>
+<div class="card stat" data-floe-look="panel"><dt>Duration</dt><dd class="value">35<span class="unit">min</span></dd></div>
+<div class="card stat" data-floe-look="panel"><dt>Orders that failed</dt><dd class="value">14</dd><dd class="note">entered again by 11:30</dd></div>
+<div class="card stat" data-floe-tone="good" data-floe-look="panel"><dt>Orders lost</dt><dd class="value">none</dd></div>
 </dl>
 </div>
 </li>
 <li class="slide">
 <p class="number"><span class="floe-hidden">Slide </span>2<span aria-hidden="true"> / </span><span class="floe-hidden"> of </span>5</p>
-<h2 id="a-certificate-issued-by-hand-expired">A certificate issued by hand expired</h2>
+<h2 id="an-app-log-with-no-rotation-filled-the-disk">An app log with no rotation filled the disk</h2>
 <div class="content">
-<div data-floe-text=""><p>It was not in the renewal job&#39;s list, and its expiry warning went to a mailbox no one reads.</p></div>
+<div data-floe-text=""><p>After the server move in April, <code>/var/log/orders/orders.log</code> grew to 38 GB on the 50 GB disk of <code>app-01</code>. No alert watched the disk: sales operations called us.</p></div>
 <ol data-floe-part="timeline">
-<li data-floe-tone="bad"><span class="date">10:42</span><div><strong>The certificate expires</strong></div></li>
-<li data-floe-tone="warn"><span class="date">10:58</span><div><strong>Cause found</strong></div></li>
-<li data-floe-tone="good"><span class="date">11:29</span><div><strong>Checkout recovers</strong></div></li>
+<li data-floe-tone="bad"><span class="date">10:12</span><div><strong>Saving an order starts to fail</strong></div></li>
+<li data-floe-tone="warn"><span class="date">10:20</span><div><strong>Sales operations call</strong></div></li>
+<li data-floe-tone="good"><span class="date">10:47</span><div><strong>Orders save again</strong></div></li>
 </ol>
 </div>
 </li>
 <li class="slide divider" data-floe-look="band">
 <p class="number"><span class="floe-hidden">Slide </span>3<span aria-hidden="true"> / </span><span class="floe-hidden"> of </span>5</p>
-<h2 id="what-changes-in-the-certificate-inventory-and-alertsyaml">What changes in the <a href="/a/cert-inventory/">certificate inventory</a> and <code>alerts.yaml</code></h2>
+<h2 id="what-changes-in-the-server-move-checklist-and-etclogrotatedorders">What changes in the <a href="/a/server-move-checklist/">server move checklist</a> and <code>/etc/logrotate.d/orders</code></h2>
 </li>
 <li class="slide">
 <p class="number"><span class="floe-hidden">Slide </span>4<span aria-hidden="true"> / </span><span class="floe-hidden"> of </span>5</p>
-<h2 id="three-actions-one-done">Three actions, one done</h2>
+<h2 id="three-follow-ups-each-with-an-owner-and-a-date">Three follow-ups, each with an owner and a date</h2>
 <div class="content">
 <ol data-floe-part="steps">
-<li class="done" data-floe-mark="solid" data-floe-tone="good"><strong><span class="floe-hidden">Done: </span>Send expiry warnings to the on-call rota</strong></li>
-<li class="doing" data-floe-mark="ring" aria-current="step"><strong>Put every certificate under the renewal job</strong></li>
-<li class="todo"><strong>Alert 14 days before any certificate expires</strong></li>
+<li class="doing" data-floe-mark="ring" aria-current="step"><strong>Alert at 80% disk use (Ito, 2030-05-20)</strong></li>
+<li class="todo"><strong>Check rotation settings in the server move checklist (Ito, 2030-05-31)</strong></li>
+<li class="todo"><strong>A clear error when the app cannot write (Tanaka, 2030-06-14)</strong></li>
 </ol>
 </div>
 </li>
 <li class="slide">
 <p class="number"><span class="floe-hidden">Slide </span>5<span aria-hidden="true"> / </span><span class="floe-hidden"> of </span>5</p>
-<h2 id="next-time-the-runbook-certs-runbook">Next time: the <code>runbook-certs</code> runbook</h2>
+<h2 id="next-time-the-runbook-disk-full-runbook">Next time: the <code>runbook-disk-full</code> runbook</h2>
 <div class="content">
 <ul data-floe-part="links">
-<li><a href="/a/runbook-certs/"><span class="to">docs</span><span class="title">Issue and deploy a new certificate</span></a><span class="text">Twenty minutes; done before it expires, checkout keeps working throughout</span></li>
+<li><a href="/a/runbook-disk-full/"><span class="to">docs</span><span class="title">A web server&#39;s disk is full</span></a><span class="text">Free the disk, restart the app, check the log rotation</span></li>
 </ul>
 </div>
 </li>

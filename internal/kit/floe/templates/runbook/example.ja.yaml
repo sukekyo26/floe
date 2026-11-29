@@ -1,67 +1,75 @@
 template: runbook
 lang: ja
-title: '決済ゲートウェイの証明書を発行してデプロイする'
-summary: 'ゲートウェイの内部エンドポイントの TLS 証明書を、期限が切れる前に（切れた場合は直ちに）差し替える。所要時間は約 20 分で、期限前に行えば作業中も決済は止まらない。'
-owner: 'プラットフォームチーム'
-updated: 2030-05-16
+title: 'Web サーバーのディスクがいっぱいになったとき'
+summary: '受注管理システムの Web サーバー（`app-01` または `app-02`）で `/var` がいっぱいになり受注を保存できないときに、ディスクを空けて、アプリのログがローテーションされることを確かめる。作業は 1 台ずつ行う。'
+owner: '業務システムチーム'
+updated: 2030-05-14
 needs:
-  - '`payments` クラスタに対して `kubectl` を実行できる'
-  - 'Vault で `cert-issuer` ロールを持っている'
-  - '決済チームのオンコール担当者に作業開始を伝えてある'
-caution: '新しい証明書で決済が動くことを確かめるまで、古いシークレットを削除しない。ゲートウェイは証明書がないと起動できない。'
+  - '`app-01` と `app-02` にログインでき、`sudo` を実行できる'
+caution: '`/var/log/orders/orders.log` そのものは削除しない。アプリが開いたままなので、削除してもアプリを再起動するまで空き容量は増えず、今のログも失われる。'
 steps:
-  - title: '証明書を発行する'
+  - title: 'ディスクを使っているものを調べる'
     run:
       shell: bash
       steps:
-        - run: 'vault write -format=json pki/issue/gateway common_name=gateway.internal ttl=8760h > cert.json'
-        - run: 'jq -r .data.certificate cert.json > cert.pem && jq -r .data.private_key cert.json > key.pem'
-        - run: 'jq -r .data.expiration cert.json'
-          out: '1936688400'
-    if_fails: '`permission denied` が出たらロールが足りない。プラットフォームチームに `cert-issuer` を依頼する。'
-  - title: '新しいシークレットとして保存する'
-    text: '名前に今日の日付を入れ、古いシークレットは最後まで残す。'
+        - run: 'df -h /var'
+          out: |
+            Filesystem      Size  Used Avail Use% Mounted on
+            /dev/sda1        50G   50G     0 100% /
+        - run: 'sudo du -sh /var/log/orders /var/log/journal'
+    if_fails: '`/var/log/orders` も `/var/log/journal` も大きくなければ、ここで止めて運用担当（伊藤 大地）に連絡する。'
+  - title: '14 日より古いローテーション済みのログを削除する'
+    text: 'ローテーション済みのログは `orders.log.1`、`orders.log.2.gz` などで、このコマンドは今書かれている `orders.log` には触れない。'
     run:
       shell: bash
       steps:
-        - run: 'kubectl -n payments create secret tls gateway-tls-20300516 --cert=cert.pem --key=key.pem'
-          out: 'secret/gateway-tls-20300516 created'
-  - title: 'ゲートウェイの参照先を新しいシークレットに切り替える'
+        - run: 'sudo find /var/log/orders -name ''orders.log.*'' -mtime +14 -delete'
+  - title: 'ジャーナルを縮める'
     run:
       shell: bash
       steps:
-        - run: 'kubectl -n payments patch deploy/gateway -p ''{"spec":{"template":{"spec":{"volumes":[{"name":"tls","secret":{"secretName":"gateway-tls-20300516"}}]}}}}'''
-          out: 'deployment.apps/gateway patched'
-        - run: 'kubectl -n payments rollout status deploy/gateway'
-          out: 'deployment "gateway" successfully rolled out'
-    if_fails: '直ちに切り戻し（下記）、オンコール担当者を呼び出す。'
-  - title: '決済が動くことを確かめる'
-    who: '決済チームのオンコール担当'
-    text: 'ゲートウェイが新しい証明書を返すことを確かめてから、本番のショップで少額の注文を出して返金し、ダッシュボードで決済のエラー率を 5 分間見守る。'
+        - run: 'journalctl --disk-usage'
+        - run: 'sudo journalctl --vacuum-size=500M'
+    if_fails: 'ここまでの後も `df -h /var` が 100% のままなら、アプリは再起動せず、運用担当（伊藤 大地）に連絡する。'
+  - title: 'アプリを再起動し、受注を保存できることを確かめる'
+    who: '作業者、続いて営業事務'
+    text: 'アプリを再起動し、ヘルスチェックの URL を確かめる。続いて営業事務に受注を 1 件保存してもらい、保存に失敗した受注を入力し直してもらう。'
     run:
       shell: bash
       steps:
-        - run: 'openssl s_client -connect gateway.internal:443 -servername gateway.internal </dev/null 2>/dev/null | openssl x509 -noout -enddate'
-          out: 'notAfter=May 16 09:00:00 2031 GMT'
-  - title: '古いシークレットを削除する'
+        - run: 'sudo systemctl restart orders'
+        - run: 'curl -fsS localhost:8080/health'
+          out: 'ok'
+  - title: 'ローテーションの設定を確かめる（ファイルが無ければ下の内容で作り、もう一度確かめる）'
     run:
       shell: bash
       steps:
-        - run: 'kubectl -n payments delete secret gateway-tls-20280514'
+        - run: 'sudo logrotate --debug /etc/logrotate.d/orders'
 rollback:
-  - title: 'ゲートウェイの参照先を古いシークレットに戻す'
-    text: '古い証明書の期限が既に切れている場合は、戻しても決済は直らない。その場合はオンコール担当者を呼び出す。'
+  - title: '再起動してもアプリが動かないとき'
+    text: '状態を見る。`active (running)` でなければ、再起動を繰り返さずに次へ進む。'
     run:
       shell: bash
       steps:
-        - run: 'kubectl -n payments patch deploy/gateway -p ''{"spec":{"template":{"spec":{"volumes":[{"name":"tls","secret":{"secretName":"gateway-tls-20280514"}}]}}}}'''
-          out: 'deployment.apps/gateway patched'
-        - run: 'kubectl -n payments rollout status deploy/gateway'
-          out: 'deployment "gateway" successfully rolled out'
-  - title: 'オンコール担当者に伝える'
+        - run: 'systemctl status orders --no-pager'
+  - title: '運用担当に伝える'
     text: 'どの手順で失敗し、何が出力されたかを伝える。'
 more:
+  - heading: 'ローテーションの設定'
+    parts:
+      - code:
+          file: '/etc/logrotate.d/orders'
+          text: |
+            /var/log/orders/*.log {
+                daily
+                rotate 14
+                compress
+                delaycompress
+                missingok
+                notifempty
+                copytruncate
+            }
   - heading: '関連文書'
     parts:
       - links:
-          - { title: 'ポストモーテム：47 分間決済ができなかった', url: '/a/postmortem-certs/', text: 'この手順書を作るきっかけになった障害' }
+          - { title: 'ポストモーテム：35 分間受注を保存できなかった', url: '/a/postmortem-disk-full/', text: 'この手順書を作るきっかけになった障害' }

@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; img-src data: blob:; media-src data: blob:; style-src &#39;unsafe-inline&#39; https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; font-src data: blob: https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; script-src &#39;unsafe-inline&#39; https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; form-action &#39;none&#39;; base-uri &#39;none&#39;; connect-src &#39;none&#39;"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Password reset</title>
+<title>Export the order list to CSV</title>
 <style>
 @layer floe.defaults, floe.palette, floe.base, floe.theme, floe.looks, floe.marks, floe.page, floe.parts;
 @layer floe.looks.boxes, floe.looks.depth1, floe.looks.depth0, floe.parts.boxes, floe.parts.depth1, floe.parts.depth0;
@@ -419,21 +419,21 @@ main > section > h2, .foot section > h2 { font-size: 1.2rem; }
 <body>
 <header class="head">
 <div class="floe-column">
-<p class="meta"><span class="kind" data-floe-part="cell">Product requirements</span><span>In review</span><span>Version 0.3</span><span>Owner Accounts team</span><span>2030-05-14</span></p>
-<h1 id="password-reset">Password reset</h1><p class="summary">Members who forget their password sign back in by a link in an email, without asking support.</p><div class="related"><p class="label">Related documents</p><ul data-floe-part="links">
-<li><a href="docs/password-reset-spec.html"><span class="to">docs</span><span class="title">Tech spec: reset links and tokens</span></a><span class="text">How it is built</span></li>
-<li><a href="/a/password-reset-design/"><span class="to">docs</span><span class="title">Design: the reset screens</span></a><span class="text">Screens and wording</span></li>
+<p class="meta"><span class="kind" data-floe-part="cell">Product requirements</span><span>In review</span><span>Version 0.3</span><span>Owner Back-office systems team</span><span>2030-05-12</span></p>
+<h1 id="export-the-order-list-to-csv">Export the order list to CSV</h1><p class="summary">Sales operations take the orders of a period out of the order desk as a CSV file, instead of copying them by hand.</p><div class="related"><p class="label">Related documents</p><ul data-floe-part="links">
+<li><a href="docs/order-csv-spec.html"><span class="to">docs</span><span class="title">Tech spec: CSV export of orders</span></a><span class="text">How it is built</span></li>
+<li><a href="/a/order-csv-design/"><span class="to">docs</span><span class="title">Design: the CSV export screens</span></a><span class="text">Screens and wording</span></li>
 </ul></div>
-<ul class="goals" aria-label="Goals"><li><b>900 a month → under 200</b><span>Fewer support requests about forgotten passwords</span></li><li><b>1 day → under 10 min</b><span>Members back in sooner</span></li></ul>
+<ul class="goals" aria-label="Goals"><li><b>about 3 h → under 10 min a month per person</b><span>Less time spent on the monthly reports</span></li><li><b>all 6 people use the export</b><span>No orders copied by hand</span></li></ul>
 </div>
 </header>
 <main class="floe-column">
 <section aria-labelledby="scope"><h2 id="scope">Scope</h2>
 <div class="map">
-<div class="actors"><p class="label">Actors</p><ul><li data-floe-look="panel"><b>Member</b><span>Forgets their password and signs back in by themselves</span></li><li data-floe-look="panel"><b>Support agent</b><span>Points members to the reset and checks its history</span></li><li data-floe-look="panel"><b>Operator</b><span>Watches the number of resets and signs of abuse</span></li></ul></div>
+<div class="actors"><p class="label">Actors</p><ul><li data-floe-look="panel"><b>Sales operations staff</b><span>Export the orders of a month for the monthly reports</span></li><li data-floe-look="panel"><b>Administrator</b><span>Exports orders too, and checks who exported what</span></li><li data-floe-look="panel"><b>Operations</b><span>Watches the number and size of exports</span></li></ul></div>
 <div class="arrow" aria-hidden="true"></div>
-<div class="system"><p class="label">The system</p><p data-floe-look="tags"><span class="chip">Starting a reset from the sign-in screen</span><span class="chip">An email with a link that works once</span><span class="chip">A screen to choose a new password</span><span class="chip">A notice that the password changed</span><span class="chip">Support&#39;s history of resets</span></p></div>
-<div class="outside"><p class="label">Out of scope</p><ul><li>Checking who someone is by SMS or phone</li><li>Changing the registered email</li><li>Signing in without a password, such as passkeys</li></ul></div>
+<div class="system"><p class="label">The system</p><p data-floe-look="tags"><span class="chip">An <strong>Export CSV</strong> button on the order list</span><span class="chip">Choosing the period by order date, at most 1 year</span><span class="chip">The status filter of the list applied to the file too</span><span class="chip">Six columns in a fixed order</span><span class="chip">A log of every export</span></p></div>
+<div class="outside"><p class="label">Out of scope</p><ul><li>Choosing which columns go in the file</li><li>Excel files (.xlsx)</li><li>Sending the file by email on a schedule</li></ul></div>
 </div>
 </section>
 <section aria-labelledby="functional"><h2 id="functional">Functional requirements</h2>
@@ -441,29 +441,29 @@ main > section > h2, .foot section > h2 { font-size: 1.2rem; }
 <div class="board">
 <div class="lane" data-floe-tone="bad">
 <h3><span data-floe-part="cell" data-floe-tone="bad">Must</span></h3>
-<article class="card" data-floe-look="panel" id="FR-1"><p class="top"><span class="id">FR-1</span><span class="who">Member</span></p>
-<p class="title">Start a reset from the sign-in screen</p>
-<ol class="verify" aria-label="Acceptance criteria"><li><span class="no">AC1</span><span><span class="given">A member who cannot sign in, </span>they enter their registered email and send it</span><b>an email with a reset link arrives within 5 minutes</b></li></ol></article>
-<article class="card" data-floe-look="panel" id="FR-2"><p class="top"><span class="id">FR-2</span><span class="who">Member</span></p>
-<p class="title">Send a link that works once to the registered email</p>
-<ol class="verify" aria-label="Acceptance criteria"><li><span class="no">AC1</span><span><span class="given">A member who cannot sign in, </span>they enter their registered email and send it</span><b>an email with a reset link arrives within 5 minutes</b></li><li><span class="no">AC2</span><span>someone enters an email that is not registered</span><b>the screen shows the <strong>same</strong> words as for a registered one, and no email is sent</b></li></ol></article>
-<article class="card" data-floe-look="panel" id="FR-3"><p class="top"><span class="id">FR-3</span><span class="who">Member</span></p>
-<p class="title">Choose a new password from the link and stay signed in</p><p class="more">Sessions on other devices end</p>
-<ol class="verify" aria-label="Acceptance criteria"><li><span class="no">AC1</span><span><span class="given">A member signed in on another device too, </span>they choose a new password from the link</span><b>they are signed in, and the other session ends</b></li></ol></article>
+<article class="card" data-floe-look="panel" id="FR-1"><p class="top"><span class="id">FR-1</span><span class="who">Sales operations staff</span></p>
+<p class="title">Export the orders of a period from the order list</p>
+<ol class="verify" aria-label="Acceptance criteria"><li><span class="no">AC1</span><span><span class="given">A sales staff member on the order list, </span>they choose 2030-04-01 to 2030-04-30 and press <strong>Export CSV</strong></span><b>the file <code>orders-2030-04-01-2030-04-30.csv</code> downloads with the orders of April</b></li></ol></article>
+<article class="card" data-floe-look="panel" id="FR-2"><p class="top"><span class="id">FR-2</span><span class="who">Sales operations staff</span></p>
+<p class="title">Apply the status filter of the list to the file</p>
+<ol class="verify" aria-label="Acceptance criteria"><li><span class="no">AC1</span><span><span class="given">A sales staff member on the order list, </span>they choose 2030-04-01 to 2030-04-30 and press <strong>Export CSV</strong></span><b>the file <code>orders-2030-04-01-2030-04-30.csv</code> downloads with the orders of April</b></li><li><span class="no">AC2</span><span>the list is filtered to <strong>Shipped</strong> before the export</span><b>the file holds only the shipped orders of the period</b></li></ol></article>
+<article class="card" data-floe-look="panel" id="FR-3"><p class="top"><span class="id">FR-3</span><span class="who">Sales operations staff</span></p>
+<p class="title">Write six columns in a fixed order</p><p class="more">Order number, order date, customer name, product count, total, status</p>
+<ol class="verify" aria-label="Acceptance criteria"><li><span class="no">AC1</span><span><span class="given">An order with a total of 12,800 yen, </span>it is exported</span><b>its total is written <code>12800</code>, without a comma</b></li></ol></article>
 </div>
 <div class="lane" data-floe-tone="warn">
 <h3><span data-floe-part="cell" data-floe-tone="warn">Should</span></h3>
-<article class="card" data-floe-look="panel" id="FR-4"><p class="top"><span class="id">FR-4</span><span class="who">Member</span></p>
-<p class="title">Tell the member by email that the password changed</p>
-<ol class="verify" aria-label="Acceptance criteria"><li><span class="no">AC1</span><span>a member changes their password</span><b>a notice arrives at their email</b></li></ol></article>
-<article class="card" data-floe-look="panel" id="FR-5"><p class="top"><span class="id">FR-5</span><span class="who">Support agent</span></p>
-<p class="title">See a member&#39;s history of resets</p>
+<article class="card" data-floe-look="panel" id="FR-4"><p class="top"><span class="id">FR-4</span><span class="who">Administrator</span></p>
+<p class="title">Log every export</p>
+<ol class="verify" aria-label="Acceptance criteria"><li><span class="no">AC1</span><span>anyone exports orders</span><b>the log holds who, when, the period and the number of rows</b></li></ol></article>
+<article class="card" data-floe-look="panel" id="FR-5"><p class="top"><span class="id">FR-5</span><span class="who">Administrator</span></p>
+<p class="title">See the export log</p>
 <p><span data-floe-part="cell" data-floe-tone="warn">No acceptance criteria</span></p></article>
 </div>
 <div class="lane" data-floe-tone="muted">
 <h3><span data-floe-part="cell" data-floe-tone="muted">Could</span></h3>
-<article class="card" data-floe-look="panel" id="FR-6"><p class="top"><span class="id">FR-6</span><span class="who">Operator</span></p>
-<p class="title">See the number of resets by month</p>
+<article class="card" data-floe-look="panel" id="FR-6"><p class="top"><span class="id">FR-6</span><span class="who">Operations</span></p>
+<p class="title">See the number of exports by month</p>
 <p><span data-floe-part="cell" data-floe-tone="warn">No acceptance criteria</span></p></article>
 </div>
 </div>
@@ -474,33 +474,33 @@ main > section > h2, .foot section > h2 { font-size: 1.2rem; }
 <div class="lane" data-floe-tone="bad">
 <h3><span data-floe-part="cell" data-floe-tone="bad">Must</span></h3>
 <article class="card" data-floe-look="panel" id="NFR-1"><p class="top"><span class="id">NFR-1</span><span class="who">Performance</span></p>
-<p class="title">The email arrives soon after it is sent</p><p class="target">under 5 min</p>
-<ol class="verify" aria-label="Acceptance criteria"><li><span class="no">AC1</span><span><span class="given">A member who cannot sign in, </span>they enter their registered email and send it</span><b>an email with a reset link arrives within 5 minutes</b></li></ol></article>
-<article class="card" data-floe-look="panel" id="NFR-2"><p class="top"><span class="id">NFR-2</span><span class="who">Security</span></p>
-<p class="title">A link ends soon and works once</p><p class="target">30 min, once</p>
-<ol class="verify" aria-label="Acceptance criteria"><li><span class="no">AC1</span><span><span class="given">A member with a reset link, </span>they open it again after choosing a new password with it, or open it 31 minutes after it was sent</span><b>the screen says the link has ended and offers to send another</b></li></ol></article>
+<p class="title">A large export finishes soon</p><p class="target">under 10 s at 50,000 rows</p>
+<ol class="verify" aria-label="Acceptance criteria"><li><span class="no">AC1</span><span><span class="given">A period of 50,000 orders on staging, </span>it is exported</span><b>the download finishes within 10 seconds</b></li></ol></article>
+<article class="card" data-floe-look="panel" id="NFR-2"><p class="top"><span class="id">NFR-2</span><span class="who">Operations</span></p>
+<p class="title">At most 50,000 rows at once, and never a partial file</p><p class="target">50,000 rows</p>
+<ol class="verify" aria-label="Acceptance criteria"><li><span class="no">AC1</span><span><span class="given">A period of more than 50,000 orders, </span>they press <strong>Export CSV</strong></span><b>no file downloads, and the button says to narrow the period</b></li></ol></article>
 <article class="card" data-floe-look="panel" id="NFR-3"><p class="top"><span class="id">NFR-3</span><span class="who">Security</span></p>
-<p class="title">The screens never tell whether an email is registered</p>
-<ol class="verify" aria-label="Acceptance criteria"><li><span class="no">AC1</span><span>someone enters an email that is not registered</span><b>the screen shows the <strong>same</strong> words as for a registered one, and no email is sent</b></li></ol></article>
+<p class="title">Only staff with the sales or admin role can export</p>
+<ol class="verify" aria-label="Acceptance criteria"><li><span class="no">AC1</span><span>staff without the sales or admin role open the order list</span><b>there is <strong>no</strong> Export CSV button, and an export asked for directly is refused</b></li></ol></article>
 </div>
 <div class="lane" data-floe-tone="warn">
 <h3><span data-floe-part="cell" data-floe-tone="warn">Should</span></h3>
-<article class="card" data-floe-look="panel" id="NFR-4"><p class="top"><span class="id">NFR-4</span><span class="who">Availability</span></p>
-<p class="title">Works at any hour</p><p class="target">99.9% a month</p>
+<article class="card" data-floe-look="panel" id="NFR-4"><p class="top"><span class="id">NFR-4</span><span class="who">Compatibility</span></p>
+<p class="title">Opens without garbled Japanese in the spreadsheet program sales uses</p><p class="target">UTF-8 with BOM, CRLF</p>
 <p><span data-floe-part="cell" data-floe-tone="warn">No acceptance criteria</span></p></article>
 <article class="card" data-floe-look="panel" id="NFR-5"><p class="top"><span class="id">NFR-5</span><span class="who">Usability</span></p>
 <p class="title">Every step works on a phone</p><p class="target">360px wide</p>
-<ol class="verify" aria-label="Acceptance criteria"><li><span class="no">AC1</span><span>a member goes through every step on a phone 360px wide</span><b>nothing scrolls sideways</b></li></ol></article>
+<ol class="verify" aria-label="Acceptance criteria"><li><span class="no">AC1</span><span>staff export on a phone 360px wide</span><b>the period dialog fills the screen, and nothing scrolls sideways</b></li></ol></article>
 </div>
 </div>
 </section>
-<section aria-labelledby="background"><h2 id="background">Background</h2><div data-floe-markdown=""><p>Today a member who forgets their password can only <strong>ask support</strong>. Support checks who they are and sends a
-temporary password, which takes a day on average.</p>
-<p>Last month 30% of support requests, about 900, were this, and some members stopped using the service meanwhile.</p></div></section>
-<div class="foot"><section aria-labelledby="constraints"><h2 id="constraints">Constraints</h2><ul><li>Emails go out through the mail provider in use today</li><li>Members&#39; data stays in today&#39;s database</li><li>It ships in the release at the end of June</li></ul></section><section aria-labelledby="glossary"><h2 id="glossary">Glossary</h2><dl class="glossary"><div><dt>Reset link</dt><dd>The link in the email to a screen that sets a new password, good for one use</dd></div><div><dt>Notice</dt><dd>The email that tells a member their password changed, with the time and the device</dd></div></dl></section><section aria-labelledby="open"><h2 id="open">Open questions</h2><ol><li>May members with two-step sign-in reset by the email link alone?<span class="more">Answers: Security team</span></li><li>How long is the history of resets (FR-5) kept?<span class="more">Answers: Support lead</span></li></ol></section>
+<section aria-labelledby="background"><h2 id="background">Background</h2><div data-floe-markdown=""><p>Today sales operations copy orders from the order list into a spreadsheet <strong>by hand</strong> for the monthly reports.
+It takes about 3 hours a month for each person.</p>
+<p>Six people do it, so the team spends about 18 hours a month copying what the order desk already holds.</p></div></section>
+<div class="foot"><section aria-labelledby="constraints"><h2 id="constraints">Constraints</h2><ul><li>Orders are read from today&#39;s database; no copy is kept for reports</li><li>The file is encoded as ADR-0008 decided: UTF-8 with BOM, CRLF line ends</li><li>It ships in the June release on 2030-06-30</li></ul></section><section aria-labelledby="glossary"><h2 id="glossary">Glossary</h2><dl class="glossary"><div><dt>Period</dt><dd>The dates from and to, by order date, both included; at most 1 year</dd></div><div><dt>Export log</dt><dd>A record of each export: who, when, the period and the number of rows</dd></div></dl></section><section aria-labelledby="open"><h2 id="open">Open questions</h2><ol><li>Is a period of 1 year at most enough for the yearly report?<span class="more">Answers: Sales operations lead</span></li><li>How long is the export log (FR-5) kept?<span class="more">Answers: Operations</span></li></ol></section>
 </div>
 <section aria-labelledby="more-0"><h2 id="more-0">Release plan</h2>
-<div data-floe-text=""><p>It goes to 5% of members first, then to everyone after a week without a rise in support requests.</p></div>
+<div data-floe-text=""><p>Sales operations try it on staging with the May orders first, then it ships to everyone in the June release.</p></div>
 </section>
 </main>
 
