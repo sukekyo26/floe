@@ -126,7 +126,7 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
               <Terms
                 rows={[
                   ['ui_help_can_read', t('ui_help_can_read_text')],
-                  ['ui_help_can_versions', t('ui_help_can_versions_text')],
+                  ['ui_help_can_versions', t('ui_help_can_versions_text', getBoot().keepVersions)],
                   ['ui_view_new', t('ui_help_can_unread_text')],
                   ['ui_help_can_sort', t('ui_help_can_sort_text')],
                   ['ui_help_can_find', t('ui_help_can_find_text')],
@@ -215,7 +215,7 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
             <Terms
               rows={[
                 ['ui_help_whole', t('ui_help_whole_text')],
-                ['ui_version', t('ui_help_versions_text')],
+                ['ui_version', t('ui_help_versions_text', getBoot().keepVersions)],
                 ['ui_help_diff', t('ui_help_diff_text')],
                 ['ui_theme_item', t('ui_help_theme_text')],
                 ['ui_download', t('ui_help_download_text')],

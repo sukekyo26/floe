@@ -16,6 +16,8 @@ export interface Boot {
   maxURLs: number;
   // floe is floe's version, as floe --version prints it
   floe: string;
+  // keepVersions is how many versions a stored page keeps
+  keepVersions: number;
 }
 
 export const screenOf = (boot: Pick<Boot, 'screen'>, search: string): Screen => {

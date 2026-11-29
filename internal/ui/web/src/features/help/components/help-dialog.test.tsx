@@ -58,6 +58,12 @@ describe(HelpDialog, () => {
     expect(draw('floe')).toContain('floe <!-- -->0.0.0');
   });
 
+  it('tells how many versions a page keeps, as the server does', () => {
+    expect.assertions(2);
+    expect(draw('page')).toContain('ui_help_versions_text:20');
+    expect(draw('floe')).toContain('ui_help_can_versions_text:20');
+  });
+
   it('says why the lists are not there', () => {
     expect.assertions(1);
     const html = draw('templates', 'list', {

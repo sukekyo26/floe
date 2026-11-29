@@ -343,7 +343,7 @@ func TestNewBoot(t *testing.T) {
 		got := newBoot(c, Frame, "a", true, "3")
 		want := boot{
 			Screen: Frame, Lang: lang, Messages: c.Formats("ui_"), Framed: "a", Served: true, Version: "3",
-			States: store.States, MaxURLs: store.MaxURLs, Floe: floeversion.String(),
+			States: store.States, MaxURLs: store.MaxURLs, Floe: floeversion.String(), KeepVersions: store.KeepVersions,
 		}
 		if !reflect.DeepEqual(got, want) {
 			t.Errorf("%s: newBoot gave %+v, want %+v", lang, got, want)

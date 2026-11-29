@@ -54,6 +54,8 @@ type boot struct {
 	MaxURLs int `json:"maxURLs"`
 	// Floe is the version of floe, as floe --version prints it, which the help tells
 	Floe string `json:"floe"`
+	// KeepVersions is how many versions a stored page keeps, which the help tells
+	KeepVersions int `json:"keepVersions"`
 }
 
 // Page renders the management page of screen, which is also the frame around each page, in the language of c: the
@@ -66,6 +68,7 @@ func newBoot(c *i18n.Catalog, screen Screen, framed string, served bool, version
 	return boot{
 		Screen: screen, Lang: c.Lang(), Messages: c.Formats("ui_"), Framed: framed, Served: served, Version: version,
 		States: store.States, MaxURLs: store.MaxURLs, Floe: floeversion.String(),
+		KeepVersions: store.KeepVersions,
 	}
 }
 
