@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "facts",
-  "description": "Names with their values, as owner, due and state at the top of a page, in tiles side by side",
+  "description": "Names with their short values, as owner, due and state at the top of a page, in tiles side by side; numbers to stand out large go in stats",
   "type": "array",
   "minItems": 1,
   "items": {
