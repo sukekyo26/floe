@@ -111,7 +111,7 @@ describe(HelpDialog, () => {
     const html = draw('icons');
     expect(html).toMatch(/data-name="lucide".*ui_help_icons_builtin.*ui_help_icons_count:2,052/s);
     expect(html).toMatch(
-      /data-name="aws".*data-testid="icons-absent" role="note".*ui_help_icons_absent.*ui_help_icons_ask:AWS/s,
+      /data-name="aws".*?ui_help_icons_absent.*?data-testid="icons-absent" role="note"[^>]*>(?:(?!<b).)*?ui_help_icons_ask:AWS/s,
     );
     expect(html).toMatch(/<select id="help-icons-set"[^>]*><option value="lucide"[^>]*>lucide<\/option><\/select>/);
     expect(html).toContain('ui_help_icons_hint');

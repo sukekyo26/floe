@@ -6,11 +6,11 @@ interface NoteBoxProps {
   readonly id?: string;
   readonly hidden?: boolean;
   readonly testid?: string;
-  readonly title: string;
+  readonly title?: string;
   readonly children: ReactNode;
 }
 
-// NoteBox is a note to read before going on, not a mistake: its title over what it says, by an info mark
+// NoteBox is a note to read before going on, not a mistake: its title, if it has one, over what it says, by an info mark
 export function NoteBox({ id, hidden, testid, title, children }: NoteBoxProps) {
   return (
     <div
@@ -22,7 +22,7 @@ export function NoteBox({ id, hidden, testid, title, children }: NoteBoxProps) {
     >
       <InfoIcon />
       <span className="grid gap-0.5">
-        <b className="text-body">{title}</b>
+        {title ? <b className="text-body">{title}</b> : null}
         <span>{children}</span>
       </span>
     </div>

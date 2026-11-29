@@ -98,9 +98,10 @@ export function HelpIcons({ read, search = (set, words) => searchIconsOf(client,
   );
 }
 
-// setState is the mark of a set: built in, fetched, or none for one that cannot be read
+// setState is the mark of a set: built in, fetched, not fetched, or none for one whose index cannot be read
 function setState(s: IconSet): MessageKey | null {
-  if (s.absent || s.said) return null;
+  if (s.absent) return 'ui_help_icons_absent';
+  if (s.said) return null;
   return s.builtin ? 'ui_help_icons_builtin' : 'ui_help_icons_fetched';
 }
 
@@ -116,9 +117,7 @@ function SetCard({ set: s }: { readonly set: IconSet }) {
       </span>
       <span className="text-small text-muted">{s.about}</span>
       {s.absent ? (
-        <NoteBox testid="icons-absent" title={t('ui_help_icons_absent')}>
-          {t('ui_help_icons_ask', s.title)}
-        </NoteBox>
+        <NoteBox testid="icons-absent">{t('ui_help_icons_ask', s.title)}</NoteBox>
       ) : s.said ? (
         <span data-testid="icons-said" className="font-mono text-label wrap-anywhere whitespace-pre-wrap text-danger">
           {s.said}
