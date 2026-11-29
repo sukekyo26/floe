@@ -18,7 +18,8 @@ const flowShown = `(() => { const f = document.querySelector('#help-floe [data-t
 	return f.height > 0 && f.top >= p.top && f.bottom <= p.bottom && f.left >= p.left && f.right <= p.right; })()`
 
 // TestUIHelpSamples says that the flow of how a page is made is whole in sight as the help opens, wide and narrow; that
-// the samples of the templates, the themes and the parts are shrunk to their cards in whichever section is chosen, each
+// the samples of the templates, the themes and the parts are shrunk to their cards in whichever section is chosen, 3
+// across the wide help as the themes modal's grid falls beside its contents, each
 // section drawn only when chosen, and html, no part, has none; and that a search of an icon set shows the icons found, how many of how many, and the
 // server's words when there are none.
 func TestUIHelpSamples(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
@@ -42,7 +43,8 @@ func TestUIHelpSamples(t *testing.T) { //nolint:paralleltest // the browser test
 	for _, section := range []string{"templates", "themes", "parts"} {
 		choose(section)
 		b.until("the samples of "+section, shrunk(section))
-		out = append(out, section+" "+b.eval("document.querySelector('#help-"+section+" [data-testid=sample-larger]').target"))
+		out = append(out, section+" "+b.eval("document.querySelector('#help-"+section+" [data-testid=sample-larger]').target + ' ' + "+
+			"getComputedStyle(document.querySelector('#help-"+section+" ul')).gridTemplateColumns.split(' ').length"))
 	}
 	out = append(out, b.eval("document.querySelectorAll('#help-parts li').length - "+
 		"document.querySelectorAll('#help-parts [data-testid=sample-shot]').length + ' ' + "+
@@ -74,5 +76,5 @@ func TestUIHelpSamples(t *testing.T) { //nolint:paralleltest // the browser test
 	b.until("What floe is", "document.getElementById('help-floe').offsetParent !== null")
 	out = append(out, b.settled(flowShown))
 
-	check(t, "help samples", out, strings.Join([]string{"true", "templates _blank", "themes _blank", "parts _blank", "1 true", "true", "true", "true"}, "|"))
+	check(t, "help samples", out, strings.Join([]string{"true", "templates _blank 3", "themes _blank 3", "parts _blank 3", "1 true", "true", "true", "true"}, "|"))
 }

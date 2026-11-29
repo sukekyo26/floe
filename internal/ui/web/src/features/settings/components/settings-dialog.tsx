@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '@/components/button';
 import { Dialog, DialogActions, DialogClose } from '@/components/dialog';
 import { NoteBox } from '@/components/note-box';
+import { SAMPLE_GRID } from '@/components/sample-card';
 import { BackChevronIcon, ChevronIcon, SettingsIcon, TaskModeIcon, ThemeIcon } from '@/components/icons';
 import { ThemeCard } from '@/features/settings/components/theme-card';
 import { themeWrites as pageWrites, type ThemeWrites } from '@/features/settings/stores/choose-theme';
@@ -260,7 +261,7 @@ export function SettingsDialog({
           role="radiogroup"
           aria-labelledby="settings-title"
           hidden={!view.themes}
-          className="-m-1 grid min-h-0 shrink grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))] gap-3.5 overflow-auto p-1 max-[600px]:grid-cols-2 max-[600px]:gap-2.5"
+          className={`-m-1 min-h-0 shrink overflow-auto p-1 ${SAMPLE_GRID} max-[600px]:grid-cols-2 max-[600px]:gap-2.5`}
         >
           {cards.mistakes.length > 0 ? (
             <p className="m-0 rounded-small bg-danger-soft px-4 py-3 font-mono text-small wrap-anywhere whitespace-pre-wrap text-danger">
