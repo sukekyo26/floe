@@ -1,4 +1,4 @@
-import { createContext, use, useEffectEvent, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { createContext, use, useEffect, useEffectEvent, useLayoutEffect, useRef, type ReactNode } from 'react';
 
 import { Button, ButtonSizeOf } from '@/components/button';
 import type { Hold } from '@/hooks/use-hold';
@@ -124,6 +124,34 @@ export function Dialog({
     const active = document.activeElement;
     if ((!d.contains(active) || active === d) && focus instanceof HTMLElement && d.contains(focus)) whileGiving(focus);
   });
+
+  // The focus a page took out of the open modals (the iframe is inert, yet a page may focus itself) comes back to where
+  // it was in the top one, else to that modal itself; a modal under another is inert and takes nothing. In the next
+  // task: given back within the window's blur, the focus shows in the modal, but Chrome sends the keys on to the page
+  // LIMIT: a key pressed between a page taking the focus and the next task goes to the page. A menu open closes, as on
+  // any blur of the window (useOpenMenus)
+  const lastIn = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const d = ref.current;
+    lastIn.current = null;
+    if (!open || !d) return;
+    const keep = (e: FocusEvent) => {
+      if (e.target instanceof HTMLElement) lastIn.current = e.target;
+    };
+    const back = () => {
+      if (!d.open || document.activeElement?.closest('dialog[open]')) return;
+      const to = lastIn.current;
+      if (to?.isConnected && d.contains(to)) whileGiving(to);
+      if (!d.contains(document.activeElement)) whileGiving(d);
+    };
+    const later = () => setTimeout(back);
+    d.addEventListener('focusout', keep);
+    window.addEventListener('blur', later);
+    return () => {
+      d.removeEventListener('focusout', keep);
+      window.removeEventListener('blur', later);
+    };
+  }, [open]);
 
   // Let go first, then closed: the caller closes the modal once the hold has let go
   useLayoutEffect(() => {
