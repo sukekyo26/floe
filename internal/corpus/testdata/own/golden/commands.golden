@@ -1,9 +1,15 @@
 $ floe part check
 exit 0
+--- stderr
+checked your own parts in $SAMPLE/own/parts: 1 (badge); your own themes in $SAMPLE/own/themes: 1 (dusk)
 $ floe theme check
 exit 0
+--- stderr
+checked your own parts in $SAMPLE/own/parts: 1 (badge); your own themes in $SAMPLE/own/themes: 1 (dusk)
 $ floe template check
 exit 0
+--- stderr
+checked your own templates in $SAMPLE/own/templates: 1 (memo)
 $ floe check memo.yaml
 exit 0
 $ floe render --out-dir $TMP/pages/memo.yaml memo.yaml

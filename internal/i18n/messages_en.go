@@ -390,6 +390,7 @@ var messagesEN = map[string]string{
 	"cli_checked_templates":      "checked your own templates in %s: %s",
 	"cli_checked_parts_themes":   "checked your own parts in %s: %s; your own themes in %s: %s",
 	"cli_checked_none":           "none",
+	"cli_checked_no_dir":         "no directory (%s is not set)",
 	"cli_checked_some":           "%d (%s)",
 	"cli_made":                   "made %s",
 	"cli_new_next":               "next: read %[1]s guide; %[1]s show %[2]s %[3]s prints floe's own to start from",

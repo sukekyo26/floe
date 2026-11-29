@@ -379,6 +379,7 @@ var messagesJA = map[string]string{
 	"cli_checked_templates":      "%s の自分のテンプレートを確かめました: %s",
 	"cli_checked_parts_themes":   "%s の自分の部品: %s、%s の自分のテーマ: %s を確かめました",
 	"cli_checked_none":           "なし",
+	"cli_checked_no_dir":         "置き場所なし（%s が無い）",
 	"cli_checked_some":           "%d（%s）",
 	"cli_made":                   "%s を作りました",
 	"cli_new_next":               "次に：%[1]s guide を読んでください。%[1]s show %[2]s %[3]s が、元にする floe のものを出します",

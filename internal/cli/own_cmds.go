@@ -309,14 +309,15 @@ func (a *app) checkPartsThemes() error {
 	return nil
 }
 
-// placeOf is the directory of kind among the places a check read.
+// placeOf is the directory of kind among the places a check read, or, with none (no setting, and no home for a
+// default), the setting that names one.
 func placeOf(places []ownAt, kind ownKind) string {
 	for _, o := range places {
-		if o.kind.name == kind.name {
+		if o.kind.name == kind.name && o.p.dir != "" {
 			return o.p.dir
 		}
 	}
-	return ""
+	return english.Msg("cli_checked_no_dir", "FLOE_"+strings.ToUpper(kind.name)+"_DIR")
 }
 
 // checkedOwn tells the entries of one's own among entries: their count and names, or none.
