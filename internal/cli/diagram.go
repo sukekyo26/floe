@@ -78,7 +78,7 @@ doctype, a charset, a viewport and the lang of --lang, to open as it is; it is n
 		},
 	}
 	cmd.Flags().BoolVar(&noAssets, "no-assets", false, "print the diagrams without their style and zoom script")
-	cmd.Flags().BoolVar(&page, "page", false, "print the diagrams as a whole page to open as it is, its lang that of --lang")
+	cmd.Flags().BoolVar(&page, "page", false, "print the diagrams as a page to open as it is, its lang that of --lang")
 	cmd.MarkFlagsMutuallyExclusive("page", "no-assets")
 	cmd.Flags().StringVar(&lang, "lang", "en", "the language to write the diagrams' text in, as a tag (en, ja)")
 	return cmd

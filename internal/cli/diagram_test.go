@@ -92,22 +92,22 @@ func TestDiagram(t *testing.T) {
 		_, fragment, _ := runIn(dir, env, "diagram", "render", "--lang", "ja", "a.yaml", "p.yaml")
 		assets, _, _ := strings.Cut(fragment, "<div")
 		_, diagrams, _ := runIn(dir, env, "diagram", "render", "--no-assets", "--lang", "ja", "a.yaml", "p.yaml")
-		code, page, errs := runIn(dir, env, "diagram", "render", "--page", "--lang", "ja", "a.yaml", "p.yaml")
+		got, page, told := runIn(dir, env, "diagram", "render", "--page", "--lang", "ja", "a.yaml", "p.yaml")
 		head, body, found := strings.Cut(page, "</head>\n<body>\n")
-		if code != 0 || errs != "" || !found || !strings.HasPrefix(head, "<!doctype html>\n<html lang=\"ja\">\n<head>\n") ||
+		if got != 0 || told != "" || !found || !strings.HasPrefix(head, "<!doctype html>\n<html lang=\"ja\">\n<head>\n") ||
 			!strings.Contains(head, `<meta charset="utf-8">`) || !strings.Contains(head, `<meta name="viewport"`) ||
 			!strings.HasSuffix(head, strings.TrimSuffix(assets, "\n")+"\n") || body != diagrams+"</body>\n</html>\n" ||
 			strings.Count(page, "<html") != 1 || strings.Count(page, `<div class="floe-zoom"`) != 2 {
-			t.Errorf("render --page = %d, %q, %q, want one page, the assets in its head and the diagrams in its body", code, page, errs)
+			t.Errorf("render --page = %d, %q, %q, want one page, the assets in its head and the diagrams in its body", got, page, told)
 		}
 		if _, page, _ := runIn(dir, env, "diagram", "render", "--page", "--lang", `"><x`, "a.yaml"); !strings.Contains(page, `<html lang="&#34;&gt;&lt;x">`) {
 			t.Errorf("render --page of a lang to escape = %q", page)
 		}
-		if code, page, _ := runIn(dir, env, "diagram", "render", "--page", "a.yaml", "o.yaml"); code != 1 || page != "" {
-			t.Errorf("render --page of a wrong spec = %d, %q, want nothing", code, page)
+		if wrong, page, _ := runIn(dir, env, "diagram", "render", "--page", "a.yaml", "o.yaml"); wrong != 1 || page != "" {
+			t.Errorf("render --page of a wrong spec = %d, %q, want nothing", wrong, page)
 		}
-		if code, _, errs := runIn(dir, env, "diagram", "render", "--page", "--no-assets", "a.yaml"); code != 2 || !strings.Contains(errs, "run floe --help") {
-			t.Errorf("render --page --no-assets = %d, %q, want a usage mistake", code, errs)
+		if usage, _, said := runIn(dir, env, "diagram", "render", "--page", "--no-assets", "a.yaml"); usage != 2 || !strings.Contains(said, "run floe --help") {
+			t.Errorf("render --page --no-assets = %d, %q, want a usage mistake", usage, said)
 		}
 	})
 	if _, er, _ := runIn(dir, env, "diagram", "example", "er"); !strings.Contains(er, `ja: 'ページ（meta.json）'`) {
