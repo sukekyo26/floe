@@ -44,7 +44,7 @@ func TestDiagramDocFacts(t *testing.T) {
 		{labelWho(ab, Text{"en": "HTTPS"}, labelClass(false)) + "`", 1},
 		{"`" + labelWho("", Text{"en": "HTTPS"}, labelClass(false)) + "`", 1},
 		{"runs through " + labelWho(db, Text{"en": "RDS"}, labelClass(false)), 1},
-		{"| The boxes of an edge | " + num(markLength("arrow")) + " for each `arrow` at its ends", 1},
+		{"Its length along the line: " + markerLengths(), 1},
 		{"with " + strconv.Itoa(places) + " decimals at most", 1},
 		{"rounded to " + strconv.Itoa(places) + " places", 1},
 		{en.Msg("diagram_runs_through", `edge "a"→"c"`, `box "b"`), 1},
@@ -81,4 +81,28 @@ func TestWidestTie(t *testing.T) {
 	if got := strings.Count(string(src), "of texts as wide, English, else the first by its tag (`de` before `fr`)"); got != 1 {
 		t.Errorf("docs/agents/diagrams.md says how a tie of widths names a part %d times, want 1", got)
 	}
+}
+
+// markerLengths is how the doc of diagrams gives the markers' lengths: by length, shortest first, the markers of one
+// length in markers' order (`a`, `b` and `c` 14).
+func markerLengths() string {
+	var lengths []float64
+	byLength := map[float64][]string{}
+	for _, m := range markers {
+		if _, ok := byLength[m.W]; !ok {
+			lengths = append(lengths, m.W)
+		}
+		byLength[m.W] = append(byLength[m.W], "`"+m.Kind+"`")
+	}
+	slices.Sort(lengths)
+	parts := make([]string, 0, len(lengths))
+	for _, w := range lengths {
+		names := byLength[w]
+		said := names[0]
+		if n := len(names); n > 1 {
+			said = strings.Join(names[:n-1], ", ") + " and " + names[n-1]
+		}
+		parts = append(parts, said+" "+num(w))
+	}
+	return strings.Join(parts, ", ")
 }
