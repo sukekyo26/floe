@@ -81,7 +81,7 @@ A JSON Schema (2020-12) of the data file's items.
 - `$schema` MUST be `https://json-schema.org/draft/2020-12/schema` or the 2019-09 one, or be left out.
 - The file MUST be one JSON value, not empty, with no key twice in an object.
 - `lang`, `template`, `theme` and `title` are read by floe, which leaves them out of what the schema checks: the schema MUST NOT declare them under `properties` or require them.
-- A data file without `title:` takes its slug as the page's title (`.Title`, *page.html*). To refuse one, write this check in *checks.yaml* (`title: ''`, or spaces alone, is none written, and is refused too):
+- A data file without `title:` takes its slug as the page's title (`.Title`, *page.html*). To refuse one, write this check in *checks.yaml*, which refuses `title: ''` and spaces alone too:
 
   ```yaml
   - field: title
@@ -89,7 +89,7 @@ A JSON Schema (2020-12) of the data file's items.
     message: 'give the page a title'
   ```
 
-- *checks.yaml* and *computed.yaml* see `title` as written, nil when left out, not the slug.
+- *checks.yaml* and *computed.yaml* see `title` as nil when it is left out, empty or spaces alone, and else as written without the spaces at its ends; never as the slug.
 - The `additionalProperties` of the root MUST NOT hold a part or an item of a format of floe's (it would draw those keys too): declare the items of the page under `properties`.
 - floe reaches a part, or an item of a format of floe's (`markdown`, `html`, `image`), only by walking from the root through `properties`, `additionalProperties` and `items`, and through a `$ref` to `#/$defs/…`. The schema MUST place each one so.
 - floe refuses a part or such an item under any other keyword (`if`, `then`, `oneOf`, `allOf` and the rest), and a format of floe's beside a `$ref` to a part (a `description` beside it is fine).
@@ -102,7 +102,7 @@ A JSON Schema (2020-12) of the data file's items.
 - Write `"additionalProperties": false` so that a misspelt key is refused: the `schema.json` that `floe template new memo` makes has none.
 - To refuse a key only under a condition, list under `then` the keys the condition takes, with `"additionalProperties": false`: the refusal names the key, where `false` for the key says only `false schema`. The list copies `properties`: add a key to both.
 - floe checks a `format` as the JSON Schema library does, and tells a mistake in its words at the value (`'2026-02-30' is not valid date: …`). It checks every format of draft 2020-12 but `idn-email` and `idn-hostname` (`date` takes `2026-02-28`, `date-time` `2026-02-28T10:00:00Z`), and `period` and `semver` besides.
-- A `format` of any other name, a misspelt one too, passes every value unchecked. `markdown`, `html` and `image` are floe's own (below).
+- A `format` floe does not check (`idn-email`, `idn-hostname`, and any other name, a misspelt one too) passes every value. `markdown`, `html` and `image` are floe's own (below).
 
 An item of `"format": "markdown"`:
 
