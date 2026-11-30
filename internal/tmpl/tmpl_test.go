@@ -413,3 +413,22 @@ sections:
           js: |
             function (el, data) { el.textContent = data.pages + ' pages'; }
 `
+
+// A page whose data names no title takes Untitled, the slug, as its title, and a title written wins over it.
+func TestUntitledTakesSlug(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct{ title, want string }{
+		{"", "<title>notes</title>"},
+		{"title: Plan\n", "<title>Plan</title>"},
+	} {
+		page, _, err := tmpl.Draw(floeKit(t), "notes.yaml", []byte("template: report\nlang: en\n"+tt.title),
+			tmpl.Options{Theme: "", Untitled: "notes", Images: nil, ImagesDir: ""})
+		if err != nil {
+			t.Fatal(told(err))
+		}
+		if !strings.Contains(string(page), tt.want) {
+			t.Errorf("%q: the page holds no %s", tt.title, tt.want)
+		}
+	}
+}
