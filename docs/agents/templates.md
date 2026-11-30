@@ -210,6 +210,8 @@ The schema names the part with `$ref`, under `properties`, `additionalProperties
       text: 'It runs at 02:00.'
   ```
 
+  `page.html` draws them:
+
   ```html
   {{range .Data.notices}}{{.}}{{else}}<p>{{word "none"}}</p>{{end}}
   ```
@@ -296,7 +298,8 @@ ja:
 - `{{word "status_doing"}}` draws the word in the first language the file has words of, of these: the page's `lang:` (`ja-JP`), the tag without its last subtag, one at a time (`ja`), and `en`. A page of `lang: fr` takes `en` from a file of `en` and `ja`.
 - A word that language lacks stops the drawing at its `{{word}}`, naming `words.yaml`, even when `en` has it: a page of `lang: ja` stops where `ja` lacks the word. Give every language each word (a file with no `ja:` at all draws a page of `lang: ja` in `en`, and no check tells it).
 - `floe template check` draws each example of your templates and parts (`example.yaml`, `example.ja.yaml`) in its own `lang:` alone: with an `example.ja.yaml`, a word `words.yaml` lacks in `ja` is refused there.
-- It refuses only a `{{word}}` the example's drawing reaches: one in a branch the example does not take (an `{{else}}`, a `{{with}}` of an item it leaves out), or picked by a value the example does not write (`{{word (printf "status_%s" .Data.status)}}`, as `floe template show adr page.html` does), passes the check, and stops the page of a data file that takes that branch or writes that value. For a branch in `page.html`, read such a word before the branch, `{{$by := word "by"}}`, and draw `{{$by}}` in it (the check then reaches it, and a page that does not take the branch stops there too when the word is missing), or `floe check` a data file that takes the branch, in each language. For a word picked by a value, `floe check` a data file of each value, in each language. A part's examples take each branch and value instead (`floe part guide`, *part.html*).
+- It refuses only a `{{word}}` the example's drawing reaches: one in a branch the example does not take (an `{{else}}`, a `{{with}}` of an item it leaves out) passes the check, and stops the page of a data file that takes that branch. In `page.html`, read such a word before the branch, `{{$by := word "by"}}`, and draw `{{$by}}` in it (the check then reaches it, and a page that does not take the branch stops there too when the word is missing), or `floe check` a data file that takes the branch, in each language. A part's examples take each branch instead (`floe part guide`, *part.html*).
+- For a word picked by a value, as `{{word (printf "status_%s" .Data.status)}}`, `floe check` a data file of each value, in each language (the example writes one of them); a part's examples take each value instead.
 - Check again once the words told are mended (a part's drawing, and `page.html`'s, stops at its first word missing; each part's is told together, and `page.html` is drawn only once the parts have none).
 
 A word is text alone, and the spaces of a quoted word are kept: build a sentence around a value from two words (`issue_before: 'Issue '` and `issue_after: ''`, `'第 '` and `' 号'`), not by a branch on `.Lang`.
