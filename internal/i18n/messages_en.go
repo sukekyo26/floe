@@ -6,7 +6,7 @@ func init() {
 
 // messagesEN is the reference catalog: every other language has exactly its keys.
 // noIconEN is said whatever the set; a set of category icons adds how to draw a product without its own.
-const noIconEN = "no %[2]s icon name contains all of %[1]s; try fewer words, or a word of the full name (floe icons search %[2]s %[2]s lists every one)"
+const noIconEN = "no %[2]s icon name contains all of %[1]s; try fewer words, or a word of the full name (every name begins with \"%[2]s/\", so floe icons search %[2]s %[2]s lists every one)"
 
 var messagesEN = map[string]string{
 	// LIMIT: a library's own words, English in every language; floe words only what it checks itself
@@ -172,6 +172,7 @@ var messagesEN = map[string]string{
 	// cli: the command line (English alone is told; the other languages hold the keys as every catalog does)
 	// LIMIT: the %s of cli_usage is cobra's English, as cobra words what it cannot read
 	"cli_usage":                "%s: run floe --help",
+	"cli_no_args":              "%s takes no arguments, and was given %s",
 	"cli_task_made":            "task %[1]s in %[2]s: made",
 	"cli_task_changed":         "task %[1]s in %[2]s: changed",
 	"cli_task_unchanged":       "task %[1]s in %[2]s: unchanged",

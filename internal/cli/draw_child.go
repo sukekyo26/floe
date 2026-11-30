@@ -19,7 +19,6 @@ func (a *app) drawChildCmd() *cobra.Command {
 		Use:    "__draw",
 		Short:  "Draw pages for the server, as it asks on stdin",
 		Hidden: true,
-		Args:   cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
 			return a.drawChild()
 		},

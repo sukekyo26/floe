@@ -5,7 +5,7 @@ func init() {
 }
 
 // noIconJA is said whatever the set; a set of category icons adds how to draw a product without its own.
-const noIconJA = "%[1]s をすべて含む %[2]s のアイコンの名前はありません。語を減らすか、正式な名前の語で試してください（floe icons search %[2]s %[2]s で全部出ます）"
+const noIconJA = "%[1]s をすべて含む %[2]s のアイコンの名前はありません。語を減らすか、正式な名前の語で試してください（名前はどれも「%[2]s/」で始まるので、floe icons search %[2]s %[2]s で全部出ます）"
 
 var messagesJA = map[string]string{
 	"library": "%s",
@@ -165,6 +165,7 @@ var messagesJA = map[string]string{
 
 	// cli: コマンド行（言うのは英語だけ。ほかの言語も、どの目録とも同じく鍵を持つ）
 	"cli_usage":                "%s: floe --help を見てください",
+	"cli_no_args":              "%s は引数を取りません（%s が付いています）",
 	"cli_task_made":            "%[2]sのタスク %[1]s：作った",
 	"cli_task_changed":         "%[2]sのタスク %[1]s：変えた",
 	"cli_task_unchanged":       "%[2]sのタスク %[1]s：変わらない",

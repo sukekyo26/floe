@@ -22,7 +22,6 @@ func (a *app) partCmd(h ownHelp) *cobra.Command {
 		Use:   "part",
 		Short: short,
 		Long:  short + h.text(".\n\nfloe part guide prints how to make one of your own: its files and what floe checks."),
-		Args:  cobra.NoArgs,
 	}
 	var all bool
 	list := &cobra.Command{
@@ -36,7 +35,6 @@ list every part, look and shared schema, floe's and your own, that a schema of y
 $ref, where it is (floe, or its directory of your own).
 
 ` + shapeHelp),
-		Args: cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
 			k, err := a.kit(false)
 			if err != nil {
@@ -97,7 +95,6 @@ your own stops floe check and floe render too. With parts of your own, it compil
 them too, and draws the example.yaml of each, and its example.ja.yaml, with floe's templates.
 floe theme check does the same: a theme's <part>.css needs its part, so parts and themes are checked
 together.`),
-		Args: cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
 			return a.checkPartsThemes()
 		},
@@ -113,7 +110,6 @@ func (a *app) templateCmd(h ownHelp) *cobra.Command {
 		Use:   "template",
 		Short: short,
 		Long:  short + h.text(".\n\nfloe template guide prints how to make one of your own: its files and what floe checks."),
-		Args:  cobra.NoArgs,
 	}
 	cmd.AddCommand(&cobra.Command{
 		Use:   "list",
@@ -123,7 +119,6 @@ directory of your own), its shape (the keys of its data file) and its descriptio
 your own hides floe's of its name.
 
 ` + h.text(shapeHelp),
-		Args: cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
 			k, err := a.kit(true)
 			if err != nil {
@@ -168,7 +163,6 @@ example.ja.yaml when it has one, as floe check draws a data file.`) + `
 Every mistake is printed, and then the warnings of the examples drawn; the exit code is 1
 when there is a mistake. When there is none, it prints on stderr the directory it read and the names of
 the templates of yours there, or none, on one line.`,
-		Args: cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
 			k, places, err := a.checkTemplates()
 			if err != nil {
@@ -189,7 +183,6 @@ func (a *app) themeCmd(h ownHelp) *cobra.Command {
 		Use:   "theme",
 		Short: short,
 		Long:  short + h.text(".\n\nfloe theme guide prints how to make one of your own: its files and what floe checks."),
-		Args:  cobra.NoArgs,
 	}
 	cmd.AddCommand(&cobra.Command{
 		Use:   "list",
@@ -197,7 +190,6 @@ func (a *app) themeCmd(h ownHelp) *cobra.Command {
 		Long: h.text(`List the themes, floe's and your own, one per line in the same four tab-separated columns as
 floe part list: its name, where it is (floe, or its directory of your own), its shape, -, as nothing is
 written as a theme's value, and its description, from its theme.yaml (empty without one).`),
-		Args: cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
 			k, err := a.kit(false)
 			if err != nil {
@@ -235,7 +227,6 @@ written over: with anything of that name there, nothing is made.`),
 		Short: h.text("Check the parts, looks, shared schemas and themes of your own, as floe part check does"),
 		Long: h.text(`Do what floe part check does, with the same output and exit code: a theme's <part>.css needs its
 part, so parts and themes are checked together. floe part check --help tells what it reads and prints.`),
-		Args: cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
 			return a.checkPartsThemes()
 		},
@@ -255,7 +246,6 @@ func (a *app) themeDefaultCmd() *cobra.Command {
 		Long: `Print the name of the default theme chosen in the management page's settings, which a page takes when
 it is first stored and names no theme, or nothing when none is chosen (floe's default then). It reads the store
 the other commands send to (FLOE_DIR) without starting the server.`,
-		Args: cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
 			set, err := a.settings()
 			if err != nil {
