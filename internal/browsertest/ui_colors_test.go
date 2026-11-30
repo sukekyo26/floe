@@ -59,12 +59,13 @@ const measureStars = `(() => {` + colours + `
   return JSON.stringify({ low, on: [...on] });
 })()`
 
-// measureProjectColors reads, as JSON, empty, the project colours the page does not have, near, those closer than 15
-// to the unread colour in OKLab (times 100) as Chrome converts them, and pills, the colours the list's pills are in.
+// measureProjectColors reads, as JSON, empty, the project colours and the unread colour the page does not have, near,
+// the project colours closer than 15 to the unread colour in OKLab (times 100) as Chrome converts them, and pills, the
+// colours the list's pills are in, each once. Its 10 is PROJECT_COLORS (project-color.ts): change both together.
 const measureProjectColors = `(() => {
   const root = getComputedStyle(document.documentElement);
   const names = Array.from({ length: 10 }, (_, i) => '--color-pc' + i);
-  const empty = names.filter((n) => root.getPropertyValue(n).trim() === '');
+  const empty = [...names, '--color-new'].filter((n) => root.getPropertyValue(n).trim() === '');
   const lab = (name) => {
     const e = document.createElement('i');
     e.style.color = 'oklab(from var(' + name + ') l a b)';
@@ -175,7 +176,8 @@ func TestUIColors(t *testing.T) { //nolint:paralleltest // the browser tests sha
 			stars(where, want...)
 		}
 		measure("the list", "row sel", "fav panel")
-		// Ten project colours, each on a pill and none near the unread colour; the eleventh project and on repeat them.
+		// Ten project colours, each on a pill and none near the unread colour (that the eleventh repeats the first is
+		// project-color.test.ts's).
 		var colors struct{ Empty, Near, Pills []string }
 		if err := json.Unmarshal([]byte(b.eval(measureProjectColors)), &colors); err != nil {
 			t.Fatal(err)
@@ -186,7 +188,7 @@ func TestUIColors(t *testing.T) { //nolint:paralleltest // the browser tests sha
 		}
 		switch {
 		case len(colors.Empty) > 0:
-			t.Errorf("OS %s: project colours the page does not have: %q", scheme, colors.Empty)
+			t.Errorf("OS %s: colours the page does not have: %q", scheme, colors.Empty)
 		case len(colors.Near) > 0:
 			t.Errorf("OS %s: project colours nearer than 15 to --color-new: %q", scheme, colors.Near)
 		}
