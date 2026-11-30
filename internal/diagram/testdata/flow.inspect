@@ -39,18 +39,18 @@ edge "owner"→"server" M531.33,687 V729
 edge "owner"→"otherOwner" M640.67,687 V705 H852 V729
 edge "server"→"save" M584,758 V782
 edge "save"→"url" M584,828 V852
-label "はい" 583.67,167 34x18
-label "いいえ" 684.33,167 46x18
-label "はい" 458.33,238 34x18
-label "いいえ" 730.67,371 46x18
-label "いいえ" 273,309 46x18
-label "はい" 456.33,309 34x18
-label "いいえ" 482,383 46x18
-label "はい" 301.33,395 34x18
-label "mistakes" 865.53,486 67.6x18
-label "はい" 515,557 34x18
-label "いいえ" 721,554 46x18
-label "いいえ" 509,628 46x18
-label "はい" 727,625 34x18
-label "いいえ" 508.33,699 46x18
-label "はい" 729.33,696 34x18
+the label "はい" of edge "kind"→"linked" 583.67,167 34x18
+the label "いいえ" of edge "kind"→"notData" 684.33,167 46x18
+the label "はい" of edge "linked"→"hidden" 458.33,238 34x18
+the label "いいえ" of edge "linked"→"data" 730.67,371 46x18
+the label "いいえ" of edge "hidden"→"top" 273,309 46x18
+the label "はい" of edge "hidden"→"secret" 456.33,309 34x18
+the label "いいえ" of edge "top"→"data" 482,383 46x18
+the label "はい" of edge "top"→"whole" 301.33,395 34x18
+the label "mistakes" of edge "data"→"mistakes" 865.53,486 67.6x18
+the label "はい" of edge "slug"→"taken" 515,557 34x18
+the label "いいえ" of edge "slug"→"badSlug" 721,554 46x18
+the label "いいえ" of edge "taken"→"owner" 509,628 46x18
+the label "はい" of edge "taken"→"otherKind" 727,625 34x18
+the label "いいえ" of edge "owner"→"server" 508.33,699 46x18
+the label "はい" of edge "owner"→"otherOwner" 729.33,696 34x18

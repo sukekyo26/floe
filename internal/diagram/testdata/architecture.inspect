@@ -28,11 +28,11 @@ edge [1000,268]→[884,268] M1000,268 H884
 edge [884,348]→[1100,300] M884,348 H1100 V300
 edge [884,364]→[1070,416] M884,364 H1070 V416
 edge [988,444]→[884,444] M988,444 H884
-label "① 起動確認" 397.8,83 72.4x18
-label "2 save" 179.4,171 53.2x18
-label "3 read" 551.4,171 53.2x18
-label "4 version" 540.6,259 74.8x18
-label "path" 380.6,303 38.8x18
-label "3 serve" 911.8,171 60.4x18
-label "4 listen" 908.2,259 67.6x18
-label "API" 920.2,435 31.6x18
+the label "① 起動確認" of edge [224,92]→[644,92] 397.8,83 72.4x18
+the label "2 save" of edge [124,120]→[288,180] 179.4,171 53.2x18
+the label "3 read" of edge [512,180]→[644,180] 551.4,171 53.2x18
+the label "4 version" of edge [512,268]→[644,268] 540.6,259 74.8x18
+the label "path" of edge [400,296]→[400,328] 380.6,303 38.8x18
+the label "3 serve" of edge [884,180]→[1000,180] 911.8,171 60.4x18
+the label "4 listen" of edge [1000,268]→[884,268] 908.2,259 67.6x18
+the label "API" of edge [988,444]→[884,444] 920.2,435 31.6x18

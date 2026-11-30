@@ -258,8 +258,8 @@ func TestGraphBlame(t *testing.T) {
 		{"a box over a box of the graph", g1, "  - box: { name: note, x: 100, y: 0, rows: [N] }\n", `box "write" overlaps box "note"`},
 		{"a frame a box of the graph straddles", g1, "  - frame: { name: f, x: 0, y: 0, w: 100, h: 40 }\n", `box "write" straddles the edge of frame "f" at x 100, spanning 26 to 178` + "\n@: " + `box "write" straddles the edge of frame "f" at y 40, spanning 20 to 49`},
 		{"a label in the graph's channel", g1, "  - label: { text: L, x: 68, y: 61, anchor: middle }\n", `edge "write"→"check" runs through label "L"; move one of them, or go round it by via`},
-		{"a box over a label of the graph", g2, "  - box: { name: note, x: 106, y: 125, rows: [N] }\n", `box "note" overlaps label "yes"`},
-		{"an edge by hand through a label of the graph", g2, "  - edge: { from: [110, 141], to: [160, 141] }\n", `edge [110,141]→[160,141] runs through label "yes"; move one of them, or go round it by via`},
+		{"a box over a label of the graph", g2, "  - box: { name: note, x: 106, y: 125, rows: [N] }\n", `box "note" overlaps the label "yes" of edge "check"→"show"`},
+		{"an edge by hand through a label of the graph", g2, "  - edge: { from: [110, 141], to: [160, 141] }\n", `edge [110,141]→[160,141] runs through the label "yes" of edge "check"→"show"; move one of them, or go round it by via`},
 		{
 			"a box in the graph's channel", k33, "  - box: { name: note, x: 24, y: 78, rows: [N] }\n",
 			`edge "a"→"x" runs through box "note"; move one of them, or go round it by via` + "\n@: " + `edge "a"→"y" runs through box "note"; move one of them, or go round it by via` + "\n@: " + `edge "b"→"x" runs through box "note"; move one of them, or go round it by via`,
@@ -287,8 +287,8 @@ func TestGraphBlame(t *testing.T) {
 	// An icon's label across the frame of another graph is told at its graph, once for each edge crossed.
 	const across = "title: T\nparts:\n  - graph:\n      x: 20\n      y: 20\n      nodes:\n        - group: { name: g1, label: g1, nodes: [{ box: { name: a, rows: [A] } }] }\n" +
 		"  - graph:\n      x: 30\n      y: 34\n      nodes:\n        - icon: { name: l, icon: aws/aws-lambda, label: A long Lambda function name that is wide }\n"
-	if _, got := draw(t, across, inspect); got != `s.yaml:8:5: label "A long Lambda function name that is wide" straddles the edge of frame "g1" of another graph at x 92, spanning 30 to 328; move one of the graphs by its x and y`+"\n"+
-		`s.yaml:8:5: label "A long Lambda function name that is wide" straddles the edge of frame "g1" of another graph at y 91, spanning 85 to 103; move one of the graphs by its x and y` {
+	if _, got := draw(t, across, inspect); got != `s.yaml:8:5: the label "A long Lambda function name that is wide" of icon "l" straddles the edge of frame "g1" of another graph at x 92, spanning 30 to 328; move one of the graphs by its x and y`+"\n"+
+		`s.yaml:8:5: the label "A long Lambda function name that is wide" of icon "l" straddles the edge of frame "g1" of another graph at y 91, spanning 85 to 103; move one of the graphs by its x and y` {
 		t.Errorf("an icon's label across another graph's frame:\n  told %q", got)
 	}
 
@@ -296,7 +296,7 @@ func TestGraphBlame(t *testing.T) {
 	// box, to move a graph.
 	second := strings.NewReplacer("x: 20", "x: 100", "y: 20", "y: 125", "write", "write2", "check", "check2", "show", "show2").
 		Replace(strings.TrimPrefix(g2, "title: T\nparts:\n"))
-	if _, got := draw(t, g2+second, inspect); got != `s.yaml:14:5: box "write2" overlaps label "yes" of another graph; move one of the graphs by its x and y`+"\n"+
+	if _, got := draw(t, g2+second, inspect); got != `s.yaml:14:5: box "write2" overlaps the label "yes" of edge "check"→"show" of another graph; move one of the graphs by its x and y`+"\n"+
 		`s.yaml:14:5: edge "write2"→"check2" runs through box "show" of another graph; move one of the graphs by its x and y` {
 		t.Errorf("two graphs: told %q", got)
 	}
@@ -378,9 +378,9 @@ edge "b"→"a" M200,123.5 H80
 edge "a"→"b" M80,147.5 H200
 edge "b"→"d" M224,156 V168 H320 V192
 edge "d"→"ok" M296,212.5 H88
-label "ask" 130.2,114.5 31.6x18
-label "answer" 131.4,138.5 53.2x18
-label "ask" 176.2,203.5 31.6x18
+the label "ask" of edge "b"→"a" 130.2,114.5 31.6x18
+the label "answer" of edge "a"→"b" 131.4,138.5 53.2x18
+the label "ask" of edge "d"→"ok" 176.2,203.5 31.6x18
 `},
 		{"lanes, right", strings.Replace(level3, "      lanes:\n", "      direction: right\n      lanes:\n", 1), `frame "u" 20,20 302x54
 frame "v" 20,98 302x96
@@ -399,9 +399,9 @@ edge "b"→"a" M152,134 V61
 edge "a"→"b" M200,61 V134
 edge "b"→"d" M218,158 H230 V254 H258
 edge "d"→"ok" M288,230 V61
-label "ask" 136.2,100.5 31.6x18
-label "answer" 173.4,100.5 53.2x18
-label "ask" 272.2,136.5 31.6x18
+the label "ask" of edge "b"→"a" 136.2,100.5 31.6x18
+the label "answer" of edge "a"→"b" 173.4,100.5 53.2x18
+the label "ask" of edge "d"→"ok" 272.2,136.5 31.6x18
 `},
 		{"a row through a group, the order written winning over the block", `title: T
 parts:

@@ -21,6 +21,10 @@ func TestDiagramDocFacts(t *testing.T) {
 	}
 	doc := string(src)
 	en := i18n.EnglishCatalog()
+	ab := edgeWho(`"a"`, `"b"`)
+	db := rect{}.named("icon", "db", Text{"en": "aws/amazon-rds"}, "").what //nolint:exhaustruct_v5 // a name alone
+	_, decimals, _ := strings.Cut(num(1.0/3), ".")
+	places := len(decimals)
 	for _, q := range []struct {
 		text  string
 		times int
@@ -35,7 +39,14 @@ func TestDiagramDocFacts(t *testing.T) {
 		{"below the icon, " + strconv.Itoa(iconLabelY-labelTop) + " under it and " + strconv.Itoa(labelH) + " tall", 1},
 		{"by its box, " + num(labelWidth(Text{}, false)/2) + " wider each side than its text", 1},
 		{en.Msg("diagram_too_narrow", `box "a"`, "A long title here", "", "<n>"), 1},
-		{en.Msg("diagram_outside", `label "HTTPS-LONG-LABEL"`, "<w>", "<h>"), 1},
+		{en.Msg("diagram_outside", labelWho(ab, Text{"en": "HTTPS-LONG-LABEL"}, labelClass(false)), "<w>", "<h>"), 1},
+		{labelWho(ab, Text{"en": "HTTPS"}, labelClass(false)) + " 80,5.5 46x18", 1},
+		{labelWho(ab, Text{"en": "HTTPS"}, labelClass(false)) + "`", 1},
+		{"`" + labelWho("", Text{"en": "HTTPS"}, labelClass(false)) + "`", 1},
+		{"runs through " + labelWho(db, Text{"en": "RDS"}, labelClass(false)), 1},
+		{"Its length along the line: " + markerLengths(), 1},
+		{"with " + strconv.Itoa(places) + " decimals at most", 1},
+		{"rounded to " + strconv.Itoa(places) + " places", 1},
 		{en.Msg("diagram_runs_through", `edge "a"→"c"`, `box "b"`), 1},
 		{en.Msg("diagram_overlap", `box "a"`, `the heading of frame "F"`), 1},
 		{en.Msg("diagram_overlap", `the icon of frame "G"`, `box "a"`), 1},
@@ -70,4 +81,28 @@ func TestWidestTie(t *testing.T) {
 	if got := strings.Count(string(src), "of texts as wide, English, else the first by its tag (`de` before `fr`)"); got != 1 {
 		t.Errorf("docs/agents/diagrams.md says how a tie of widths names a part %d times, want 1", got)
 	}
+}
+
+// markerLengths is how the doc of diagrams gives the markers' lengths: by length, shortest first, the markers of one
+// length in markers' order (`a`, `b` and `c` 14).
+func markerLengths() string {
+	var lengths []float64
+	byLength := map[float64][]string{}
+	for _, m := range markers {
+		if _, ok := byLength[m.W]; !ok {
+			lengths = append(lengths, m.W)
+		}
+		byLength[m.W] = append(byLength[m.W], "`"+m.Kind+"`")
+	}
+	slices.Sort(lengths)
+	parts := make([]string, 0, len(lengths))
+	for _, w := range lengths {
+		names := byLength[w]
+		said := names[0]
+		if n := len(names); n > 1 {
+			said = strings.Join(names[:n-1], ", ") + " and " + names[n-1]
+		}
+		parts = append(parts, said+" "+num(w))
+	}
+	return strings.Join(parts, ", ")
 }

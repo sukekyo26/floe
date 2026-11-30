@@ -46,6 +46,7 @@ Work in small steps: write a diagram of a few parts, run `floe diagram inspect <
 | `example` | a kind that `floe diagram example` lists | — | Draws a built-in example, in the page's language. It MUST be the only key: floe refuses it beside `title` or any other |
 
 - The coordinates MUST be within a million either way (the top left is 0, 0), a size of a part within a million, and a canvas within ten million.
+- Write coordinates with 2 decimals at most (floe draws and prints them rounded to 2 places).
 - The canvas's top left stays 0, 0 when `width` or `height` is left out, so that the coordinates are as written. `raw` SVG is not measured: write `width` and `height` with it, or it may be cut off.
 - Start the parts a little off 0, and leave room before a `width` or `height` written (floe does not refuse a part at the canvas's edge, but the canvas cuts the half of its line that falls outside; a `width` or `height` left out leaves room on the right and below only).
 - A page shows the diagram of an `example`, not its spec. To read or copy an example's spec, print it with `floe diagram example <kind>`, whose comments explain its grid.
@@ -62,19 +63,22 @@ Work in small steps: write a diagram of a few parts, run `floe diagram inspect <
 
 | Between | Leave at least | Where to read it |
 |---|---|---|
-| The boxes of a horizontal edge that has a label | The label's width, plus 20 (with less, the label hides the line and its arrowhead) | The `label` row of `inspect`: `label "HTTPS" 80,5.5 46x18` is 46 wide |
+| The boxes of a horizontal edge that has a label | The label's width, plus 20 (with less, the label hides the line and its arrowhead) | The label's row of `inspect`: `the label "HTTPS" of edge "a"→"b" 80,5.5 46x18` is 46 wide |
 | The boxes of a vertical edge that has a label | The label's height, 18, plus 20 | The same row |
 | The line of a vertical edge and the left of the canvas | Half the label's width, as a label stands across the line, centred on it | The same row |
+| The boxes of an edge | The lengths of its markers at both ends (*edge*, `start` `end`) (with less, a box hides part of the arrowhead) | The two boxes' rows |
 | A frame's contents and its heading (and its `icon`, if it has one) | Stand below the lower end of the heading and of the icon | The rows `the heading of frame` and `the icon of frame` of `inspect` |
 
 - A space smaller than these is not refused by itself: floe refuses only what *What floe refuses* lists, such as a label overlapping a box or another label, or an edge running through a label, and passes a label that hides its own line and arrowhead (floe does not measure a label against its own edge). Keep the spaces by the rows `inspect` prints.
 - Write `at` for the label of an edge that crosses the side of a frame: floe does not check a label without `at` against a frame, so a label that stands on the frame's line is not refused.
-- To fix a label that sticks out on the left (`label "HTTPS-LONG-LABEL" sticks out of the <w>x<h> canvas`), move the line to the right or shorten the label: a `width` only widens the canvas to the right.
+- To fix a label that sticks out on the left (`the label "HTTPS-LONG-LABEL" of edge "a"→"b" sticks out of the <w>x<h> canvas`), move the line to the right or shorten the label: a `width` only widens the canvas to the right.
 - Write an edge as `{ from, to }` and let floe route it. Use `via`, `fromSide` or `toSide` only when you need to control its path (*Edges written by hand*). floe refuses an edge with a box between its ends (`edge "a"→"c" runs through box "b"; move one of them, or go round it by via`): move a box, or write `via`.
 
 ## Icons
 
 Draw each service of AWS, Google Cloud or Azure as its cloud's icon, in an architecture, a flow or any other diagram. Draw each other thing that has an icon (users, a browser, a smartphone, a server, a database, a file, a key, mail) with the cloud's set's icon where it holds the thing (`aws/res/users`), else as a `lucide` icon, not a box. A step, a check, a state or a component of the system you draw stays a box, as does a thing no set has an icon of. Do not draw a box around an icon (an Azure service is a box until its set is kept: step 1). floe ships `lucide`, every icon of Lucide 1.72.0, built in. It ships no cloud's icons: it uses each cloud's official icon set, kept once on each machine.
+
+When the request says how to draw a thing (a box of two rows), draw it so.
 
 | Set | How it is kept | Names |
 |---|---|---|
@@ -184,8 +188,10 @@ A line from one end to another, right-angled through `via`, or straight from poi
 | `at` | `[x, y]` | the middle of the edge's longest run | The middle of the label. A label stands on its line and cuts it: write `at` a little above the line to keep the line whole |
 | `dashed` `bold` | `true`, `false` | `false` | The line's look |
 | `tone` | a tone | none | The colour |
-| `start` `end` | `arrow`, `triangle`, `diamond`, `odiamond`, `one`, `many`, `zero-one`, `zero-many`, `none` | `start` is `none`, `end` is `arrow` | The marker at an end. `one`, `many`, `zero-one` and `zero-many` are the ends of an ER diagram's lines, `many` a crow's foot |
+| `start` `end` | `arrow`, `triangle`, `diamond`, `odiamond`, `one`, `many`, `zero-one`, `zero-many`, `none` | `start` is `none`, `end` is `arrow` | The marker at an end. `one`, `many`, `zero-one` and `zero-many` are the ends of an ER diagram's lines, `many` a crow's foot. Its length along the line: `arrow` 10, `triangle`, `one` and `many` 14, `diamond` and `odiamond` 18, `zero-one` 22, `zero-many` 24 |
 | `crossing` | `true`, `false` | `false` | Lets this edge cross others |
+
+- To end an edge at a part with no `name`, give a point on its outline, as `[116, 34.5]` for the middle of the right side of a box at 20,20 96x29 (a point inside it is refused as running through it).
 
 ### dot
 
@@ -547,7 +553,6 @@ A `graph` specifies only how its boxes, icons and groups are joined, and floe pl
 - A box or an icon of a graph, and a group's or a lane's frame, can be the end of an edge written by hand, which ends on a side as any edge written by hand does (*Sides of an end*).
 - Run `floe diagram inspect` on the graph alone first: it prints where each box stands and the path of each edge, from which you read the sides the graph's edges end at and where to place the parts written by hand.
 - When an edge written by hand ends at a box or icon of a graph, write `fromSide` or `toSide` on a side no edge of the graph ends at. Without it, the edge may run over the graph's edges, which floe does not tell, or cross the loops of the box or icon, which floe refuses.
-- floe tells a mistake between a part that a graph or a tree laid out and one written by hand (an overlap, an edge through a box, a crossing) at the one written by hand, which can be moved.
 
 ### Limits
 
@@ -555,7 +560,7 @@ A `graph` specifies only how its boxes, icons and groups are joined, and floe pl
 
 ## Edges written by hand
 
-An edge without `via` and sides runs right-angled from the side of one end facing the other, with two turns at most; give `via` or a side to take another way. Between two parts whose facing sides share enough of their width (or height) and stand at least an arrowhead's length apart, it runs instead as one straight line within what they share, where it touches nothing; `floe diagram inspect` prints where it runs (`M44,49 V100`). An edge from an icon to a part that stands beside it and reaches below the icon's label may leave the icon's bottom and run back through the label: floe refuses it (`runs through label "RDS"`). Write `fromSide: right`, or move the other part below the label.
+An edge without `via` and sides runs right-angled from the side of one end facing the other, with two turns at most; give `via` or a side to take another way. Between two parts whose facing sides share enough of their width (or height) and stand at least an arrowhead's length apart, it runs instead as one straight line within what they share, where it touches nothing; `floe diagram inspect` prints where it runs (`M44,49 V100`). An edge from an icon to a part that stands beside it and reaches below the icon's label may leave the icon's bottom and run back through the label: floe refuses it (`runs through the label "RDS" of icon "db"`). Write `fromSide: right`, or move the other part below the label.
 
 ### via
 
@@ -604,6 +609,8 @@ Some points cannot be left out: without them the edge runs another way, and noth
 
 floe refuses a diagram that holds any of these, mostly at the line of the part to change. A refusal of the whole diagram (the ranks of a graph, icons not kept) may have no line. A refusal of the shape of the spec (a key that is missing, one no part takes, a value out of range) is told in the words of the JSON Schema library.
 
+A mistake of two parts names both, at the line of the one written later; of a part a graph or a tree laid out and one written by hand, at the one written by hand.
+
 - Text too wide or too tall for its box (a frame's label for the frame's width).
 - A part (an edge, a line or an axis too) sticking out of the canvas: left of or above 0, 0, or past a `width` or `height` written.
 - A box, a mark or a label overlapping another box, mark or label, or a frame's label (`box "a" overlaps the heading of frame "F"`) or a frame's icon (`the icon of frame "G" overlaps box "a"`). floe checks a label by its box, 5 wider each side than its text, with no background too. Leave a little space between a label and what it meets (two that only touch are not refused, but a label's background, any but a `plain` one's, hides the half of the line it touches).
@@ -631,7 +638,7 @@ Frames are not checked against one another, so they may cross. A label or a box 
 A mistake, and each line of `floe diagram inspect`, names a part in this order:
 
 1. by its `name`;
-2. with none, by its text in quotes, in the language whose text is the widest: of texts as wide, English, else the first by its tag (`de` before `fr`). A box, and a node of a tree, is named by its first row, a table by its `title`, a frame and a bar by their `label`, and an icon by its `icon` (`icon "aws/amazon-rds"`). A label (an edge's, an icon's, a bar's, or the part `label`) is `label` and its text (`label "HTTPS"`);
+2. with none, by its text in quotes, in the language whose text is the widest: of texts as wide, English, else the first by its tag (`de` before `fr`). A box, and a node of a tree, is named by its first row, a table by its `title`, a frame and a bar by their `label`, and an icon by its `icon` (`icon "aws/amazon-rds"`). The part `label` and an axis's tick are `label` and their text (`label "HTTPS"`); the label of an edge, an icon or a bar adds what it labels (`the label "HTTPS" of edge "a"→"b"`);
 3. with no text either, by where it stands, its top left and size (`frame 10,10 250x150`).
 
 An edge names its two ends in the same way, a point by where it stands: `edge "a"→"b"`, `edge "a"→[60,120]`, and an edge of a `tree` its two nodes as their boxes are named (`edge "a"→"B"`). A frame's corner icon is `the icon of` its frame, and its heading `the heading of` its frame (`the icon of frame "F"`). `floe diagram inspect` writes where each part stands after its name; the diagram itself is named by its title, in its widest language too.

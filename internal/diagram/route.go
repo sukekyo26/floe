@@ -621,7 +621,7 @@ func (l *layout) addEdge(e *edge, at string) {
 		if e.beside {
 			anchor = "start"
 		}
-		i := l.label(at, e.Label, x, y, anchor, e.beside, false)
+		i := l.label(at, who, e.Label, x, y, anchor, e.beside, false)
 		l.labels[i].graph, l.labels[i].offEdge = e.graph, e.At != nil && e.graph == ""
 		if !e.beside {
 			p.own = i

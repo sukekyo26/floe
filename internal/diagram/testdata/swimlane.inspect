@@ -27,9 +27,9 @@ edge "fix"→"ready" M856,518 V530 H416 V554
 edge "ready"→"ci" M416,600 V612 H852 V636
 edge "ci"→"ok" M788,665 H184
 edge "ok"→"merge" M108,673.5 V694 H872 V718
-label "聞く" 227,222 34x18
-label "answer" 229.4,246 53.2x18
-label "OK" 637.8,275 24.4x18
-label "findings" 603.2,439 67.6x18
-label "ready to merge" 578.6,603 110.8x18
-label "聞く" 469,656 34x18
+the label "聞く" of edge "dreview"→"answer" 227,222 34x18
+the label "answer" of edge "answer"→"dreview" 229.4,246 53.2x18
+the label "OK" of edge "dreview"→"build" 637.8,275 24.4x18
+the label "findings" of edge "review"→"fix" 603.2,439 67.6x18
+the label "ready to merge" of edge "ready"→"ci" 578.6,603 110.8x18
+the label "聞く" of edge "ci"→"ok" 469,656 34x18
