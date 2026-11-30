@@ -47,7 +47,7 @@ Work in small steps: write a diagram of a few parts, run `floe diagram inspect <
 
 - The coordinates MUST be within a million either way (the top left is 0, 0), a size of a part within a million, and a canvas within ten million.
 - The canvas's top left stays 0, 0 when `width` or `height` is left out, so that the coordinates are as written. `raw` SVG is not measured: write `width` and `height` with it, or it may be cut off.
-- A part may stand at 0 or reach a `width` or `height` written: floe does not refuse it, but the canvas cuts the half of its line that falls outside. Leave a margin by your own coordinates: start the parts a little off 0, as a `width` or `height` left out leaves room on the right and below only.
+- Start the parts a little off 0, and leave room before a `width` or `height` written (floe does not refuse a part at the canvas's edge, but the canvas cuts the half of its line that falls outside; a `width` or `height` left out leaves room on the right and below only).
 - A page shows the diagram of an `example`, not its spec. To read or copy an example's spec, print it with `floe diagram example <kind>`, whose comments explain its grid.
 - Text (a `title`, a row, a label) is text, or its words in each language: `{ en: Store, ja: 保存先 }`. The words MUST include `en`. The page draws the words of its `lang:`. floe lays out and checks a spec once for all its languages, each text taking the room of its widest language, so a part stands at the same place in every language, and `floe diagram inspect` prints that one layout.
 - A `title` MUST NOT be empty in any language, and neither MUST the text of a label: every `label` key (a graph's edges and groups among them) and the `text` of the part `label`. For no label, leave the key out.
@@ -240,7 +240,7 @@ Text at `x`, `y`, or in the area of a Venn diagram.
 | Key | Takes | Default | What it does |
 |---|---|---|---|
 | `text` | text, required | — | The words |
-| `x` `y` | numbers | — | Where the text stands: `y` is its middle up and down, and `x` where the text itself (not its box, 5 wider each side) starts, is centred or ends, as `anchor` says. Required without `in`; with `in`, both or neither |
+| `x` `y` | numbers | — | Where the text stands: `y` is its middle up and down, and `x` where the text itself, not its box, starts, is centred or ends, as `anchor` says. Required without `in`; with `in`, both or neither |
 | `anchor` | `middle`, `start`, `end` | `middle` | What `x` is. Only with `x` and `y` |
 | `plain` | `true`, `false` | `false`; `true` for a label with `in` | No background. `false` gives a label with `in` one |
 | `strong` | `true`, `false` | `false` | Bold |
@@ -606,7 +606,7 @@ floe refuses a diagram that holds any of these, mostly at the line of the part t
 
 - Text too wide or too tall for its box (a frame's label for the frame's width).
 - A part (an edge, a line or an axis too) sticking out of the canvas: left of or above 0, 0, or past a `width` or `height` written.
-- A box, a mark or a label overlapping another box, mark or label, or a frame's label (`box "a" overlaps the heading of frame "F"`) or a frame's icon (`the icon of frame "G" overlaps box "a"`). floe checks a label by its box, 5 wider each side than its text, with no background too. Two that only touch are not refused, but a label's background (any label's but a `plain` one) then hides the half of the line it touches: leave a little space.
+- A box, a mark or a label overlapping another box, mark or label, or a frame's label (`box "a" overlaps the heading of frame "F"`) or a frame's icon (`the icon of frame "G" overlaps box "a"`). floe checks a label by its box, 5 wider each side than its text, with no background too. Leave a little space between a label and what it meets (two that only touch are not refused, but a label's background, any but a `plain` one's, hides the half of the line it touches).
 - A box, a mark or a label straddling the edge of a frame (`box "a" straddles the edge of frame "F" at x <n>, spanning <n> to <n>`). The labels checked are the labels written where they stand (a label at an `x` and `y`, an edge's label at `at`), and the labels of a part that may not straddle a frame itself (an icon's, by hand or in a `graph`, and a bar's). These labels are not checked against frames: an edge's with no `at` (*Placing parts by hand*), an axis's, a `graph` edge's, and a label in its region (`in` with no `x` and `y`).
 - An edge running through a box, a label or a frame's label. A box is the shape drawn: an edge may pass a hex's points and a rounded corner, and run along its outline or within 1 of it.
 - Two edges crossing like an X, unless one has `crossing: true`, or both are edges of one `graph`.
