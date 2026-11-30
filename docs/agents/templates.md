@@ -80,7 +80,16 @@ A JSON Schema (2020-12) of the data file's items.
 - The root's `description` is the template's description, which `floe template list` and `floe template show <template>` print: say there what the page is for.
 - `$schema` MUST be `https://json-schema.org/draft/2020-12/schema` or the 2019-09 one, or be left out.
 - The file MUST be one JSON value, not empty, with no key twice in an object.
-- `lang`, `template`, `theme` and `title` are read by floe: the schema MUST NOT declare them under `properties` or require them.
+- `lang`, `template`, `theme` and `title` are read by floe, which leaves them out of what the schema checks: the schema MUST NOT declare them under `properties` or require them.
+- A data file without `title:` takes its slug as the page's title (`.Title`, *page.html*). To refuse one, write this check in *checks.yaml* (`title: ''`, or spaces alone, is none written, and is refused too):
+
+  ```yaml
+  - field: title
+    expr: 'doc.title != nil'
+    message: 'give the page a title'
+  ```
+
+- *checks.yaml* and *computed.yaml* see `title` as written, nil when left out, not the slug.
 - The `additionalProperties` of the root MUST NOT hold a part or an item of a format of floe's (it would draw those keys too): declare the items of the page under `properties`.
 - floe reaches a part, or an item of a format of floe's (`markdown`, `html`, `image`), only by walking from the root through `properties`, `additionalProperties` and `items`, and through a `$ref` to `#/$defs/…`. The schema MUST place each one so.
 - floe refuses a part or such an item under any other keyword (`if`, `then`, `oneOf`, `allOf` and the rest), and a format of floe's beside a `$ref` to a part (a `description` beside it is fine).
@@ -92,6 +101,8 @@ A JSON Schema (2020-12) of the data file's items.
 - A `$ref` MUST NOT lead back to itself through `$ref`s alone (a `$defs` that names itself, two that name each other), under `not`, `anyOf` or `if` too: no value passes it, and floe refuses it where it is written. A schema may name itself across `properties`, `additionalProperties` or `items`, as a tree's does.
 - Write `"additionalProperties": false` so that a misspelt key is refused: the `schema.json` that `floe template new memo` makes has none.
 - To refuse a key only under a condition, list under `then` the keys the condition takes, with `"additionalProperties": false`: the refusal names the key, where `false` for the key says only `false schema`. The list copies `properties`: add a key to both.
+- floe checks a `format` as the JSON Schema library does, and tells a mistake in its words at the value (`'2026-02-30' is not valid date: …`). It checks every format of draft 2020-12 but `idn-email` and `idn-hostname` (`date` takes `2026-02-28`, `date-time` `2026-02-28T10:00:00Z`), and `period` and `semver` besides.
+- A `format` of any other name, a misspelt one too, passes every value unchecked. `markdown`, `html` and `image` are floe's own (below).
 
 An item of `"format": "markdown"`:
 
@@ -258,8 +269,8 @@ ja:
 ```
 
 - Each key is a language tag, and each word text. Two keys that are one tag (`ja` and `JA`, or `en-GB` and `en_gb`) MUST NOT be written.
-- `{{word "status_doing"}}` draws the word in the page's `lang:` (`ja-JP` taking `ja`), and in `en` for a language the file has no words of.
-- A word the page's language does not have, in a file that has words of it, stops the drawing, naming `words.yaml`: give every language each word.
+- `{{word "status_doing"}}` draws the word in the first language the file has words of, of these: the page's `lang:` (`ja-JP`), the tag without its last subtag, one at a time (`ja`), and `en`. A page of `lang: fr` takes `en` from a file of `en` and `ja`.
+- A word that language lacks stops the drawing at its `{{word}}`, naming `words.yaml`, even when `en` has it: a page of `lang: ja` stops where `ja` lacks the word. Give every language each word.
 - `floe template check` draws `example.yaml` (and `example.ja.yaml`) in its own `lang:` alone: with an `example.ja.yaml`, a word `words.yaml` lacks in `ja` is refused there.
 
 A word is text alone, and the spaces of a quoted word are kept: build a sentence around a value from two words (`issue_before: 'Issue '` and `issue_after: ''`, `'第 '` and `' 号'`), not by a branch on `.Lang`.
