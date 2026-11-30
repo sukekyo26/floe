@@ -384,10 +384,11 @@ func (a *app) checkTemplates() (templatesChecked, error) {
 			c.drawn = append(c.drawn, strings.TrimSpace(name+" "+langMark(x.Lang)))
 		}
 	}
-	c.partsDrawn, err = a.partExamples(parts, store, &found)
-	if err != nil {
-		return c, err
+	drawn, failed := a.partExamples(parts, store, &found)
+	if failed != nil {
+		return c, failed
 	}
+	c.partsDrawn = drawn
 	if err := found.Err(); err != nil {
 		return c, err
 	}
