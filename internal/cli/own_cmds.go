@@ -353,12 +353,8 @@ func (a *app) checkTemplates() (*kit.Kit, []ownAt, error) {
 		return nil, nil, err
 	}
 	// The parts' examples take floe's templates alone, as floe part check draws them: one's own template of a name
-	// would draw them otherwise. Read and compiled before the watch starts, so that its time and memory are no
-	// example's.
-	parts, err := kitOf(places, false)
-	if err != nil {
-		return nil, nil, err
-	}
+	// would draw them otherwise. Compiled before the watch starts, so that its time and memory are no example's.
+	parts := k.WithoutOwnTemplates()
 	if err := parts.CompileAgain(); err != nil {
 		return nil, nil, err //nolint:wrapcheck // floe's failure, which says what failed
 	}
