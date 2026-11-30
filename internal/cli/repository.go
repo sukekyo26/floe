@@ -343,8 +343,8 @@ with a mistake in any data file, no page is written, and every mistake is printe
 	}, &cobra.Command{
 		Use:   "check [data.yaml]...",
 		Short: "Check the repository's templates, parts and themes and its documents and their pages, writing nothing",
-		Long: `Check the repository's templates, parts and themes, drawing each template's example.yaml and
-example.ja.yaml, as floe repository template check does, then each data file under the documents'
+		Long: `Check the repository's templates, parts and themes, drawing the example.yaml and example.ja.yaml of
+each template and part, as floe repository template check does, then each data file under the documents'
 directories, or each one given, and its page, as floe render --check does: every mistake is printed, and,
 once the documents have none, each page missing or not what its data file draws. A directory of documents
 that is not there is told, and the documents are checked once it is there. A data file given is a path

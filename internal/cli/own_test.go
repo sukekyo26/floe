@@ -476,7 +476,7 @@ func TestTemplateCheck(t *testing.T) {
 // floe part check draws the example.yaml of each part of one's own that has one, with floe's templates and the images
 // of its assets/, every mistake told together, and names those it drew, the Japanese one too, its mistakes at its own
 // file; a part without one is not drawn. A template of one's own is not read,
-// though there is one that would draw the example.
+// though there is one that would draw the example. floe template check draws them so too, with its templates' own.
 func TestPartCheckExample(t *testing.T) {
 	t.Parallel()
 
@@ -528,16 +528,19 @@ func TestPartCheckExample(t *testing.T) {
 			env := map[string]string{
 				"FLOE_PARTS_DIR": filepath.Join(dir, "parts"), "FLOE_TEMPLATES_DIR": filepath.Join(dir, "templates"),
 			}
-			code, stdout, stderr := runEnv(dir, env, "part", "check")
 			want := tt.want(dir)
-			got := strings.Split(strings.TrimSuffix(mistakes(stderr), "\n"), "\n")
-			drew := strings.Contains(stderr, "; examples drawn: 2 (mine, mine ja); ")
-			ok := code == map[bool]int{true: 0, false: 1}[want == nil] && stdout == "" && (want != nil || mistakes(stderr) == "" && drew)
-			for i, w := range want {
-				ok = ok && len(got) == len(want) && strings.HasPrefix(got[i], w)
-			}
-			if !ok {
-				t.Errorf("floe part check = %d, %q, %q; want mistakes starting %q", code, stdout, stderr, want)
+			for _, of := range []string{"part", "template"} {
+				code, stdout, stderr := runEnv(dir, env, of, "check")
+				got := strings.Split(strings.TrimSuffix(mistakes(stderr), "\n"), "\n")
+				drew := of == "template" || strings.Contains(stderr, "; examples drawn: 2 (mine, mine ja); ")
+				ok := code == map[bool]int{true: 0, false: 1}[want == nil] && stdout == "" &&
+					(want != nil || mistakes(stderr) == "" && drew)
+				for i, w := range want {
+					ok = ok && len(got) == len(want) && strings.HasPrefix(got[i], w)
+				}
+				if !ok {
+					t.Errorf("floe %s check = %d, %q, %q; want mistakes starting %q", of, code, stdout, stderr, want)
+				}
 			}
 		})
 	}
