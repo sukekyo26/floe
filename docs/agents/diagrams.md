@@ -11,7 +11,7 @@ A diagram is drawn from a spec: a canvas, and the parts placed on it. A page dra
 | Services of AWS, Google Cloud or Azure, and things with an icon (users, a server, a database) | Icons, placed by hand or as nodes of a `graph` | *Icons* |
 | What no part can draw | `raw` SVG, only then: floe neither lays it out nor checks where it stands or what it meets | *raw* |
 
-Work in small steps: write a diagram of a few parts, run `floe diagram inspect <file>` on its data file (or its spec), add a few parts, inspect again, and once it is whole, run `floe check` on the data file, draw it with `floe render`, and open the page. For a spec in a file of its own, draw it instead with `floe diagram render <file>`, write what it prints to a `.html` file, and open that file.
+Work in small steps: write a diagram of a few parts, run `floe diagram inspect <file>` on its data file (or its spec), add a few parts, inspect again, and once it is whole, run `floe check` on the data file, draw it with `floe render`, and open the page. For a spec in a file of its own, draw it instead with `floe diagram render --page <file>` (with `--lang ja` for a page in Japanese), write what it prints to a `.html` file, and open that file.
 
 - A diagram written by hand takes more work to change. Moving a part means moving what copies where it stands: the frame round it, and the `via` or `at` of its edges. Writing in an edge only the turns you choose avoids copying them (*Edges written by hand*); a frame is moved by hand.
 - A graph usually takes more space than the same diagram written by hand. A diagram wider than the page shrinks to fit, until it is zoomed. Try both `direction`s: one often comes out far better than the other for the same spec.
@@ -20,7 +20,7 @@ Work in small steps: write a diagram of a few parts, run `floe diagram inspect <
 
 - The part `diagram` holds a spec. It stands in a section's `parts`, and in the `parts` of `details`, `tabs`, `columns` and of an item of `entries`, `checks` and `options`. `floe part show diagram schema.json` prints every key it takes.
 - A spec in a file of its own holds what a `diagram:` item holds (the keys written under `- diagram:` in the example below): `title`, `parts` and so on at the top of the file, with no `diagram:` key, no `template` and no `lang`. `floe guide` tells how to write the data file that holds a `- diagram:` item.
-- `floe diagram render <file>` prints a spec on stdout as a page draws it, an HTML fragment with its style, its text in the language `--lang` names (`en` when left out; `floe diagram render --help`). `floe diagram inspect <file>` checks a spec, or the diagrams of a data file, and prints where each part went, without drawing, naming each part as *Names in inspect and mistakes* tells.
+- `floe diagram render <file>` prints a spec on stdout as a page draws it, an HTML fragment with its style, its text in the language `--lang` names (`en` when left out; `floe diagram render --help`). With `--page`, it prints a page of its own to open as it is, with `<!doctype html>`, `<meta charset="utf-8">` and the `lang` of `--lang`; without it, paste the fragment into a page that has them (opened by itself, the fragment declares no encoding, and its zoom buttons are named in English). `floe diagram inspect <file>` checks a spec, or the diagrams of a data file, and prints where each part went, without drawing, naming each part as *Names in inspect and mistakes* tells.
 - floe checks a spec before the page is drawn, and tells a mistake at the data file's line and column.
 - The SVG zooms where it is drawn smaller than its actual size.
 
@@ -47,6 +47,7 @@ Work in small steps: write a diagram of a few parts, run `floe diagram inspect <
 
 - The coordinates MUST be within a million either way (the top left is 0, 0), a size of a part within a million, and a canvas within ten million.
 - The canvas's top left stays 0, 0 when `width` or `height` is left out, so that the coordinates are as written. `raw` SVG is not measured: write `width` and `height` with it, or it may be cut off.
+- Start the parts a little off 0, and leave room before a `width` or `height` written (floe does not refuse a part at the canvas's edge, but the canvas cuts the half of its line that falls outside; a `width` or `height` left out leaves room on the right and below only).
 - A page shows the diagram of an `example`, not its spec. To read or copy an example's spec, print it with `floe diagram example <kind>`, whose comments explain its grid.
 - Text (a `title`, a row, a label) is text, or its words in each language: `{ en: Store, ja: 保存先 }`. The words MUST include `en`. The page draws the words of its `lang:`. floe lays out and checks a spec once for all its languages, each text taking the room of its widest language, so a part stands at the same place in every language, and `floe diagram inspect` prints that one layout.
 - A `title` MUST NOT be empty in any language, and neither MUST the text of a label: every `label` key (a graph's edges and groups among them) and the `text` of the part `label`. For no label, leave the key out.
@@ -56,7 +57,7 @@ Work in small steps: write a diagram of a few parts, run `floe diagram inspect <
 
 `floe diagram inspect` prints where each part went (`box "api" 400,72 136x46`), and each refusal at the line to change. Place the next part by the sizes it prints.
 
-- Leave `w` and `h` out to let floe size a box to its text; write them when boxes must align. A `w` too small is refused with the one it needs: `box "a": "A long title here" needs w: <n> or more`.
+- Leave `w` and `h` out to let floe size a box to its text; write them when boxes must align. A `w` left out is rounded up to a multiple of 8, so a `w` up to 7 less may still fit; a `w` too small is refused with the one it needs: `box "a": "A long title here" needs w: <n> or more`. An `h` left out is the least its rows take.
 - Leave these spaces:
 
 | Between | Leave at least | Where to read it |
@@ -239,7 +240,7 @@ Text at `x`, `y`, or in the area of a Venn diagram.
 | Key | Takes | Default | What it does |
 |---|---|---|---|
 | `text` | text, required | — | The words |
-| `x` `y` | numbers | — | Where the text stands. Required without `in`; with `in`, both or neither |
+| `x` `y` | numbers | — | Where the text stands: `y` is its middle up and down, and `x` where the text itself, not its box, starts, is centred or ends, as `anchor` says. Required without `in`; with `in`, both or neither |
 | `anchor` | `middle`, `start`, `end` | `middle` | What `x` is. Only with `x` and `y` |
 | `plain` | `true`, `false` | `false`; `true` for a label with `in` | No background. `false` gives a label with `in` one |
 | `strong` | `true`, `false` | `false` | Bold |
@@ -554,7 +555,7 @@ A `graph` specifies only how its boxes, icons and groups are joined, and floe pl
 
 ## Edges written by hand
 
-An edge without `via` and sides runs right-angled from the side of one end facing the other, with two turns at most; give `via` or a side to take another way. An edge from an icon to a part that stands beside it and reaches below the icon's label may leave the icon's bottom and run back through the label: floe refuses it (`runs through label "RDS"`). Write `fromSide: right`, or move the other part below the label.
+An edge without `via` and sides runs right-angled from the side of one end facing the other, with two turns at most; give `via` or a side to take another way. Between two parts whose facing sides share enough of their width (or height) and stand at least an arrowhead's length apart, it runs instead as one straight line within what they share, where it touches nothing; `floe diagram inspect` prints where it runs (`M44,49 V100`). An edge from an icon to a part that stands beside it and reaches below the icon's label may leave the icon's bottom and run back through the label: floe refuses it (`runs through label "RDS"`). Write `fromSide: right`, or move the other part below the label.
 
 ### via
 
@@ -605,7 +606,7 @@ floe refuses a diagram that holds any of these, mostly at the line of the part t
 
 - Text too wide or too tall for its box (a frame's label for the frame's width).
 - A part (an edge, a line or an axis too) sticking out of the canvas: left of or above 0, 0, or past a `width` or `height` written.
-- A box, a mark or a label overlapping another box, mark or label, or a frame's label (`box "a" overlaps the heading of frame "F"`) or a frame's icon (`the icon of frame "G" overlaps box "a"`). floe checks a label by its box, 5 wider each side than its text, with no background too.
+- A box, a mark or a label overlapping another box, mark or label, or a frame's label (`box "a" overlaps the heading of frame "F"`) or a frame's icon (`the icon of frame "G" overlaps box "a"`). floe checks a label by its box, 5 wider each side than its text, with no background too. Leave a little space between a label and what it meets (two that only touch are not refused, but a label's background, any but a `plain` one's, hides the half of the line it touches).
 - A box, a mark or a label straddling the edge of a frame (`box "a" straddles the edge of frame "F" at x <n>, spanning <n> to <n>`). The labels checked are the labels written where they stand (a label at an `x` and `y`, an edge's label at `at`), and the labels of a part that may not straddle a frame itself (an icon's, by hand or in a `graph`, and a bar's). These labels are not checked against frames: an edge's with no `at` (*Placing parts by hand*), an axis's, a `graph` edge's, and a label in its region (`in` with no `x` and `y`).
 - An edge running through a box, a label or a frame's label. A box is the shape drawn: an edge may pass a hex's points and a rounded corner, and run along its outline or within 1 of it.
 - Two edges crossing like an X, unless one has `crossing: true`, or both are edges of one `graph`.
@@ -630,7 +631,7 @@ Frames are not checked against one another, so they may cross. A label or a box 
 A mistake, and each line of `floe diagram inspect`, names a part in this order:
 
 1. by its `name`;
-2. with none, by its text in quotes, in the language whose text is the widest: of texts as wide, English, else the first by its tag (`de` before `fr`);
+2. with none, by its text in quotes, in the language whose text is the widest: of texts as wide, English, else the first by its tag (`de` before `fr`). A box, and a node of a tree, is named by its first row, a table by its `title`, a frame and a bar by their `label`, and an icon by its `icon` (`icon "aws/amazon-rds"`). A label (an edge's, an icon's, a bar's, or the part `label`) is `label` and its text (`label "HTTPS"`);
 3. with no text either, by where it stands, its top left and size (`frame 10,10 250x150`).
 
 An edge names its two ends in the same way, a point by where it stands: `edge "a"→"b"`, `edge "a"→[60,120]`, and an edge of a `tree` its two nodes as their boxes are named (`edge "a"→"B"`). A frame's corner icon is `the icon of` its frame, and its heading `the heading of` its frame (`the icon of frame "F"`). `floe diagram inspect` writes where each part stands after its name; the diagram itself is named by its title, in its widest language too.

@@ -31,6 +31,7 @@ const (
 	tableSep  = 9
 	cornerR   = 8  // the corner radius of a box and a table
 	frameR    = 10 // the corner radius of a frame
+	widthStep = 8  // the step a box's and a table's width left out is rounded up to
 	labelH    = 18
 	labelTop  = 9 // how far a label's box stands above the y of its text
 	// canvasPad is the room right of and below what is drawn on a canvas whose width or height is left out: for
@@ -533,7 +534,7 @@ func boxRect(b *box, at string) rect {
 		for i, r := range b.Rows {
 			widest = max(widest, textWidth(r.Text, rowClass(r.Style, i == 0)))
 		}
-		w = onGrid(widest+inset(b), 8, math.Ceil)
+		w = onGrid(widest+inset(b), widthStep, math.Ceil)
 	}
 	h := b.H
 	if h == 0 {
@@ -576,7 +577,7 @@ func tableWidth(t *table) float64 {
 		_, rw := rowWidth(row)
 		widest = max(widest, rw+24)
 	}
-	return onGrid(widest, 8, math.Ceil)
+	return onGrid(widest, widthStep, math.Ceil)
 }
 
 // rowText is row as drawn in each language it is written in; none for a separator.

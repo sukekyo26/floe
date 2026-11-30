@@ -398,7 +398,7 @@ task #130 in project floe: forgotten
 
 ## `floe diagram render <spec.yaml>...`
 
-各図の spec を確かめ、図を順に、inline SVG の 1 つの HTML の断片として標準出力に出します。自分の HTML のページ（`floe publish --link` はファイルをそのまま見せるので、`<!doctype html>` と `<html lang>` を持つ文書の全体）に貼るためのものです。データファイルでは、代わりに `diagram` の部品に spec を書きます（spec の書き方は [diagrams.md](agents/diagrams.md)）。相対パスは作業ディレクトリから読みます。
+各図の spec を確かめ、図を順に、inline SVG の 1 つの HTML の断片として標準出力に出します。自分の HTML のページ（`floe publish --link` はファイルをそのまま見せるので、`<!doctype html>`・`<meta charset="utf-8">`・`<html lang>` を持つ文書の全体）に貼るためのものです。`--page` を付けると、そのようなページとして出し、そのまま開ける・リンクできます。データファイルでは、代わりに `diagram` の部品に spec を書きます（spec の書き方は [diagrams.md](agents/diagrams.md)）。相対パスは作業ディレクトリから読みます。
 
 - spec を図の schema で確かめ、書いた言語ごとに並べて確かめます。はみ出す字、重なる部品やキャンバスからはみ出す部品、箱を通る線、交差 …（確かめることの一覧は [diagrams.md](agents/diagrams.md)）。
 - 全部の spec のすべての誤りを、`file:line:column: message`（spec 全体の誤りは `file: message`）で渡した順に出し、全部直すまで何も描きません（終了コード 1）。
@@ -410,6 +410,7 @@ task #130 in project floe: forgotten
 |---|---|
 | `--lang <タグ>` | 図の文を書く言語（`en`・`ja`）。既定は `en`。 |
 | `--no-assets` | スタイルと拡大のスクリプトを除いて図を出す。それを持つページ向け。 |
+| `--page` | `<!doctype html>`・`<meta charset="utf-8">`・viewport・`--lang` の `<html lang>` を持ち、head に assets を置いたページとして出す。そのまま開ける。`--no-assets` とは一緒に使えない。 |
 
 ## `floe diagram inspect <spec.yaml|data.yaml>...`
 
