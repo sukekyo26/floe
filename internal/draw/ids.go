@@ -35,12 +35,13 @@ var Headings = []atom.Atom{atom.H1, atom.H2, atom.H3, atom.H4, atom.H5, atom.H6}
 // given before it. One whose text makes none gets none.
 func withHeadingIDs(tree *html.Node) {
 	found, taken := headingsOf(tree)
+	next := map[string]int{}
 	for _, n := range found {
 		if id, _ := page.Attr(n, "id"); id != "" {
 			continue
 		}
 		if id := headingID(textOf(n)); id != "" {
-			id = free(taken, id)
+			id = free(taken, next, id)
 			taken[id] = true
 			n.Attr = slices.DeleteFunc(n.Attr, func(a html.Attribute) bool { return a.Namespace == "" && a.Key == "id" })
 			n.Attr = append(n.Attr, html.Attribute{Namespace: "", Key: "id", Val: id})
@@ -101,10 +102,13 @@ func readAsText(n *html.Node) bool {
 	}
 }
 
-// free returns id, or the first of id-1, id-2 and on, that taken has not.
-func free(taken map[string]bool, id string) string {
-	for n, base := 1, id; taken[id]; n++ {
+// free returns id, or the first of id-1, id-2 and on, that taken has not. It begins at the number next keeps
+// for id, past the numbers it gave before: taken only grows, so those before stay taken.
+func free(taken map[string]bool, next map[string]int, id string) string {
+	base, n := id, max(next[id], 1)
+	for ; taken[id]; n++ {
 		id = base + "-" + strconv.Itoa(n)
 	}
+	next[base] = n
 	return id
 }
