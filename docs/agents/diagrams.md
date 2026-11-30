@@ -47,7 +47,7 @@ Work in small steps: write a diagram of a few parts, run `floe diagram inspect <
 - The coordinates MUST be within a million either way (the top left is 0, 0), a size of a part within a million, and a canvas within ten million.
 - The canvas's top left stays 0, 0 when `width` or `height` is left out, so that the coordinates are as written. `raw` SVG is not measured: write `width` and `height` with it, or it may be cut off.
 - A page shows the diagram of an `example`, not its spec. To read or copy an example's spec, print it with `floe diagram example <kind>`, whose comments explain its grid.
-- Text (a `title`, a row, a label) is text, or its words in each language: `{ en: Store, ja: 保存先 }`. The words MUST include `en`. The page draws the words of its `lang:`, and floe lays out and checks the spec once for every language it is written in.
+- Text (a `title`, a row, a label) is text, or its words in each language: `{ en: Store, ja: 保存先 }`. The words MUST include `en`. The page draws the words of its `lang:`. floe lays out and checks a spec once for all its languages, each text taking the room of its widest language, so a part stands at the same place in every language, and `floe diagram inspect` prints that one layout.
 - A `title` MUST NOT be empty in any language, and neither MUST the text of a label: every `label` key (a graph's edges and groups among them) and the `text` of the part `label`. For no label, leave the key out.
 - A diagram paints its own background, the page's `--bg`, in its frame, and what hides the lines under it (a label's box, a hollow end or dot) is painted that background: on a panel or a theme's patterned page, the diagram stands as a box of the page's background.
 
@@ -60,8 +60,8 @@ Work in small steps: write a diagram of a few parts, run `floe diagram inspect <
 
 | Between | Leave at least | Where to read it |
 |---|---|---|
-| The boxes of a horizontal edge that has a label | The label's width | The `label` row of `inspect`: `label "HTTPS" 80,5.5 46x18` is 46 wide |
-| The boxes of a vertical edge that has a label | The label's height, 18 | The same row |
+| The boxes of a horizontal edge that has a label | The label's width, plus 20 (with less, the label hides the line and its arrowhead) | The `label` row of `inspect`: `label "HTTPS" 80,5.5 46x18` is 46 wide |
+| The boxes of a vertical edge that has a label | The label's height, 18, plus 20 | The same row |
 | The line of a vertical edge and the left of the canvas | Half the label's width, as a label stands across the line, centred on it | The same row |
 | A frame's contents and its heading (and its `icon`, if it has one) | Stand below the lower end of the heading and of the icon | The rows `the heading of frame` and `the icon of frame` of `inspect` |
 
@@ -580,6 +580,7 @@ Some points cannot be left out: without them the edge runs another way, and noth
 ### Ends that share a side
 
 - Edges written by hand between names, without `via` or `straight`, that share a side are spread along it by floe.
+- An end spread into a rounded corner stands on the curve, a little off the side: `floe diagram inspect` prints `M200.04,94.75` for an end on the left side, at x 200, of a box 29 tall at y 73. Leave it as it is.
 - A label written (with `at`) where an edge of a side would be spread to keeps the edges of that side together in the middle: move the label to part them.
 - The ends of an edge with `via`, at a point or `straight` stay in the middle of the side. To branch edges from one point, write `via` or use a `tree`.
 - Two edges that go to one name, or come from one, can share a label only where they run on the same line.
@@ -626,4 +627,4 @@ A mistake names a part in this order:
 2. with none, by its text in quotes, in the language whose text is the widest;
 3. with no text either, by where it stands, its top left and size (`frame 10,10 250x150`).
 
-An edge names its two ends in the same way, a point by where it stands: `edge "a"→"b"`, `edge "a"→[60,120]`, and an edge of a `tree` its two nodes as their boxes are named (`edge "a"→"B"`). A frame's corner icon is `the icon of` its frame, and its heading `the heading of` its frame (`the icon of frame "F"`). `floe diagram inspect` names parts alike, and writes where each stands after its name; the diagram itself is named by its title.
+An edge names its two ends in the same way, a point by where it stands: `edge "a"→"b"`, `edge "a"→[60,120]`, and an edge of a `tree` its two nodes as their boxes are named (`edge "a"→"B"`). A frame's corner icon is `the icon of` its frame, and its heading `the heading of` its frame (`the icon of frame "F"`). `floe diagram inspect` names parts alike, and writes where each stands after its name; the diagram itself is named by its title, in its widest language too.
