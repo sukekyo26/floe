@@ -46,6 +46,8 @@ func (l *layout) checked() error {
 // be refused; round the coordinates to mend it. Tell more places if writers come to need them.
 // LIMIT: the edges one part crosses are told in the order of their words (usererr.Sorted compares text), so at x 140
 // comes before at x 20. Sort them by number if the order comes to matter.
+// LIMIT: an edge's label is not measured against its own edge, so a label over a run little longer than itself
+// hides the run and its marker (18 tall over a run 21 long). Refuse it if hidden edges come to mislead.
 func (l *layout) checkPlacement() {
 	canvas := l.canvas()
 	for _, r := range slices.Concat(l.boxes, l.marks, l.labels, l.frames, l.areas, l.strokes) {
