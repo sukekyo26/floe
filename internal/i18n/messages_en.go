@@ -170,7 +170,8 @@ var messagesEN = map[string]string{
 	"draw_build":        "floe was installed again after this server started, and draws with the new floe alone: run a floe command, such as floe list, which starts the server again",
 
 	// cli: the command line (English alone is told; the other languages hold the keys as every catalog does)
-	// LIMIT: the %s of cli_usage is cobra's English, as cobra words what it cannot read
+	// LIMIT: the %s of cli_usage is cobra's English, as cobra words what it cannot read, or a floe mistake such as
+	// cli_no_args
 	"cli_usage":                "%s: run floe --help",
 	"cli_no_args":              "%s takes no arguments, and was given %s",
 	"cli_task_made":            "task %[1]s in %[2]s: made",
