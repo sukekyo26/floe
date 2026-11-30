@@ -148,8 +148,8 @@ func TestWithoutOwnTemplates(t *testing.T) {
 	if got := w.OwnTemplates(); len(got) != 0 {
 		t.Errorf("OwnTemplates = %v, want none", got)
 	}
-	if _, ok, _ := w.Template("memo"); ok {
-		t.Error("memo is there, want none")
+	if _, ok, err := w.Template("memo"); ok || err != nil {
+		t.Errorf("memo: %v, %v, want none", ok, err)
 	}
 	if r, ok, err := w.Template("report"); err != nil || !ok || r.File("schema.json") == "own/templates/report/schema.json" {
 		t.Errorf("report: %v, %v, want floe's", ok, err)
