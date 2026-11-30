@@ -15,6 +15,11 @@ const N = `{"$ref": "floe:///parts/note.json"}`
 // mark is a UTF-8 byte order mark.
 const mark = "\xef\xbb\xbf"
 
+// sharedKey is the line Compile tells of a schema at, of schema.json, requiring key, in the catalog's words.
+func sharedKey(at, key string) string {
+	return "schema.json: " + at + ": " + i18n.EnglishCatalog().Msg("schema_shared_key", key)
+}
+
 // Compile tells the library's mistakes in its words where they are, and floe's checks of what it draws by
 // at the schema they are of; it passes what floe draws as the schema checks it. The output is compared as it
 // comes, not sorted.
@@ -35,13 +40,13 @@ func TestCompile(t *testing.T) {
 		{"rootpart", `{` + head + `, "$ref": "floe:///parts/note.json"}`, "schema.json: #: the root of the schema is drawn whole by floe:///parts/note.json; declare the items of the page under properties, and name a part under one of them"},
 		{"rootdefs", `{` + head + `, "$ref": "#/$defs/a", "$defs": {"a": ` + N + `}}`, "schema.json: #: the root of the schema is drawn whole by floe:///parts/note.json; declare the items of the page under properties, and name a part under one of them"},
 		{"rootfmt", `{` + head + `, "format": "markdown"}`, "schema.json: #: the root of the schema is drawn whole by \"format\": \"markdown\"; declare the items of the page under properties, and name a part under one of them"},
-		{"reqtitle", `{` + head + `, "required": ["title"]}`, "schema.json: #: the schema requires title, which floe reads from every data file itself (lang, template, theme, title) and leaves out of what the schema checks: require other items"},
-		{"depreq", `{` + head + `, "dependentRequired": {"x": ["title"]}}`, "schema.json: #: the schema requires title, which floe reads from every data file itself (lang, template, theme, title) and leaves out of what the schema checks: require other items"},
+		{"reqtitle", `{` + head + `, "required": ["title"]}`, sharedKey("#", "title")},
+		{"depreq", `{` + head + `, "dependentRequired": {"x": ["title"]}}`, sharedKey("#", "title")},
 		{"anyofreq", `{` + head + `, "anyOf": [{"required": ["title"]}, {"required": ["name"]}]}`, ""},
 		{"proptitle", `{` + head + `, "properties": {"title": {"type": "string"}}, "patternProperties": {".*": {}}}`, "schema.json: #/properties/title: title is read by floe itself: remove it from the schema's properties; to add a rule for it, write a check in checks.yaml"},
-		{"declared and required", `{` + head + `, "properties": {"title": {"type": "string"}}, "required": ["title"]}`, "schema.json: #: the schema requires title, which floe reads from every data file itself (lang, template, theme, title) and leaves out of what the schema checks: require other items\nschema.json: #/properties/title: title is read by floe itself: remove it from the schema's properties; to add a rule for it, write a check in checks.yaml"},
-		{"declared at the root, required in allOf", `{` + head + `, "properties": {"title": {}}, "allOf": [{"required": ["title"]}]}`, "schema.json: #/allOf/0: the schema requires title, which floe reads from every data file itself (lang, template, theme, title) and leaves out of what the schema checks: require other items\nschema.json: #/properties/title: title is read by floe itself: remove it from the schema's properties; to add a rule for it, write a check in checks.yaml"},
-		{"required at the root, declared at a $ref", `{` + head + `, "$ref": "#/$defs/d", "$defs": {"d": {"properties": {"theme": {}}}}, "required": ["theme"]}`, "schema.json: #: the schema requires theme, which floe reads from every data file itself (lang, template, theme, title) and leaves out of what the schema checks: require other items\nschema.json: #/$defs/d/properties/theme: theme is read by floe itself: remove it from the schema's properties; to add a rule for it, write a check in checks.yaml"},
+		{"declared and required", `{` + head + `, "properties": {"title": {"type": "string"}}, "required": ["title"]}`, lines(sharedKey("#", "title"), "schema.json: #/properties/title: title is read by floe itself: remove it from the schema's properties; to add a rule for it, write a check in checks.yaml")},
+		{"declared at the root, required in allOf", `{` + head + `, "properties": {"title": {}}, "allOf": [{"required": ["title"]}]}`, lines(sharedKey("#/allOf/0", "title"), "schema.json: #/properties/title: title is read by floe itself: remove it from the schema's properties; to add a rule for it, write a check in checks.yaml")},
+		{"required at the root, declared at a $ref", `{` + head + `, "$ref": "#/$defs/d", "$defs": {"d": {"properties": {"theme": {}}}}, "required": ["theme"]}`, lines(sharedKey("#", "theme"), "schema.json: #/$defs/d/properties/theme: theme is read by floe itself: remove it from the schema's properties; to add a rule for it, write a check in checks.yaml")},
 		// LIMIT: dependentSchemas, dependencies of a schema, the keys of dependentRequired and of dependencies, and
 		// patternProperties are not looked at.
 		{"a key of dependentRequired", `{` + head + `, "dependentRequired": {"title": ["a"]}}`, ""},
@@ -85,9 +90,9 @@ func TestCompile(t *testing.T) {
 		{"items2019", `{"$schema": "https://json-schema.org/draft/2019-09/schema", "type": "object", "properties": {"xs": {"type": "array", "items": {"properties": {"n": ` + N + `}}}}}`, ""},
 		{"partnote", `{` + head + `, "properties": {"n": ` + N + `, "h": {"$ref": "floe:///parts/html.json"}}}`, ""},
 		{"recursiveRef", `{"$schema": "https://json-schema.org/draft/2019-09/schema", "type": "object", "$recursiveAnchor": true, "properties": {"t": {"$recursiveRef": "#"}}}`, "schema.json: #/properties/t: floe does not follow $recursiveRef: write a $ref"},
-		{"required through a $ref and allOf", `{` + head + `, "$ref": "#/$defs/b", "allOf": [{"required": ["lang"]}], "$defs": {"b": {"required": ["theme"]}}}`, lines("schema.json: #/$defs/b: the schema requires theme, which floe reads from every data file itself (lang, template, theme, title) and leaves out of what the schema checks: require other items", "schema.json: #/allOf/0: the schema requires lang, which floe reads from every data file itself (lang, template, theme, title) and leaves out of what the schema checks: require other items")},
+		{"required through a $ref and allOf", `{` + head + `, "$ref": "#/$defs/b", "allOf": [{"required": ["lang"]}], "$defs": {"b": {"required": ["theme"]}}}`, lines(sharedKey("#/$defs/b", "theme"), sharedKey("#/allOf/0", "lang"))},
 		{"a $ref with a name beside it, and its target a start of its own", `{` + head + `, "properties": {"a": {"$ref": "#/properties/z", "properties": {"k": {"type":"string"}}}, "z": {"properties": {"k": {"type":"string","format":"html"}}}}}`, ""},
-		{"dependencies in 2020-12", `{` + head + `, "dependencies": {"x": ["title"]}}`, "schema.json: #: the schema requires title, which floe reads from every data file itself (lang, template, theme, title) and leaves out of what the schema checks: require other items"},
+		{"dependencies in 2020-12", `{` + head + `, "dependencies": {"x": ["title"]}}`, sharedKey("#", "title")},
 		{"one $defs from two places", `{` + head + `, "$defs": {"item": {"type":"object","properties": {"n": ` + N + `}}}, "properties": {"xs": {"type":"array","items": {"$ref": "#/$defs/item"}}, "ys": {"type":"array","items": {"$ref": "#/$defs/item"}}}}`, ""},
 		// A byte order mark at the start is left out, once; the JSON pointers are those without it.
 		{"bom", mark + `{"type":"object"}`, ""},
@@ -98,6 +103,28 @@ func TestCompile(t *testing.T) {
 		_, err := schema.Compile(template, "schema.json", []byte(tt.src), resources(t))
 		if got := told(err); got != tt.want {
 			t.Errorf("%s: Compile told\n%s\nwant\n%s", tt.name, got, tt.want)
+		}
+	}
+}
+
+// A schema requiring a key floe reads itself is told, in each language, to require it by a check of checks.yaml
+// (S531): one message for every such key, each of which a check can require.
+func TestSharedKeyTellsChecks(t *testing.T) {
+	t.Parallel()
+
+	for _, key := range []string{"lang", "template", "theme", "title"} {
+		_, err := schema.Compile(template, "schema.json", []byte(`{`+head+`, "required": ["`+key+`"]}`), resources(t))
+		var found usererr.List
+		if failed := found.Add(err); failed != nil || len(found) != 1 {
+			t.Fatalf("%s: Compile gave %v, want one mistake", key, err)
+		}
+		if e := found[0]; e.Key != "schema_shared_key" || len(e.Args) != 1 || e.Args[0] != key {
+			t.Errorf("%s: got %s %v, want schema_shared_key %s", key, e.Key, e.Args, key)
+		}
+		for _, lang := range []i18n.Lang{i18n.English, "ja"} {
+			if told := i18n.New(lang).Msg("schema_shared_key", key); !strings.Contains(told, "checks.yaml") {
+				t.Errorf("%s in %s: %q does not name checks.yaml", key, lang, told)
+			}
 		}
 	}
 }

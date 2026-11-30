@@ -46,7 +46,7 @@ var messagesJA = map[string]string{
 	"schema_root_drawn":       "schema の根の全体を %s が描くことになります。ページの項目は properties の下に書き、部品はそのどれかの下で指してください",
 	"schema_shared_declared":  "%s は floe が自分で読む鍵です。schema の properties から消し、決まりを足すなら checks.yaml の check で書いてください",
 	"schema_root_rest":        "根の additionalProperties（%s）が部品か format の項目を持っています。floe が自分で読む鍵（lang・template・theme・title）まで描くことになるので、ページの項目は properties の下に書いてください",
-	"schema_shared_key":       "schema が %s を求めています。%[1]s は floe がどのデータファイルからも自分で読み、schema の検査から外す（lang・template・theme・title）ので、ほかの項目を求めてください",
+	"schema_shared_key":       "schema が %s を求めています。%[1]s は floe がどのデータファイルからも自分で読み、schema の検査から外す鍵（lang・template・theme・title）です。schema で求めるのをやめ、必須にするなら checks.yaml の check で書いてください",
 
 	"doc_no_lang":  "最上位に lang: ja のようにページの言語を指定してください（en・ja・pt-BR のような BCP 47 の言語タグ）",
 	"doc_not_text": "%s は文字列で指定してください",

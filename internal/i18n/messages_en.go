@@ -50,7 +50,7 @@ var messagesEN = map[string]string{
 	"schema_root_drawn":       "the root of the schema is drawn whole by %s; declare the items of the page under properties, and name a part under one of them",
 	"schema_shared_declared":  "%s is read by floe itself: remove it from the schema's properties; to add a rule for it, write a check in checks.yaml",
 	"schema_root_rest":        "the additionalProperties of the root, %s, holds parts or items of floe's formats, which would draw the keys floe reads itself (lang, template, theme, title) too; declare the items of the page under properties",
-	"schema_shared_key":       "the schema requires %s, which floe reads from every data file itself (lang, template, theme, title) and leaves out of what the schema checks: require other items",
+	"schema_shared_key":       "the schema requires %s, which floe reads from every data file itself (lang, template, theme, title) and leaves out of what the schema checks: remove it from what the schema requires; to require it, write a check in checks.yaml",
 
 	// doc: the keys every data file shares
 	"doc_no_lang":  "name the language of the page at the top level, like lang: en (a BCP 47 tag such as en, ja or pt-BR)",
