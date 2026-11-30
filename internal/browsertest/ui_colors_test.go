@@ -13,13 +13,13 @@ import (
 )
 
 // colorsList is the list the stub answers for the colors: a favourite, a description, tags, links (one whose file is
-// gone), a project of its own, what is new, templates, and enough rows to scroll.
+// gone), what is new, templates, and enough rows to scroll, in twelve projects: every project colour and two again.
 const colorsList = `[
 	{ slug: 'a', title: 'Alpha', description: 'about alpha', tags: ['plan', 'design'], project: 'p', news: 'version', version: 3, template: 'report', createdAt: at(1), updatedAt: at(9), favorite: true },
 	{ slug: 'b', title: 'Beta', description: '', tags: ['plan'], project: 'q', news: 'new', template: 'design', createdAt: at(1), updatedAt: at(8) },
 	{ slug: 'l', title: 'Linked', description: '', path: '/tmp/x/l.html', createdAt: at(1), updatedAt: at(1) },
 	{ slug: 'm', title: 'Missing', description: '', path: '/tmp/x/m.html', missing: true, createdAt: at(1), updatedAt: at(1) },
-	...Array.from({ length: 10 }, (_, i) => ({ slug: ` + "`p${i}`" + `, title: ` + "`P${i}`" + `, description: '', createdAt: at(2), updatedAt: at(2) })),
+	...Array.from({ length: 10 }, (_, i) => ({ slug: ` + "`p${i}`" + `, title: ` + "`P${i}`" + `, description: '', project: ` + "`c${i}`" + `, createdAt: at(2), updatedAt: at(2) })),
 ]`
 
 // measureFields measures what measureContrast leaves out: the value of a field and its placeholder, each against the
@@ -57,6 +57,26 @@ const measureStars = `(() => {` + colours + `
     if (hex(drawn) !== root.getPropertyValue('--color-star')) low.push(where + ': ' + hex(drawn) + ' is not --color-star');
   }
   return JSON.stringify({ low, on: [...on] });
+})()`
+
+// measureProjectColors reads, as JSON, empty, the project colours the page does not have, near, those closer than 15
+// to the unread colour in OKLab (times 100) as Chrome converts them, and pills, the colours the list's pills are in.
+const measureProjectColors = `(() => {
+  const root = getComputedStyle(document.documentElement);
+  const names = Array.from({ length: 10 }, (_, i) => '--color-pc' + i);
+  const empty = names.filter((n) => root.getPropertyValue(n).trim() === '');
+  const lab = (name) => {
+    const e = document.createElement('i');
+    e.style.color = 'oklab(from var(' + name + ') l a b)';
+    document.body.append(e);
+    const v = getComputedStyle(e).color.match(/-?[\d.]+(e-?\d+)?/g).map(Number);
+    e.remove();
+    return v;
+  };
+  const unread = lab('--color-new');
+  const near = names.map((n) => [n, 100 * Math.hypot(...lab(n).map((x, i) => x - unread[i]))]).filter(([, d]) => d < 15);
+  const pills = [...new Set([...document.querySelectorAll('#list [data-tint]')].map((e) => e.style.getPropertyValue('--c')))].sort();
+  return JSON.stringify({ empty, near: near.map(([n, d]) => n + ' ' + d.toFixed(1)), pills });
 })()`
 
 // failStar presses the star sel while every write fails, and waits for the page to say so in its error.
@@ -155,6 +175,24 @@ func TestUIColors(t *testing.T) { //nolint:paralleltest // the browser tests sha
 			stars(where, want...)
 		}
 		measure("the list", "row sel", "fav panel")
+		// Ten project colours, each on a pill and none near the unread colour; the eleventh project and on repeat them.
+		var colors struct{ Empty, Near, Pills []string }
+		if err := json.Unmarshal([]byte(b.eval(measureProjectColors)), &colors); err != nil {
+			t.Fatal(err)
+		}
+		pills := make([]string, 10)
+		for i := range pills {
+			pills[i] = "var(--color-pc" + strconv.Itoa(i) + ")"
+		}
+		switch {
+		case len(colors.Empty) > 0:
+			t.Errorf("OS %s: project colours the page does not have: %q", scheme, colors.Empty)
+		case len(colors.Near) > 0:
+			t.Errorf("OS %s: project colours nearer than 15 to --color-new: %q", scheme, colors.Near)
+		}
+		if !slices.Equal(colors.Pills, pills) {
+			t.Errorf("OS %s: the pills of twelve projects are in %q, want %q", scheme, colors.Pills, pills)
+		}
 		// A menu shut has no items: a row's is opened for them
 		menuItemShown(b, "#list li[data-slug=b]", "edit", "")
 		measure("the list, a row's menu open")
