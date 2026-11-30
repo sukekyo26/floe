@@ -187,7 +187,7 @@ floe と自分のテンプレートを 1 行ずつ、タブで区切った 4 列
 
 `FLOE_TEMPLATES_DIR` のテンプレートを、自分の部品・テーマとともに `floe part check` と同じに読み、自分の各テンプレートの `example.yaml` と、あれば `example.ja.yaml`（同じものを日本語で書いたもの。管理ページのヘルプが日本語のときの見本の絵に使います）を `floe check` と同じに描き、自分の部品の見本を `floe part check` と同じに描きます。
 
-- 誤りを出します（終了コード 1）。まずファイルの誤りを出し、ファイルに誤りが無ければ見本を描きます。その後に、描けた見本の警告を出します。誤りが無ければ、読んだ置き場所と、そこで確かめた自分のテンプレートの名前（無ければ none）を、標準エラーに 1 行出します（終了コード 0）：`checked your own templates in /home/u/.config/floe/templates: 1 (memo)`。
+- 誤りを出します（終了コード 1）。まずファイルの誤りを出し、ファイルに誤りが無ければ見本を描きます。その後に、描けた見本の警告を出します。誤りが無ければ、読んだ置き場所と、そこで確かめた自分のテンプレートの名前（無ければ none）を、標準エラーに 1 行出します（終了コード 0）：`checked your own templates in /home/u/.config/floe/templates: 1 (memo); examples drawn: 1 (memo); your parts' examples drawn: none`。
 - テンプレートの中で floe が読まないファイル（`template.yaml` など）は断ります。テンプレートが持つのは `page.html`・`schema.json`・`example.yaml` と、要るなら `page.css`・`computed.yaml`・`checks.yaml`・`words.yaml`・`example.ja.yaml`・`assets/` です。
 - 描くのに使えるのは `floe check` と同じに、メモリ 512 MiB と、見本（テンプレートのものも部品のものも）1 つにつき 30 秒までです。どちらかを超えると、floe は描くのを止め、描いていた見本にそれを言います（終了コード 1）。
 

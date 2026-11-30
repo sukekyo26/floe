@@ -187,7 +187,7 @@ Make the template `<name>` in `FLOE_TEMPLATES_DIR`: a `page.html`, a `schema.jso
 
 Read the templates in `FLOE_TEMPLATES_DIR` with the parts and themes of your own, as `floe part check` does, then draw the `example.yaml` of each template of your own, and its `example.ja.yaml` (the same written in Japanese, which the management page's help draws when it is in Japanese) when there is one, as `floe check` draws a data file, and the examples of your parts, as `floe part check` does.
 
-- The mistakes are printed (exit code 1): those of the files, and the examples drawn once the files have none; then the warnings of the examples drawn. When there is no mistake, it prints on stderr one line of the directory read and the templates of yours checked there, or none (exit code 0): `checked your own templates in /home/u/.config/floe/templates: 1 (memo)`.
+- The mistakes are printed (exit code 1): those of the files, and the examples drawn once the files have none; then the warnings of the examples drawn. When there is no mistake, it prints on stderr one line of the directory read and the templates of yours checked there, or none (exit code 0): `checked your own templates in /home/u/.config/floe/templates: 1 (memo); examples drawn: 1 (memo); your parts' examples drawn: none`.
 - A file floe does not read in a template (a `template.yaml`, say) is refused: a template holds `page.html`, `schema.json` and `example.yaml`, and `page.css`, `computed.yaml`, `checks.yaml`, `words.yaml`, `example.ja.yaml` and `assets/` if it likes.
 - Drawing is held to 512 MiB of memory and 30 seconds an example, a template's or a part's, as `floe check`'s is: past either, floe stops and says so at the example it was drawing (exit code 1).
 
