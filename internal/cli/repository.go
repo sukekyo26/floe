@@ -352,7 +352,7 @@ from the working directory; the documents found are named from the root. The exi
 one. An HTML file with no data file is left alone.`,
 		Args: cobra.ArbitraryArgs,
 		RunE: func(_ *cobra.Command, args []string) error {
-			_, _, own := a.checkTemplates()
+			_, own := a.checkTemplates()
 			given, err := a.repositoryGiven(args)
 			if err == nil {
 				err = a.renderPages(given, arg{name: "", abs: "", err: nil}, true)

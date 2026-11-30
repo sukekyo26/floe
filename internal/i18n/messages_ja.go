@@ -377,7 +377,7 @@ var messagesJA = map[string]string{
 	"cli_unknown_file":           `%s にファイル "%s" はありません（ファイル: %s）`,
 	"cli_new_exists":             "ここにはこの名前のものがもうあります。別の名前にするか、それを消してください",
 	"cli_new_no_dir":             "%s が絶対パスでないので、既定のディレクトリがありません。%s に絶対パスを設定してください",
-	"cli_checked_templates":      "%s の自分のテンプレートを確かめました: %s",
+	"cli_checked_templates":      "%s の自分のテンプレートを確かめました: %s（描いた見本: %s、自分の部品の描いた見本: %s）",
 	"cli_checked_parts_themes":   "%s の自分の部品: %s（描いた見本: %s）、%s の自分のテーマ: %s を確かめました",
 	"cli_checked_none":           "なし",
 	"cli_checked_no_dir":         "置き場所なし（%s が無い）",

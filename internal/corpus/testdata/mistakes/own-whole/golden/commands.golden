@@ -5,7 +5,7 @@ checked your own parts in no directory (FLOE_PARTS_DIR is not set): none; exampl
 $ floe template check
 exit 0
 --- stderr
-checked your own templates in $SAMPLE/own/templates: 2 (p, t)
+checked your own templates in $SAMPLE/own/templates: 2 (p, t); examples drawn: 2 (p, t); your parts' examples drawn: none
 $ floe check b2.yaml c2.yaml d.yaml e.yaml f.yaml g.yaml p2.yaml
 exit 1
 --- stderr
