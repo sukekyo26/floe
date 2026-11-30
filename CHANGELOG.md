@@ -9,7 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Add a Japanese example to each of floe's templates and parts: the management page's help in Japanese draws the samples of templates and parts in Japanese, as it does the themes'. A template or part of your own may have one too, `example.ja.yaml` beside `example.yaml` with the same shape: the help draws it when it is in Japanese (the English one without it), `floe template check` and `floe part check` draw it too (`examples drawn: 2 (quote, quote ja)`), and `floe template show` and `floe part show` do not print it, so that agents copy from the English examples alone.
-- Add an example to each of floe's parts, which `floe part show <part> example.yaml` prints to copy from. A part of your own may have one too, `example.yaml` with the images it names in `assets/`, as a template does: `floe part check` and `floe theme check` draw it with floe's templates, tell its mistakes at it, and name the parts whose example they drew in the line they print when there is no mistake (`examples drawn: 1 (quote)`).
+- Add an example to each of floe's parts, which `floe part show <part> example.yaml` prints to copy from. A part of your own may have one too, `example.yaml` with the images it names in `assets/`, as a template does: `floe part check`, `floe theme check`, `floe template check` and `floe repository check` draw it with floe's templates and tell its mistakes at it, and `floe part check` and `floe theme check` name the parts whose example they drew in the line they print when there is no mistake (`examples drawn: 1 (quote)`).
 
 ### Changed
 

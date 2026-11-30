@@ -102,9 +102,10 @@ A JSON Schema (2020-12) of the data file's items.
 - Write `"additionalProperties": false` so that a misspelt key is refused: the `schema.json` that `floe template new memo` makes has none.
 - To refuse a key only under a condition, list under `then` the keys the condition takes, with `"additionalProperties": false`: the refusal names the key, where `false` for the key says only `false schema`. The list copies `properties`: add a key to both.
 - floe checks a `format` as the JSON Schema library does, and tells a mistake in its words at the value (`'2026-02-30' is not valid date: …`). It checks every format of draft 2020-12 but `idn-email` and `idn-hostname` (`date` takes `2026-02-28`, `date-time` `2026-02-28T10:00:00Z`), and `period` and `semver` besides.
+- A mistake names a `pattern` with each `\` doubled (the pattern `^S\d+$` is told as `'S1a' does not match pattern '^S\\d+$'`).
 - A `format` floe does not check (`idn-email`, `idn-hostname`, and any other name, a misspelt one too) passes every value. `markdown`, `html` and `image` are floe's own (below).
 - `email` takes an address of ASCII alone (`'山田@例.jp' is not valid email: invalid character '山'`). Write `idn-email` for one that may hold other characters: floe does not check it, so write a `pattern` or a check of *checks.yaml* if it is to be checked.
-- `uri` takes a URL of any scheme (`javascript:alert(1)`, `tel:+1-555-0100`). Where a page puts it in a URL attribute (`href`, `src`), html/template writes `#ZgotmplZ` for a scheme other than `http`, `https` and `mailto` (upper or lower case alike), and floe refuses the page at the data file's `template:`, not at the value. To refuse such a value at its line, write a `pattern` beside the format: `"link": {"type": "string", "format": "uri", "pattern": "^(https?|mailto):"}` (it is case-sensitive, and refuses `HTTPS://`). To link by another scheme, write the scheme in `page.html` and put the rest in after it, as `<a href="tel:{{.Data.phone}}">`: html/template escapes the value there, and floe draws it.
+- `uri` takes a URL of any scheme (`javascript:alert(1)`, `tel:+1-555-0100`), and refuses one without a scheme (`'example.com' is not valid uri: relative url`; `uri-reference` takes it). Where a page puts it in a URL attribute (`href`, `src`), html/template writes `#ZgotmplZ` for a scheme other than `http`, `https` and `mailto` (upper or lower case alike), and floe refuses the page at the data file's `template:`, not at the value. To refuse such a value at its line, write a `pattern` beside the format: `"link": {"type": "string", "format": "uri", "pattern": "^(https?|mailto):"}` (it is case-sensitive, and refuses `HTTPS://`). To link by another scheme, write the scheme in `page.html` and put the rest in after it, as `<a href="tel:{{.Data.phone}}">`: html/template escapes the value there, and floe draws it.
 
 An item of `"format": "markdown"`:
 
@@ -273,9 +274,11 @@ ja:
 
 - Each key is a language tag, and each word text. Two keys that are one tag (`ja` and `JA`, or `en-GB` and `en_gb`) MUST NOT be written.
 - `{{word "status_doing"}}` draws the word in the first language the file has words of, of these: the page's `lang:` (`ja-JP`), the tag without its last subtag, one at a time (`ja`), and `en`. A page of `lang: fr` takes `en` from a file of `en` and `ja`.
+- A file with no `ja:` at all draws a page of `lang: ja` in `en`, and no check tells it: write `ja:` with every word for a page in Japanese. A word written `''` draws nothing, and is not refused either.
 - A word that language lacks stops the drawing at its `{{word}}`, naming `words.yaml`, even when `en` has it: a page of `lang: ja` stops where `ja` lacks the word. Give every language each word.
-- `floe template check` draws `example.yaml` (and `example.ja.yaml`) in its own `lang:` alone: with an `example.ja.yaml`, a word `words.yaml` lacks in `ja` is refused there.
-- It refuses only a `{{word}}` the example's drawing reaches: one in a branch the example does not take (an `{{else}}`, a `{{with}}` of an item it leaves out) passes the check, and stops the page of a data file that takes that branch.
+- `floe template check` draws each example of your templates and parts (`example.yaml`, `example.ja.yaml`) in its own `lang:` alone: with an `example.ja.yaml`, a word `words.yaml` lacks in `ja` is refused there.
+- It refuses only a `{{word}}` the example's drawing reaches: one in a branch the example does not take (an `{{else}}`, a `{{with}}` of an item it leaves out) passes the check, and stops the page of a data file that takes that branch. In `page.html`, read such a word before the branch, `{{$by := word "by"}}`, and draw `{{$by}}` in it, so that the check reaches it; or `floe check` a data file that takes the branch, in each language. A part's examples take each branch instead (`floe part guide`, *part.html*).
+- The drawing stops at the first word missing: a part's is told before `page.html`'s, as the parts are drawn first. Check again once it is mended.
 
 A word is text alone, and the spaces of a quoted word are kept: build a sentence around a value from two words (`issue_before: 'Issue '` and `issue_after: ''`, `'第 '` and `' 号'`), not by a branch on `.Lang`.
 
@@ -466,7 +469,7 @@ An image is one of the data (an item of `"format": "image"`) or one of `assets/`
 
 ## What `floe template check` refuses
 
-`floe template check` reads every template of yours and the parts, looks, shared schemas and themes of yours, as `floe part check` does, and draws each template's `example.yaml`, and its `example.ja.yaml` when it has one, as `floe check` draws a data file. It prints every mistake and exits with code 1 when there is one; with none, it prints on stderr one line of the directory it read and the templates of yours there (`checked your own templates in <directory>: 1 (memo)`, or `none`).
+`floe template check` reads every template of yours and the parts, looks, shared schemas and themes of yours, and draws each template's `example.yaml`, and its `example.ja.yaml` when it has one, as `floe check` draws a data file, and the examples of your parts, as `floe part check` does. It prints every mistake and exits with code 1 when there is one; with none, it prints on stderr one line of the directory it read and the templates of yours there (`checked your own templates in <directory>: 1 (memo)`, or `none`).
 
 A data file is checked in this order, each stage only on data that passed the one before (`floe check` runs them all):
 

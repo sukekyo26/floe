@@ -157,7 +157,7 @@ The commands of a repository's documents ([repository.md](repository.md)). Each 
 
 - `floe repository new <dir>...` writes `.floe/repository.yaml` in the working directory: `version`, this floe's, and `documents`, the directories given, from the root and `/`-separated (`docs/specs`; `./docs`, `docs/` and `..` are refused). It makes no directory: make the documents' directories. With a repository here or above, nothing is written.
 - `floe repository render [data.yaml]...` draws each data file given, else every `.yaml` and `.yml` under `documents` (not under a name that starts with a dot, nor under a link to a directory), and writes its page beside it, as `floe render` does. The documents are named from the root, wherever it runs.
-- `floe repository check [data.yaml]...` does what `floe repository template check` does, then checks the documents and their pages as `floe render --check` does: every mistake together, and, once the documents have none, each page missing or not drawn again; exit code 1 when there is one. An HTML file with no data file is left alone.
+- `floe repository check [data.yaml]...` does what `floe repository template check` does (drawing the examples of the templates and parts in `.floe/`), then checks the documents and their pages as `floe render --check` does: every mistake together, and, once the documents have none, each page missing or not drawn again; exit code 1 when there is one. An HTML file with no data file is left alone.
 - `floe repository template …`, `floe repository part …` and `floe repository theme …` are the commands of `floe template`, `floe part` and `floe theme`, on `.floe/templates`, `.floe/parts` and `.floe/themes` (one not there is none). `floe repository theme` has no `default`, which reads the store.
 - `floe repository guide` prints [repositories.md](agents/repositories.md) whole: how an agent changes a document, and how to set a repository up so that CI checks them. It and the `guide` of `template`, `part` and `theme` print out of a repository too, of any version.
 
@@ -185,11 +185,11 @@ Make the template `<name>` in `FLOE_TEMPLATES_DIR`: a `page.html`, a `schema.jso
 
 ## `floe template check`
 
-Read the templates in `FLOE_TEMPLATES_DIR` with the parts and themes of your own, as `floe part check` does, then draw the `example.yaml` of each template of your own, and its `example.ja.yaml` (the same written in Japanese, which the management page's help draws when it is in Japanese) when there is one, as `floe check` draws a data file.
+Read the templates in `FLOE_TEMPLATES_DIR` with the parts and themes of your own, as `floe part check` does, then draw the `example.yaml` of each template of your own, and its `example.ja.yaml` (the same written in Japanese, which the management page's help draws when it is in Japanese) when there is one, as `floe check` draws a data file, and the examples of your parts, as `floe part check` does.
 
 - The mistakes are printed (exit code 1): those of the files, and the examples drawn once the files have none; then the warnings of the examples drawn. When there is no mistake, it prints on stderr one line of the directory read and the templates of yours checked there, or none (exit code 0): `checked your own templates in /home/u/.config/floe/templates: 1 (memo)`.
 - A file floe does not read in a template (a `template.yaml`, say) is refused: a template holds `page.html`, `schema.json` and `example.yaml`, and `page.css`, `computed.yaml`, `checks.yaml`, `words.yaml`, `example.ja.yaml` and `assets/` if it likes.
-- Drawing is held to 512 MiB of memory and 30 seconds a file as `floe check`'s is: past either, floe stops and says so at the file it was drawing (exit code 1).
+- Drawing is held to 512 MiB of memory and 30 seconds an example, a template's or a part's, as `floe check`'s is: past either, floe stops and says so at the example it was drawing (exit code 1).
 
 [templates.md](agents/templates.md) tells what each file holds.
 
