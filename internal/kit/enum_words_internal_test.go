@@ -23,17 +23,27 @@ type valueWord struct {
 // valueWords are every word of floe's picked by a value. LIMIT: the values Go writes (goValues) are copied here, not
 // read: change both. prd's lanes are the values of computed.yaml's list, taken here as the priority enum they copy.
 var valueWords = []valueWord{
-	{file: "templates/adr/page.html", call: `word (printf "status_%s" .Data.status)`, times: 1, prefix: "status_",
-		enum: "/properties/status"},
-	{file: "templates/handoff/page.html", call: `word (printf "state_%s" .)`, times: 1, prefix: "state_",
-		enum: "/properties/doing/items/properties/state"},
-	{file: "templates/prd/page.html", call: `word (printf "kind_%s" .kind)`, times: 1, prefix: "kind_",
-		enum: "/properties/nonfunctional/items/properties/kind"},
+	{
+		file: "templates/adr/page.html", call: `word (printf "status_%s" .Data.status)`, times: 1, prefix: "status_",
+		enum: "/properties/status",
+	},
+	{
+		file: "templates/handoff/page.html", call: `word (printf "state_%s" .)`, times: 1, prefix: "state_",
+		enum: "/properties/doing/items/properties/state",
+	},
+	{
+		file: "templates/prd/page.html", call: `word (printf "kind_%s" .kind)`, times: 1, prefix: "kind_",
+		enum: "/properties/nonfunctional/items/properties/kind",
+	},
 	{file: "templates/prd/page.html", call: `word $p`, times: 2, enum: "/properties/functional/items/properties/priority"},
-	{file: "templates/postmortem/page.html", call: `word (printf "severity_%s" .)`, times: 1, prefix: "severity_",
-		enum: "/properties/severity"},
-	{file: "templates/postmortem/page.html", call: `word (printf "state_%s" .)`, times: 1, prefix: "state_",
-		enum: "/properties/actions/items/properties/state"},
+	{
+		file: "templates/postmortem/page.html", call: `word (printf "severity_%s" .)`, times: 1, prefix: "severity_",
+		enum: "/properties/severity",
+	},
+	{
+		file: "templates/postmortem/page.html", call: `word (printf "state_%s" .)`, times: 1, prefix: "state_",
+		enum: "/properties/actions/items/properties/state",
+	},
 	{file: "parts/checks/part.html", call: `word .result`, times: 1, enum: "/items/properties/result"},
 	{file: "parts/tree/part.html", call: `word .`, times: 1, enum: "/items/properties/change"},
 	{file: "parts/chart/part.html", call: `word $c.Kind`, times: 1, enum: "/properties/kind"},
