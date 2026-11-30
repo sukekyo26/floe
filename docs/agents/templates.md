@@ -103,7 +103,7 @@ A JSON Schema (2020-12) of the data file's items.
 - To refuse a key only under a condition, list under `then` the keys the condition takes, with `"additionalProperties": false`: the refusal names the key, where `false` for the key says only `false schema`. The list copies `properties`: add a key to both.
 - floe checks a `format` as the JSON Schema library does, and tells a mistake in its words at the value (`'2026-02-30' is not valid date: …`). It checks every format of draft 2020-12 but `idn-email` and `idn-hostname` (`date` takes `2026-02-28`, `date-time` `2026-02-28T10:00:00Z`), and `period` and `semver` besides.
 - A mistake names a `pattern` with each `\` doubled (the pattern `^S\d+$` is told as `'S1a' does not match pattern '^S\\d+$'`).
-- Check again after mending a `format` mistake: the value's `pattern`, `minLength` and `maxLength` are told only then.
+- Check again after mending a `format` mistake (the value's `pattern`, `minLength` and `maxLength` are told only then).
 - A `format` floe does not check (`idn-email`, `idn-hostname`, and any other name, a misspelt one too) passes every value. `markdown`, `html` and `image` are floe's own (below).
 - `email` takes an address of ASCII alone (`'山田@例.jp' is not valid email: invalid character '山'`). Write `idn-email` for one that may hold other characters: floe does not check it, so write a `pattern` or a check of *checks.yaml* if it is to be checked.
 - Link to an `email` item as `<a href="mailto:{{.Data.email}}">` (it holds no scheme).
@@ -203,7 +203,7 @@ The schema names the part with `$ref`, under `properties`, `additionalProperties
   "notices": { "type": "array", "items": { "$ref": "floe:///parts/note.json" } }
   ```
 
-  Write each item in the part's own shape, with no `note:` key over it:
+  In the data file, write each item with no `note:` key over it:
 
   ```yaml
   notices:
