@@ -279,7 +279,7 @@ jobs:
       - if: ${{ needs.changes.outputs.skip_web != 'true' }}
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: internal/ui/web/.node-version
+          node-version-file: internal/ui/web/package.json
           cache: pnpm
           cache-dependency-path: internal/ui/web/pnpm-lock.yaml
       - if: ${{ needs.changes.outputs.skip_web != 'true' }}
