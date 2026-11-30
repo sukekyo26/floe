@@ -45,3 +45,28 @@ func TestDiagramDocFacts(t *testing.T) {
 		}
 	}
 }
+
+// Of texts as wide, a part is named by its English, else by the first of the wider by tag, as the doc of diagrams
+// says in Names in inspect and mistakes.
+func TestWidestTie(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		text Text
+		want string
+	}{
+		{Text{"en": "abcd", "fr": "dcba"}, `"abcd"`},
+		{Text{"en": "ab", "fr": "wxyz", "de": "zyxw"}, `"zyxw"`},
+	} {
+		if got := words(tt.text, "main"); got != tt.want {
+			t.Errorf("%v is named %s, want %s", tt.text, got, tt.want)
+		}
+	}
+	src, err := os.ReadFile("../../docs/agents/diagrams.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Count(string(src), "of texts as wide, English, else the first by its tag (`de` before `fr`)"); got != 1 {
+		t.Errorf("docs/agents/diagrams.md says how a tie of widths names a part %d times, want 1", got)
+	}
+}
