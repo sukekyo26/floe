@@ -148,6 +148,28 @@ func TestRepositoryCheck(t *testing.T) {
 	}
 }
 
+// check draws the examples of the repository's parts too, as floe repository part check does, and tells their
+// mistakes with the documents'.
+func TestRepositoryCheckPartExamples(t *testing.T) {
+	t.Parallel()
+
+	dir := repo(t, map[string]string{
+		".floe/parts/mine/schema.json": ownSchema, ".floe/parts/mine/part.html": ownPage, ".floe/parts/mine/part.css": "",
+		".floe/parts/mine/example.yaml": "lang: en\ntemplate: report\nsections:\n  - parts:\n      - mine: 1\n",
+		"docs/a.yaml":                   good,
+	}, "docs")
+	example := filepath.Join(dir, ".floe", "parts", "mine", "example.yaml") + ":5:15: "
+	for _, args := range [][]string{{"template", "check"}, {"check"}} {
+		code, _, stderr := run(dir, append([]string{"repository"}, args...)...)
+		if code != 1 || !strings.Contains(stderr, example) {
+			t.Errorf("floe repository %v = %d, %q; want a mistake at %s", args, code, stderr, example)
+		}
+		if args[0] == "check" && !strings.Contains(stderr, filepath.Join("docs", "a.html")) {
+			t.Errorf("floe repository check = %q; want the page not drawn told too", stderr)
+		}
+	}
+}
+
 // The repository's templates, parts and themes are in .floe alone, the settings of one's own read not; one not
 // there is none; two that are one are refused; they show as absolute paths of the root as found, and a template's
 // example reads its images wherever the command runs.

@@ -157,7 +157,7 @@ floe render --check docs/*.yaml            # CI で：書き直していない�
 
 - `floe repository new <dir>...` は、作業ディレクトリに `.floe/repository.yaml` を書きます。`version` はこの floe の版、`documents` は渡したディレクトリで、根から `/` で区切って書きます（`docs/specs`。`./docs`・`docs/`・`..` は断ります）。ディレクトリは作らないので、文書のディレクトリは作ってください。ここかその上にリポジトリがあれば、何も書きません。
 - `floe repository render [data.yaml]...` は、渡したデータファイル、渡さなければ `documents` の下の `.yaml` と `.yml` を全部（点で始まる名前の下と、ディレクトリへのリンクの下は除く）描き、`floe render` と同じくページを隣に書きます。文書は、どこで走らせても根からの名前で言います。
-- `floe repository check [data.yaml]...` は、`floe repository template check` と同じことをしてから、文書とそのページを `floe render --check` と同じく確かめます。誤りは全部まとめて言い、文書の誤りが無くなると、無いページ・描き直していないページを言います。1 つでもあれば終了コードは 1 です。データファイルの無い HTML には何もしません。
+- `floe repository check [data.yaml]...` は、`floe repository template check` と同じこと（`.floe/` のテンプレートと部品の見本を描く）をしてから、文書とそのページを `floe render --check` と同じく確かめます。誤りは全部まとめて言い、文書の誤りが無くなると、無いページ・描き直していないページを言います。1 つでもあれば終了コードは 1 です。データファイルの無い HTML には何もしません。
 - `floe repository template …`・`floe repository part …`・`floe repository theme …` は、`floe template`・`floe part`・`floe theme` の命令を、`.floe/templates`・`.floe/parts`・`.floe/themes` で動かします（無いものは「無い」として扱います）。`floe repository theme` には、保存先を読む `default` がありません。
 - `floe repository guide` は [repositories.md](agents/repositories.md) をそのまま出します。エージェントが文書を直す手順と、CI で確かめるリポジトリの組み立て方です。これと、`template`・`part`・`theme` の guide は、リポジトリの外でも、どの版でも出します。
 
@@ -185,11 +185,11 @@ floe と自分のテンプレートを 1 行ずつ、タブで区切った 4 列
 
 ## `floe template check`
 
-`FLOE_TEMPLATES_DIR` のテンプレートを、自分の部品・テーマとともに `floe part check` と同じに読み、自分の各テンプレートの `example.yaml` と、あれば `example.ja.yaml`（同じものを日本語で書いたもの。管理ページのヘルプが日本語のときの見本の絵に使います）を `floe check` と同じに描きます。
+`FLOE_TEMPLATES_DIR` のテンプレートを、自分の部品・テーマとともに `floe part check` と同じに読み、自分の各テンプレートの `example.yaml` と、あれば `example.ja.yaml`（同じものを日本語で書いたもの。管理ページのヘルプが日本語のときの見本の絵に使います）を `floe check` と同じに描き、自分の部品の見本を `floe part check` と同じに描きます。
 
 - 誤りを出します（終了コード 1）。まずファイルの誤りを出し、ファイルに誤りが無ければ見本を描きます。その後に、描けた見本の警告を出します。誤りが無ければ、読んだ置き場所と、そこで確かめた自分のテンプレートの名前（無ければ none）を、標準エラーに 1 行出します（終了コード 0）：`checked your own templates in /home/u/.config/floe/templates: 1 (memo)`。
 - テンプレートの中で floe が読まないファイル（`template.yaml` など）は断ります。テンプレートが持つのは `page.html`・`schema.json`・`example.yaml` と、要るなら `page.css`・`computed.yaml`・`checks.yaml`・`words.yaml`・`example.ja.yaml`・`assets/` です。
-- 描くのに使えるのは `floe check` と同じに、メモリ 512 MiB と、ファイル 1 つにつき 30 秒までです。どちらかを超えると、floe は描くのを止め、描いていたファイルにそれを言います（終了コード 1）。
+- 描くのに使えるのは `floe check` と同じに、メモリ 512 MiB と、見本（テンプレートのものも部品のものも）1 つにつき 30 秒までです。どちらかを超えると、floe は描くのを止め、描いていた見本にそれを言います（終了コード 1）。
 
 各ファイルの中身は [templates.md](agents/templates.md) にあります。
 

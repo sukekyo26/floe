@@ -116,7 +116,7 @@ The documents in <documents> are drawn by floe. To change one, run `floe reposit
 
 ## When the check fails
 
-The check tells every mistake of the templates, parts, themes and documents, and a directory of `documents` that is not there in place of the documents (make it, and run the check again). Once there is no mistake, it tells each page missing or not drawn again: fix, and run it again. `floe repository render` writes no page while a data file has a mistake.
+The check tells every mistake of the templates, parts, themes and documents (it draws the `example.yaml` and `example.ja.yaml` of the templates and parts too, as `floe repository template check` and `floe repository part check` do, so CI runs it alone), and a directory of `documents` that is not there in place of the documents (make it, and run the check again). Once there is no mistake, it tells each page missing or not drawn again: fix, and run it again. `floe repository render` writes no page while a data file has a mistake.
 
 - For a document you changed, added or took away: draw again (`floe repository render`), and delete the page of one taken away.
 - For one you did not touch: tell the user what the check printed, with `floe --version` and the version `.floe/repository.yaml` names, and do not guess why. It may be a floe of another version than drew the pages, or a template, part, theme or icon set changed in a pull request merged meanwhile (when the user says so, take in the latest and draw again).

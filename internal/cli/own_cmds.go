@@ -156,10 +156,11 @@ floe template check takes. Nothing is written over: with anything of that name t
 		},
 	}, &cobra.Command{
 		Use:   "check",
-		Short: "Check the templates of your own, drawing each one's example.yaml and example.ja.yaml",
+		Short: "Check the templates of your own, drawing each one's example.yaml and example.ja.yaml, and your parts'",
 		Long: "Read the templates under " + h.place("templates") + h.text(` with the parts and themes of your own,
 as floe part check does, then draw the example.yaml of each template of your own, and its
-example.ja.yaml when it has one, as floe check draws a data file.`) + `
+example.ja.yaml when it has one, as floe check draws a data file, and the examples of your parts, as
+floe part check does.`) + `
 Every mistake is printed, and then the warnings of the examples drawn; the exit code is 1
 when there is a mistake. When there is none, it prints on stderr the directory it read and the names of
 the templates of yours there, or none, on one line.`,
@@ -296,24 +297,14 @@ func (a *app) checkPartsThemes() error {
 	if err != nil {
 		return err
 	}
-	if err := k.CompileAgain(); err != nil {
+	if err = k.CompileAgain(); err != nil {
 		return err //nolint:wrapcheck // floe's failure, which says what failed
 	}
-	store := a.iconStore()
 	var found usererr.List
-	var drawn []string
 	defer a.drawn()
-	for _, e := range k.Parts() {
-		p, ok := k.Part(e.Name)
-		if e.Dir == "" || !ok {
-			continue
-		}
-		for _, x := range p.Examples() {
-			if failed := found.Add(a.drawExample(k, store, e.Name, p.File("."), x)); failed != nil {
-				return failed
-			}
-			drawn = append(drawn, strings.TrimSpace(e.Name+" "+langMark(x.Lang)))
-		}
+	drawn, err := a.partExamples(k, a.iconStore(), &found)
+	if err != nil {
+		return err
 	}
 	if err := found.Err(); err != nil {
 		return err
@@ -354,12 +345,18 @@ func checkedNames(names []string) string {
 }
 
 // checkTemplates draws the examples of each template of one's own, in every language, with its images under its
-// directory and the icons floe check draws with, every mistake told together; with none, the kit and the places it
-// read.
+// directory and the icons floe check draws with, then those of each part of one's own as floe part check does, every
+// mistake told together; with none, the kit and the places it read.
 func (a *app) checkTemplates() (*kit.Kit, []ownAt, error) {
 	k, places, err := a.kitAt(true)
 	if err != nil {
 		return nil, nil, err
+	}
+	// The parts' examples take floe's templates alone, as floe part check draws them: one's own template of a name
+	// would draw them otherwise. Compiled before the watch starts, so that its time and memory are no example's.
+	parts := k.WithoutOwnTemplates()
+	if err := parts.CompileAgain(); err != nil {
+		return nil, nil, err //nolint:wrapcheck // floe's failure, which says what failed
 	}
 	store := a.iconStore()
 	var found usererr.List
@@ -375,10 +372,33 @@ func (a *app) checkTemplates() (*kit.Kit, []ownAt, error) {
 			}
 		}
 	}
+	if _, err := a.partExamples(parts, store, &found); err != nil {
+		return nil, nil, err
+	}
 	if err := found.Err(); err != nil {
 		return nil, nil, err
 	}
 	return k, places, nil
+}
+
+// partExamples draws the examples of each part of one's own in k, in every language, with floe's templates, adding
+// their mistakes to found; it returns the names of those drawn (a Japanese one as "<part> ja"), or floe's failure.
+// The caller compiles k's templates again (CompileAgain) and stops the watch (drawn).
+func (a *app) partExamples(k *kit.Kit, store *icons.Store, found *usererr.List) ([]string, error) {
+	var drawn []string
+	for _, e := range k.Parts() {
+		p, ok := k.Part(e.Name)
+		if e.Dir == "" || !ok {
+			continue
+		}
+		for _, x := range p.Examples() {
+			if failed := found.Add(a.drawExample(k, store, e.Name, p.File("."), x)); failed != nil {
+				return nil, failed
+			}
+			drawn = append(drawn, strings.TrimSpace(e.Name+" "+langMark(x.Lang)))
+		}
+	}
+	return drawn, nil
 }
 
 // langMark is how a check's line names an example in lang after its part: nothing for English, the language else.

@@ -115,7 +115,8 @@ func Floe() (*Kit, error) {
 
 // Load reads src over base, floe's own or nil, and checks what it read: the Kit of one's own a page is drawn
 // with. A mistake of any of one's own stops it, every mistake told together, and no Kit is returned. Load and
-// Floe are the only ways a Kit is made outside this package, so that one not checked is never drawn with.
+// Floe are the only ways a Kit is made outside this package, so that one not checked is never drawn with
+// (WithoutOwnTemplates takes a part of one they made).
 func Load(base *Kit, src Sources) (*Kit, error) {
 	k, err := read(base, src)
 	if err != nil {
@@ -257,6 +258,19 @@ func (k *Kit) rebuild() {
 			})
 		}
 	}
+}
+
+// WithoutOwnTemplates returns k without its own templates: its parts, looks, themes and shared schemas over the same
+// base, and the base's templates compiled again with its own parts when first taken, as Load would make it of its
+// parts and themes alone. What it shares with k is not written after read, and k is not changed: the new Kit's
+// compiles are its own (rebuild).
+func (k *Kit) WithoutOwnTemplates() *Kit {
+	w := &Kit{
+		base: k.base, baseCSS: k.baseCSS, defaultsCSS: k.defaultsCSS, parts: k.parts, looks: k.looks, themes: k.themes,
+		templates: map[string]*Template{}, rebuilt: nil, compiled: atomic.Int32{}, shared: k.shared, resources: k.resources,
+	}
+	w.rebuild()
+	return w
 }
 
 // CompileAgain takes every template rebuild put in, so that floe part check finds floe's failure to compile one

@@ -564,6 +564,12 @@ func TestCheckTellsChecked(t *testing.T) {
 			[]string{"template", "check"},
 			en.Msg("cli_checked_templates", cli.DefaultPlace(home, "templates"), none),
 		},
+		{
+			"no directory, of template check",
+			map[string]string{},
+			[]string{"template", "check"},
+			en.Msg("cli_checked_templates", en.Msg("cli_checked_no_dir", "FLOE_TEMPLATES_DIR"), none),
+		},
 		{"parts and themes", staging, []string{"part", "check"}, en.Msg("cli_checked_parts_themes",
 			staged+"-parts", en.Msg("cli_checked_some", 1, "quote"), none, cli.DefaultPlace(home, "themes"), none)},
 		{"no directory", map[string]string{}, []string{"part", "check"}, en.Msg("cli_checked_parts_themes",
