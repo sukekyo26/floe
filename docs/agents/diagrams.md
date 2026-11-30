@@ -65,7 +65,7 @@ Work in small steps: write a diagram of a few parts, run `floe diagram inspect <
 | The boxes of a horizontal edge that has a label | The label's width, plus 20 (with less, the label hides the line and its arrowhead) | The label's row of `inspect`: `the label "HTTPS" of edge "a"→"b" 80,5.5 46x18` is 46 wide |
 | The boxes of a vertical edge that has a label | The label's height, 18, plus 20 | The same row |
 | The line of a vertical edge and the left of the canvas | Half the label's width, as a label stands across the line, centred on it | The same row |
-| The boxes of an edge | 10 for each `arrow` at its ends, more for the other markers (with less, an arrowhead stands over a box) | The two boxes' rows |
+| The boxes of an edge | 10 for each `arrow` at its ends, more for the other markers (with less, a box hides part of the arrowhead) | The two boxes' rows |
 | A frame's contents and its heading (and its `icon`, if it has one) | Stand below the lower end of the heading and of the icon | The rows `the heading of frame` and `the icon of frame` of `inspect` |
 
 - A space smaller than these is not refused by itself: floe refuses only what *What floe refuses* lists, such as a label overlapping a box or another label, or an edge running through a label, and passes a label that hides its own line and arrowhead (floe does not measure a label against its own edge). Keep the spaces by the rows `inspect` prints.
@@ -188,7 +188,7 @@ A line from one end to another, right-angled through `via`, or straight from poi
 | `start` `end` | `arrow`, `triangle`, `diamond`, `odiamond`, `one`, `many`, `zero-one`, `zero-many`, `none` | `start` is `none`, `end` is `arrow` | The marker at an end. `one`, `many`, `zero-one` and `zero-many` are the ends of an ER diagram's lines, `many` a crow's foot |
 | `crossing` | `true`, `false` | `false` | Lets this edge cross others |
 
-- To end an edge at a part with no `name`, give a point on its outline, as `[116, 34.5]` for the middle of the right side of a box at 20,20 96x29 (a point inside it is refused as running through it).
+- To end an edge at a part, give the part a `name`; with none, end it at a point on its outline, as `[116, 34.5]` for the middle of the right side of a box at 20,20 96x29 (a point inside it is refused as running through it).
 
 ### dot
 
@@ -587,7 +587,7 @@ Some points cannot be left out: without them the edge runs another way, and noth
 
 ### Ends that share a side
 
-- Edges written by hand between names, without `via` or `straight`, that share a side are spread along it by floe, but for those that run as one straight line (*Edges written by hand*).
+- Edges written by hand between names, without `via` or `straight`, that share a side are spread along it by floe.
 - An end spread into a rounded corner stands on the curve, a little off the side: `floe diagram inspect` prints `M200.04,94.75` for an end on the left side, at x 200, of a box 29 tall at y 73. Leave it as it is.
 - A label written (with `at`) where an edge of a side would be spread to keeps the edges of that side together in the middle: move the label to part them.
 - The ends of an edge with `via`, at a point or `straight` stay in the middle of the side. To branch edges from one point, write `via` or use a `tree`.
