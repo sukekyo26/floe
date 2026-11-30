@@ -453,6 +453,25 @@ func TestRenderedDiagramGround(t *testing.T) { //nolint:paralleltest // the brow
 	}
 }
 
+// TestRenderedDiagramPage opens what floe diagram render --page prints as it is: a page in standards mode, whose zoom
+// script, in the head, finds every diagram and names its buttons in the language of --lang.
+func TestRenderedDiagramPage(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
+	s := newSite(t)
+	spec := "title: { en: A, ja: あ }\nparts:\n  - box: { x: 10, y: 10, rows: [{ en: Yes, ja: はい }] }\n"
+	a, b := s.write(t, "a.yaml", spec), s.write(t, "b.yaml", spec)
+	file := filepath.Join(t.TempDir(), "page.html")
+	if err := os.WriteFile(file, []byte(s.floe(t, "diagram", "render", "--page", "--lang", "ja", a, b)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s.b.navigate("file://" + file)
+	s.b.until("the toolbars", "document.querySelectorAll('.floe-zoom-tools').length === 2")
+	const seen = `document.compatMode + ' ' + document.querySelectorAll('head style').length + ' ' +
+		document.querySelector('.floe-zoom-tools button').getAttribute('aria-label')`
+	if got, want := s.b.eval(seen), "CSS1Compat 2 拡大"; got != want {
+		t.Errorf("the page of render --page is %q (mode, styles in the head, the first button), want %q", got, want)
+	}
+}
+
 // measureFaces tells, as JSON, each class of classes as part.css draws a diagram's text in it, as faceOf in
 // internal/diagram measures it: [its size in px, the units of its narrow characters], 31 in code, else 32 in bold
 // (600 or more), else 30, as faceOf's doc says. A frame's heading takes its class from its group (onGroup, facesFile's Group).

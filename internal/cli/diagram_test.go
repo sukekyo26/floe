@@ -28,6 +28,7 @@ func TestDiagram(t *testing.T) {
 		"n.yaml": "~\n",
 		"w.yaml": "# a spec\nwidth: 100\n",
 		"s.yaml": "source: true\nexample: flow\n",
+		"p.yaml": "width: 200\nheight: 100\ntitle: P\nparts:\n  - box: { x: 10, y: 10, rows: [P] }\n",
 		"o.yaml": "title: O\nparts:\n  - box: { name: a, x: 10, y: 10, rows: [A] }\n  - box: { name: b, x: 12, y: 12, rows: [B] }\n",
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(src), 0o600); err != nil {
@@ -88,15 +89,15 @@ func TestDiagram(t *testing.T) {
 	}
 	t.Run("page", func(t *testing.T) {
 		t.Parallel()
-		_, fragment, _ := runIn(dir, env, "diagram", "render", "--lang", "ja", "a.yaml", "a.yaml")
+		_, fragment, _ := runIn(dir, env, "diagram", "render", "--lang", "ja", "a.yaml", "p.yaml")
 		assets, _, _ := strings.Cut(fragment, "<div")
-		_, diagrams, _ := runIn(dir, env, "diagram", "render", "--no-assets", "--lang", "ja", "a.yaml", "a.yaml")
-		code, page, errs := runIn(dir, env, "diagram", "render", "--page", "--lang", "ja", "a.yaml", "a.yaml")
+		_, diagrams, _ := runIn(dir, env, "diagram", "render", "--no-assets", "--lang", "ja", "a.yaml", "p.yaml")
+		code, page, errs := runIn(dir, env, "diagram", "render", "--page", "--lang", "ja", "a.yaml", "p.yaml")
 		head, body, found := strings.Cut(page, "</head>\n<body>\n")
 		if code != 0 || errs != "" || !found || !strings.HasPrefix(head, "<!doctype html>\n<html lang=\"ja\">\n<head>\n") ||
 			!strings.Contains(head, `<meta charset="utf-8">`) || !strings.Contains(head, `<meta name="viewport"`) ||
 			!strings.HasSuffix(head, strings.TrimSuffix(assets, "\n")+"\n") || body != diagrams+"</body>\n</html>\n" ||
-			strings.Count(page, "<html") != 1 {
+			strings.Count(page, "<html") != 1 || strings.Count(page, `<div class="floe-zoom"`) != 2 {
 			t.Errorf("render --page = %d, %q, %q, want one page, the assets in its head and the diagrams in its body", code, page, errs)
 		}
 		if _, page, _ := runIn(dir, env, "diagram", "render", "--page", "--lang", `"><x`, "a.yaml"); !strings.Contains(page, `<html lang="&#34;&gt;&lt;x">`) {
