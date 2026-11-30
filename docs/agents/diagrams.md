@@ -11,7 +11,7 @@ A diagram is drawn from a spec: a canvas, and the parts placed on it. A page dra
 | Services of AWS, Google Cloud or Azure, and things with an icon (users, a server, a database) | Icons, placed by hand or as nodes of a `graph` | *Icons* |
 | What no part can draw | `raw` SVG, only then: floe neither lays it out nor checks where it stands or what it meets | *raw* |
 
-Work in small steps: write a diagram of a few parts, run `floe diagram inspect <file>` on its data file (or its spec), add a few parts, inspect again, and once it is whole, run `floe check` on the data file, draw it with `floe render`, and open the page. For a spec in a file of its own, draw it instead with `floe diagram render --page <file>`, write what it prints to a `.html` file, and open that file.
+Work in small steps: write a diagram of a few parts, run `floe diagram inspect <file>` on its data file (or its spec), add a few parts, inspect again, and once it is whole, run `floe check` on the data file, draw it with `floe render`, and open the page. For a spec in a file of its own, draw it instead with `floe diagram render --page <file>` (with `--lang ja` for a page in Japanese), write what it prints to a `.html` file, and open that file.
 
 - A diagram written by hand takes more work to change. Moving a part means moving what copies where it stands: the frame round it, and the `via` or `at` of its edges. Writing in an edge only the turns you choose avoids copying them (*Edges written by hand*); a frame is moved by hand.
 - A graph usually takes more space than the same diagram written by hand. A diagram wider than the page shrinks to fit, until it is zoomed. Try both `direction`s: one often comes out far better than the other for the same spec.
@@ -240,7 +240,7 @@ Text at `x`, `y`, or in the area of a Venn diagram.
 | Key | Takes | Default | What it does |
 |---|---|---|---|
 | `text` | text, required | — | The words |
-| `x` `y` | numbers | — | Where the text stands: `y` is its middle up and down, and `x` what `anchor` says. Required without `in`; with `in`, both or neither |
+| `x` `y` | numbers | — | Where the text stands: `y` is its middle up and down, and `x` where the text itself (not its box, 5 wider each side) starts, is centred or ends, as `anchor` says. Required without `in`; with `in`, both or neither |
 | `anchor` | `middle`, `start`, `end` | `middle` | What `x` is. Only with `x` and `y` |
 | `plain` | `true`, `false` | `false`; `true` for a label with `in` | No background. `false` gives a label with `in` one |
 | `strong` | `true`, `false` | `false` | Bold |
@@ -555,7 +555,7 @@ A `graph` specifies only how its boxes, icons and groups are joined, and floe pl
 
 ## Edges written by hand
 
-An edge without `via` and sides runs right-angled from the side of one end facing the other, with two turns at most; give `via` or a side to take another way. Between two parts whose facing sides share enough of their width (or height), it runs instead as one straight line within what they share, where it touches nothing; `floe diagram inspect` prints where it runs (`M44,49 V100`). An edge from an icon to a part that stands beside it and reaches below the icon's label may leave the icon's bottom and run back through the label: floe refuses it (`runs through label "RDS"`). Write `fromSide: right`, or move the other part below the label.
+An edge without `via` and sides runs right-angled from the side of one end facing the other, with two turns at most; give `via` or a side to take another way. Between two parts whose facing sides share enough of their width (or height) and stand at least an arrowhead's length apart, it runs instead as one straight line within what they share, where it touches nothing; `floe diagram inspect` prints where it runs (`M44,49 V100`). An edge from an icon to a part that stands beside it and reaches below the icon's label may leave the icon's bottom and run back through the label: floe refuses it (`runs through label "RDS"`). Write `fromSide: right`, or move the other part below the label.
 
 ### via
 
