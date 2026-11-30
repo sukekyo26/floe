@@ -398,7 +398,7 @@ Stop the background server, and return once it is gone, so that a command right 
 
 ## `floe diagram render <spec.yaml>...`
 
-Check each diagram spec and print the diagrams, in order, as one HTML fragment of inline SVG on stdout, to paste into an HTML page of your own: a whole document with `<!doctype html>` and `<html lang>`, since `floe publish --link` shows the file as it is. In a data file, write the spec in a `diagram` part instead ([diagrams.md](agents/diagrams.md), which tells how a spec is written). A relative path is resolved against the working directory.
+Check each diagram spec and print the diagrams, in order, as one HTML fragment of inline SVG on stdout, to paste into an HTML page of your own: a whole document with `<!doctype html>`, `<meta charset="utf-8">` and `<html lang>`, since `floe publish --link` shows the file as it is. With `--page`, it prints them as such a page of their own, to open or link as it is. In a data file, write the spec in a `diagram` part instead ([diagrams.md](agents/diagrams.md), which tells how a spec is written). A relative path is resolved against the working directory.
 
 - A spec is checked against the diagram's schema, then laid out once for every language its text is written in, and checked: text that overflows, parts that overlap or stick out of the canvas, edges through boxes, crossings … ([diagrams.md](agents/diagrams.md) lists the checks).
 - Every mistake of every spec is printed as `file:line:column: message` (`file: message` for one of the whole spec), in the order the specs were given, and nothing is drawn until all are fixed (exit code 1).
@@ -410,6 +410,7 @@ Check each diagram spec and print the diagrams, in order, as one HTML fragment o
 |---|---|
 | `--lang <tag>` | The language to write the diagrams' text in (`en`, `ja`). Defaults to `en`. |
 | `--no-assets` | Print the diagrams without the assets, for a page that already holds them. |
+| `--page` | Print the diagrams as a whole page, with `<!doctype html>`, `<meta charset="utf-8">`, a viewport and `<html lang>` of `--lang`, the assets in its head, to open as it is. Not with `--no-assets`. |
 
 ## `floe diagram inspect <spec.yaml|data.yaml>...`
 

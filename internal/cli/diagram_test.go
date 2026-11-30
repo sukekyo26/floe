@@ -28,6 +28,7 @@ func TestDiagram(t *testing.T) {
 		"n.yaml": "~\n",
 		"w.yaml": "# a spec\nwidth: 100\n",
 		"s.yaml": "source: true\nexample: flow\n",
+		"p.yaml": "width: 200\nheight: 100\ntitle: P\nparts:\n  - box: { x: 10, y: 10, rows: [P] }\n",
 		"o.yaml": "title: O\nparts:\n  - box: { name: a, x: 10, y: 10, rows: [A] }\n  - box: { name: b, x: 12, y: 12, rows: [B] }\n",
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(src), 0o600); err != nil {
@@ -86,6 +87,29 @@ func TestDiagram(t *testing.T) {
 	if lines := strings.Split(strings.TrimSpace(out), "\n"); len(lines) != 16 || !strings.HasPrefix(lines[0], "architecture\t") {
 		t.Errorf("example = %q, want 16 kinds", out)
 	}
+	t.Run("page", func(t *testing.T) {
+		t.Parallel()
+		_, fragment, _ := runIn(dir, env, "diagram", "render", "--lang", "ja", "a.yaml", "p.yaml")
+		assets, _, _ := strings.Cut(fragment, "<div")
+		_, diagrams, _ := runIn(dir, env, "diagram", "render", "--no-assets", "--lang", "ja", "a.yaml", "p.yaml")
+		got, page, told := runIn(dir, env, "diagram", "render", "--page", "--lang", "ja", "a.yaml", "p.yaml")
+		head, body, found := strings.Cut(page, "</head>\n<body>\n")
+		if got != 0 || told != "" || !found || !strings.HasPrefix(head, "<!doctype html>\n<html lang=\"ja\">\n<head>\n") ||
+			!strings.Contains(head, `<meta charset="utf-8">`) || !strings.Contains(head, `<meta name="viewport"`) ||
+			!strings.HasSuffix(head, strings.TrimSuffix(assets, "\n")+"\n") || body != diagrams+"</body>\n</html>\n" ||
+			strings.Count(page, "<html") != 1 || strings.Count(page, `<div class="floe-zoom"`) != 2 {
+			t.Errorf("render --page = %d, %q, %q, want one page, the assets in its head and the diagrams in its body", got, page, told)
+		}
+		if _, page, _ := runIn(dir, env, "diagram", "render", "--page", "--lang", `"><x`, "a.yaml"); !strings.Contains(page, `<html lang="&#34;&gt;&lt;x">`) {
+			t.Errorf("render --page of a lang to escape = %q", page)
+		}
+		if wrong, page, _ := runIn(dir, env, "diagram", "render", "--page", "a.yaml", "o.yaml"); wrong != 1 || page != "" {
+			t.Errorf("render --page of a wrong spec = %d, %q, want nothing", wrong, page)
+		}
+		if usage, _, said := runIn(dir, env, "diagram", "render", "--page", "--no-assets", "a.yaml"); usage != 2 || !strings.Contains(said, "run floe --help") {
+			t.Errorf("render --page --no-assets = %d, %q, want a usage mistake", usage, said)
+		}
+	})
 	if _, er, _ := runIn(dir, env, "diagram", "example", "er"); !strings.Contains(er, `ja: 'ページ（meta.json）'`) {
 		t.Errorf("example er = %q, want it with its Japanese", er)
 	}

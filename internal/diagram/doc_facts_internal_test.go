@@ -28,6 +28,7 @@ func TestDiagramDocFacts(t *testing.T) {
 		{"more than " + strconv.Itoa(maxNodes) + " boxes, icons, groups and lanes", 1},
 		{"more than " + strconv.Itoa(maxPassed) + " ranks", 1},
 		{"and " + strconv.Itoa(canvasPad) + " more", 2},
+		{"rounded up to a multiple of " + strconv.Itoa(widthStep), 1},
 		{"plus " + num(2*markers[slices.IndexFunc(markers, func(m marker) bool { return m.Kind == "arrow" })].W), 2},
 		{"| `r` | a size | " + num(dotR(&dot{})) + " |", 1},
 		{"| `size` | a size | " + num(iconSize(&icon{})) + " |", 1},
