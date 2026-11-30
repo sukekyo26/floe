@@ -37,15 +37,16 @@ func (a *app) diagramRenderCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "render <spec.yaml>...",
 		Short: "Check diagram specs and print them as inline SVG, in one HTML fragment or, with --page, a page",
-		Long: `Check each spec and print the diagrams, in order, as one HTML fragment of inline SVG to paste
-into a page, their text in the language of --lang (en when left out). A spec is checked against
-the diagram's schema, then laid out once for every language its text is written in and checked:
-overflowing text, overlaps, edges through boxes, crossings … (frames may cross one another, and a
-frame's label is held to the frame's width, not its height or a canvas written). Every mistake of every
-spec is printed as file:line:column: message (file: message for one of the whole spec, such as a
-key it lacks), and nothing is drawn until all are fixed. A width or height left out is as far as
-what is drawn reaches, and 20 more; raw SVG is not measured, so write both with a raw part.
-An icon part takes the icons of lucide, built into floe, and of the sets floe icons fetch <set> keeps.
+		Long: `Check each spec and print the diagrams, in order, as inline SVG: one HTML fragment to paste into a
+page, or with --page a page of its own, their text in the language of --lang (en when left out). A
+spec is checked against the diagram's schema, then laid out once for every language its text is
+written in and checked: overflowing text, overlaps, edges through boxes, crossings … (frames may
+cross one another, and a frame's label is held to the frame's width, not its height or a canvas
+written). Every mistake of every spec is printed as file:line:column: message (file: message for one
+of the whole spec, such as a key it lacks), and nothing is drawn until all are fixed. A width or
+height left out is as far as what is drawn reaches, and 20 more; raw SVG is not measured, so write
+both with a raw part. An icon part takes the icons of lucide, built into floe, and of the sets floe
+icons fetch <set> keeps.
 
 The fragment starts with the diagrams' style and the script that zooms them (once per page is
 enough; more does no harm). --no-assets leaves them out. --page prints them as a whole page, with a

@@ -8,7 +8,7 @@ floe の主要な変更を記録します。フォーマットは
 
 ### 追加
 
-- 追加：`floe diagram render` に `--page` を足した。図を、`<!doctype html>`・`<meta charset="utf-8">`・viewport・`--lang` の `<html lang>` を持ち、スタイルと拡大のスクリプトを head に置いた 1 つのページとして出す。`.html` に書けば、そのまま開ける。付けないときの断片は、文字コードを宣言せず、単独で開くと古い描き方（quirks）になり、拡大ボタンの名前は `--lang` によらず英語になる。図の手引きも、spec をこの形で開くようにした。
+- 追加：`floe diagram render` に `--page` を足した。図を、`<!doctype html>`・`<meta charset="utf-8">`・viewport・`--lang` の `<html lang>` を持ち、スタイルと拡大のスクリプトを head に置いた 1 つのページとして出す。`.html` に書けば、そのまま開ける。付けないときの断片を単独で開くと、文字コードの宣言が無く、古い描き方（quirks）で描かれ、拡大ボタンの名前は `--lang` によらず英語になる。図の手引きも、spec をこの形で開くようにした。
 - 追加：floe のテンプレートと部品のそれぞれに、日本語の見本を付けました。管理ページのヘルプが日本語のときは、テーマと同じく、テンプレートと部品の見本も日本語で描きます。自作のテンプレートと部品にも、`example.yaml` の隣に同じ形の `example.ja.yaml` を置けます。ヘルプが日本語のときにそれを描き（無ければ英語の見本）、`floe template check` と `floe part check` もそれを描きます（`examples drawn: 2 (quote, quote ja)`）。`floe template show` と `floe part show` は出しません（エージェントが写すのは英語の見本だけにするため）。
 - 追加：floe の部品それぞれに見本を付け、`floe part show <part> example.yaml` で写せるようにしました。自作の部品にも、テンプレートと同じく `example.yaml` と、それが使う画像の `assets/` を置けます。`floe part check` と `floe theme check` は、それを floe のテンプレートで描き、誤りをその場所で言い、誤りが無いときに出す 1 行に、見本を描いた部品の名前を足します（`examples drawn: 1 (quote)`）。
 
