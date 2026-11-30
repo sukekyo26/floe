@@ -9,7 +9,7 @@ checked your own parts in $SAMPLE/own/parts: 1 (badge); examples drawn: none; yo
 $ floe template check
 exit 0
 --- stderr
-checked your own templates in $SAMPLE/own/templates: 1 (memo)
+checked your own templates in $SAMPLE/own/templates: 1 (memo); examples drawn: 1 (memo); your parts' examples drawn: none
 $ floe check memo.yaml
 exit 0
 $ floe render --out-dir $TMP/pages/memo.yaml memo.yaml

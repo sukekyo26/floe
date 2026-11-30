@@ -162,14 +162,16 @@ as floe part check does, then draw the example.yaml of each template of your own
 example.ja.yaml when it has one, as floe check draws a data file, and the examples of your parts, as
 floe part check does.`) + `
 Every mistake is printed, and then the warnings of the examples drawn; the exit code is 1
-when there is a mistake. When there is none, it prints on stderr the directory it read and the names of
-the templates of yours there, or none, on one line.`,
+when there is a mistake. When there is none, it prints on stderr the directory it read, the names of
+the templates of yours there and the examples it drew, its templates' and your parts' apart (a Japanese
+one as <name> ja), or none, on one line.`,
 		RunE: func(_ *cobra.Command, _ []string) error {
-			k, places, err := a.checkTemplates()
+			c, err := a.checkTemplates()
 			if err != nil {
 				return err
 			}
-			a.warn("cli_checked_templates", placeOf(places, ownTemplates), checkedOwn(k.Templates()))
+			a.warn("cli_checked_templates", placeOf(c.places, ownTemplates), checkedOwn(c.k.Templates()),
+				checkedNames(c.drawn), checkedNames(c.partsDrawn))
 			return nil
 		},
 	})
@@ -344,19 +346,28 @@ func checkedNames(names []string) string {
 	return english.Msg("cli_checked_some", len(names), strings.Join(names, ", "))
 }
 
+// templatesChecked is what checkTemplates read and drew: the kit, the places it read, and the examples drawn, its
+// templates' and its parts' apart (a Japanese one as "<name> ja").
+type templatesChecked struct {
+	k                 *kit.Kit
+	places            []ownAt
+	drawn, partsDrawn []string
+}
+
 // checkTemplates draws the examples of each template of one's own, in every language, with its images under its
 // directory and the icons floe check draws with, then those of each part of one's own as floe part check does, every
-// mistake told together; with none, the kit and the places it read.
-func (a *app) checkTemplates() (*kit.Kit, []ownAt, error) {
+// mistake told together; with none, what it read and drew.
+func (a *app) checkTemplates() (templatesChecked, error) {
+	var c templatesChecked
 	k, places, err := a.kitAt(true)
 	if err != nil {
-		return nil, nil, err
+		return c, err
 	}
 	// The parts' examples take floe's templates alone, as floe part check draws them: one's own template of a name
 	// would draw them otherwise. Compiled before the watch starts, so that its time and memory are no example's.
 	parts := k.WithoutOwnTemplates()
 	if err := parts.CompileAgain(); err != nil {
-		return nil, nil, err //nolint:wrapcheck // floe's failure, which says what failed
+		return c, err //nolint:wrapcheck // floe's failure, which says what failed
 	}
 	store := a.iconStore()
 	var found usererr.List
@@ -364,21 +375,25 @@ func (a *app) checkTemplates() (*kit.Kit, []ownAt, error) {
 	for _, name := range k.OwnTemplates() {
 		t, _, err := k.Template(name)
 		if err != nil {
-			return nil, nil, err //nolint:wrapcheck // floe's failure, which says what failed
+			return c, err //nolint:wrapcheck // floe's failure, which says what failed
 		}
 		for _, x := range t.Examples() {
 			if failed := found.Add(a.drawExample(k, store, name, t.File("."), x)); failed != nil {
-				return nil, nil, failed
+				return c, failed
 			}
+			c.drawn = append(c.drawn, strings.TrimSpace(name+" "+langMark(x.Lang)))
 		}
 	}
-	if _, err := a.partExamples(parts, store, &found); err != nil {
-		return nil, nil, err
+	drawn, failed := a.partExamples(parts, store, &found)
+	if failed != nil {
+		return c, failed
 	}
+	c.partsDrawn = drawn
 	if err := found.Err(); err != nil {
-		return nil, nil, err
+		return c, err
 	}
-	return k, places, nil
+	c.k, c.places = k, places
+	return c, nil
 }
 
 // partExamples draws the examples of each part of one's own in k, in every language, with floe's templates, adding

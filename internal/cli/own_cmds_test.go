@@ -547,6 +547,11 @@ func TestCheckTellsChecked(t *testing.T) {
 	if code, _, stderr := runEnv(home, staging, "part", "new", "quote"); code != 0 {
 		t.Fatalf("floe part new quote = %d, %q", code, stderr)
 	}
+	quote := filepath.Join(staged+"-parts", "quote", "example.yaml")
+	if err := os.WriteFile(quote, []byte("lang: en\ntemplate: report\nsections:\n  - parts:\n      - quote: {}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	drewQuote := en.Msg("cli_checked_some", 1, "quote")
 	none := en.Msg("cli_checked_none")
 	for _, tt := range []struct {
 		name string
@@ -557,25 +562,26 @@ func TestCheckTellsChecked(t *testing.T) {
 		{
 			"the directory set", staging,
 			[]string{"template", "check"},
-			en.Msg("cli_checked_templates", staged, en.Msg("cli_checked_some", 1, "memo")),
+			en.Msg("cli_checked_templates", staged, en.Msg("cli_checked_some", 1, "memo"), en.Msg("cli_checked_some", 1, "memo"),
+				drewQuote),
 		},
 		{
 			"the variable left out", env,
 			[]string{"template", "check"},
-			en.Msg("cli_checked_templates", cli.DefaultPlace(home, "templates"), none),
+			en.Msg("cli_checked_templates", cli.DefaultPlace(home, "templates"), none, none, none),
 		},
 		{
 			"no directory, of template check",
 			map[string]string{},
 			[]string{"template", "check"},
-			en.Msg("cli_checked_templates", en.Msg("cli_checked_no_dir", "FLOE_TEMPLATES_DIR"), none),
+			en.Msg("cli_checked_templates", en.Msg("cli_checked_no_dir", "FLOE_TEMPLATES_DIR"), none, none, none),
 		},
 		{"parts and themes", staging, []string{"part", "check"}, en.Msg("cli_checked_parts_themes",
-			staged+"-parts", en.Msg("cli_checked_some", 1, "quote"), none, cli.DefaultPlace(home, "themes"), none)},
+			staged+"-parts", en.Msg("cli_checked_some", 1, "quote"), drewQuote, cli.DefaultPlace(home, "themes"), none)},
 		{"no directory", map[string]string{}, []string{"part", "check"}, en.Msg("cli_checked_parts_themes",
 			en.Msg("cli_checked_no_dir", "FLOE_PARTS_DIR"), none, none, en.Msg("cli_checked_no_dir", "FLOE_THEMES_DIR"), none)},
 		{"parts and themes, of theme check", staging, []string{"theme", "check"}, en.Msg("cli_checked_parts_themes",
-			staged+"-parts", en.Msg("cli_checked_some", 1, "quote"), none, cli.DefaultPlace(home, "themes"), none)},
+			staged+"-parts", en.Msg("cli_checked_some", 1, "quote"), drewQuote, cli.DefaultPlace(home, "themes"), none)},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
