@@ -546,6 +546,29 @@ func TestPartCheckExample(t *testing.T) {
 	}
 }
 
+// floe template check tells the mistakes of its templates' examples and of its parts' together.
+func TestTemplateCheckTellsBoth(t *testing.T) {
+	t.Parallel()
+
+	dir := write(t, map[string]string{
+		"parts/mine/schema.json": ownSchema, "parts/mine/part.html": ownPage, "parts/mine/part.css": "",
+		"parts/mine/example.yaml":     "lang: en\ntemplate: report\nsections:\n  - parts:\n      - mine: 1\n",
+		"templates/memo/schema.json":  `{"type": "object", "additionalProperties": false}`,
+		"templates/memo/page.html":    "<!doctype html><html><head><title>t</title></head><body></body></html>",
+		"templates/memo/example.yaml": "lang: en\ntemplate: memo\nx: 1\n",
+	})
+	env := map[string]string{"FLOE_PARTS_DIR": filepath.Join(dir, "parts"), "FLOE_TEMPLATES_DIR": filepath.Join(dir, "templates")}
+	code, _, stderr := runEnv(dir, env, "template", "check")
+	for _, at := range []string{
+		filepath.Join(dir, "templates", "memo", "example.yaml") + ":3:",
+		filepath.Join(dir, "parts", "mine", "example.yaml") + ":5:15: ",
+	} {
+		if code != 1 || !strings.Contains(stderr, at) {
+			t.Errorf("floe template check = %d, %q; want a mistake at %s", code, stderr, at)
+		}
+	}
+}
+
 // withJa is the files of a template memo with example as its example.ja.yaml too.
 func withJa(files map[string]string, example string) map[string]string {
 	files["templates/memo/example.ja.yaml"] = strings.Replace(example, "lang: en", "lang: ja", 1)

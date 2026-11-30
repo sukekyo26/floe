@@ -278,7 +278,7 @@ ja:
 - A word that language lacks stops the drawing at its `{{word}}`, naming `words.yaml`, even when `en` has it: a page of `lang: ja` stops where `ja` lacks the word. Give every language each word.
 - `floe template check` draws each example of your templates and parts (`example.yaml`, `example.ja.yaml`) in its own `lang:` alone: with an `example.ja.yaml`, a word `words.yaml` lacks in `ja` is refused there.
 - It refuses only a `{{word}}` the example's drawing reaches: one in a branch the example does not take (an `{{else}}`, a `{{with}}` of an item it leaves out) passes the check, and stops the page of a data file that takes that branch. In `page.html`, read such a word before the branch, `{{$by := word "by"}}`, and draw `{{$by}}` in it, so that the check reaches it; or `floe check` a data file that takes the branch, in each language. A part's examples take each branch instead (`floe part guide`, *part.html*).
-- The drawing stops at the first word missing: a part's is told before `page.html`'s, as the parts are drawn first. Check again once it is mended.
+- A part's drawing, and `page.html`'s, stops at its first word missing. Each part's is told together, and `page.html` is drawn only once the parts have none: check again once they are mended.
 
 A word is text alone, and the spaces of a quoted word are kept: build a sentence around a value from two words (`issue_before: 'Issue '` and `issue_after: ''`, `'第 '` and `' 号'`), not by a branch on `.Lang`.
 
