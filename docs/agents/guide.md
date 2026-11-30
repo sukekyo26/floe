@@ -41,7 +41,7 @@ sections:
 |---|---|---|
 | `template` | a name `floe template list` prints, required | The template that draws the page |
 | `lang` | a BCP 47 tag such as `en` or `ja`, required | The page's language: the words floe draws and the diagrams' text |
-| `title` | text | The page's name |
+| `title` | text | The page's name; left out, the slug |
 | `theme` | a name `floe theme list` prints | The theme the page is drawn with; leave it out (*Themes*) |
 
 - The other top keys are the template's: its `schema.json` lists them (a `report`'s `lead` sums the page up under the title).
