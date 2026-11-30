@@ -297,7 +297,7 @@ func (a *app) checkPartsThemes() error {
 	if err != nil {
 		return err
 	}
-	if err := k.CompileAgain(); err != nil {
+	if err = k.CompileAgain(); err != nil {
 		return err //nolint:wrapcheck // floe's failure, which says what failed
 	}
 	var found usererr.List
