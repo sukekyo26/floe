@@ -88,7 +88,6 @@ func (a *app) guideCmd() *cobra.Command {
 guide; the part of it that has the agent ask which task to put each new page on, and under which category, is printed
 only when the task mode is on in the management page's settings, read from the store the other commands send to
 (FLOE_DIR) without starting the server.`,
-		Args: cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
 			set, err := a.settings()
 			if e, ok := errors.AsType[*usererr.Error](err); ok && e.Key == "store_no_dir" {
@@ -124,7 +123,6 @@ func (a *app) docGuideCmd(short string, doc []byte) *cobra.Command {
 	return &cobra.Command{
 		Use:   "guide",
 		Short: short,
-		Args:  cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
 			a.write(doc)
 			return nil
@@ -136,7 +134,6 @@ func (a *app) skillCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "skill",
 		Short: "Install a skill that points your agent to floe guide",
-		Args:  cobra.NoArgs,
 	}
 	var force bool
 	var table strings.Builder

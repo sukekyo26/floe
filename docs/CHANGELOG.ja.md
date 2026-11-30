@@ -28,6 +28,8 @@ floe の主要な変更を記録します。フォーマットは
 - 修正：式が項目ごとに長く走り、メモリはほとんど使わないファイルで、`floe check`・`floe render`・`floe template check`・`floe diagram render`・`inspect` が何時間も描き続け、それを走らせる CI のジョブも時間切れまで止まっていた。1 つのファイルを描くのは、サーバーのページと同じく 30 秒までにした。超えると、floe は描くのを止め、そのファイルにそう言う（`file: drawing it took more than 30 seconds, …`、終了コード 1）。上限はファイルごとで、コマンド全体にはかからない。
 - 修正：ページを描くプロセスの起動が遅いとき（止められた後の最初のページ、忙しい Windows）、サーバーが軽いページを「描くのに 30 秒を超えた」で断ることがあった。ページの時間は、そのプロセスが頼みを受け取ってから数える。30 秒のうちに受け取らないプロセスは、ページの誤りでなく floe の失敗として言う。
 - 修正：同じ字の見出しが多いページを、`floe check`・`floe render`・publish が「描くのに 30 秒を超えた」（`drawing it took more than 30 seconds`）で断ることがあった。その見出しに id を付ける時間が見出しの数の二乗で増えていたのを、数に比例して増えるようにした。付く id は前と同じ。
+- 修正：引数を取らず、下にコマンドも持たないコマンド（`floe part check`・`floe version` など）に引数を付けると、`unknown command "quote" for "floe part check"` と言い、下のコマンドの名前違いに読めた。`floe part check takes no arguments, and was given "quote"` と、付いた引数を全部挙げて言うようにした（終了コードは前と同じ 2）。下にコマンドを持つコマンドが、どれでもない語に `unknown command` と言うのと、ほかの引数の数の誤り（`accepts 1 arg(s), received 2`）は前のまま。
+- 修正：`floe icons search` で何も見つからないときの `(floe icons search lucide lucide lists every one)` が書き損じに読めた。`(every name begins with "lucide/", so floe icons search lucide lucide lists every one)` と、わけを言うようにした。管理ページのヘルプのアイコンの検索も同じ（日本語は「名前はどれも「lucide/」で始まるので、…で全部出ます」）。
 
 ## [0.5.0] - 2026-11-28
 

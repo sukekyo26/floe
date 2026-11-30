@@ -23,7 +23,6 @@ func (a *app) diagramCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "diagram",
 		Short: "Draw diagrams from specs of parts on a canvas",
-		Args:  cobra.NoArgs,
 	}
 	const short = "Print how to write a diagram, by hand or as a graph, so that floe does not refuse it"
 	guide := a.docGuideCmd(short, docs.DiagramGuide)

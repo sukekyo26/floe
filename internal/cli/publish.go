@@ -267,7 +267,6 @@ func (a *app) listCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "list",
 		Short: "List pages, newest first (updated, slug, title, linked path; tab-separated), archived ones left out",
-		Args:  usage(cobra.NoArgs),
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			c, err := a.client(cmd.Context(), true)
 			if err != nil {
@@ -394,7 +393,6 @@ func (a *app) rebuildCmd() *cobra.Command {
 its templates, parts and themes of now, and keep the page where it changed, or where its stored
 page is gone. A page that no longer draws keeps the page it had, and its mistakes are told. Linked
 files are drawn each time they are opened, and are left alone.`,
-		Args: usage(cobra.NoArgs),
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			c, err := a.client(cmd.Context(), false)
 			if err != nil {
