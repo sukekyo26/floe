@@ -10,9 +10,9 @@ edge "outdated"→"running" M1029.74,92 H616.22
 edge "running"→"stopped" M448.4,92 H220
 edge "outdated"→"stopped" M1030.23,119 H219.51
 edge [120,29]→"stopped" M120,29 V56
-label "start fails (port in use)" 25,176 190x18
-label "publish or serve" 267.51,59 125.2x18
-label "floe reinstalled" 764.47,59 125.2x18
-label "next publish replaces it" 731.58,83 182.8x18
-label "floe stop, logout or reboot" 232,83 204.4x18
-label "floe stop, logout or reboot" 534.67,110 204.4x18
+the label "start fails (port in use)" of edge "stopped"→"stopped" 25,176 190x18
+the label "publish or serve" of edge "stopped"→"running" 267.51,59 125.2x18
+the label "floe reinstalled" of edge "running"→"outdated" 764.47,59 125.2x18
+the label "next publish replaces it" of edge "outdated"→"running" 731.58,83 182.8x18
+the label "floe stop, logout or reboot" of edge "running"→"stopped" 232,83 204.4x18
+the label "floe stop, logout or reboot" of edge "outdated"→"stopped" 534.67,110 204.4x18

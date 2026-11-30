@@ -479,7 +479,7 @@ func TestEdgeSharedLabel(t *testing.T) {
 		via   = "via: [[120, 135], [120, 85]]"
 		ac    = abc + "  - edge: { from: a, to: c, fromSide: right, toSide: left, via: [[120, 35], [120, 85]], label: L, at: [200, 85] }\n"
 		joins = ac + "  - edge: { from: b, to: c, fromSide: right, toSide: left, " + via + " }\n"
-		told  = "runs through label \"L\""
+		told  = "runs through the label \"L\" of edge "
 		bc    = "edge \"b\"→\"c\" " + told
 	)
 	for _, c := range []struct {

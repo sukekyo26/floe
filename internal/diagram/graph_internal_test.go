@@ -3202,7 +3202,7 @@ func TestGraphBoxIconStays(t *testing.T) {
 	want := `box "a" 20,20 152x29
 icon "b" 68,106 48x48
 edge "a"→"b" M92,49 V106
-label "wwwwwwww" 58.2,157 67.6x18
+the label "wwwwwwww" of icon "b" 58.2,157 67.6x18
 `
 	if got := laid(g).inspect(); got != want {
 		t.Errorf("got\n%swant\n%s", got, want)

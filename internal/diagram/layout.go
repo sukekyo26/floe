@@ -418,6 +418,17 @@ func words(text Text, class string) string {
 	return strconv.Quote(text[lang])
 }
 
+// labelWho is what a label of text t drawn in class is called: label and its words, and for the label of a part,
+// owner (an edge, an icon or a bar, as it is called), "the label <words> of <owner>".
+// LIMIT: two edges of the same ends, or two icons of no name and the same icon, with labels of the same words are
+// called alike; name them to tell them apart.
+func labelWho(owner string, t Text, class string) string {
+	if owner == "" {
+		return "label " + words(t, class)
+	}
+	return "the label " + words(t, class) + " of " + owner
+}
+
 // calling is what a part standing at r is called in a mistake and by inspect, but its kind: its name quoted, else its
 // words, else where it stands (byPlace).
 func calling(name string, text Text, class string, r rect) (call string, byPlace bool) {
@@ -847,7 +858,7 @@ func (l *layout) addIcon(i *icon, at string) {
 		}
 	}
 	if i.Label != nil {
-		n := l.label(at, i.Label, i.X+size/2, i.Y+size+iconLabelY, "middle", false, false)
+		n := l.label(at, who, i.Label, i.X+size/2, i.Y+size+iconLabelY, "middle", false, false)
 		l.labels[n].graph, l.labels[n].offEdge = i.graph, true
 	}
 }
@@ -902,17 +913,19 @@ func (l *layout) image(at, name string, x, y, size float64, who, tone string) (e
 }
 
 // label places text at x, y: 18px tall, with 5px around it, on a box of the diagram's ground (label-bg) unless plain.
-// It returns the label's index in labels.
+// owner is what the label belongs to as it is called (an edge, an icon or a bar), "" for none. It returns the label's
+// index in labels.
 // LIMIT: the box is --bg, so on a coloured shape (a circle, raw's) it shows; a label may say plain (one with in has
 // none unless it says plain: false), but an edge's, an icon's and a bar's cannot. Tell the shape under them if they
 // are drawn there.
 // LIMIT: the schema refuses empty text, not text of spaces alone, which takes room and is not seen but over a line or a
 // shape; refuse it too if labels of spaces come up.
-func (l *layout) label(at string, t Text, x, y float64, anchor string, plain, strong bool) int {
+func (l *layout) label(at, owner string, t Text, x, y float64, anchor string, plain, strong bool) int {
 	cls := labelClass(strong)
 	r := labelArea(t, x, y, anchor, strong, at)
 	x0, w := r.x, r.w
-	l.labels = append(l.labels, r.named("label", "", t, cls))
+	r.what = labelWho(owner, t, cls)
+	l.labels = append(l.labels, r)
 	if !plain {
 		l.labelEls = append(l.labelEls, elem{Kind: "rect", X: x0, Y: y - labelTop, W: w, H: labelH, Class: "label-bg"})
 	}
@@ -945,7 +958,7 @@ func (l *layout) addBar(b *bar, at string) {
 	el.Class, el.Tone = "bar", b.Tone
 	l.boxEls = append(l.boxEls, el)
 	if b.Label != nil {
-		n := l.label(at, b.Label, r.x+r.w+10, b.Y, "start", false, false)
+		n := l.label(at, r.what, b.Label, r.x+r.w+10, b.Y, "start", false, false)
 		l.labels[n].offEdge = true
 	}
 }
@@ -975,7 +988,7 @@ func (l *layout) addAxis(a *axis, at string) {
 		// LIMIT: a tick empty in some languages only draws nothing on their pages, yet takes the room of the language
 		// that decides its width; draw no label in those if such ticks come up.
 		if text := a.Ticks[i].Text; words(text, labelClass(false)) != "" {
-			l.label(at, text, tickTextX(a, t[0]), a.Y+17, "middle", true, false)
+			l.label(at, "", text, tickTextX(a, t[0]), a.Y+17, "middle", true, false)
 		}
 	}
 	runs := slices.Concat([]seg{line}, grid, ticks)

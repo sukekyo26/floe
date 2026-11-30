@@ -288,7 +288,7 @@ func TestLayoutMistakes(t *testing.T) {
 		},
 		{
 			"  - box: { name: a, x: 120, y: 60, w: 80, h: 40, rows: [a] }\n  - edge: { from: [20, 106], to: [300, 106], label: a long edge label here }",
-			`s.yaml:6:5: box "a" overlaps label "a long edge label here"`,
+			`s.yaml:6:5: box "a" overlaps the label "a long edge label here" of edge [20,106]→[300,106]`,
 		},
 		// Two parts named in the same words, told at one place, are told once (LIMIT in tell).
 		{
@@ -364,23 +364,23 @@ func TestLayoutMistakes(t *testing.T) {
 		// An edge's label written at an x and y, as a label part.
 		{
 			"  - frame: { x: 10, y: 10, w: 100, h: 100, label: F }\n  - edge: { from: [20, 150], to: [200, 150], label: a long note, at: [100, 50] }",
-			`s.yaml:6:5: label "a long note" straddles the edge of frame "F" at x 110, spanning 55.4 to 144.6`,
+			`s.yaml:6:5: the label "a long note" of edge [20,150]→[200,150] straddles the edge of frame "F" at x 110, spanning 55.4 to 144.6`,
 		},
 		// Of a part that may not straddle a frame itself, as a box: an icon's, by hand or in a graph, and a bar's; told at
 		// the last written, the frame after the part at the frame's line.
 		{
 			"  - frame: { name: f, x: 20, y: 20, w: 120, h: 90 }\n  - icon: { name: a, x: 56, y: 50, icon: aws/aws-lambda, label: Lambda function }",
-			`s.yaml:6:5: label "Lambda function" straddles the edge of frame "f" at y 110, spanning 101 to 119`,
+			`s.yaml:6:5: the label "Lambda function" of icon "a" straddles the edge of frame "f" at y 110, spanning 101 to 119`,
 		},
 		{
 			"  - icon: { name: a, x: 56, y: 50, icon: aws/aws-lambda, label: Lambda function }\n  - frame: { name: f, x: 20, y: 20, w: 120, h: 90 }",
-			`s.yaml:6:5: label "Lambda function" straddles the edge of frame "f" at y 110, spanning 101 to 119`,
+			`s.yaml:6:5: the label "Lambda function" of icon "a" straddles the edge of frame "f" at y 110, spanning 101 to 119`,
 		},
 		{"  - frame: { name: f, x: 20, y: 20, w: 120, h: 90 }\n  - icon: { name: a, x: 56, y: 41, icon: aws/aws-lambda, label: Lambda function }", ""},
 		{"  - frame: { name: f, x: 20, y: 20, w: 120, h: 90 }\n  - icon: { name: a, x: 200, y: 50, icon: aws/aws-lambda, label: Lambda function }", ""},
 		{
 			"  - frame: { name: f, x: 0, y: 0, w: 300, h: 80 }\n  - graph:\n      x: 20\n      y: 20\n      nodes:\n        - icon: { name: l, icon: aws/aws-lambda, label: Lambda function name }",
-			`s.yaml:5:5: label "Lambda function name" straddles the edge of frame "f" at y 80, spanning 71 to 89`,
+			`s.yaml:5:5: the label "Lambda function name" of icon "l" straddles the edge of frame "f" at y 80, spanning 71 to 89`,
 		},
 		{
 			"  - graph:\n      x: 20\n      y: 20\n      nodes:\n        - group: { name: g, label: G, nodes: [{ icon: { name: l, icon: aws/aws-lambda, label: A very long Lambda function name } }] }",
@@ -388,7 +388,7 @@ func TestLayoutMistakes(t *testing.T) {
 		},
 		{
 			"  - frame: { x: 10, y: 10, w: 100, h: 100, label: F }\n  - bar: { x1: 20, x2: 80, y: 50, label: a long bar label }",
-			`s.yaml:6:5: label "a long bar label" straddles the edge of frame "F" at x 110, spanning 85 to 210.2`,
+			`s.yaml:6:5: the label "a long bar label" of bar "a long bar label" straddles the edge of frame "F" at x 110, spanning 85 to 210.2`,
 		},
 		{"  - frame: { x: 10, y: 10, w: 100, h: 100, label: F }\n  - bar: { x1: 20, x2: 40, y: 50, label: ok }", ""},
 		// Once for each edge crossed: a corner, a box wider than the frame; one that only touches an edge is not told.
@@ -643,12 +643,12 @@ func TestEdgesIconLabel(t *testing.T) {
 		{
 			name:    "another edge at the label",
 			parts:   a + "  - box: { name: c, x: 20, y: 70, w: 44, h: 30, rows: [c] }\n  - box: { name: d, x: 180, y: 70, w: 44, h: 30, rows: [d] }\n  - edge: { from: c, to: d }",
-			refused: `edge "c"→"d" runs through label "a"; move one of them, or go round it by via`,
+			refused: `edge "c"→"d" runs through the label "a" of icon "a"; move one of them, or go round it by via`,
 		},
 		{
 			name:    "a via between the icon and its label",
 			parts:   a + "  - box: { name: b, x: 220, y: 100, w: 48, h: 30, rows: [b] }\n  - edge: { from: a, to: b, fromSide: bottom, toSide: left, via: [[124, 70], [190, 70], [190, 115]] }",
-			refused: `edge "a"→"b" runs through label "a"; move one of them, or go round it by via`,
+			refused: `edge "a"→"b" runs through the label "a" of icon "a"; move one of them, or go round it by via`,
 		},
 		{
 			name:  "no side, the other's centre as far across as down from the icon with its label",
@@ -663,7 +663,7 @@ func TestEdgesIconLabel(t *testing.T) {
 		{
 			name:    "no side, further down, the other's top beside the label",
 			parts:   a + "  - box: { name: b, x: 160, y: 71, w: 60, h: 100, rows: [b] }\n  - edge: { from: a, to: b }",
-			refused: `edge "a"→"b" runs through label "a"; move one of them, or go round it by via`,
+			refused: `edge "a"→"b" runs through the label "a" of icon "a"; move one of them, or go round it by via`,
 		},
 		{
 			name:    "the same, a side floe chooses moved by the label's place",
@@ -693,12 +693,12 @@ func TestEdgesIconLabel(t *testing.T) {
 		{
 			name:    "the sides written, the other's side above the label's bottom",
 			parts:   a + "  - box: { name: b, x: 300, y: 55, w: 60, h: 30, rows: [b] }\n  - edge: { from: a, fromSide: bottom, to: b, toSide: left }",
-			refused: `edge "a"→"b" runs through label "a"; move one of them, or go round it by via`,
+			refused: `edge "a"→"b" runs through the label "a" of icon "a"; move one of them, or go round it by via`,
 		},
 		{
 			name:    "the same, the other way",
 			parts:   a + "  - box: { name: b, x: 300, y: 55, w: 60, h: 30, rows: [b] }\n  - edge: { from: b, fromSide: left, to: a, toSide: bottom }",
-			refused: `edge "b"→"a" runs through label "a"; move one of them, or go round it by via`,
+			refused: `edge "b"→"a" runs through the label "a" of icon "a"; move one of them, or go round it by via`,
 		},
 		{
 			name:  "the other's top 2 above the label's bottom, the run in its edge",
@@ -1447,7 +1447,7 @@ func TestInspect(t *testing.T) {
 	}
 	// A bar is drawn from the smaller of its x, its label right of it, whichever is written first.
 	got, mistakes = draw(t, head+"  - bar: { x1: 200, x2: 20, y: 50, label: back }\n", inspect)
-	for _, want := range []string{`bar "back" 20,43 180x14`, `label "back" 205,41 38.8x18`} {
+	for _, want := range []string{`bar "back" 20,43 180x14`, `the label "back" of bar "back" 205,41 38.8x18`} {
 		if mistakes != "" || !strings.Contains(got, want) {
 			t.Errorf("inspect = %s %s, want %s", got, mistakes, want)
 		}
@@ -1520,7 +1520,7 @@ func TestEdgesAtDots(t *testing.T) {
 	// The label stands where it would at the centre.
 	got, mistakes := draw(t, "width: 360\nheight: 200\ntitle: T\nparts:\n  - dot: { name: u, cx: 150, cy: 155 }\n"+
 		"  - edge: { from: [50, 50], to: u, label: go }\n", inspect)
-	if want := `label "go" 137.8,93.5 24.4x18`; mistakes != "" || !strings.Contains(got, want) {
+	if want := `the label "go" of edge [50,50]→"u" 137.8,93.5 24.4x18`; mistakes != "" || !strings.Contains(got, want) {
 		t.Errorf("inspect = %s %s, want %s", got, mistakes, want)
 	}
 }
@@ -2367,5 +2367,33 @@ func TestIconTones(t *testing.T) {
 		if _, got := draw(t, head+c.parts, drawWith("en", store)); !strings.HasPrefix(got, c.want+":") || !strings.Contains(got, "aws/aws-lambda") || !strings.Contains(got, "tone") {
 			t.Errorf("%s\n  told %q\n  want it at %q", c.parts, got, c.want)
 		}
+	}
+}
+
+// The label of an edge, an icon or a bar is named by its words and what it labels, in inspect and in a mistake, so
+// that two edges of the same ends tell their labels apart; the part label and an axis's tick keep label and words.
+func TestLabelOwners(t *testing.T) {
+	t.Parallel()
+
+	got, mistakes := draw(t, "width: 600\nheight: 400\ntitle: T\nparts:\n"+
+		"  - box: { name: a, x: 20, y: 20, rows: [A] }\n  - box: { name: b, x: 220, y: 20, rows: [B] }\n"+
+		"  - edge: { from: a, to: b, label: one, at: [120, 25] }\n  - edge: { from: a, to: b, label: two, at: [180, 45] }\n"+
+		"  - icon: { icon: aws/aws-lambda, x: 400, y: 20, label: User }\n  - bar: { x1: 20, x2: 120, y: 200, label: Build }\n"+
+		"  - label: { x: 300, y: 300, text: Note }\n"+
+		"  - graph:\n      x: 300\n      y: 120\n      nodes: [{ box: { name: g1, rows: [G1] } }, { box: { name: g2, rows: [G2] } }]\n"+
+		"      edges: [{ from: g1, to: g2, label: HTTPS }]\n", inspect)
+	for _, want := range []string{
+		`the label "one" of edge "a"→"b" `, `the label "two" of edge "a"→"b" `, `the label "User" of icon "aws/aws-lambda" `,
+		`the label "Build" of bar "Build" `, `the label "HTTPS" of edge "g1"→"g2" `, "\nlabel \"Note\" ",
+	} {
+		if mistakes != "" || !strings.Contains(got, want) {
+			t.Errorf("inspect = %s %q, want %q in it", got, mistakes, want)
+		}
+	}
+	_, told := draw(t, "width: 400\nheight: 200\ntitle: T\nparts:\n"+
+		"  - box: { name: a, x: 20, y: 20, rows: [A] }\n  - box: { name: b, x: 220, y: 20, rows: [B] }\n"+
+		"  - edge: { from: a, to: b, label: one, at: [140, 60] }\n  - box: { name: c, x: 110, y: 50, rows: [C] }\n", inspect)
+	if want := `box "c" overlaps the label "one" of edge "a"→"b"`; !strings.Contains(told, want) {
+		t.Errorf("told %q, want %q in it", told, want)
 	}
 }
