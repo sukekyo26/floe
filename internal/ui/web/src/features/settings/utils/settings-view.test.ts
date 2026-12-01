@@ -93,7 +93,6 @@ describe(themeCards, () => {
       read({
         drawing: {
           mistakes: [{ file: 'p.html', line: 3, column: 2, text: 'bad' }, { text: 'odd' }],
-          failure: 'stopped',
         },
       }),
       '',
@@ -104,7 +103,6 @@ describe(themeCards, () => {
         kind: 'ownBroken',
         drawing: {
           mistakes: [{ file: 'p.html', line: 3, column: 2, text: 'bad' }, { text: 'odd' }],
-          failure: 'stopped',
         },
       },
       [],

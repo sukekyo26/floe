@@ -4,7 +4,7 @@ import type { Drawing, Mistake } from '@/types/kit';
 import type { MessageKey } from '@/types/messages.gen';
 
 // toldAt is a mistake at its place as the CLI words it
-export const toldAt = (m: Mistake): string =>
+const toldAt = (m: Mistake): string =>
   (m.file ? `${[m.file, m.line, m.line && m.column].filter(Boolean).join(':')}: ` : '') + m.text;
 
 // OwnMistakes is the box of what keeps one's own templates, parts and themes from being read, under title; floe's own

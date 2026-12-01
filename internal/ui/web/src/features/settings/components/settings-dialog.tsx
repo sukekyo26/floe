@@ -65,8 +65,8 @@ function NowMistake({ now }: { readonly now: Now }) {
 function NowLine({ now }: { readonly now: Now }) {
   const gone = <span className="font-semibold text-danger">{t('ui_theme_gone')}</span>;
   switch (now.kind) {
+    // Nothing is read yet, or a mistake says it in its box (NowMistake)
     case 'reading':
-      return null;
     case 'failed':
     case 'ownBroken':
     case 'settingsBroken':
