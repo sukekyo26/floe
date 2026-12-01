@@ -46,7 +46,7 @@ Work in small steps: write a diagram of a few parts, run `floe diagram inspect <
 | `example` | a kind that `floe diagram example` lists | — | Draws a built-in example, in the page's language. It MUST be the only key: floe refuses it beside `title` or any other |
 
 - The coordinates MUST be within a million either way (the top left is 0, 0), a size of a part within a million, and a canvas within ten million.
-- Write coordinates with 2 decimals at most (floe draws and prints them rounded to 2 places).
+- Write coordinates with 2 decimals at most: floe checks the numbers as written, but draws and prints them rounded to 2 places.
 - The canvas's top left stays 0, 0 when `width` or `height` is left out, so that the coordinates are as written. `raw` SVG is not measured: write `width` and `height` with it, or it may be cut off.
 - Start the parts a little off 0, and leave room before a `width` or `height` written (floe does not refuse a part at the canvas's edge, but the canvas cuts the half of its line that falls outside; a `width` or `height` left out leaves room on the right and below only).
 - A page shows the diagram of an `example`, not its spec. To read or copy an example's spec, print it with `floe diagram example <kind>`, whose comments explain its grid.
@@ -58,7 +58,7 @@ Work in small steps: write a diagram of a few parts, run `floe diagram inspect <
 
 `floe diagram inspect` prints where each part went (`box "api" 400,72 136x46`), and each refusal at the line to change. Place the next part by the sizes it prints.
 
-- Leave `w` and `h` out to let floe size a box to its text; write them when boxes must align. A `w` left out is rounded up to a multiple of 8, so a `w` up to 7 less may still fit; a `w` too small is refused with the one it needs: `box "a": "A long title here" needs w: <n> or more`. An `h` left out is the least its rows take.
+- Leave `w` and `h` out to let floe size a box to its text; to align boxes, write on each the widest `w` and the tallest `h` that `floe diagram inspect` prints for them. A `w` left out is rounded up to a multiple of 8, so a `w` up to 7 less may still fit; a `w` too small is refused with the one it needs: `box "a": "A long title here" needs w: <n> or more`. An `h` left out is the least its rows take.
 - Leave these spaces:
 
 | Between | Leave at least | Where to read it |
@@ -191,7 +191,7 @@ A line from one end to another, right-angled through `via`, or straight from poi
 | `start` `end` | `arrow`, `triangle`, `diamond`, `odiamond`, `one`, `many`, `zero-one`, `zero-many`, `none` | `start` is `none`, `end` is `arrow` | The marker at an end. `one`, `many`, `zero-one` and `zero-many` are the ends of an ER diagram's lines, `many` a crow's foot. Its length along the line: `arrow` 10, `triangle`, `one` and `many` 14, `diamond` and `odiamond` 18, `zero-one` 22, `zero-many` 24 |
 | `crossing` | `true`, `false` | `false` | Lets this edge cross others |
 
-- To end an edge at a part with no `name`, give a point on its outline, as `[116, 34.5]` for the middle of the right side of a box at 20,20 96x29 (a point inside it is refused as running through it).
+- To end an edge at a part with no `name`, give a point in the middle of a side of its outline, as `[116, 34.5]` for the right side of a box at 20,20 96x29 (a point inside it is refused as running through it).
 
 ### dot
 
@@ -213,10 +213,10 @@ A horizontal span (a timeline period), its label to the right.
 
 | Key | Takes | Default | What it does |
 |---|---|---|---|
-| `x1` `x2` `y` | numbers, required | — | The ends and the height |
+| `x1` `x2` `y` | numbers, required | — | The ends, and the bar's middle up and down: it is 14 tall, centred on `y` |
 | `name` | a name | none | The name an edge can end at |
 | `tone` | a tone | none | The colour |
-| `label` | text | none | Right of the bar. With `width` left out the canvas reaches the label; with a `width` written, the label MUST fit in it |
+| `label` | text | none | Right of the bar, its text starting 10 past the right end, its middle at `y`. With `width` left out the canvas reaches the label; with a `width` written, the label MUST fit in it |
 
 ### axis
 
@@ -469,7 +469,7 @@ A `graph` specifies only how its boxes, icons and groups are joined, and floe pl
 
 ### Labels
 
-- A label stands on its edge, on the diagram's background, cutting the line. A graph with labels is larger than one without, so that its boxes and icons stand elsewhere.
+- A label stands on its edge, on the diagram's background, cutting the line. A graph with labels is larger than one without, so that its boxes and icons stand elsewhere, and a longer label may make it larger still.
 - After you add a label to a graph, run `floe diagram inspect` again and move the parts written by hand beside the graph: its boxes and icons have moved, and floe tells a part written by hand that comes to overlap them, at that part.
 - Do not draw a frame written by hand across the edge labels of a graph: floe does not check a label against it, and the label cuts the frame's line.
 
@@ -609,7 +609,7 @@ Some points cannot be left out: without them the edge runs another way, and noth
 
 floe refuses a diagram that holds any of these, mostly at the line of the part to change. A refusal of the whole diagram (the ranks of a graph, icons not kept) may have no line. A refusal of the shape of the spec (a key that is missing, one no part takes, a value out of range) is told in the words of the JSON Schema library.
 
-A mistake of two parts names both, at the line of the one written later; of a part a graph or a tree laid out and one written by hand, at the one written by hand.
+A mistake of two parts names both, at the line of the one written later; of a part a graph or a tree laid out and one written by hand, at the one written by hand. A mistake of where parts that graphs alone laid out stand (an overlap, a crossing, sticking out) is told at the line of one of those `graph`s, not of an edge or a box in it.
 
 - Text too wide or too tall for its box (a frame's label for the frame's width).
 - A part (an edge, a line or an axis too) sticking out of the canvas: left of or above 0, 0, or past a `width` or `height` written.
