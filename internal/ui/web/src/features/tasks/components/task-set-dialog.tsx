@@ -6,6 +6,7 @@ import { FIELD, HINT, TEXT } from '@/components/fields';
 import { focusOn, prepareTaskOut } from '@/components/focus-places';
 import { TaskSetIcon } from '@/components/icons';
 import { useNameSuggest } from '@/components/name-suggest';
+import { NoteBox } from '@/components/note-box';
 import { getBoot } from '@/config/boot';
 import { useSeenTask } from '@/features/tasks/hooks/use-seen-task';
 import { moveAsk as ask0, type MoveAsk } from '@/features/tasks/stores/move-ask';
@@ -253,13 +254,9 @@ export function TaskSetDialog({ open, onClosed, pages = pagePages, acts = acts0,
           />
         </label>
         {suggestCategory.box}
-        <p
-          id="set-error"
-          hidden={!error}
-          className="m-0 rounded-menu bg-danger-soft px-3.5 py-2.5 whitespace-pre-wrap text-danger"
-        >
+        <NoteBox id="set-error" tone="mistake" alert hidden={!error}>
           {error}
-        </p>
+        </NoteBox>
         <DialogActions>
           <span className="me-auto">
             <Button id="set-out" hidden={!page?.task?.name} onClick={(e) => void takeOut(e)}>

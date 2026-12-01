@@ -118,9 +118,9 @@ function SetCard({ set: s }: { readonly set: IconSet }) {
       {s.absent ? (
         <NoteBox testid="icons-absent">{t('ui_help_icons_ask', s.title)}</NoteBox>
       ) : s.said ? (
-        <span data-testid="icons-said" className="font-mono text-label wrap-anywhere whitespace-pre-wrap text-danger">
-          {s.said}
-        </span>
+        <NoteBox testid="icons-said" tone="mistake">
+          <span className="font-mono">{s.said}</span>
+        </NoteBox>
       ) : (
         <span data-testid="icons-count" className="text-label text-faint">
           {t('ui_help_icons_count', s.count.toLocaleString(), s.version)}
@@ -139,9 +139,9 @@ export function IconsGot({ got }: { readonly got: Search }) {
       return null;
     case 'failed':
       return (
-        <p data-testid="icons-failed" className="m-0 text-small wrap-anywhere whitespace-pre-wrap text-danger">
+        <NoteBox testid="icons-failed" tone="mistake">
           {got.said}
-        </p>
+        </NoteBox>
       );
     case 'found': {
       const { total, icons, none } = got.found;

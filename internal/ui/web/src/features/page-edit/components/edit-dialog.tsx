@@ -4,6 +4,7 @@ import { Button } from '@/components/button';
 import { Dialog, DialogActions, DialogClose, DialogHead } from '@/components/dialog';
 import { FIELD, HINT, TEXT } from '@/components/fields';
 import { ChevronIcon, EditIcon } from '@/components/icons';
+import { NoteBox } from '@/components/note-box';
 import { saveEdit as pageSave, type EditSaved, type EditValues } from '@/features/page-edit/stores/save-edit';
 import { useHold } from '@/hooks/use-hold';
 import { t } from '@/lib/t';
@@ -185,14 +186,9 @@ export function EditDialog({ target, onClosed, save = pageSave }: EditDialogProp
           </span>
           <input id="edit-desc" data-testid="text" className={TEXT} {...field('description')} />
         </label>
-        <p
-          id="edit-error"
-          role="alert"
-          hidden={!error}
-          className="m-0 rounded-menu bg-danger-soft px-3.5 py-2.5 whitespace-pre-wrap text-danger"
-        >
+        <NoteBox id="edit-error" tone="mistake" alert hidden={!error}>
           {error}
-        </p>
+        </NoteBox>
         <DialogActions>
           <DialogClose words="ui_cancel" />
           <Button id="edit-submit" kind="primary" type="submit">

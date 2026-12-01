@@ -15,3 +15,9 @@ export interface Mistake {
   column?: number;
   text: string;
 }
+
+// Drawing is what keeps one's own from being read, the server's usererr.Report: the mistakes, or floe's own failure
+export interface Drawing {
+  mistakes?: Mistake[];
+  failure?: string;
+}

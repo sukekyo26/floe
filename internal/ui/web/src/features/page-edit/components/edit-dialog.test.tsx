@@ -23,7 +23,7 @@ describe(EditDialog, () => {
     expect(html).toMatch(/id="edit-target"[^>]*>\/tmp\/a.html</);
     expect(html).toMatch(/<input[^>]*id="edit-name"[^>]*placeholder="ui_title_from_file:undefined"[^>]*value="A"/);
     expect(html).toMatch(/<details id="edit-more"(?![^>]*open)/);
-    expect(html).toMatch(/<p id="edit-error"[^>]*hidden=""/);
+    expect(html).toMatch(/<div id="edit-error"[^>]*hidden=""/);
   });
 
   it('tells the folded slug and project as typed', () => {

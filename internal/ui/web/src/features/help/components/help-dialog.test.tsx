@@ -35,10 +35,10 @@ const READ: HelpRead = {
   dirs: { templates: '/t/templates', parts: '/t/parts', themes: '/t/themes' },
 };
 
-const draw = (open: Section, screen: Screen = 'list', read: HelpRead | null = READ) => {
+const draw = (open: Section, screen: Screen = 'list', read: HelpRead | null = READ, failed = '') => {
   testBoot();
   const lists = createHelpLists({ readHelp: () => Promise.reject(new Error('unread')) });
-  lists.state.set({ opened: 1, read, failed: '' });
+  lists.state.set({ opened: 1, read, failed });
   return renderToString(
     <HelpDialog open={open} screen={screen} mac={false} onClosed={() => undefined} lists={lists} />,
   );
@@ -81,13 +81,21 @@ describe(HelpDialog, () => {
     expect(draw('floe')).toContain('ui_help_can_versions_text:20');
   });
 
-  it('says why the lists are not there', () => {
-    expect.assertions(1);
+  it('says why the lists are not there, in a mistake’s box: one’s own mistakes at their place, floe’s failure as its own', () => {
+    expect.assertions(3);
     const html = draw('templates', 'list', {
       ...READ,
-      drawing: { mistakes: [{ file: 'parts/x/part.html', text: 'bad' }] },
+      drawing: { mistakes: [{ file: 'parts/x/part.html', line: 2, column: 5, text: 'bad' }] },
     });
-    expect(html).toMatch(/ui_help_lists_broken.*parts\/x\/part\.html: bad/s);
+    expect(html).toMatch(
+      /data-testid="own-mistakes"[^>]*>.*M10\.3 4\.2.*ui_help_lists_broken.*parts\/x\/part\.html:2:5: bad/s,
+    );
+    expect(draw('templates', 'list', { ...READ, drawing: { failure: 'stopped' } })).toMatch(
+      /data-testid="own-mistakes"[^>]*>.*ui_own_read_failed.*stopped/s,
+    );
+    expect(draw('templates', 'list', null, 'ui_help_lists_failed:down')).toMatch(
+      /<div class="[^"]*bg-danger-soft[^"]*"><svg[^>]*><path d="M10\.3 4\.2.*ui_help_lists_failed:down/s,
+    );
   });
 
   it('tells the task mode among the settings, not on the task list, and what a task’s URLs are for', () => {
@@ -137,7 +145,7 @@ describe(HelpDialog, () => {
       /data-testid="icons-none"[^>]*>no icon holds &quot;zz&quot;/,
     );
     expect(got({ kind: 'failed', said: 'run floe icons fetch aws' })).toMatch(
-      /data-testid="icons-failed"[^>]*>run floe/,
+      /data-testid="icons-failed"[^>]*>.*?run floe/s,
     );
   });
 

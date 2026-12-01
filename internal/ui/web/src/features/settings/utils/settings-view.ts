@@ -1,5 +1,5 @@
 import type { ThemesRead } from '@/features/settings/api/themes';
-import type { Mistake } from '@/types/kit';
+import type { Drawing } from '@/types/kit';
 import type { MessageKey } from '@/types/messages.gen';
 import type { Page } from '@/types/page';
 
@@ -61,7 +61,7 @@ export interface Card {
 export type Now =
   | { kind: 'reading' }
   | { kind: 'failed'; why: string }
-  | { kind: 'ownBroken' }
+  | { kind: 'ownBroken'; drawing: Drawing }
   | { kind: 'settingsBroken' }
   | { kind: 'now'; name: string }
   | { kind: 'gone'; name: string }
@@ -73,22 +73,13 @@ export interface Cards {
   cards: Card[];
   // checked is the card chosen as they are drawn; null for none
   checked: string | null;
-  // mistakes are those that stop every drawing, in the cards' place
-  mistakes: string[];
 }
-
-// toldAt is a mistake at its place as the CLI words it
-export const toldAt = (m: Mistake): string =>
-  (m.file ? `${[m.file, m.line, m.line && m.column].filter(Boolean).join(':')}: ` : '') + m.text;
 
 // themeCards are the cards of the default's choice or of a page's: unset is the first card's about, of a page's
 export function themeCards(read: ThemesRead | null, failed: string, pageTheme: string | null): Cards {
-  if (failed) return { now: { kind: 'failed', why: failed }, cards: [], checked: null, mistakes: [] };
-  if (!read) return { now: { kind: 'reading' }, cards: [], checked: null, mistakes: [] };
-  if (read.drawing) {
-    const mistakes = [...(read.drawing.mistakes ?? []).map(toldAt), read.drawing.failure ?? ''].filter(Boolean);
-    return { now: { kind: 'ownBroken' }, cards: [], checked: null, mistakes };
-  }
+  if (failed) return { now: { kind: 'failed', why: failed }, cards: [], checked: null };
+  if (!read) return { now: { kind: 'reading' }, cards: [], checked: null };
+  if (read.drawing) return { now: { kind: 'ownBroken', drawing: read.drawing }, cards: [], checked: null };
   const cards = (now: (name: string) => boolean) =>
     read.themes.map((th) => ({ name: th.name, about: th.about, dir: th.dir, now: now(th.name) }));
   if (pageTheme !== null) {
@@ -97,7 +88,6 @@ export function themeCards(read: ThemesRead | null, failed: string, pageTheme: s
       now: there ? { kind: 'pageMore' } : { kind: 'pickedGone', name: pageTheme },
       cards: cards(() => false),
       checked: there ? pageTheme : null,
-      mistakes: [],
     };
   }
   const shown = read.default || 'default';
@@ -110,7 +100,7 @@ export function themeCards(read: ThemesRead | null, failed: string, pageTheme: s
         : { kind: 'gone', name: shown };
   const drawn = cards((name) => name === shown && there && read.settings === undefined);
   // The default as it is, or the first card where it is none of them
-  return { now, cards: drawn, checked: drawn.find((c) => c.now)?.name ?? drawn[0]?.name ?? null, mistakes: [] };
+  return { now, cards: drawn, checked: drawn.find((c) => c.now)?.name ?? drawn[0]?.name ?? null };
 }
 
 // pageShown is the page whose themes the settings draw: the one opened for, from the first draw of the opening (the

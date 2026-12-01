@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '@/components/button';
 import { Dialog, DialogActions, DialogClose } from '@/components/dialog';
 import { NoteBox } from '@/components/note-box';
+import { OwnMistakes } from '@/components/own-mistakes';
 import { SAMPLE_GRID } from '@/components/sample-card';
 import { BackChevronIcon, ChevronIcon, SettingsIcon, TaskModeIcon, ThemeIcon } from '@/components/icons';
 import { ThemeCard } from '@/features/settings/components/theme-card';
@@ -37,18 +38,39 @@ const ITEM =
 const DOT = 'grid size-9.5 flex-none place-items-center rounded-full bg-subtle [&_svg]:size-4.5';
 const WHAT = 'grid min-w-0 flex-1 gap-0.5 [&_b]:text-body [&_small]:text-small [&_small]:text-muted';
 
-// NowLine is the line over the cards: what the theme is now, or why there are none
+// mistaken says the cards' line is a mistake, said in a box of its own (NowMistake) instead
+const mistaken = (now: Now): boolean =>
+  now.kind === 'failed' || now.kind === 'ownBroken' || now.kind === 'settingsBroken';
+
+// NowMistake is why there are no cards, or that settings.json cannot be read: one's own mistakes in the cards' place,
+// in a box that shrinks and scrolls, so that many keep the buttons in the modal
+function NowMistake({ now }: { readonly now: Now }) {
+  switch (now.kind) {
+    case 'failed':
+      return <NoteBox tone="mistake">{now.why}</NoteBox>;
+    case 'settingsBroken':
+      return <NoteBox tone="mistake">{t('ui_theme_settings_broken')}</NoteBox>;
+    case 'ownBroken':
+      return (
+        <div className="min-h-0 shrink overflow-auto">
+          <OwnMistakes drawing={now.drawing} title="ui_theme_own_broken" />
+        </div>
+      );
+    default:
+      return null;
+  }
+}
+
+// NowLine is the line over the cards: what the theme is now
 function NowLine({ now }: { readonly now: Now }) {
   const gone = <span className="font-semibold text-danger">{t('ui_theme_gone')}</span>;
   switch (now.kind) {
+    // Nothing is read yet, or a mistake says it in its box (NowMistake)
     case 'reading':
-      return null;
     case 'failed':
-      return now.why;
     case 'ownBroken':
-      return <span className="font-semibold text-danger">{t('ui_theme_own_broken')}</span>;
     case 'settingsBroken':
-      return <span className="font-semibold text-danger">{t('ui_theme_settings_broken')}</span>;
+      return null;
     case 'now':
       return (
         <>
@@ -213,9 +235,9 @@ export function SettingsDialog({
             </p>
           </div>
         </div>
-        <p id="settings-broken" hidden={view.broken === null} className="m-0 text-small font-semibold text-danger">
+        <NoteBox id="settings-broken" tone="mistake" hidden={view.broken === null}>
           {view.broken}
-        </p>
+        </NoteBox>
         <div id="settings-list" ref={list} hidden={!view.list} className="grid gap-2.5">
           {(['theme', 'mode'] as const).map((part) => (
             <button
@@ -252,22 +274,18 @@ export function SettingsDialog({
         <NoteBox id="theme-keep" hidden={!view.themes || page !== null} title={t('ui_theme_keep')}>
           {t('ui_theme_keep_more')}
         </NoteBox>
-        <p id="theme-now" hidden={!view.themes} className="m-0 text-small text-muted">
+        <p id="theme-now" hidden={!view.themes || mistaken(cards.now)} className="m-0 text-small text-muted">
           <NowLine now={cards.now} />
         </p>
+        {view.themes ? <NowMistake now={cards.now} /> : null}
         <div
           id="theme-grid"
           ref={grid}
           role="radiogroup"
           aria-labelledby="settings-title"
-          hidden={!view.themes}
+          hidden={!view.themes || cards.now.kind === 'ownBroken'}
           className={`-m-1 min-h-0 shrink overflow-auto p-1 ${SAMPLE_GRID} max-[600px]:grid-cols-2 max-[600px]:gap-2.5`}
         >
-          {cards.mistakes.length > 0 ? (
-            <p className="m-0 rounded-small bg-danger-soft px-4 py-3 font-mono text-small wrap-anywhere whitespace-pre-wrap text-danger">
-              {cards.mistakes.join('\n')}
-            </p>
-          ) : null}
           {/* Closed, no card: the samples' frames are taken away with them */}
           {(open ? cards.cards : []).map((card) => (
             <ThemeCard

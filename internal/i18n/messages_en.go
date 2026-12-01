@@ -943,6 +943,7 @@ var messagesEN = map[string]string{
 	"ui_keys_now":                  "This screen",
 	"ui_help_lists_failed":         "Failed to load the lists: %s",
 	"ui_help_lists_broken":         "Your own templates, parts or themes have mistakes:",
+	"ui_own_read_failed":           "Failed to read the templates, parts and themes: %s",
 	"ui_help_group_use":            "Using floe",
 	"ui_help_group_pages":          "How pages work",
 	"ui_help_can":                  "What the management page does",

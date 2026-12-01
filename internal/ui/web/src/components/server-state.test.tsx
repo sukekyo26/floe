@@ -28,6 +28,8 @@ describe(ErrorBar, () => {
     const notice = createNotice();
     expect(renderToString(<ErrorBar notice={notice} />)).toContain('hidden=""');
     notice.say('failed');
-    expect(renderToString(<ErrorBar notice={notice} />)).toMatch(/role="alert"(?![^>]*hidden)[^>]*>failed</);
+    expect(renderToString(<ErrorBar notice={notice} />)).toMatch(
+      /id="error" role="alert"(?![^>]*hidden)[^>]*>.*failed</s,
+    );
   });
 });

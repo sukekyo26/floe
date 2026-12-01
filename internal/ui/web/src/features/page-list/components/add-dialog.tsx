@@ -4,6 +4,7 @@ import { Button } from '@/components/button';
 import { Dialog, DialogActions, DialogClose, DialogHead } from '@/components/dialog';
 import { FIELD, HINT, TEXT } from '@/components/fields';
 import { LinkMark } from '@/components/icons';
+import { NoteBox } from '@/components/note-box';
 import { addLink as pageAddLink, type AddLink, type AddValues } from '@/features/page-list/stores/add-link';
 import { useHold } from '@/hooks/use-hold';
 import { useStore } from '@/hooks/use-store';
@@ -82,14 +83,9 @@ export function AddDialog({ open, onClosed, add = pageAddLink }: AddDialogProps)
           </span>
           <input id="add-desc" data-testid="text" className={TEXT} {...field('description')} />
         </label>
-        <p
-          id="add-error"
-          role="alert"
-          hidden={!error}
-          className="m-0 rounded-menu bg-danger-soft px-3.5 py-2.5 whitespace-pre-wrap text-danger"
-        >
+        <NoteBox id="add-error" tone="mistake" alert hidden={!error}>
           {error}
-        </p>
+        </NoteBox>
         <DialogActions>
           <DialogClose id="add-cancel" words="ui_cancel" />
           <Button id="add-submit" kind="primary" type="submit">

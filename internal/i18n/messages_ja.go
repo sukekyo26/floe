@@ -931,6 +931,7 @@ var messagesJA = map[string]string{
 	"ui_keys_now":                  "今の画面",
 	"ui_help_lists_failed":         "一覧の読み込みに失敗しました：%s",
 	"ui_help_lists_broken":         "自作のテンプレート・部品・テーマに誤りがあります。",
+	"ui_own_read_failed":           "テンプレート・部品・テーマの読み込みに失敗しました：%s",
 	"ui_help_group_use":            "使い方",
 	"ui_help_group_pages":          "ページの仕組み",
 	"ui_help_can":                  "管理ページでできること",

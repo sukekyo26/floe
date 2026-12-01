@@ -8,6 +8,7 @@ import { focusOn } from '@/components/focus-places';
 import { HitRow } from '@/components/hit-row';
 import { PlusIcon } from '@/components/icons';
 import { KeyHint } from '@/components/key-hint';
+import { NoteBox } from '@/components/note-box';
 import { RowSub } from '@/components/row-sub';
 import { AddNameDialog, type AddNameOpen } from '@/features/tasks/components/add-name-dialog';
 import { moveAsk as ask0, type MoveAsk } from '@/features/tasks/stores/move-ask';
@@ -333,14 +334,9 @@ function AddPageBody({
           {t(all.length === 0 ? 'ui_page_add_none' : 'ui_nomatch')}
         </strong>
       </div>
-      <p
-        id="add-page-error"
-        role="alert"
-        hidden={!error}
-        className="m-0 rounded-menu bg-danger-soft px-3.5 py-2.5 whitespace-pre-wrap text-danger"
-      >
+      <NoteBox id="add-page-error" tone="mistake" alert hidden={!error}>
         {error}
-      </p>
+      </NoteBox>
       <DialogActions>
         <DialogClose />
       </DialogActions>

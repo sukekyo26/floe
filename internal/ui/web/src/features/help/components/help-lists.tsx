@@ -1,5 +1,7 @@
 import { useRef } from 'react';
 
+import { NoteBox } from '@/components/note-box';
+import { OwnMistakes } from '@/components/own-mistakes';
 import { SAMPLE_GRID, SampleCard } from '@/components/sample-card';
 import type { HelpRead } from '@/features/help/api/help';
 import type { HelpState } from '@/features/help/stores/help';
@@ -15,19 +17,9 @@ export type Listed = 'templates' | 'parts' | 'themes';
 
 // Why the lists are not shown: still read, failed, or one's own that cannot be read, its mistakes as the server words them
 export function ListsWhy({ state }: { readonly state: HelpState }) {
-  if (state.failed) return <p className="m-0 text-small font-semibold text-danger">{state.failed}</p>;
+  if (state.failed) return <NoteBox tone="mistake">{state.failed}</NoteBox>;
   const drawing = state.read?.drawing;
-  if (!drawing) return null;
-  const said =
-    drawing.failure ?? (drawing.mistakes ?? []).map((m) => (m.file ? `${m.file}: ${m.text}` : m.text)).join('\n');
-  return (
-    <div className="grid gap-1.5">
-      <p className="m-0 text-small font-semibold text-danger">{t('ui_help_lists_broken')}</p>
-      <p className="m-0 rounded-small bg-danger-soft px-4 py-3 font-mono text-small wrap-anywhere whitespace-pre-wrap text-danger">
-        {said}
-      </p>
-    </div>
-  );
+  return drawing ? <OwnMistakes drawing={drawing} title="ui_help_lists_broken" /> : null;
 }
 
 // Cards are entries, a card each: its sample the server draws (every template and theme, a part with an example) with a
