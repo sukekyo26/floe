@@ -51,7 +51,7 @@ it, are printed as file:line:column: warning: message.
 
 --link registers a file in place instead of storing a page. An HTML file is shown as it is, and the
 files under its directory are served for its relative references. A data file is drawn each time
-its page is opened, and saving it, a part, theme or template of one's own, or fetching icons
+its page is opened, and saving it, a template, part or theme of one's own, or fetching icons
 reloads the open tab; saving an image it shows does not. A folder is listed on the management page,
 a directory at a time as it is opened, with the HTML files under it (none under a name starting with
 a dot), each shown as a linked HTML file is. A link is in the project of its file's directory (for

@@ -10,8 +10,8 @@
 .floe/
   repository.yaml         設定（floe の版と、文書の置き場所）
   templates/api-spec/     page.html・schema.json・example.yaml など
-  parts/                  自分の部品（あれば）
-  themes/                 自分のテーマ（あれば）
+  parts/                  自作の部品（あれば）
+  themes/                 自作のテーマ（あれば）
 <documents>/
   orders.yaml             直すデータファイル
   orders.html             そのページ（floe repository render が書く）
@@ -131,7 +131,7 @@ floe publish --link <documents>
 
 マシンごとに 1 回走らせます。フォルダは管理ページの 1 行になり、ページは木で並びます（[links.ja.md](links.ja.md#フォルダ)）。開いているページは、描き直すと読み直されます。
 
-リポジトリのテンプレートで描く `<documents>` のデータファイルは publish しません。サーバーはリポジトリのでなく自分のテンプレートで描くので、そのデータファイルを断ります（`unknown template "api-spec"`）。`floe publish` は `.floe/repository.yaml` を読みません。
+リポジトリのテンプレートで描く `<documents>` のデータファイルは publish しません。サーバーはリポジトリのでなく自作のテンプレートで描くので、そのデータファイルを断ります（`unknown template "api-spec"`）。`floe publish` は `.floe/repository.yaml` を読みません。
 
 ## エージェントに知らせる
 

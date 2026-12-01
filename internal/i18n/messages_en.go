@@ -550,7 +550,7 @@ var messagesEN = map[string]string{
 	"help_icons_lucide":        "Line icons of people, things, arrows and more, built into floe.",
 	"ui_settings":              "Settings",
 	"ui_theme_load_failed":     "Failed to load the themes: %s",
-	"ui_theme_own_broken":      "A theme can be chosen once your own parts, themes and templates are fixed",
+	"ui_theme_own_broken":      "A theme can be chosen once your own templates, parts and themes are fixed",
 	"ui_theme_settings_broken": "Failed to read the settings. Choosing a theme writes them again",
 	"ui_theme_now_label":       "Set now: ",
 	"ui_theme_keep":            "The pages there are now keep their themes",
