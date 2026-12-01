@@ -38,10 +38,10 @@ diagram:
         y: 20
         direction: right
         nodes:
-          - icon: { name: db, icon: lucide/database, label: '注文のデータベース' }
+          - icon: { name: db, icon: lucide/database, label: '受注データベース' }
           - box: { name: web, rows: ['Web アプリ'] }
           - icon: { name: browser, icon: lucide/app-window, label: 'ブラウザ' }
-          - box: { name: log, rows: ['出力ログ'] }
+          - icon: { name: log, icon: lucide/file-text, label: '出力ログ' }
         edges:
           - { from: db, to: web, label: '1,000 行ずつ' }
           - { from: web, to: browser, label: 'CSV' }

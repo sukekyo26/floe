@@ -44,7 +44,7 @@ diagram:
           - icon: { name: db, icon: lucide/database, label: 'orders database' }
           - box: { name: web, rows: ['Web app'] }
           - icon: { name: browser, icon: lucide/app-window, label: 'Browser' }
-          - box: { name: log, rows: ['Export log'] }
+          - icon: { name: log, icon: lucide/file-text, label: 'Export log' }
         edges:
           - { from: db, to: web, label: '1,000 rows' }
           - { from: web, to: browser, label: 'CSV' }
