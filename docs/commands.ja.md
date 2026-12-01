@@ -23,23 +23,23 @@
 | `floe repository render [data.yaml]...` | リポジトリの文書のページを、`.floe/` のテンプレート・部品・テーマで描いて書く |
 | `floe repository check [data.yaml]...` | リポジトリのテンプレート・部品・テーマと、文書とそのページを、何も書かずに確かめる |
 | `floe repository template\|part\|theme …` | `floe template`・`floe part`・`floe theme` の命令を、リポジトリの `.floe/` で動かす（`theme default` は無い） |
-| `floe repository guide` | 文書をリポジトリに置き、自分のテンプレートで描き、CI で確かめる方法を出す |
+| `floe repository guide` | 文書をリポジトリに置き、自作のテンプレートで描き、CI で確かめる方法を出す |
 | `floe rebuild` | 保存したページを、今のテンプレート・部品・テーマで描き直す |
 | `floe template list` | テンプレートを並べる |
 | `floe template show <名前> [ファイル]` | テンプレートのテーマと、読むファイルの並びを出す。ファイル名を足すと、そのファイルを書いたとおりに |
-| `floe template new <名前>` | 埋めて使う自分のテンプレートを作る（floe が受ける最小のものに、viewport を足したもの） |
-| `floe template check` | 自分のテンプレートを確かめる |
-| `floe template guide` | 自分のテンプレートの作り方を出す |
+| `floe template new <名前>` | 自作のテンプレートを、埋めて使う形で作る（floe が受ける最小のものに、viewport を足したもの） |
+| `floe template check` | 自作のテンプレートを確かめる |
+| `floe template guide` | 自作のテンプレートの作り方を出す |
 | `floe part list` | floe のテンプレートの節に書ける部品を並べる。全部の部品・見た目・共有の schema を並べることもできる |
 | `floe part show <名前> [ファイル]` | 部品・見た目・共有の schema（`html` なら `any.json`）と、読むファイルの並びを出す。ファイル名を足すと、そのファイルを書いたとおりに |
-| `floe part new <名前>` | 埋めて使う最小の自分の部品を作る |
-| `floe part check` | 自分の部品・見た目・共有の schema・テーマを確かめる |
-| `floe part guide` | 自分の部品・見た目・共有の schema の作り方を出す |
+| `floe part new <名前>` | 自作の部品を、埋めて使う最小の形で作る |
+| `floe part check` | 自作の部品・見た目・共有の schema・テーマを確かめる |
+| `floe part guide` | 自作の部品・見た目・共有の schema の作り方を出す |
 | `floe theme list` | テーマを並べる |
 | `floe theme show <名前> [ファイル]` | テーマと、読むファイルの並びを出す。ファイル名を足すと、そのファイルを書いたとおりに |
-| `floe theme new <名前>` | 埋めて使う最小の自分のテーマを作る |
-| `floe theme check` | 自分の部品・見た目・共有の schema・テーマを、`floe part check` と同じに確かめる |
-| `floe theme guide` | 自分のテーマの作り方を出す |
+| `floe theme new <名前>` | 自作のテーマを、埋めて使う最小の形で作る |
+| `floe theme check` | 自作の部品・見た目・共有の schema・テーマを、`floe part check` と同じに確かめる |
+| `floe theme guide` | 自作のテーマの作り方を出す |
 | `floe theme default` | 管理ページの設定で選んだ既定のテーマを出す |
 | `floe list` | ページを新しい順に並べる |
 | `floe info <slug>` | ページのプロジェクト・タスク・データファイルなど、floe が持つものを出す |
@@ -163,7 +163,7 @@ floe render --check docs/*.yaml            # CI で：書き直していない�
 
 ## `floe rebuild`
 
-保存した各ページを、写したデータファイルと画像から、今のテンプレート・部品・テーマでサーバーに描き直させ、変わったページと、保存したページが無くなったページを置き換えます。自分のテンプレート・部品・テーマを変えた後や、floe を上げた後に走らせます。
+保存した各ページを、写したデータファイルと画像から、今のテンプレート・部品・テーマでサーバーに描き直させ、変わったページと、保存したページが無くなったページを置き換えます。自作のテンプレート・部品・テーマを変えた後や、floe を上げた後に走らせます。
 
 - 描けなくなったページは前のままにし、誤りを言います（終了コード 1）。元のデータファイルを直してもう一度 publish するか、テンプレートを直すか、ページのテーマを選び直してください（管理ページでページの「…」の「テーマ」）。1 つのページのメモリか時間（`floe publish` の節）を超えたページもそう言い、ほかのページは描き続けます。
 - コマンドを止める（Ctrl+C）と描くのも止まり、まだ描き直していないページは前のままです。もう一度走らせてください。
@@ -174,7 +174,7 @@ floe render --check docs/*.yaml            # CI で：書き直していない�
 
 ## `floe template list`
 
-floe と自分のテンプレートを 1 行ずつ、タブで区切った 4 列で出します。名前、場所（`floe`、または自分のテンプレートのディレクトリ）、形（データファイルの鍵。下の part list の節）、`schema.json` の説明です。自分のテンプレートは、同じ名前の floe のものを隠します。テンプレートの書き方は [templates.md](agents/templates.md) にあります。
+floe と自作のテンプレートを 1 行ずつ、タブで区切った 4 列で出します。名前、場所（`floe`、または自作のテンプレートのディレクトリ）、形（データファイルの鍵。下の part list の節）、`schema.json` の説明です。自作のテンプレートは、同じ名前の floe のものを隠します。テンプレートの書き方は [templates.md](agents/templates.md) にあります。
 
 ## `floe template new <名前>`
 
@@ -185,9 +185,9 @@ floe と自分のテンプレートを 1 行ずつ、タブで区切った 4 列
 
 ## `floe template check`
 
-`FLOE_TEMPLATES_DIR` のテンプレートを、自分の部品・テーマとともに `floe part check` と同じに読み、自分の各テンプレートの `example.yaml` と、あれば `example.ja.yaml`（同じものを日本語で書いたもの。管理ページのヘルプが日本語のときの見本の絵に使います）を `floe check` と同じに描き、自分の部品の見本を `floe part check` と同じに描きます。
+`FLOE_TEMPLATES_DIR` のテンプレートを、自作の部品・テーマとともに `floe part check` と同じに読み、自作のテンプレートそれぞれの `example.yaml` と、あれば `example.ja.yaml`（同じものを日本語で書いたもの。管理ページのヘルプが日本語のときの見本の絵に使います）を `floe check` と同じに描き、自作の部品の見本を `floe part check` と同じに描きます。
 
-- 誤りを出します（終了コード 1）。まずファイルの誤りを出し、ファイルに誤りが無ければ見本を描きます。その後に、描けた見本の警告を出します。誤りが無ければ、読んだ置き場所と、そこで確かめた自分のテンプレートの名前、描いた見本（テンプレートのものと部品のものを分けて。日本語版は `<名前> ja`。無ければ none）を、標準エラーに 1 行出します（終了コード 0）：`checked your own templates in /home/u/.config/floe/templates: 1 (memo); examples drawn: 1 (memo); your parts' examples drawn: none`。
+- 誤りを出します（終了コード 1）。まずファイルの誤りを出し、ファイルに誤りが無ければ見本を描きます。その後に、描けた見本の警告を出します。誤りが無ければ、読んだ置き場所と、そこで確かめた自作のテンプレートの名前、描いた見本（テンプレートのものと部品のものを分けて。日本語版は `<名前> ja`。無ければ none）を、標準エラーに 1 行出します（終了コード 0）：`checked your own templates in /home/u/.config/floe/templates: 1 (memo); examples drawn: 1 (memo); your parts' examples drawn: none`。
 - テンプレートの中で floe が読まないファイル（`template.yaml` など）は断ります。テンプレートが持つのは `page.html`・`schema.json`・`example.yaml` と、要るなら `page.css`・`computed.yaml`・`checks.yaml`・`words.yaml`・`example.ja.yaml`・`assets/` です。
 - 描くのに使えるのは `floe check` と同じに、メモリ 512 MiB と、見本（テンプレートのものも部品のものも）1 つにつき 30 秒までです。どちらかを超えると、floe は描くのを止め、描いていた見本にそれを言います（終了コード 1）。
 
@@ -195,15 +195,15 @@ floe と自分のテンプレートを 1 行ずつ、タブで区切った 4 列
 
 ## `floe template guide`
 
-自分のテンプレートの作り方 [templates.md](agents/templates.md) を、全部出します。ファイル、それぞれに書くこと、floe が確かめることです。docs そのもので、エージェントがテンプレートを書く前に読みます。引数は取りません。
+自作のテンプレートの作り方 [templates.md](agents/templates.md) を、全部出します。ファイル、それぞれに書くこと、floe が確かめることです。docs そのもので、エージェントがテンプレートを書く前に読みます。引数は取りません。
 
 ## `floe part list`
 
-floe のテンプレートの節に書ける部品（floe の `any.json` の鍵と、そこに加わる自分の部品）を 1 行ずつ、タブで区切った 4 列で出します。名前、場所（`floe` か、自分の部品のディレクトリ）、形、説明です。`html` は HTML を字で取り、`schema.json` はありません。`floe part show html any.json` が、鍵 `html` を持つ `any.json` の全体を出します。自分の部品は `any` に加わりますが、`floe part show any any.json` が出すのは、書いてあるとおりの floe の `any.json` です。
+floe のテンプレートの節に書ける部品（floe の `any.json` の鍵と、そこに加わる自作の部品）を 1 行ずつ、タブで区切った 4 列で出します。名前、場所（`floe` か、自作の部品のディレクトリ）、形、説明です。`html` は HTML を字で取り、`schema.json` はありません。`floe part show html any.json` が、鍵 `html` を持つ `any.json` の全体を出します。自作の部品は `any` に加わりますが、`floe part show any any.json` が出すのは、書いてあるとおりの floe の `any.json` です。
 
 形は、その値の書き方です。鍵を名前の順に並べ、項目の並びなら頭に `[] `、どれか 1 つだけを書く鍵なら頭に `one of ` を付けます。字なら format の名前（`markdown`・`html`）、floe の部品そのものなら部品の名前です。`-` は、一覧が言わない形です。`floe part show <名前>`（`template show`・`theme show`）の `files:` の行が読むファイルを名指し、`floe diagram example <種類>` が見本を出し、`floe diagram guide` が図の書き方を言います。テンプレートの形には、どのデータファイルにも書ける `template`・`lang`・`theme`・`title` も入ります。
 
-`--all` を付けると、自分の schema が `$ref` で名指せる部品・見た目・共有の schema を、floe のものも自分のものも、同じ列で出します。場所は `floe` か、自分のもののディレクトリです。`floe:///parts/html.json` は無いので、`html` は入りません。
+`--all` を付けると、自分の schema が `$ref` で名指せる部品・見た目・共有の schema を、floe のものも自作のものも、同じ列で出します。場所は `floe` か、自作のもののディレクトリです。`floe:///parts/html.json` は無いので、`html` は入りません。
 
 ## `floe part new <名前>`
 
@@ -213,17 +213,17 @@ floe のテンプレートの節に書ける部品（floe の `any.json` の鍵�
 
 ## `floe part check`
 
-`FLOE_PARTS_DIR` の部品・見た目・共有の schema と `FLOE_THEMES_DIR` のテーマを floe のものの上で読み、すべての誤りを出します（終了コード 1）。共有の schema は、どれかの schema が名指すかによらず、その根から確かめます。自分の部品があれば、floe のテンプレートもそれとともにコンパイルし、`example.yaml`・`example.ja.yaml` のある部品はそれを floe のテンプレートで描きます（その誤りはそのファイルで言います）。正しければ、読んだ置き場所と、そこにある自分のものの名前、描いた見本（日本語版は `<部品名> ja`。無ければ none）を、標準エラーに 1 行出します（終了コード 0）：`checked your own parts in …/parts: 1 (quote); examples drawn: 2 (quote, quote ja); your own themes in …/themes: none`。`floe theme check` も同じです。テーマの `<部品名>.css` は部品があることを前提にするので、部品とテーマは一緒に確かめます。
+`FLOE_PARTS_DIR` の部品・見た目・共有の schema と `FLOE_THEMES_DIR` のテーマを floe のものの上で読み、すべての誤りを出します（終了コード 1）。共有の schema は、どれかの schema が名指すかによらず、その根から確かめます。自作の部品があれば、floe のテンプレートもそれとともにコンパイルし、`example.yaml`・`example.ja.yaml` のある部品はそれを floe のテンプレートで描きます（その誤りはそのファイルで言います）。正しければ、読んだ置き場所と、そこにある自作のものの名前、描いた見本（日本語版は `<部品名> ja`。無ければ none）を、標準エラーに 1 行出します（終了コード 0）：`checked your own parts in …/parts: 1 (quote); examples drawn: 2 (quote, quote ja); your own themes in …/themes: none`。`floe theme check` も同じです。テーマの `<部品名>.css` は部品があることを前提にするので、部品とテーマは一緒に確かめます。
 
 部品の中身は [parts.md](agents/parts.md)、テーマの中身は [themes.md](agents/themes.md) にあります。
 
 ## `floe part guide`
 
-自分の部品・見た目・共有の schema の作り方 [parts.md](agents/parts.md) を、全部出します。ファイル、`part.html` の関数、CSS の層、floe が確かめることです。docs そのもので、エージェントが部品を書く前に読みます。引数は取りません。
+自作の部品・見た目・共有の schema の作り方 [parts.md](agents/parts.md) を、全部出します。ファイル、`part.html` の関数、CSS の層、floe が確かめることです。docs そのもので、エージェントが部品を書く前に読みます。引数は取りません。
 
 ## `floe theme list`
 
-テーマを、floe のものも自分のものも 1 行に 1 つずつ、`floe part list` と同じタブ区切りの 4 列で出します。名前、場所（`floe` か、自分のテーマのディレクトリ）、形（テーマは値に書かないので `-`）と、説明（`theme.yaml` の `description:`。無ければ空）です。
+テーマを、floe のものも自作のものも 1 行に 1 つずつ、`floe part list` と同じタブ区切りの 4 列で出します。名前、場所（`floe` か、自作のテーマのディレクトリ）、形（テーマは値に書かないので `-`）と、説明（`theme.yaml` の `description:`。無ければ空）です。
 
 ## `floe theme new <名前>`
 
@@ -237,7 +237,7 @@ floe のテンプレートの節に書ける部品（floe の `any.json` の鍵�
 
 ## `floe theme guide`
 
-自分のテーマの作り方 [themes.md](agents/themes.md) を、全部出します。ファイルと、floe がそれを確かめる決まりです。docs そのもので、エージェントがテーマを書く前に読みます。引数は取りません。
+自作のテーマの作り方 [themes.md](agents/themes.md) を、全部出します。ファイルと、floe がそれを確かめる決まりです。docs そのもので、エージェントがテーマを書く前に読みます。引数は取りません。
 
 ## `floe theme default`
 
@@ -245,7 +245,7 @@ floe のテンプレートの節に書ける部品（floe の `any.json` の鍵�
 
 ## `floe template show <名前> [ファイル]` / `floe part show <名前> [ファイル]` / `floe theme show <名前> [ファイル]`
 
-floe のものか自分のものの、テンプレート・部品（見た目と共有の schema も）・テーマを出します。それで書く前や、写す前に読むためのものです。名前と説明、場所、読むファイルの並び（`files:`）を出します。ファイルの中身は出しません。
+floe のものか自作のものの、テンプレート・部品（見た目と共有の schema も）・テーマを出します。それで書く前や、写す前に読むためのものです。名前と説明、場所、読むファイルの並び（`files:`）を出します。ファイルの中身は出しません。
 
 - ファイル名を足すと（`floe part show code part.html`）、そのファイルだけを、先頭の BOM を除いて書いたとおりに出します。floe の部品の `part.html` で、`{{copyButton}}` などの関数の使い方が分かります。読まないファイルの名前は、読むファイルの並びを言って断ります。
 
@@ -427,7 +427,7 @@ edge [60,10]→[60,120] M60,10 V120
 - 根に鍵 `template` があるファイルはデータファイルで、テンプレートの schema で確かめた後の図を、`details`・`tabs`・`columns`・`entries`・`checks`・`options` の項目の `parts` の中も含めて、書いた順に読みます。ほかのファイルは spec です。図の外でも schema が断る誤りがあればファイルごと止まります（その下にあるものについて何も言えないため）。
 - 図ごとに、書いた場所（`file:line:column:`。spec は `file:`）、題、キャンバスの大きさの行を出します。その下に 1 行ずつ、部品の範囲、枠の見出し、線の道と両端、ラベルの範囲と、それが入る円を出します。
 - 置かれた所は標準出力に、誤りは標準エラーに出し、誤りがあれば終了コードは 1 です。検査で断る図も、参考として出します。直すと部品や線が動くことがあり、誤りのある `graph` は、できた分だけか、丸ごとありません。配置まで届かない図（YAML や schema の誤り、無い `example`）は、1 行も出しません。
-- データファイルのテンプレートと部品の checks は走らせず、ページのほかの所（format `html` の項目、画像、部品の関数が断るもの）も確かめません。ページ全体を確かめるのは `floe check` です。自分の部品が `{{diagram}}` で描く図は出ません。`template` を忘れたデータファイルは spec として読み、spec の言葉で断ります。`template` を書いた spec はページとして読みます。
+- データファイルのテンプレートと部品の checks は走らせず、ページのほかの所（format `html` の項目、画像、部品の関数が断るもの）も確かめません。ページ全体を確かめるのは `floe check` です。自作の部品が `{{diagram}}` で描く図は出ません。`template` を忘れたデータファイルは spec として読み、spec の言葉で断ります。`template` を書いた spec はページとして読みます。
 - 描くのに使えるのは `floe check` と同じに、メモリ 512 MiB と、ファイル 1 つにつき 30 秒までです。どちらかを超えると、floe は描くのを止め、描いていたファイルにそれを言います（終了コード 1）。
 
 ## `floe diagram example [種類]`
@@ -482,7 +482,7 @@ edge [60,10]→[60,120] M60,10 V120
 - データファイルから描いたページのスクリプトは、ページの中身を `fetch`・XHR・ほかの所の画像・フォームで外へ送れません（ダウンロードしたものも）。リンクした HTML は、読むものを読みます。
 - ページは URL が名指す所（`/a/<slug>/#part`）で開き、ページの中で動いた先を URL に残すので、URL の写しや読み直しでその所が開きます。
 - 管理ページは、ページを 1 つのファイルでダウンロードします。保存したページかリンクしたファイルで、CSP を `<meta>` に入れます。
-- 管理ページの設定（一覧の上の帯の右端の歯車。幅が 40rem より広い窓で出ます。ページを全画面で開いたときは出ません）は、項目の一覧（新しいページのテーマ・モード。それぞれ今の値つき）で開きます。行を押すとその設定に進み、見出しの上の「設定」で一覧に戻ります。新しいページのテーマでは既定のテーマを選びます。floe のテーマと自分のテーマを、それぞれのテーマで描いた見本のページのカードから選びます。テーマを書いていないページは、初めて保存するときにそれを持ちます。保存済みのページは、保存し直しても変わりません（カードの上の囲みでもそう知らせます。1 つのページのテーマは、そのページの「…」の「テーマ」で変えます）。モードではタスクモードの入・切を選びます。入にすると、`floe guide` が Tasks の節の Ask after publishing を出し、エージェントは新しいページを publish するたびに、どのタスクのどのカテゴリに置くかを聞きます。エージェントが切り替えを知るのは、手引きを読み直したときです。保存先は両方を `settings.json` に持ち、片方を保存してももう片方は変わりません。`settings.json` を読めないと、データファイルから描く新しいページを断ります。どちらかを保存し直すと、書き直して直ります。
+- 管理ページの設定（一覧の上の帯の右端の歯車。幅が 40rem より広い窓で出ます。ページを全画面で開いたときは出ません）は、項目の一覧（新しいページのテーマ・モード。それぞれ今の値つき）で開きます。行を押すとその設定に進み、見出しの上の「設定」で一覧に戻ります。新しいページのテーマでは既定のテーマを選びます。floe のテーマと自作のテーマを、それぞれのテーマで描いた見本のページのカードから選びます。テーマを書いていないページは、初めて保存するときにそれを持ちます。保存済みのページは、保存し直しても変わりません（カードの上の囲みでもそう知らせます。1 つのページのテーマは、そのページの「…」の「テーマ」で変えます）。モードではタスクモードの入・切を選びます。入にすると、`floe guide` が Tasks の節の Ask after publishing を出し、エージェントは新しいページを publish するたびに、どのタスクのどのカテゴリに置くかを聞きます。エージェントが切り替えを知るのは、手引きを読み直したときです。保存先は両方を `settings.json` に持ち、片方を保存してももう片方は変わりません。`settings.json` を読めないと、データファイルから描く新しいページを断ります。どちらかを保存し直すと、書き直して直ります。
 - ページの「…」の「編集」で、題と説明を変え、折りたたまれた「URL 名とプロジェクト」の中で URL 名とプロジェクトを変えます。プロジェクトは、その中の「プロジェクト」にプロジェクトの名前を打ち込んで変えます。
 - ページの「…」の「テーマ」で、データファイルから描くページ（保存したページとリンク）のテーマを選びます。選んだテーマがページのテーマになり、最新の版を描き直します。前の版は描いたままです。rebuild しても続き、publish が `--theme` か `theme:` で別のテーマを名指すまで続きます。ほかのファイルのページに置き換える（`--force`）と、新しいページになります。リンクしたデータファイルは、ファイルの `theme:` が、リンクしたとき・最後に選んだときと違うテーマを名指すと、そのテーマで描きます。そのテーマで描けなければ、ページは前のままです。
 - 版が 2 つ以上ある保存したページは、どの 2 つの版の間でも、後の版のページそのもの（テーマも部品もそのまま）の上で違いを見られます。足した字は緑の下線、消えた字は元の場所に赤の打ち消し線で出ます。一覧・節・部品の中で消えたものは、前の版の形のまま、部品の後ろ（残ったものより前にあったものは部品の前）に打ち消し線で出ます。表の消えた行とセルは表の中の元の位置に、番号付きの一覧の項目は元の番号で出ます。変わった図と画像には枠が付き、その下で前の版を開けます。枠は、字の印で違いを見せられない所にだけ付きます。目次には変わった節が並び、`n` `p` で次・前の変わった所へ移ります。ページの上の「差分」から開き、新しい版を初めて開いたときは、前に読んだ版から何節変わったかを知らせます。差分を開いても既読になりません。閉じるとページを開くので既読になります。リンクとフォルダには版がありません。太字やリンクの先、CSS の違いは出ません。字の中の画像は alt で比べます。後の版が最新の差分はページのテーマで描かれ、前の版どうしの差分と、前の版を開いたときは、その版を描いたときのテーマで出ます。
@@ -496,20 +496,20 @@ edge [60,10]→[60,120] M60,10 V120
 | `FLOE_DIR` | ページの保存先。既定は `$XDG_DATA_HOME/floe`、無ければ `~/.local/share/floe`。 |
 | `FLOE_PORT` | ポート（既定は `7325`）。1〜65535 の 10 進の数。 |
 | `FLOE_ICONS_DIR` | `floe icons fetch` がアイコンのセットを 1 つずつディレクトリ（`aws`・`gcp`・`azure`）で置く所。組み込みの `lucide` には要らない。既定は `$XDG_DATA_HOME/floe-icons`、無ければ `~/.local/share/floe-icons`。 |
-| `FLOE_TEMPLATES_DIR` | 自分のテンプレートを 1 つずつディレクトリで置く所（[templates.md](agents/templates.md)）。既定は `$XDG_CONFIG_HOME/floe/templates`、無ければ `~/.config/floe/templates`。 |
-| `FLOE_PARTS_DIR` | 自分の部品・見た目・共有の schema の置き場所（[parts.md](agents/parts.md)）。既定は `$XDG_CONFIG_HOME/floe/parts`、無ければ `~/.config/floe/parts`。 |
-| `FLOE_THEMES_DIR` | 自分のテーマを 1 つずつディレクトリで置く所（[themes.md](agents/themes.md)）。既定は `$XDG_CONFIG_HOME/floe/themes`、無ければ `~/.config/floe/themes`。 |
+| `FLOE_TEMPLATES_DIR` | 自作のテンプレートを 1 つずつディレクトリで置く所（[templates.md](agents/templates.md)）。既定は `$XDG_CONFIG_HOME/floe/templates`、無ければ `~/.config/floe/templates`。 |
+| `FLOE_PARTS_DIR` | 自作の部品・見た目・共有の schema の置き場所（[parts.md](agents/parts.md)）。既定は `$XDG_CONFIG_HOME/floe/parts`、無ければ `~/.config/floe/parts`。 |
+| `FLOE_THEMES_DIR` | 自作のテーマを 1 つずつディレクトリで置く所（[themes.md](agents/themes.md)）。既定は `$XDG_CONFIG_HOME/floe/themes`、無ければ `~/.config/floe/themes`。 |
 | `BROWSER` | 新しいページを開くコマンド。既定は macOS では `open`、Windows では既定のブラウザ、ほかは `wslview` か `xdg-open`。 |
 
 `FLOE_*` のディレクトリは絶対パスにします。floe はどこで動かしても 1 つの所を読むので、相対パスは断り、どのシェルも読まなかった `~` で始まるものも断ります（`FLOE_PARTS_DIR is ~/x, a relative path; set it to an absolute path`）。相対の `XDG_DATA_HOME`・`XDG_CONFIG_HOME` は、XDG の決まりどおり無いものとします。
 
-コマンドは、自分が使う設定だけを、使うときに確かめます。設定したディレクトリが使えないとき（ディレクトリでない、読めない・書けない、自分のテンプレート・部品・テーマなら無い）は、変数の名前で断ります。
+コマンドは、自分が使う設定だけを、使うときに確かめます。設定したディレクトリが使えないとき（ディレクトリでない、読めない・書けない、自作のテンプレート・部品・テーマなら無い）は、変数の名前で断ります。
 
 ```text
 floe: FLOE_PARTS_DIR is /tmp/t/missing, which cannot be used as a directory (no such file or directory); make it a directory floe can use, or set FLOE_PARTS_DIR to another directory
 ```
 
-- `FLOE_TEMPLATES_DIR`・`FLOE_PARTS_DIR`・`FLOE_THEMES_DIR` は、ページを描くか自分のものを読むコマンド（`floe check`・`floe render`・`template` と `part` のコマンド、描くサーバー）が使うので、設定したものが無ければそれらを止めます。既定の場所が無ければ、自分のものは無いとし、floe のものだけで描きます。既定の場所があってもディレクトリでなければ断ります。
+- `FLOE_TEMPLATES_DIR`・`FLOE_PARTS_DIR`・`FLOE_THEMES_DIR` は、ページを描くか自作のものを読むコマンド（`floe check`・`floe render`・`template` と `part` のコマンド、描くサーバー）が使うので、設定したものが無ければそれらを止めます。既定の場所が無ければ、自作のものは無いとし、floe のものだけで描きます。既定の場所があってもディレクトリでなければ断ります。
 - `FLOE_DIR` はサーバーと、それを使う [サーバー](#サーバー) に挙げたコマンドが使い、無ければ作ります。`FLOE_ICONS_DIR` は icons のコマンド（無ければ作る）と、アイコンを置いた図（その図の所で）が使います。
 - `HOME`（Windows では `USERPROFILE`）が無い（または絶対パスでない）とき、ほかに既定の無いディレクトリは無いものとします。`floe check` は floe のテンプレート・部品・テーマだけで走り、そこに書くコマンド（`floe template new`、`FLOE_DIR` を使う `floe list` …）は変数を設定するよう求めます。
 - `FLOE_PARTS_DIR`・`FLOE_THEMES_DIR`・`FLOE_TEMPLATES_DIR` は重ねません。2 つが同じディレクトリか、一方がもう一方の中にあれば（symlink を通しても。まだ無いディレクトリへの symlink は、その先で比べます）、中を読む前に、2 つの変数の名前で断ります。設定したものは、まだ無くても比べます。コマンドは自分が読むものだけを比べ、既定の場所は有るときだけ比べます。`floe part new`・`floe theme new`・`floe template new` は、作るものがほかの種類の置き場所の中に入るか、それを含むなら、作らずに断ります。
@@ -524,9 +524,9 @@ floe は Windows 11（amd64・arm64。arm64 はビルドしているが試して
 
 - インストール：PowerShell（Windows PowerShell 5.1 か PowerShell 7）で `irm https://raw.githubusercontent.com/sukekyo26/floe/main/install.ps1 | iex` を実行すると、`floe.exe` が `%USERPROFILE%\.local\bin` に入ります。`FLOE_VERSION`・`FLOE_INSTALL_DIR`・`FLOE_INSTALL_TIMEOUT` は `install.sh` と同じです。`FLOE_ADD_TO_PATH=1` を付けるとそのフォルダをユーザーの `Path` に足し、付けなければ `Path` は変えません。ダウンロードが途中で止まった場合、PowerShell 7.4 以降は `FLOE_INSTALL_TIMEOUT` 秒で打ち切ります。Windows PowerShell 5.1 は、設定にかかわらず 5 分で打ち切ります。PowerShell 7.0〜7.3 は打ち切らず、時間切れになったことも表示しません。サーバーが上限より短い間隔で少しずつでも送り続けている間は、どの PowerShell も待ち続けます。
 - `floe.exe` には署名していません。出どころは `gh attestation verify floe.exe --repo sukekyo26/floe` で確かめられます。
-- 置き場所：Linux と同じく、ホーム（`%USERPROFILE%`。`HOME` は読みません）の下です。ページは `%USERPROFILE%\.local\share\floe`、アイコンのセットは `%USERPROFILE%\.local\share\floe-icons`、自分のテンプレート・部品・テーマは `%USERPROFILE%\.config\floe\templates`・`…\parts`・`…\themes`。`XDG_DATA_HOME`・`XDG_CONFIG_HOME` と `FLOE_*` の設定は Linux と同じく読み、どれもドライブ付きの絶対パスにします（`C:\floe\pages`）。floe は `~` を開かず、PowerShell も引用符の中では開きません。`$env:FLOE_DIR = '~\x'` は断られます（`FLOE_DIR is ~\x, a relative path; set it to an absolute path`）。`"$env:USERPROFILE\x"` と書いてください。
+- 置き場所：Linux と同じく、ホーム（`%USERPROFILE%`。`HOME` は読みません）の下です。ページは `%USERPROFILE%\.local\share\floe`、アイコンのセットは `%USERPROFILE%\.local\share\floe-icons`、自作のテンプレート・部品・テーマは `%USERPROFILE%\.config\floe\templates`・`…\parts`・`…\themes`。`XDG_DATA_HOME`・`XDG_CONFIG_HOME` と `FLOE_*` の設定は Linux と同じく読み、どれもドライブ付きの絶対パスにします（`C:\floe\pages`）。floe は `~` を開かず、PowerShell も引用符の中では開きません。`$env:FLOE_DIR = '~\x'` は断られます（`FLOE_DIR is ~\x, a relative path; set it to an absolute path`）。`"$env:USERPROFILE\x"` と書いてください。
 - floe は権限を書きません。既定の場所はプロファイルと同じく自分だけのものですが、ほかの所（`C:\floe`）に置いた `FLOE_*` のディレクトリは、その PC のほかの利用者が読み書きできることがあります。
-- floe が開くのは、手元のドライブの上のふつうの名前のものだけです。ネットワークの共有（`\\server\share`、`\\wsl.localhost\…`）、ネットワークドライブ（共有を割り当てた `Z:`）、ドライブ文字の無いフォルダにマウントしたボリューム、デバイス、パイプ、ストリームの名前（`a.yaml:x`）と、それらへのリンクは、データファイル・リポジトリ・保存先・自分のもののディレクトリのどれでも断ります。読むファイルと書く先（保存先、`floe render` の出力先、`floe skill install`、`floe part new` など、`floe icons fetch`）は `this is not on a local drive under an ordinary name: …` で断ります。`FLOE_*` の設定が名指すディレクトリは、その設定の文で断ります（`FLOE_DIR is Z:\x, which cannot be used as a directory (not on a local drive under an ordinary name: Z:); …`）。ただし、アイコン集のディレクトリからアイコンを読むときは、読むファイルと同じ文で断ります。ドライブの今のディレクトリからの相対パス（`C:x`）で渡したもの・リンクしたものも断ります。パスを全部書いてください。プロファイルがネットワークの上にある PC では、`FLOE_*` の設定を手元のドライブにしてください。`floe.exe` も手元のドライブに置いてください。ネットワークドライブの上からは、サーバーを使うコマンドが動きません。
+- floe が開くのは、手元のドライブの上のふつうの名前のものだけです。ネットワークの共有（`\\server\share`、`\\wsl.localhost\…`）、ネットワークドライブ（共有を割り当てた `Z:`）、ドライブ文字の無いフォルダにマウントしたボリューム、デバイス、パイプ、ストリームの名前（`a.yaml:x`）と、それらへのリンクは、データファイル・リポジトリ・保存先・自作のもののディレクトリのどれでも断ります。読むファイルと書く先（保存先、`floe render` の出力先、`floe skill install`、`floe part new` など、`floe icons fetch`）は `this is not on a local drive under an ordinary name: …` で断ります。`FLOE_*` の設定が名指すディレクトリは、その設定の文で断ります（`FLOE_DIR is Z:\x, which cannot be used as a directory (not on a local drive under an ordinary name: Z:); …`）。ただし、アイコン集のディレクトリからアイコンを読むときは、読むファイルと同じ文で断ります。ドライブの今のディレクトリからの相対パス（`C:x`）で渡したもの・リンクしたものも断ります。パスを全部書いてください。プロファイルがネットワークの上にある PC では、`FLOE_*` の設定を手元のドライブにしてください。`floe.exe` も手元のドライブに置いてください。ネットワークドライブの上からは、サーバーを使うコマンドが動きません。
 - リンクは、どの OS でも断るものに加えて、ドライブの根（`C:\`）、ホームの直下の隠しの属性が付いたディレクトリ（`.` で始まる名前は、どの OS でも断ります）、アプリのデータのフォルダ（`AppData`）とその下の全部（`%TEMP%` も）を断ります。リンクするファイルはプロジェクトのフォルダに書いてください。
 - データファイルの画像のパスには、`\`・`:`・デバイスの名前（`NUL`・`CON`）を書けません。
 - ほかのプログラムが中のファイルを開いている間は、ディレクトリの名前を変えられません。ページの URL 名の変更や `floe icons fetch` が `Access is denied` で失敗することがあります。閉じてからもう一度実行してください。

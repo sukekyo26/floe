@@ -1,6 +1,6 @@
 # ページを書く
 
-floe がページを描く元の YAML、データファイルの書き方です。floe のテンプレートでも自分のテンプレートでも同じです。部品 `diagram` の spec は [diagrams.md](agents/diagrams.md)、HTML のファイルやフォルダをそのまま見せるには [links.ja.md](links.ja.md) を見てください。自分のテンプレートの作り方は [templates.md](agents/templates.md)、コマンドとフラグは全部 [commands.ja.md](commands.ja.md) にあります。エージェントには、この短い手引き [guide.md](agents/guide.md) を `floe guide` が、図の書き方 [diagrams.md](agents/diagrams.md) を `floe diagram guide` が出します。
+floe がページを描く元の YAML、データファイルの書き方です。floe のテンプレートでも自作のテンプレートでも同じです。部品 `diagram` の spec は [diagrams.md](agents/diagrams.md)、HTML のファイルやフォルダをそのまま見せるには [links.ja.md](links.ja.md) を見てください。自作のテンプレートの作り方は [templates.md](agents/templates.md)、コマンドとフラグは全部 [commands.ja.md](commands.ja.md) にあります。エージェントには、この短い手引き [guide.md](agents/guide.md) を `floe guide` が、図の書き方 [diagrams.md](agents/diagrams.md) を `floe diagram guide` が出します。
 
 ## データファイル
 
@@ -42,7 +42,7 @@ floe render plan.yaml           # floe 無しで開ける plan.html を隣に書
 
 | 鍵 | 中身 |
 |---|---|
-| `template` | ページを描くテンプレート（下の floe のもの、または自分のもの）。必須。 |
+| `template` | ページを描くテンプレート（下の floe のもの、または自作のもの）。必須。 |
 | `lang` | ページの言語（`<html lang>`）。`en`・`ja`・`pt-BR` のようなタグ。必須。floe と部品が描く言葉（`fields` の「必須」、図の拡大のボタン、コードのコピーのボタン）と図の文はこれに従い、その言語の言葉が無ければ英語になる。 |
 | `title` | ページの題。書かなければ、ページの slug。 |
 | `theme` | ページを描くテーマ。色・書体・部品の形を決める。`floe template show <テンプレート>` が `themes:` の行に並べる：`default`・`soft`・`editorial`・`ink`・`notebook`・`retro`・`swiss`・`washi`・`aurora`・`app`・`pebble`・`cyber`。保存したページは、初めて保存するときと、前の publish と違うテーマを書いたときに、これをページのテーマにする。それまでは、管理ページでページの「…」の「テーマ」から選んだテーマが続く。書かないと、新しく保存するページは、管理ページの設定の新しいページのテーマ（無ければ `default`）で描く。`floe check` と `floe render` は `default` で描く。 |
@@ -86,7 +86,7 @@ floe render plan.yaml           # floe 無しで開ける plan.html を隣に書
 - ページの頭の、短い値の数個：`facts`。
 - 行と列で比べる短い値（前と後の値は別々の列に。先頭の列の見出しは空）：`table`。
 
-`report` が節の中に取る部品。自分の部品も取り（[parts.md](agents/parts.md)）、`floe part list` がこれらと一緒に並べます：
+`report` が節の中に取る部品。自作の部品も取り（[parts.md](agents/parts.md)）、`floe part list` がこれらと一緒に並べます：
 
 | 部品 | 描くもの |
 |---|---|
@@ -129,7 +129,7 @@ floe render plan.yaml           # floe 無しで開ける plan.html を隣に書
 
 ## 画像
 
-`report` では、画像は部品 `image`（`- image: { file: shots/list.png, alt: 'ページの一覧' }`）で、節・小節・`details`・`tabs`・`columns`・`entries`・`checks`・`options` の項目の `parts` に置けます。`file` は画像のパス、`alt` は何を写すか（読み上げと、絵が出ない所のため）です。`caption` を書くと、絵の下に説明を出します（1 行の Markdown。`caption: '図 1：ページの一覧'`）。列より大きく縮んで描かれた画像は、図と同じく、上の道具の並び、Ctrl / ⌘ + ホイール、ピンチ、`+ - 0` のキーで拡大し、拡大中はドラッグか矢印キーで動かせます。道具の並びはボタンだけで、この操作は、枠に重ねたときの説明と、キーボードで枠を選んでいる間に枠の下に出る文で伝えます。文は枠の説明（`aria-describedby`）でもあります。`viewBox` だけで `width`・`height` の無い SVG は大きさが分からないので、拡大できません。自分のテンプレートでは `"format": "image"` の項目で取り、その値が画像のパスです。パスは、データファイルのディレクトリからの相対パスで、その下だけです。名前の間は `/` 1 つで、`./`・`..`・両端の `/` を使いません。Windows では `\`・`:`・デバイスの名前（`NUL`・`CON`）も使いません。画像は data URI でページに入るので、ページは見せるものを全部持ちます。png・jpeg・gif・webp・svg のファイルを名前で見分け、1 MiB までです。`floe publish` は、ページが見せる画像をサーバーに送ります。
+`report` では、画像は部品 `image`（`- image: { file: shots/list.png, alt: 'ページの一覧' }`）で、節・小節・`details`・`tabs`・`columns`・`entries`・`checks`・`options` の項目の `parts` に置けます。`file` は画像のパス、`alt` は何を写すか（読み上げと、絵が出ない所のため）です。`caption` を書くと、絵の下に説明を出します（1 行の Markdown。`caption: '図 1：ページの一覧'`）。列より大きく縮んで描かれた画像は、図と同じく、上の道具の並び、Ctrl / ⌘ + ホイール、ピンチ、`+ - 0` のキーで拡大し、拡大中はドラッグか矢印キーで動かせます。道具の並びはボタンだけで、この操作は、枠に重ねたときの説明と、キーボードで枠を選んでいる間に枠の下に出る文で伝えます。文は枠の説明（`aria-describedby`）でもあります。`viewBox` だけで `width`・`height` の無い SVG は大きさが分からないので、拡大できません。自作のテンプレートでは `"format": "image"` の項目で取り、その値が画像のパスです。パスは、データファイルのディレクトリからの相対パスで、その下だけです。名前の間は `/` 1 つで、`./`・`..`・両端の `/` を使いません。Windows では `\`・`:`・デバイスの名前（`NUL`・`CON`）も使いません。画像は data URI でページに入るので、ページは見せるものを全部持ちます。png・jpeg・gif・webp・svg のファイルを名前で見分け、1 MiB までです。`floe publish` は、ページが見せる画像をサーバーに送ります。
 
 Markdown で名指した画像のファイル（`![x](shots/list.png)`）は書いたまま描かれ、ページの CSP で出ません。出るのは、Markdown に直に書いた png・gif・jpeg・webp の data URI だけです。画像は `image` に書いてください。
 
@@ -161,7 +161,7 @@ plan.yaml:8:36: write the command without its prompt, which floe draws from the 
 - `file:line:column:` が誤りの場所です。変える値か、それを持つ鍵を指します。行の無い `file:` だけの誤りは、ファイル全体の誤りです。根に足りない鍵（`tech-spec.yaml: missing properties 'background', 'goals', 'solution'`）や、テンプレートのデータファイル全体にかける検査がこう出ます。言われた誤りを全部直してから、`floe check` をもう一度走らせます。次の段の誤りが出ることがあります。
 - YAML そのものの誤り（`mapping values are not allowed in this context`）は、floe の YAML ライブラリの言葉で、ライブラリが名指す場所に出ます。引用符の無い値の中の `: ` なら、場所はその `: ` です。制御の字（`control characters are not allowed`）、10000 段より深い入れ子（`exceeded max depth of 10000`）、閉じていない `{ }`・`[ ]`、二重引用符の中のサロゲートのエスケープ（対のものも。`"\ud83d\ude00"` は `found invalid Unicode character escape code`）も同じです。字はそのまま書きます。場所が `|` や `>` の文の後の行なら、その文の最初の行が深すぎるかもしれません。文の最初の行の深さを確かめます（[文の書き方](#文の書き方)）。
 - 形の誤り（`additional properties 'x' not allowed`・`missing property 'x'`・`got string, want array`）は、テンプレートか部品の schema がデータを断ったものです。`floe template show <テンプレート> schema.json` と `floe part show <部品> schema.json` が、取るものを出します。
-- 自分の部品・見た目・共有の schema・テーマ・テンプレートを読むときに見つかる誤り（読めないファイル、読めない `page.html`）は、使うかどうかによらず、どのページも止めます（`words.yaml` に無い語のように、ページを描くときに見つかる誤りは、そのページだけを止めます）。誤りはそのファイルの所で言い（`~/.config/floe/parts/quote/schema.json:2:1: …`）、`floe: no page is drawn until …` も一緒に言います。`floe part check`（か、同じことをする `floe theme check`）と `floe template check` が並べます。
+- 自作のテンプレート・部品・見た目・共有の schema・テーマを読むときに見つかる誤り（読めないファイル、読めない `page.html`）は、使うかどうかによらず、どのページも止めます（`words.yaml` に無い語のように、ページを描くときに見つかる誤りは、そのページだけを止めます）。誤りはそのファイルの所で言い（`~/.config/floe/parts/quote/schema.json:2:1: …`）、`floe: no page is drawn until …` も一緒に言います。`floe part check`（か、同じことをする `floe theme check`）と `floe template check` が並べます。
 - 同じ誤りは、何か所から指されても 1 回だけ言います。
 
 ページの中で一度に開いておける要素は 512 までで、`<html>`・`<body>` と、テンプレートや部品が開く要素も数えます。超えると `html: open stack of elements exceeds 512 nodes` で断ります。Markdown・`html` の部品・部品・`page.html` のどれからも深くなるので、場所はデータファイルだけです。図の `raw` がそれだけで超えるときは、その行と列です。入れ子を浅くしてください。
