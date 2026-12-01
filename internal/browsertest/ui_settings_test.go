@@ -170,7 +170,8 @@ func TestUISettings(t *testing.T) { //nolint:paralleltest // the browser tests s
 	b.until("the cards again", "document.getElementById('settings').open && document.querySelectorAll('#theme-grid [data-testid=theme-card]').length >= 12")
 	out = append(out, b.eval("[document.getElementById('settings-broken').textContent, document.getElementById('settings-theme-now').textContent].join(' / ')"))
 	b.eval("document.querySelector('[data-testid=settings-item][data-panel=theme]').click()")
-	out = append(out, b.eval("document.getElementById('theme-now').textContent"))
+	// Said in the box in the line's place
+	out = append(out, b.eval("document.getElementById('theme-now').hidden + ' / ' + document.querySelector('#theme-now + *').textContent"))
 	b.eval("document.querySelector('#theme-grid input[value=washi]').click(); document.getElementById('theme-choose').click()")
 	b.until("mended", "document.getElementById('settings').dataset.panel === 'list' && document.getElementById('settings-theme-now').textContent === 'washi'")
 	out = append(out, b.eval("document.getElementById('settings-broken').hidden"))
@@ -194,7 +195,7 @@ func TestUISettings(t *testing.T) { //nolint:paralleltest // the browser tests s
 		"true theme true", "list closerequest 0", "true mode true", "list closerequest 0",
 		"true",
 		"Failed to read the settings. Saving one writes them again / —",
-		"Failed to read the settings. Choosing a theme writes them again",
+		"true / Failed to read the settings. Choosing a theme writes them again",
 		"true", "washi",
 	}, "|"))
 }
