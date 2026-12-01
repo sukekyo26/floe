@@ -31,10 +31,8 @@ Read the sections of your task:
 - A directory in your templates' directory, and anything in a template's directory, MUST NOT be a link to a directory. A link to a file is not refused: floe reads the file it leads to.
 - Every file there MUST be a regular file: floe refuses a FIFO or a device without reading it.
 - Your templates' directory MUST NOT be the directory of your parts or of your themes, a directory above either, or a directory under either: floe would read the files of one as those of the other.
-- A mistake floe finds in any template, part, look, shared schema or theme of yours before drawing (a file it cannot read, a schema or `page.html` that does not compile) stops every page, whether or not the page uses it (a page of `report` too), until it is fixed: `floe check`, `floe render`, and the server's publishes and linked pages alike.
-- A mistake only drawing finds stops only the pages that reach it (a word `words.yaml` lacks).
-- A mistake in an example (a value the schema refuses) stops no page: `floe template check` tells it of a template's or a part's example, and `floe part check` of a part's.
-- `floe template check` and `floe part check` (`floe theme check` the same) list those mistakes, all of them.
+- A mistake floe finds as it reads your templates, parts, looks, shared schemas and themes (a file it cannot read, a `page.html` that does not parse) stops every page, whether or not the page uses it (a page of `report` too), until it is fixed: `floe check`, `floe render`, and the server's publishes and linked pages alike. One found as a page is drawn, as a word `words.yaml` lacks, stops only that page (*words.yaml*).
+- `floe template check` and `floe part check` (`floe theme check` the same) list the mistakes found as they read, all of them.
 - A published page is drawn with the server's templates (`floe serve --help`). After you change one, `floe rebuild` draws the stored pages again with it.
 
 ### Make one in another directory
@@ -451,7 +449,7 @@ No other path is refused by the schema. From any of these on, the rest of the pa
 
 A `type` beside a `$ref` to a part is not read: the path goes on in the part's schema. `floe template check` does not check either that the value `for` ends at may be a list (`for: sections` where `sections` is of `"type": "string"`): the data is refused as the check runs, as below.
 
-`floe template check` finds a `for` the schema forbids whatever the data, and it stops every page, of another template too, as any mistake floe finds before drawing does: `checks.yaml:1:8: for sections.parts: no value the schema allows there holds parts; write a path of keys those values may hold`.
+`floe template check` finds a `for` the schema forbids whatever the data, which stops every page (*Where templates are*): `checks.yaml:1:8: for sections.parts: no value the schema allows there holds parts; write a path of keys those values may hold`.
 
 The data decides the rest, as a check runs on it:
 
