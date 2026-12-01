@@ -363,7 +363,7 @@ func TestPartListOwnHTML(t *testing.T) {
 	want := filepath.Join(parts, "html") + ": html is the name of floe's parts/any.json: give yours another name\n"
 	for _, args := range [][]string{{"part", "list"}, {"part", "show", "html"}} {
 		if code, stdout, stderr := runEnv(dir, map[string]string{"FLOE_PARTS_DIR": parts}, args...); code != 1 || stdout != "" || stderr != own(want) {
-			t.Errorf("floe %v = %d, %q, %q; want 1 and %q", args, code, stdout, stderr, want)
+			t.Errorf("floe %v = %d, %q, %q; want 1 and %q", args, code, stdout, stderr, own(want))
 		}
 	}
 }

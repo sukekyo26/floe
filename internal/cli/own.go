@@ -219,7 +219,10 @@ func (a *app) kitAt(templates bool) (*kit.Kit, []ownAt, error) {
 	return k, places, err
 }
 
-// kitOf is kit of the places of one read (ownPlaces): templates' is told and read only when templates.
+// kitOf is kit of the places of one read (ownPlaces): templates' is told and read only when templates. Its mistakes
+// come with cli_own_stops.
+// LIMIT: a place refused before kitOf (newOwn's made.err, as for a relative FLOE_PARTS_DIR) comes without it. Refuse
+// those here too if that comes to matter.
 func kitOf(places []ownAt, templates bool) (*kit.Kit, error) {
 	floe, err := kit.Floe()
 	if err != nil {

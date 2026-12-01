@@ -101,7 +101,7 @@ func TestOwnDirs(t *testing.T) {
 			}
 			for _, args := range [][]string{{"part", "check"}, {"check", "d.yaml"}} {
 				if code, stdout, stderr := runEnv(dir, tt.env, args...); code != tt.code || stdout != "" || mistakes(stderr) != own(tt.errs) {
-					t.Errorf("floe %v = %d, %q, %q; want %d, %q", args, code, stdout, stderr, tt.code, tt.errs)
+					t.Errorf("floe %v = %d, %q, %q; want %d, %q", args, code, stdout, stderr, tt.code, own(tt.errs))
 				}
 			}
 		})
@@ -258,7 +258,7 @@ func TestOwnDirsOverlap(t *testing.T) {
 			}
 			code, stdout, stderr := runEnv(dir, env, args...)
 			if code != map[bool]int{true: 0, false: 1}[tt.errs == ""] || stdout != "" || mistakes(stderr) != own(tt.errs) {
-				t.Errorf("floe %v = %d, %q, %q; want %q", args, code, stdout, stderr, tt.errs)
+				t.Errorf("floe %v = %d, %q, %q; want %q", args, code, stdout, stderr, own(tt.errs))
 			}
 		})
 	}
@@ -380,13 +380,13 @@ func TestOwnStops(t *testing.T) {
 		{"theme", "show", "ink"},
 	} {
 		if code, stdout, stderr := runEnv(dir, env, args...); code != 1 || stdout != "" || stderr != own(want) {
-			t.Errorf("floe %v = %d, %q, %q; want 1, %q", args, code, stdout, stderr, want)
+			t.Errorf("floe %v = %d, %q, %q; want 1, %q", args, code, stdout, stderr, own(want))
 		}
 	}
 	t.Run("theme new", func(t *testing.T) {
 		t.Parallel()
 		if code, stdout, stderr := runEnv(dir, env, "theme", "new", "x"); code != 1 || stdout != "" || stderr != own(want) {
-			t.Errorf("floe theme new x = %d, %q, %q; want 1, %q", code, stdout, stderr, want)
+			t.Errorf("floe theme new x = %d, %q, %q; want 1, %q", code, stdout, stderr, own(want))
 		}
 	})
 }
@@ -489,7 +489,7 @@ func TestOwnSyntax(t *testing.T) {
 		dir := write(t, map[string]string{"mine/schema.json": ownSchema, "mine/part.html": tt.page, "mine/part.css": ""})
 		want := filepath.Join(dir, "mine/part.html") + tt.want + "\n"
 		if code, stdout, stderr := runEnv(dir, map[string]string{"FLOE_PARTS_DIR": dir}, "part", "check"); code != 1 || stdout != "" || stderr != own(want) {
-			t.Errorf("floe part check of %q = %d, %q, %q; want 1, %q", tt.page, code, stdout, stderr, want)
+			t.Errorf("floe part check of %q = %d, %q, %q; want 1, %q", tt.page, code, stdout, stderr, own(want))
 		}
 	}
 }
@@ -736,7 +736,7 @@ func TestAssetLinks(t *testing.T) {
 		link(t, shared, filepath.Join(img, "more"))
 		want := filepath.Join(img, "more") + ": " + dirLink + "\n"
 		if code, _, stderr := runEnv(dir, env, "template", "check"); code != 1 || stderr != own(want) {
-			t.Errorf("floe template check = %d, %q; want %q", code, stderr, want)
+			t.Errorf("floe template check = %d, %q; want %q", code, stderr, own(want))
 		}
 		// The files and directories beside the link are told too.
 		if err := os.MkdirAll(filepath.Join(img, "sub"), 0o755); err != nil {
@@ -762,7 +762,7 @@ func TestOwnNotFiles(t *testing.T) {
 	refused := func(t *testing.T, env map[string]string, errs string) {
 		t.Helper()
 		if code, _, stderr := runEnv(t.TempDir(), env, "part", "check"); code != 1 || stderr != own(errs) {
-			t.Errorf("floe part check = %d, %q; want 1, %q", code, stderr, errs)
+			t.Errorf("floe part check = %d, %q; want 1, %q", code, stderr, own(errs))
 		}
 	}
 	t.Run("a FIFO", func(t *testing.T) {

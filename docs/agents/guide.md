@@ -1,6 +1,6 @@
 # Using floe
 
-floe draws a page from a YAML data file you write, checks it, and serves it at the URL `floe publish` prints or keeps it in a repository as HTML. `floe <command> --help` and the `list` and `show` commands say the rest, and the mistakes and warnings floe prints say what to fix: run it and read them rather than guess.
+floe draws a page from a YAML data file you write, checks it, and serves it at the URL `floe publish` prints or keeps it in a repository as HTML. `floe <command> --help` and the `list` and `show` commands say the rest.
 
 ## What to read
 
