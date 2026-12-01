@@ -54,12 +54,29 @@ type rect struct {
 	byPlace bool //exhaustruct:optional // named by where it stands (named)
 }
 
+// overlaps and inside allow eps for the float error of sums; the checks pass them rects as inspect shows them
+// (shownRect).
 func (a rect) overlaps(b rect) bool {
-	return a.x < b.x+b.w && b.x < a.x+a.w && a.y < b.y+b.h && b.y < a.y+a.h
+	return a.x < b.x+b.w-eps && b.x < a.x+a.w-eps && a.y < b.y+b.h-eps && b.y < a.y+a.h-eps
 }
 
 func (a rect) inside(b rect) bool {
-	return a.x >= b.x && a.y >= b.y && a.x+a.w <= b.x+b.w && a.y+a.h <= b.y+b.h
+	return a.x >= b.x-eps && a.y >= b.y-eps && a.x+a.w <= b.x+b.w+eps && a.y+a.h <= b.y+b.h+eps
+}
+
+// hundredths is v to a hundredth, as num shows it.
+// LIMIT: a sum of two such numbers is off by float error under eps only while it is within about 2,000,000, as the
+// schema keeps written parts. Compare in whole hundredths if a tree or graph comes to place parts farther.
+func hundredths(v float64) float64 { return math.Round(v*100) / 100 }
+
+// shownRect and shownSeg are r and s at the numbers inspect shows: what the checks compare.
+func shownRect(r rect) rect {
+	r.x, r.y, r.w, r.h = hundredths(r.x), hundredths(r.y), hundredths(r.w), hundredths(r.h)
+	return r
+}
+
+func shownSeg(s seg) seg {
+	return seg{hundredths(s[0]), hundredths(s[1]), hundredths(s[2]), hundredths(s[3])}
 }
 
 // seg is a straight run of a line: x1, y1, x2, y2.
@@ -471,7 +488,7 @@ func (l *layout) fit(at, who string, t Text, class string, room, written float64
 
 // fitWidth refuses t, measured tw wide in lang, when it is wider than room.
 func (l *layout) fitWidth(at, who string, t Text, lang string, tw, room, written float64) {
-	if tw > room {
+	if hundredths(tw) > hundredths(written)-(written-room)+eps {
 		// LIMIT: the language's mark is made here, so no catalog picks its brackets; move it if one needs its own.
 		in := ""
 		if lang != "en" {
@@ -571,7 +588,7 @@ func (l *layout) addBox(b *box, at string) {
 		y := r.y + r.h/2 + (float64(i)-float64(len(b.Rows)-1)/2)*lineGap
 		kids = append(kids, elem{Kind: "text", X: r.x + r.w/2, Y: y, Anchor: "middle", Class: style, Text: row.Text})
 	}
-	if need := len(b.Rows)*lineGap + 12; float64(need) > r.h {
+	if need := len(b.Rows)*lineGap + 12; float64(need) > hundredths(r.h)+eps {
 		l.problem(at, "diagram_too_short", r.what, need, num(r.h))
 	}
 	r.graph = b.graph
@@ -1047,6 +1064,7 @@ func lineEl(x1, y1, x2, y2 float64, cls string) elem {
 func span(runs []seg, who, at string) rect {
 	x0, y0, x1, y1 := math.Inf(1), math.Inf(1), math.Inf(-1), math.Inf(-1)
 	for _, s := range runs {
+		s = shownSeg(s)
 		x0, x1 = min(x0, s[0], s[2]), max(x1, s[0], s[2])
 		y0, y1 = min(y0, s[1], s[3]), max(y1, s[1], s[3])
 	}
@@ -1055,7 +1073,7 @@ func span(runs []seg, who, at string) rect {
 
 // num writes v for SVG and messages, to a hundredth: a sum of estimates (text widths) would show its float error.
 func num(v float64) string {
-	v = math.Round(v*100) / 100
+	v = hundredths(v)
 	if v == 0 {
 		return "0" // and -0
 	}
