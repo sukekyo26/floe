@@ -78,7 +78,7 @@ interface TagDialogProps {
   readonly apply?: (apply: TagApply) => Promise<void>;
 }
 
-// TagDialog is the one modal that changes tags (ui.md: openTags), of a page from its menu or its tag line, or of the
+// TagDialog is the one modal that changes tags (openTags), of a page from its menu or its tag line, or of the
 // selected: a chip each tag, which a press takes through its marks, and a field that finds a chip or makes a tag
 export function TagDialog({ target, onClosed, pages = pagePages, apply = pageApply }: TagDialogProps) {
   const hold = useHold();
