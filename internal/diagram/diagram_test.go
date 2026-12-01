@@ -126,7 +126,7 @@ func TestExamples(t *testing.T) {
 		t.Errorf("%d examples, want 16", len(examples))
 	}
 	store := iconsOf{}
-	for _, name := range []string{"aws/aws-lambda", "aws/amazon-bedrock", "aws/group/aws-cloud-logo", "aws/group/region", "aws/res/client", "aws/res/users", "aws/amazon-route-53", "aws/amazon-cloudfront", "aws/amazon-simple-storage-service", "aws/group/virtual-private-cloud-vpc", "aws/group/public-subnet", "aws/group/private-subnet", "aws/res/elastic-load-balancing-application-load-balancer", "aws/amazon-elastic-container-service", "aws/amazon-rds", "aws/amazon-simple-queue-service"} {
+	for _, name := range []string{"aws/aws-lambda", "aws/amazon-bedrock", "aws/group/aws-cloud-logo", "aws/group/region", "aws/res/client", "aws/res/users", "aws/amazon-route-53", "aws/amazon-cloudfront", "aws/amazon-simple-storage-service", "aws/group/virtual-private-cloud-vpc", "aws/group/public-subnet", "aws/group/private-subnet", "aws/res/elastic-load-balancing-application-load-balancer", "aws/amazon-elastic-container-service", "aws/amazon-rds", "aws/amazon-simple-queue-service", "lucide/bot", "lucide/folder", "lucide/server", "lucide/app-window"} {
 		store[name] = []byte(`<svg xmlns="http://www.w3.org/2000/svg"><title>` + name + `</title></svg>`)
 	}
 	for _, e := range examples {

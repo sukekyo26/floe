@@ -10,9 +10,9 @@ sections:
                 x: 20
                 y: 20
                 nodes:
-                  - box: { name: old, rows: ['Old server', [read-only, sub]] }
+                  - icon: { name: old, icon: lucide/server, label: 'Old server (read-only)' }
                   - box: { name: copy, tone: accent, rows: ['Copy the pages'] }
-                  - box: { name: new, tone: good, rows: ['New host'] }
+                  - icon: { name: new, icon: lucide/server, tone: good, label: 'New host' }
                 edges:
                   - { from: old, to: copy }
                   - { from: copy, to: new }

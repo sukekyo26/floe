@@ -38,9 +38,9 @@ diagram:
         y: 20
         direction: right
         nodes:
-          - box: { name: db, rows: ['データベース', 'orders'] }
+          - icon: { name: db, icon: lucide/database, label: '注文のデータベース' }
           - box: { name: web, rows: ['Web アプリ'] }
-          - box: { name: browser, rows: ['ブラウザ'] }
+          - icon: { name: browser, icon: lucide/app-window, label: 'ブラウザ' }
           - box: { name: log, rows: ['出力ログ'] }
         edges:
           - { from: db, to: web, label: '1,000 行ずつ' }

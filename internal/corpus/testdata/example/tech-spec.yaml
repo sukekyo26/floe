@@ -41,9 +41,9 @@ diagram:
         y: 20
         direction: right
         nodes:
-          - box: { name: db, rows: ['Database', 'orders'] }
+          - icon: { name: db, icon: lucide/database, label: 'orders database' }
           - box: { name: web, rows: ['Web app'] }
-          - box: { name: browser, rows: ['Browser'] }
+          - icon: { name: browser, icon: lucide/app-window, label: 'Browser' }
           - box: { name: log, rows: ['Export log'] }
         edges:
           - { from: db, to: web, label: '1,000 rows' }
