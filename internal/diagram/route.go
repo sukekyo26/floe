@@ -584,7 +584,7 @@ func (l *layout) addEdge(e *edge, at string) {
 	if who == "" {
 		who = edgeWho(fromWho, toWho)
 	}
-	if len(segs) == 0 {
+	if noLength(segs) {
 		l.problem(at, "diagram_edge_nowhere", who)
 		return
 	}
@@ -644,6 +644,11 @@ func segsOf(pts [][2]float64) []seg {
 		}
 	}
 	return segs
+}
+
+// noLength reports whether segs are of no length at the numbers inspect shows: an edge so starts where it ends.
+func noLength(segs []seg) bool {
+	return !slices.ContainsFunc(segs, func(s seg) bool { s = shownSeg(s); return s[0] != s[2] || s[1] != s[3] })
 }
 
 // middle is the middle of the longest run, where an edge's label goes unless it says where.
@@ -936,7 +941,7 @@ func (l *layout) fitAll(group []int, moved []movedPath, bands []rule) bool {
 	canvas := l.canvas()
 	for k, q := range moved {
 		i := l.loose[group[k]].path
-		if !span(q.p.segs, "", "").inside(canvas) || len(l.throughs(q.p)) > 0 {
+		if !span(q.p.segs, "", "").inside(shownRect(canvas)) || len(l.throughs(q.p)) > 0 {
 			return false
 		}
 		for j, o := range all {

@@ -545,14 +545,18 @@ func regionKey(in []string) string {
 func (g region) shown() region {
 	var o region
 	for _, c := range g.in {
-		c.CX, c.CY, c.R = hundredths(c.CX), hundredths(c.CY), hundredths(c.R)
-		o.in = append(o.in, c)
+		o.in = append(o.in, c.shown())
 	}
 	for _, c := range g.out {
-		c.CX, c.CY, c.R = hundredths(c.CX), hundredths(c.CY), hundredths(c.R)
-		o.out = append(o.out, c)
+		o.out = append(o.out, c.shown())
 	}
 	return o
+}
+
+// shown is c at the numbers inspect shows.
+func (c circle) shown() circle {
+	c.CX, c.CY, c.R = hundredths(c.CX), hundredths(c.CY), hundredths(c.R)
+	return c
 }
 
 // shown is p with its runs at the numbers inspect shows.

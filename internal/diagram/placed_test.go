@@ -56,8 +56,8 @@ func TestPlacedAsShown(t *testing.T) {
 		{"a box's height", spec("400", "100", "box: { x: 20, y: 20, w: 100, h: 28.996, rows: [A] }"), ""},
 		{"a box's width at a third place", spec("400", "100", "box: { x: 20, y: 20, w: 40.316, rows: [A] }"), ""},
 		{"a box's width at half", spec("400", "100", "box: { x: 20, y: 20, w: 40.315, rows: [A] }"), ""},
-		{"an edge of no length shown", spec("400", "100", "edge: { from: [100.004, 34], to: [100, 34] }"), ""},
 		{"a label on a circle's edge", spec("400", "200", "circle: { name: A, cx: 100.3, cy: 100, r: 50 }", "label: { text: Mon, in: [A], x: 114.5, y: 131.00125, plain: true }"), ""},
+		{"a label on the edge of a circle at a third place", spec("400", "200", "circle: { name: A, cx: 100.296, cy: 100, r: 50 }", "label: { text: Mon, in: [A], x: 114.5, y: 131, plain: true }"), ""},
 		{"an edge's end off a shared label", spec("600", "200", joined("150.42", "120", "197.42", "120")...), ""},
 		{"an edge's end off a shared label at a third place", spec("600", "200", joined("150.42", "120", "197.416", "120")...), ""},
 		{"an edge joining at a shared label's side", spec("600", "200", joined("150.42", "120", "200", "128.424")...), ""},
@@ -70,6 +70,8 @@ func TestPlacedAsShown(t *testing.T) {
 		{"a label off a circle", spec("400", "200", "circle: { name: A, cx: 100.3, cy: 100, r: 50 }", "label: { text: Mon, in: [A], x: 114.5, y: 131.01, plain: true }"), "is not all inside"},
 		{"a box too narrow", spec("400", "100", "box: { x: 20, y: 20, w: 40.31, rows: [A] }"), "needs w"},
 		{"an edge through a box", spec("400", "200", "box: { name: a, x: 100, y: 20, w: 80, rows: [A] }", "edge: { from: [20, 47.99], to: [300, 47.99] }"), "runs through"},
+		{"an edge of no length shown", spec("400", "100", "edge: { from: [100.004, 34], to: [100, 34] }"), "starts where it ends"},
+		{"an edge of no length shown, its ends apart", spec("400", "200", "edge: { from: [200.001, 100], to: [200.004, 100] }"), "starts where it ends"},
 		{"an edge joining in a shared label", spec("600", "200", joined("150.42", "120", "200", "128.43")...), "runs through"},
 	} {
 		if _, told := draw(t, c.src, render("en")); !told2(told, c.want) {
@@ -79,12 +81,12 @@ func TestPlacedAsShown(t *testing.T) {
 
 	// inspect says whether a label is in a circle as the check of a label written at x and y measures it.
 	for _, c := range []struct {
-		x  string
-		in bool
-	}{{"149.996", false}, {"149.99", true}} {
-		got, told := draw(t, spec("400", "200", "circle: { name: A, cx: 100, cy: 100, r: 50 }", "label: { text: Mon, x: "+c.x+", y: 100, plain: true }"), inspect)
+		x, cx string
+		in    bool
+	}{{"149.996", "100", false}, {"149.99", "100", true}, {"150", "100.004", false}} {
+		got, told := draw(t, spec("400", "200", "circle: { name: A, cx: "+c.cx+", cy: 100, r: 50 }", "label: { text: Mon, x: "+c.x+", y: 100, plain: true }"), inspect)
 		if strings.Contains(got, " in A") != c.in || told != "" {
-			t.Errorf("a label at x %s: %q, told %q", c.x, got, told)
+			t.Errorf("a label at x %s by a circle at x %s: %q, told %q", c.x, c.cx, got, told)
 		}
 	}
 }

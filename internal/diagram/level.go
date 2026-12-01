@@ -377,6 +377,9 @@ func (gr *group) nodeOf(b int) gnode {
 // headed tells, and takes out with its label, each level edge running through a group's or lane's heading: laid out
 // right, a heading longer than the room above the group's first rank reaches into it. It is told on the drawing as it
 // ends, labels placed: room made for a label moves the drawing apart.
+// LIMIT: it compares the numbers floe works out, not those inspect shows, so at a third place it may tell what inspect
+// shows clear of the heading, or let what it shows touching pass. No writer places the two; compare as inspect shows
+// them if one comes to.
 func (d *drawing) headed(o *graphOut, gr *group) usererr.List {
 	var told usererr.List
 	for _, k := range gr.levels {
