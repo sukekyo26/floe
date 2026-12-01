@@ -431,18 +431,26 @@ func TestOwnStopsTold(t *testing.T) {
 		want  int
 	}{
 		{"a part of one's own", with(broken, map[string]string{"d.yaml": good}), false, nil, []string{"check", "d.yaml"}, 1},
-		{"a setting", map[string]string{"d.yaml": good}, false,
+		{
+			"a setting",
+			map[string]string{"d.yaml": good},
+			false,
 			func(dir string) map[string]string {
 				return map[string]string{"FLOE_PARTS_DIR": filepath.Join(dir, "gone")}
 			},
-			[]string{"check", "d.yaml"}, 1},
+			[]string{"check", "d.yaml"},
+			1,
+		},
 		{"drawing the data", memo("a"), false, nil, []string{"check", "m.yaml"}, 0},
 		{"drawing an example", memo(""), false, nil, []string{"template", "check"}, 0},
 		{"a repository with no documents' directory", map[string]string{
 			".floe/parts/mine/schema.json": ownSchema, ".floe/parts/mine/part.html": "{{if}}", ".floe/parts/mine/part.css": "",
 		}, true, nil, []string{"repository", "check"}, 1},
-		{"specs and data", with(broken, map[string]string{"d.yaml": good, "s.yaml": "box: {}\n"}), false, nil,
-			[]string{"diagram", "inspect", "s.yaml", "gone.yaml", "d.yaml"}, 1},
+		{
+			"specs and data", with(broken, map[string]string{"d.yaml": good, "s.yaml": "box: {}\n"}), false, nil,
+			[]string{"diagram", "inspect", "s.yaml", "gone.yaml", "d.yaml"},
+			1,
+		},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()

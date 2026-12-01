@@ -225,7 +225,7 @@ func kitOf(places []ownAt, templates bool) (*kit.Kit, error) {
 	if err != nil {
 		return nil, err //nolint:wrapcheck // floe's own, which its tests check
 	}
-	var found usererr.List
+	var found usererr.List //nolint:prealloc // nil until a mistake is found, which the checks below read
 	var used []ownAt
 	var spots []spot
 	for _, o := range places {
