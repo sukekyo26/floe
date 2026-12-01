@@ -27,8 +27,6 @@ var awsIcons = iconsOf{
 	"aws/amazon-rds":                                           []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`),
 	"aws/amazon-simple-queue-service":                          []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`),
 	"aws/aws-lambda":                                           []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`),
-	"lucide/bot":                                               []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`),
-	"lucide/folder":                                            []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`),
 	"lucide/server":                                            []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`),
 	"lucide/app-window":                                        []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`),
 }

@@ -1,6 +1,6 @@
 diagram "From floe publish to a reload" 1040x700
-icon "lucide/bot" 106,12 48x48
-icon "lucide/folder" 366,12 48x48
+box "エージェント" 15,12 230x52
+box "Store" 275,12 230x52
 icon "lucide/server" 626,12 48x48
 icon "lucide/app-window" 886,12 48x48
 edge [130,104]→[650,104] M130,104 H650
@@ -16,8 +16,6 @@ edge [130,544]→[390,544] M130,544 H390
 edge [644,584]→[390,584] M644,584 H390
 edge [650,624]→[910,624] M650,624 H910
 edge [910,648]→[910,676] M910,648 H950 V676 H910
-the label "エージェント：floe publish" of icon "lucide/bot" 39.8,63 180.4x18
-the label "Store: ~/.local/share/floe" of icon "lucide/folder" 291.4,63 197.2x18
 the label "サーバー：floe serve" of icon "lucide/server" 579,63 142x18
 the label "Browser: the page's tab" of icon "lucide/app-window" 822.2,63 175.6x18
 the label "GET /api/health" of edge [130,104]→[650,104] 331,81 118x18
