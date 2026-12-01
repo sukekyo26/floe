@@ -6,11 +6,14 @@ $ floe template check
 exit 1
 --- stderr
 $SAMPLE/own/templates/memo/schema.json:11:9: the key "required" is in this object already: only the last would be read; keep one
+floe: no page is drawn until the mistakes in your own templates, parts and themes are fixed
 $ floe check memo.yaml
 exit 1
 --- stderr
 $SAMPLE/own/templates/memo/schema.json:11:9: the key "required" is in this object already: only the last would be read; keep one
+floe: no page is drawn until the mistakes in your own templates, parts and themes are fixed
 $ floe render --out-dir $TMP/pages/memo.yaml memo.yaml
 exit 1
 --- stderr
 $SAMPLE/own/templates/memo/schema.json:11:9: the key "required" is in this object already: only the last would be read; keep one
+floe: no page is drawn until the mistakes in your own templates, parts and themes are fixed

@@ -100,7 +100,7 @@ func TestOwnDirs(t *testing.T) {
 				link(t, parts, filepath.Join(dir, "plink"))
 			}
 			for _, args := range [][]string{{"part", "check"}, {"check", "d.yaml"}} {
-				if code, stdout, stderr := runEnv(dir, tt.env, args...); code != tt.code || stdout != "" || mistakes(stderr) != tt.errs {
+				if code, stdout, stderr := runEnv(dir, tt.env, args...); code != tt.code || stdout != "" || mistakes(stderr) != own(tt.errs) {
 					t.Errorf("floe %v = %d, %q, %q; want %d, %q", args, code, stdout, stderr, tt.code, tt.errs)
 				}
 			}
@@ -156,7 +156,7 @@ func TestDirSettingTold(t *testing.T) {
 			}
 			t.Cleanup(func() { _ = os.Chmod(d, 0o700) }) //nolint:errcheck // for TempDir to remove it
 		}
-		tells(t, map[string]string{"FLOE_PARTS_DIR": unread}, []string{"part", "check"}, 1, told("FLOE_PARTS_DIR", unread, "permission denied"))
+		tells(t, map[string]string{"FLOE_PARTS_DIR": unread}, []string{"part", "check"}, 1, own(told("FLOE_PARTS_DIR", unread, "permission denied")))
 		tells(t, map[string]string{"FLOE_PARTS_DIR": unwritten}, []string{"part", "new", "x"}, 1, told("FLOE_PARTS_DIR", unwritten, "permission denied"))
 		tells(t, map[string]string{"FLOE_DIR": unwritten}, []string{"serve"}, 1, told("FLOE_DIR", unwritten, "permission denied"))
 	})
@@ -257,7 +257,7 @@ func TestOwnDirsOverlap(t *testing.T) {
 				args = []string{"part", "check"}
 			}
 			code, stdout, stderr := runEnv(dir, env, args...)
-			if code != map[bool]int{true: 0, false: 1}[tt.errs == ""] || stdout != "" || mistakes(stderr) != tt.errs {
+			if code != map[bool]int{true: 0, false: 1}[tt.errs == ""] || stdout != "" || mistakes(stderr) != own(tt.errs) {
 				t.Errorf("floe %v = %d, %q, %q; want %q", args, code, stdout, stderr, tt.errs)
 			}
 		})
@@ -379,20 +379,28 @@ func TestOwnStops(t *testing.T) {
 		{"theme", "list"},
 		{"theme", "show", "ink"},
 	} {
-		if code, stdout, stderr := runEnv(dir, env, args...); code != 1 || stdout != "" || stderr != want {
+		if code, stdout, stderr := runEnv(dir, env, args...); code != 1 || stdout != "" || stderr != own(want) {
 			t.Errorf("floe %v = %d, %q, %q; want 1, %q", args, code, stdout, stderr, want)
 		}
 	}
 	t.Run("theme new", func(t *testing.T) {
 		t.Parallel()
-		if code, stdout, stderr := runEnv(dir, env, "theme", "new", "x"); code != 1 || stdout != "" || stderr != want {
+		if code, stdout, stderr := runEnv(dir, env, "theme", "new", "x"); code != 1 || stdout != "" || stderr != own(want) {
 			t.Errorf("floe theme new x = %d, %q, %q; want 1, %q", code, stdout, stderr, want)
 		}
 	})
 }
 
-// stops is the line every output with a mistake found as one's own are read ends its mistakes of them with.
+// stops is the line told with the mistakes found as one's own are read.
 var stops = "floe: " + i18n.EnglishCatalog().Msg("cli_own_stops") + "\n"
+
+// own is errs, mistakes found as one's own are read, as floe tells them: with stops after them; none for none.
+func own(errs string) string {
+	if errs == "" {
+		return ""
+	}
+	return errs + stops
+}
 
 // A mistake found as one's own are read is told with stops, once, whatever else the output holds; one found as a page
 // or an example is drawn is not.
@@ -472,7 +480,7 @@ func TestOwnSyntax(t *testing.T) {
 	} {
 		dir := write(t, map[string]string{"mine/schema.json": ownSchema, "mine/part.html": tt.page, "mine/part.css": ""})
 		want := filepath.Join(dir, "mine/part.html") + tt.want + "\n"
-		if code, stdout, stderr := runEnv(dir, map[string]string{"FLOE_PARTS_DIR": dir}, "part", "check"); code != 1 || stdout != "" || stderr != want {
+		if code, stdout, stderr := runEnv(dir, map[string]string{"FLOE_PARTS_DIR": dir}, "part", "check"); code != 1 || stdout != "" || stderr != own(want) {
 			t.Errorf("floe part check of %q = %d, %q, %q; want 1, %q", tt.page, code, stdout, stderr, want)
 		}
 	}
@@ -512,13 +520,13 @@ func TestTemplateCheck(t *testing.T) {
 			return at(dir, "page.html") + `:3:19: assets/ has no "img/z.svg": name a file under it, as a path from assets/ like img/logo.svg`
 		}},
 		{"for through a key the schema forbids", files("", example, "- for: itemz\n  expr: false\n  message: m\n"), func(dir string) string {
-			return at(dir, "checks.yaml") + ":1:8: " + i18n.EnglishCatalog().Msg("kit_for_undeclared", "itemz", "itemz")
+			return at(dir, "checks.yaml") + ":1:8: " + i18n.EnglishCatalog().Msg("kit_for_undeclared", "itemz", "itemz") + "\n" + strings.TrimSuffix(stops, "\n")
 		}},
 		{"an example of another template", files("", strings.Replace(example, "template: memo", "template: report", 1), ""), func(dir string) string {
-			return at(dir, "example.yaml") + ":2:11: example.yaml names the template report; name it memo, after the template's directory"
+			return at(dir, "example.yaml") + ":2:11: example.yaml names the template report; name it memo, after the template's directory\n" + strings.TrimSuffix(stops, "\n")
 		}},
 		{"a Japanese example of another template", withJa(files("", example, ""), strings.Replace(example, "template: memo", "template: report", 1)), func(dir string) string {
-			return at(dir, "example.ja.yaml") + ":2:11: example.ja.yaml names the template report; name it memo, after the template's directory"
+			return at(dir, "example.ja.yaml") + ":2:11: example.ja.yaml names the template report; name it memo, after the template's directory\n" + strings.TrimSuffix(stops, "\n")
 		}},
 		{"a Japanese example's mistake", withJa(files("", example, ""), strings.Replace(example, "logo: img/a.svg", "logo: img/z.svg", 1)), func(dir string) string {
 			return at(dir, "page.html") + `:3:19: assets/ has no "img/z.svg": name a file under it, as a path from assets/ like img/logo.svg`
@@ -719,7 +727,7 @@ func TestAssetLinks(t *testing.T) {
 		t.Parallel()
 		link(t, shared, filepath.Join(img, "more"))
 		want := filepath.Join(img, "more") + ": " + dirLink + "\n"
-		if code, _, stderr := runEnv(dir, env, "template", "check"); code != 1 || stderr != want {
+		if code, _, stderr := runEnv(dir, env, "template", "check"); code != 1 || stderr != own(want) {
 			t.Errorf("floe template check = %d, %q; want %q", code, stderr, want)
 		}
 		// The files and directories beside the link are told too.
@@ -745,7 +753,7 @@ func TestOwnNotFiles(t *testing.T) {
 	const notFile = ": this is neither a regular file nor a directory (a FIFO, a device or the like), which floe may never finish reading: put a regular file here\n"
 	refused := func(t *testing.T, env map[string]string, errs string) {
 		t.Helper()
-		if code, _, stderr := runEnv(t.TempDir(), env, "part", "check"); code != 1 || stderr != errs {
+		if code, _, stderr := runEnv(t.TempDir(), env, "part", "check"); code != 1 || stderr != own(errs) {
 			t.Errorf("floe part check = %d, %q; want 1, %q", code, stderr, errs)
 		}
 	}
