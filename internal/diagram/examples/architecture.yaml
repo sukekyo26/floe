@@ -10,7 +10,7 @@ title: { en: 'How floe serves a page', ja: 'floe がページを配信する仕�
 parts:
   - frame: { x: 272, y: 108, w: 256, h: 300, label: { en: 'Store ~/.local/share/floe', ja: '保存先 ~/.local/share/floe' } }
   - frame: { x: 624, y: 20, w: 280, h: 476, label: { en: 'Local server 127.0.0.1:7325', ja: 'ローカルサーバー 127.0.0.1:7325' }, accent: true }
-  - frame: { x: 968, y: 20, w: 264, h: 476, label: { en: Browser, ja: 'ブラウザ' } }
+  - frame: { x: 968, y: 20, w: 264, h: 476, label: { en: Browser, ja: 'ブラウザ' }, icon: lucide/app-window }
   - frame: { x: 984, y: 112, w: 232, h: 188, label: { en: 'Frame /a/<slug>/', ja: '外枠 /a/<slug>/' } }
   - box: { x: 24, y: 64, w: 200, h: 56, tone: accent, rows: [['floe publish', 'main code'], { en: 'run by the agent', ja: 'エージェントが実行' }] }
   - box: { x: 288, y: 152, w: 224, h: 56, rows: [['<slug>/source-<id>/', 'main code'], { en: 'data file, images', ja: 'データファイル・画像' }] }
