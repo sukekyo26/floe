@@ -35,7 +35,6 @@ const (
 	labelH    = 18
 	labelTop  = 9  // how far a label's box stands above the y of its text
 	barH      = 14 // a bar's height, centred on its y
-	barGap    = 10 // from a bar's right end to the start of its label's text
 	// canvasPad is the room right of and below what is drawn on a canvas whose width or height is left out: for
 	// text drawn wider than its estimate, and for an edge's marker past its end.
 	canvasPad = 20
@@ -960,7 +959,7 @@ func (l *layout) addBar(b *bar, at string) {
 	el.Class, el.Tone = "bar", b.Tone
 	l.boxEls = append(l.boxEls, el)
 	if b.Label != nil {
-		n := l.label(at, r.what, b.Label, r.x+r.w+barGap, b.Y, "start", false, false)
+		n := l.label(at, r.what, b.Label, r.x+r.w+10, b.Y, "start", false, false)
 		l.labels[n].offEdge = true
 	}
 }

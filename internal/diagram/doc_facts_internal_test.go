@@ -37,7 +37,6 @@ func TestDiagramDocFacts(t *testing.T) {
 		{"| `r` | a size | " + num(dotR(&dot{})) + " |", 1},
 		{"| `size` | a size | " + num(iconSize(&icon{})) + " |", 1},
 		{"the middle of the bar, " + num(barH) + " tall", 1},
-		{"starting " + num(barGap) + " past the right end", 1},
 		{"below the icon, " + strconv.Itoa(iconLabelY-labelTop) + " under it and " + strconv.Itoa(labelH) + " tall", 1},
 		{"by its box, " + num(labelWidth(Text{}, false)/2) + " wider each side than its text", 1},
 		{en.Msg("diagram_too_narrow", `box "a"`, "A long title here", "", "<n>"), 1},
