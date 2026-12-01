@@ -32,7 +32,8 @@ Read the sections of your task:
 - Every file there MUST be a regular file: floe refuses a FIFO or a device without reading it.
 - Your templates' directory MUST NOT be the directory of your parts or of your themes, a directory above either, or a directory under either: floe would read the files of one as those of the other.
 - A mistake floe finds in any template, part, look, shared schema or theme of yours before drawing (a file it cannot read, a schema or `page.html` that does not compile) stops every page, whether or not the page uses it (a page of `report` too), until it is fixed: `floe check`, `floe render`, and the server's publishes and linked pages alike.
-- A mistake only drawing finds stops only the pages that reach it (a word `words.yaml` lacks), and one in an example (a value the schema refuses) only `floe template check` and `floe part check`.
+- A mistake only drawing finds stops only the pages that reach it (a word `words.yaml` lacks).
+- A mistake in an example (a value the schema refuses) stops no page: `floe template check` tells it of a template's or a part's example, and `floe part check` of a part's.
 - `floe template check` and `floe part check` (`floe theme check` the same) list those mistakes, all of them.
 - A published page is drawn with the server's templates (`floe serve --help`). After you change one, `floe rebuild` draws the stored pages again with it.
 
