@@ -168,7 +168,7 @@ func TestNewRefused(t *testing.T) { //nolint:tparallel // what was written is lo
 		{nil, []string{"part", "new"}, 2, "floe: accepts 1 arg(s), received 0: run floe --help\n"},
 		{nil, []string{"part", "new", "x", "--from", "note"}, 2, "floe: unknown flag: --from: run floe --help\n"},
 		{nil, []string{"template", "new", "a", "b"}, 2, "floe: accepts 1 arg(s), received 2: run floe --help\n"},
-		{map[string]string{"FLOE_PARTS_DIR": nowhere}, []string{"part", "new", "x"}, 1, "floe: FLOE_PARTS_DIR is " + nowhere + ", which cannot be used as a directory (" + testfs.Words(t, notThere) + "); make it a directory floe can use, or set FLOE_PARTS_DIR to another directory\n"},
+		{map[string]string{"FLOE_PARTS_DIR": nowhere}, []string{"part", "new", "x"}, 1, "floe: FLOE_PARTS_DIR is " + nowhere + ", which cannot be used as a directory (" + testfs.Words(t, notThere) + "); make it a directory floe can use, or set FLOE_PARTS_DIR to another directory\n" + stops},
 		{map[string]string{}, []string{"part", "new", "x"}, 1, "floe: there is no default directory, as " + cli.PlaceVar("parts") + " is not an absolute path; set FLOE_PARTS_DIR to an absolute path\n"},
 		{map[string]string{}, []string{"template", "new", "x"}, 1, "floe: there is no default directory, as " + cli.PlaceVar("templates") + " is not an absolute path; set FLOE_TEMPLATES_DIR to an absolute path\n"},
 		{
@@ -362,8 +362,8 @@ func TestPartListOwnHTML(t *testing.T) {
 	parts := filepath.Join(dir, "parts")
 	want := filepath.Join(parts, "html") + ": html is the name of floe's parts/any.json: give yours another name\n"
 	for _, args := range [][]string{{"part", "list"}, {"part", "show", "html"}} {
-		if code, stdout, stderr := runEnv(dir, map[string]string{"FLOE_PARTS_DIR": parts}, args...); code != 1 || stdout != "" || stderr != want {
-			t.Errorf("floe %v = %d, %q, %q; want 1 and %q", args, code, stdout, stderr, want)
+		if code, stdout, stderr := runEnv(dir, map[string]string{"FLOE_PARTS_DIR": parts}, args...); code != 1 || stdout != "" || stderr != own(want) {
+			t.Errorf("floe %v = %d, %q, %q; want 1 and %q", args, code, stdout, stderr, own(want))
 		}
 	}
 }

@@ -81,6 +81,8 @@ func Start(t *testing.T, written map[string]string) *Site {
 			if err != nil {
 				return store.Drawing{Kit: nil, Icons: nil, Draw: nil, Err: nil}, err //nolint:wrapcheck // the test's failure
 			}
+			// LIMIT: kit.Load, not the CLI's kitOf: one's own mistakes come without cli_own_stops here. Go through
+			// kitOf if a browser test comes to show them.
 			k, err := kit.Load(floe, kit.Sources{Parts: own("parts"), Themes: own("themes"), Templates: own("templates")})
 			kept := icons.New(dir("icons"), false, "")
 			return store.Drawing{Kit: k, Icons: kept, Draw: drawhere.Here(k, kept), Err: nil}, err //nolint:wrapcheck // as above

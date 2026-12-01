@@ -17,7 +17,7 @@ In a repository with `.floe/repository.yaml`, put `floe repository` before every
 
 `floe repository` uses no server: in a repository, make the part in place with `floe repository part new` and check it with `floe repository part check`. Elsewhere, make it in another directory, and move it in once it is checked (a part half written in your parts' directory stops the server's pages):
 
-1. Make a directory for new parts on the same file system as your parts' directory (so that moving the part in is done at once), and set `FLOE_PARTS_DIR` to its whole path for each command below (in a shell that keeps no variable between commands, on each command).
+1. Make your parts' directory if it is not there, and a directory for new parts on the same file system (so that moving the part in is done at once), and set `FLOE_PARTS_DIR` to its whole path for each command below (in a shell that keeps no variable between commands, on each command).
 2. `floe part new quote` makes `quote` there.
 3. Write its files (*Files*).
 4. Run `floe part check` until it tells no mistake. It then prints the directories it read and the parts of yours there: check that it names the other directory and `quote`.

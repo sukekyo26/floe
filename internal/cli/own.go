@@ -219,13 +219,16 @@ func (a *app) kitAt(templates bool) (*kit.Kit, []ownAt, error) {
 	return k, places, err
 }
 
-// kitOf is kit of the places of one read (ownPlaces): templates' is told and read only when templates.
+// kitOf is kit of the places of one read (ownPlaces): templates' is told and read only when templates. Its mistakes
+// come with cli_own_stops.
+// LIMIT: a place refused before kitOf (newOwn's made.err, as for a relative FLOE_PARTS_DIR) comes without it. Refuse
+// those here too if that comes to matter.
 func kitOf(places []ownAt, templates bool) (*kit.Kit, error) {
 	floe, err := kit.Floe()
 	if err != nil {
 		return nil, err //nolint:wrapcheck // floe's own, which its tests check
 	}
-	var found usererr.List
+	var found usererr.List //nolint:prealloc // nil until a mistake is found, which the checks below read
 	var used []ownAt
 	var spots []spot
 	for _, o := range places {
@@ -252,10 +255,16 @@ func kitOf(places []ownAt, templates bool) (*kit.Kit, error) {
 			return nil, failed
 		}
 	}
-	if found != nil {
-		return nil, found.Err()
+	if found == nil {
+		k, err := kit.Load(floe, src)
+		if failed := found.Add(err); failed != nil {
+			return nil, failed
+		}
+		if found == nil {
+			return k, nil
+		}
 	}
-	return kit.Load(floe, src) //nolint:wrapcheck // its mistakes, or floe's failure
+	return nil, append(found, usererr.NewWhole("cli_own_stops")).Err()
 }
 
 // compared reports whether a reader compares p with the other places: a directory there, or a setting not

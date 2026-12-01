@@ -16,7 +16,7 @@ In a repository with `.floe/repository.yaml`, put `floe repository` before every
 
 `floe repository` uses no server: in a repository, make the theme in place with `floe repository theme new` and check it with `floe repository theme check`. Elsewhere, make it in another directory, and move it in once it is checked (a theme half written in your themes' directory stops the server's pages):
 
-1. Make a directory for new themes on the same file system as your themes' directory (so that moving the theme in is done at once), and set `FLOE_THEMES_DIR` to its whole path for each command below (in a shell that keeps no variable between commands, on each command).
+1. Make your themes' directory if it is not there, and a directory for new themes on the same file system (so that moving the theme in is done at once), and set `FLOE_THEMES_DIR` to its whole path for each command below (in a shell that keeps no variable between commands, on each command).
 2. `floe theme new harbor` makes `harbor` there.
 3. Write its files (*Files*, *Variables*).
 4. Run `floe theme check` until it tells no mistake. It then prints the directories it read and the names of yours there: check that it names the other directory and `harbor`.
