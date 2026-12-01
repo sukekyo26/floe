@@ -116,7 +116,7 @@ export function DiffView({ page, hidden, keys, onKey, diff = sharedDiff, toc = s
           id="diff-body"
           className={`col-start-2 flex min-w-0 border-l border-line bg-frame-bg narrow:h-[85dvh] mid:col-auto mid:border-l-0 ${side.open ? '' : 'not-mid:border-l-0 not-mid:pb-foot'}`}
         >
-          {/* No sandbox attribute: the server sandboxes the page by its header (ui.md) */}
+          {/* No sandbox attribute: the server sandboxes the page by its header */}
           {/* oxlint-disable-next-line react/iframe-missing-sandbox -- sandboxed by the server's header */}
           <iframe
             ref={frame}

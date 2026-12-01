@@ -1,6 +1,6 @@
 import type { FocusEventHandler, MouseEventHandler, ReactNode, Ref } from 'react';
 
-// Where it shows, by the bar's one rule of width (ui.md): shown; never (a menu's item a bar or a row shows, its CSS
+// Where it shows, by the bar's one rule of width: shown; never (a menu's item a bar or a row shows, its CSS
 // hiding it); narrow (a menu's item shown only where the bar folds it, under 40rem); wide (a bar's, folded into its menu
 // under 40rem); screen (shown, but not printed: what opens a folded column, over the words)
 export type Display = 'shown' | 'never' | 'narrow' | 'wide' | 'screen';

@@ -27,7 +27,7 @@ export interface RowActionsProps {
   readonly actions?: PageActions;
 }
 
-// RowActions is what a row does beside its title: archive, star, and the rest in its menu (ui.md: a row shows the star
+// RowActions is what a row does beside its title: archive, star, and the rest in its menu (a row shows the star
 // and archive)
 export function RowActions({
   page: a,
