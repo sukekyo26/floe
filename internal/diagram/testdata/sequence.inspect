@@ -1,8 +1,8 @@
 diagram "From floe publish to a reload" 1040x700
 box "エージェント" 15,12 230x52
 box "Store" 275,12 230x52
-box "サーバー" 535,12 230x52
-box "Browser" 795,12 230x52
+icon "lucide/server" 626,12 48x48
+icon "lucide/app-window" 886,12 48x48
 edge [130,104]→[650,104] M130,104 H650
 edge [130,144]→[650,144] M130,144 H650
 edge [650,184]→[130,184] M650,184 H130
@@ -16,6 +16,8 @@ edge [130,544]→[390,544] M130,544 H390
 edge [644,584]→[390,584] M644,584 H390
 edge [650,624]→[910,624] M650,624 H910
 edge [910,648]→[910,676] M910,648 H950 V676 H910
+the label "サーバー：floe serve" of icon "lucide/server" 579,63 142x18
+the label "Browser: the page's tab" of icon "lucide/app-window" 822.2,63 175.6x18
 the label "GET /api/health" of edge [130,104]→[650,104] 331,81 118x18
 the label "start floe serve if it is stopped" of edge [130,144]→[650,144] 266.2,121 247.6x18
 the label "wait until health answers" of edge [650,184]→[130,184] 295,161 190x18

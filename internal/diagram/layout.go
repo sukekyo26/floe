@@ -33,7 +33,8 @@ const (
 	frameR    = 10 // the corner radius of a frame
 	widthStep = 8  // the step a box's and a table's width left out is rounded up to
 	labelH    = 18
-	labelTop  = 9 // how far a label's box stands above the y of its text
+	labelTop  = 9  // how far a label's box stands above the y of its text
+	barH      = 14 // a bar's height, centred on its y
 	// canvasPad is the room right of and below what is drawn on a canvas whose width or height is left out: for
 	// text drawn wider than its estimate, and for an edge's marker past its end.
 	canvasPad = 20
@@ -757,8 +758,8 @@ func dotR(d *dot) float64 {
 
 func barRect(b *bar, at string) rect {
 	w := math.Max(math.Abs(b.X2-b.X1), 4)
-	return rect{x: math.Min(b.X1, b.X2), y: b.Y - 7, w: w, h: 14, what: "", at: at, form: outlineOf(w, 14, "bar")}.named(
-		"bar", b.Name, b.Label, labelClass(false))
+	r := rect{x: math.Min(b.X1, b.X2), y: b.Y - barH/2, w: w, h: barH, what: "", at: at, form: outlineOf(w, barH, "bar")}
+	return r.named("bar", b.Name, b.Label, labelClass(false))
 }
 
 // frameIcon is how large a frame's icon stands in its top left corner.

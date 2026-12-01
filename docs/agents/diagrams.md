@@ -33,7 +33,7 @@ Work in small steps: write a diagram of a few parts, run `floe diagram inspect <
     parts:
       - frame: { x: 16, y: 16, w: 608, h: 168, label: VPC }
       - icon: { name: alb, x: 60, y: 72, icon: aws/res/elastic-load-balancing-application-load-balancer, label: ALB }
-      - box: { name: api, x: 400, y: 72, tone: accent, rows: [['API server', 'main code'], 'our Go service'] }
+      - box: { name: api, x: 400, y: 72, tone: accent, rows: [['Order API', 'main code'], 'our Go service'] }
       - edge: { from: alb, to: api, label: HTTPS }
 ```
 
@@ -46,7 +46,7 @@ Work in small steps: write a diagram of a few parts, run `floe diagram inspect <
 | `example` | a kind that `floe diagram example` lists | — | Draws a built-in example, in the page's language. It MUST be the only key: floe refuses it beside `title` or any other |
 
 - The coordinates MUST be within a million either way (the top left is 0, 0), a size of a part within a million, and a canvas within ten million.
-- Write coordinates with 2 decimals at most (floe draws and prints them rounded to 2 places).
+- Write coordinates with 2 decimals at most (floe checks the numbers written, and draws and prints them rounded to 2 places).
 - The canvas's top left stays 0, 0 when `width` or `height` is left out, so that the coordinates are as written. `raw` SVG is not measured: write `width` and `height` with it, or it may be cut off.
 - Start the parts a little off 0, and leave room before a `width` or `height` written (floe does not refuse a part at the canvas's edge, but the canvas cuts the half of its line that falls outside; a `width` or `height` left out leaves room on the right and below only).
 - A page shows the diagram of an `example`, not its spec. To read or copy an example's spec, print it with `floe diagram example <kind>`, whose comments explain its grid.
@@ -76,7 +76,7 @@ Work in small steps: write a diagram of a few parts, run `floe diagram inspect <
 
 ## Icons
 
-Draw each service of AWS, Google Cloud or Azure as its cloud's icon, in an architecture, a flow or any other diagram. Draw each other thing that has an icon (users, a browser, a smartphone, a server, a database, a file, a key, mail) with the cloud's set's icon where it holds the thing (`aws/res/users`), else as a `lucide` icon, not a box. A step, a check, a state or a component of the system you draw stays a box, as does a thing no set has an icon of. Do not draw a box around an icon (an Azure service is a box until its set is kept: step 1). floe ships `lucide`, every icon of Lucide 1.72.0, built in. It ships no cloud's icons: it uses each cloud's official icon set, kept once on each machine.
+Draw each service of AWS, Google Cloud or Azure as its cloud's icon, in an architecture, a flow or any other diagram. Draw each other thing that has an icon (users, a browser, a smartphone, a server, a database, a file, a key, mail) with the cloud's set's icon where it holds the thing (`aws/res/users`), else as a `lucide` icon, not a box. A step, a check or a state stays a box, as does a thing no set has an icon of. Do not draw a box around an icon (an Azure service is a box until its set is kept: step 1). floe ships `lucide`, every icon of Lucide 1.72.0, built in. It ships no cloud's icons: it uses each cloud's official icon set, kept once on each machine.
 
 When the request says how to draw a thing (a box of two rows), draw it so.
 
@@ -141,7 +141,7 @@ A box of centred rows of text.
 
 A row is text, or `[text, style]` with the style `main`, `sub`, `main code` or `sub code`. Without a style, the first row is `main` and the rest are `sub`.
 
-A row's text may be its words in each language (*The spec*), with or without a style, which is one word for every language: `rows: [[{ en: 'API server', ja: 'API サーバー' }, 'main code'], { en: 'our Go service', ja: '自前の Go' }]`.
+A row's text may be its words in each language (*The spec*), with or without a style, which is one word for every language: `rows: [[{ en: 'Order API', ja: '注文 API' }, 'main code'], { en: 'our Go service', ja: '自前の Go' }]`.
 
 ### table
 
@@ -213,7 +213,7 @@ A horizontal span (a timeline period), its label to the right.
 
 | Key | Takes | Default | What it does |
 |---|---|---|---|
-| `x1` `x2` `y` | numbers, required | — | The ends and the height |
+| `x1` `x2` `y` | numbers, required | — | The ends, and the middle of the bar, 14 tall |
 | `name` | a name | none | The name an edge can end at |
 | `tone` | a tone | none | The colour |
 | `label` | text | none | Right of the bar. With `width` left out the canvas reaches the label; with a `width` written, the label MUST fit in it |
@@ -504,14 +504,14 @@ A `graph` specifies only how its boxes, icons and groups are joined, and floe pl
                   label: 'Zone A'
                   nodes:
                     - box: { name: api-a, rows: [API] }
-                    - box: { name: writer, rows: [Writer] }
+                    - icon: { name: writer, icon: lucide/database, label: Writer }
               - box: { name: lb, rows: ['Load balancer'] }
               - group:
                   name: zone-c
                   label: 'Zone C'
                   nodes:
                     - box: { name: api-c, rows: [API] }
-                    - box: { name: reader, rows: [Reader] }
+                    - icon: { name: reader, icon: lucide/database, label: Reader }
             edges:
               - { from: lb, to: api-a }
               - { from: lb, to: api-c }
@@ -536,19 +536,19 @@ A `graph` specifies only how its boxes, icons and groups are joined, and floe pl
 
   ```yaml
   - diagram:
-      title: 'A call past the proxy, an edge written by hand beside the graph'
+      title: 'A call past the checkout, an edge written by hand beside the graph'
       parts:
         - graph:
             x: 20
             y: 40
             nodes:
-              - box: { name: client, rows: [Client] }
-              - box: { name: proxy, rows: [Proxy] }
-              - box: { name: server, rows: [Server] }
+              - box: { name: cart, rows: [Cart] }
+              - box: { name: checkout, rows: [Checkout] }
+              - box: { name: orders, rows: [Orders] }
             edges:
-              - { from: client, to: proxy, level: true }
-              - { from: proxy, to: server, level: true }
-        - edge: { from: client, to: server, label: direct, fromSide: top, toSide: top, via: [{ y: 20 }] }
+              - { from: cart, to: checkout, level: true }
+              - { from: checkout, to: orders, level: true }
+        - edge: { from: cart, to: orders, label: direct, fromSide: top, toSide: top, via: [{ y: 20 }] }
   ```
 - A box or an icon of a graph, and a group's or a lane's frame, can be the end of an edge written by hand, which ends on a side as any edge written by hand does (*Sides of an end*).
 - Run `floe diagram inspect` on the graph alone first: it prints where each box stands and the path of each edge, from which you read the sides the graph's edges end at and where to place the parts written by hand.
