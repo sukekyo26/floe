@@ -19,7 +19,7 @@ interface TagLineProps {
 }
 
 // TagLine is the tags of a page open, under the bar over it (#read-tags, #frame-tags): outside the bar, its button none
-// of the bar's (ui.md). The line and its button stay through redraws, hidden rather than gone, so that the focus a press
+// of the bar's. The line and its button stay through redraws, hidden rather than gone, so that the focus a press
 // gave the button is there to go back to; its placer keeps it from one page to the next (no key by page)
 export function TagLine({ id, page: a, hidden, onEdit }: TagLineProps) {
   const button = useRef<HTMLButtonElement>(null);

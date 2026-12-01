@@ -56,7 +56,7 @@ export function FramePage({ at, found, diff, name, keys, onKey, reads = sharedRe
     };
   }, [src, href]);
   return (
-    // No sandbox attribute: the server sandboxes the page by its header (ui.md), and allow lets its copy and fullscreen
+    // No sandbox attribute: the server sandboxes the page by its header, and allow lets its copy and fullscreen
     // buttons work
     // oxlint-disable-next-line react/iframe-missing-sandbox -- sandboxed by the server's header
     <iframe

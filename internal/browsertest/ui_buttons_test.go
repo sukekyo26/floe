@@ -14,7 +14,7 @@ import (
 // onto another where they do not fit; #tag-new alone, of words a person typed, goes over lines. One on the screen has an icon,
 // and one in a modal, the bar of the selected or a toast has none.
 
-// notButtons are not buttons of words by the rule (.claude/rules/ui.md): the shelf's rows and the add buttons under them, in a
+// notButtons are not buttons of words by the rule: the shelf's rows and the add buttons under them, in a
 // modal too on a narrow screen; the settings' rows and their way back; the "…" menu's items. Nor are the links of a row or a mark
 // (the brand, a row's title in the list and the search, a row's task and tags, a task's parent and children, the diff's contents,
 // the bar's count of the unread, a link of words: the user's choice, S422-P8), nor tabs (role=tab: the help's switches), nor the bar's links to
