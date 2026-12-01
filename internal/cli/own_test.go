@@ -391,6 +391,76 @@ func TestOwnStops(t *testing.T) {
 	})
 }
 
+// stops is the line every output with a mistake found as one's own are read ends its mistakes of them with.
+var stops = "floe: " + i18n.EnglishCatalog().Msg("cli_own_stops") + "\n"
+
+// A mistake found as one's own are read is told with stops, once, whatever else the output holds; one found as a page
+// or an example is drawn is not.
+func TestOwnStopsTold(t *testing.T) {
+	t.Parallel()
+
+	broken := map[string]string{"parts/mine/schema.json": ownSchema, "parts/mine/part.html": "{{if}}", "parts/mine/part.css": ""}
+	memo := func(example string) map[string]string {
+		return map[string]string{
+			"templates/memo/schema.json":  `{"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object"}`,
+			"templates/memo/page.html":    "<!doctype html><html><head><title>{{.Title}}</title></head><body>{{index .Data.items 0}}</body></html>",
+			"templates/memo/example.yaml": "lang: en\ntemplate: memo\nitems: [" + example + "]\n",
+			"m.yaml":                      "lang: en\ntemplate: memo\nitems: []\n",
+			"d.yaml":                      good,
+		}
+	}
+	with := func(a, b map[string]string) map[string]string {
+		m := maps.Clone(a)
+		maps.Copy(m, b)
+		return m
+	}
+	for _, c := range []struct {
+		name  string
+		files map[string]string
+		repo  bool
+		env   func(dir string) map[string]string
+		args  []string
+		want  int
+	}{
+		{"a part of one's own", with(broken, map[string]string{"d.yaml": good}), false, nil, []string{"check", "d.yaml"}, 1},
+		{"a setting", map[string]string{"d.yaml": good}, false,
+			func(dir string) map[string]string {
+				return map[string]string{"FLOE_PARTS_DIR": filepath.Join(dir, "gone")}
+			},
+			[]string{"check", "d.yaml"}, 1},
+		{"drawing the data", memo("a"), false, nil, []string{"check", "m.yaml"}, 0},
+		{"drawing an example", memo(""), false, nil, []string{"template", "check"}, 0},
+		{"a repository with no documents' directory", map[string]string{
+			".floe/parts/mine/schema.json": ownSchema, ".floe/parts/mine/part.html": "{{if}}", ".floe/parts/mine/part.css": "",
+		}, true, nil, []string{"repository", "check"}, 1},
+		{"specs and data", with(broken, map[string]string{"d.yaml": good, "s.yaml": "box: {}\n"}), false, nil,
+			[]string{"diagram", "inspect", "s.yaml", "gone.yaml", "d.yaml"}, 1},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			var dir string
+			if c.repo {
+				dir = repo(t, maps.Clone(c.files), "docs")
+			} else {
+				dir = write(t, c.files)
+			}
+			env := map[string]string{}
+			for key, name := range map[string]string{"FLOE_PARTS_DIR": "parts", "FLOE_TEMPLATES_DIR": "templates"} {
+				if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
+					env[key] = filepath.Join(dir, name)
+				}
+			}
+			if c.env != nil {
+				maps.Copy(env, c.env(dir))
+			}
+			code, _, stderr := runEnv(dir, cli.HomeEnv(filepath.Join(dir, "home"), env), c.args...)
+			if code != 1 || strings.Count(stderr, stops) != c.want {
+				t.Errorf("floe %v = %d, %q; want 1 and the line %q %d times", c.args, code, stderr, stops, c.want)
+			}
+		})
+	}
+}
+
 // A part.html that does not parse is told at the line text/template's head names, as an editor counts it, without
 // the head: a CR alone ends a line too, and the end of the file is a place after its last line break.
 func TestOwnSyntax(t *testing.T) {

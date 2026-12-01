@@ -252,10 +252,16 @@ func kitOf(places []ownAt, templates bool) (*kit.Kit, error) {
 			return nil, failed
 		}
 	}
-	if found != nil {
-		return nil, found.Err()
+	if found == nil {
+		k, err := kit.Load(floe, src)
+		if failed := found.Add(err); failed != nil {
+			return nil, failed
+		}
+		if found == nil {
+			return k, nil
+		}
 	}
-	return kit.Load(floe, src) //nolint:wrapcheck // its mistakes, or floe's failure
+	return nil, append(found, usererr.NewWhole("cli_own_stops")).Err()
 }
 
 // compared reports whether a reader compares p with the other places: a directory there, or a setting not
