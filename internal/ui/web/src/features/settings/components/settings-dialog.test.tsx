@@ -55,6 +55,21 @@ describe(SettingsDialog, () => {
     expect(radios(html)).toStrictEqual(['default:false', 'mine:true']);
   });
 
+  it('says one’s own mistakes once, in a box in the cards’ place, and the themes’ failure in a box of its own', () => {
+    expect.assertions(4);
+    const page = { slug: 'a', title: 'A', theme: 'mine' } as Page;
+    const broken = draw(
+      { read: { ...read, drawing: { mistakes: [{ file: 'p.html', line: 3, column: 2, text: 'bad' }] } } },
+      page,
+    );
+    expect(broken).toMatch(/data-testid="own-mistakes"[^>]*>.*M10\.3 4\.2.*ui_theme_own_broken.*p\.html:3:2: bad/s);
+    expect(broken.match(/ui_theme_own_broken/g)).toHaveLength(1);
+    expect(attrs(broken, '<div id="theme-grid"')).toContain('hidden=""');
+    expect(draw({ read: null, failed: 'ui_theme_load_failed:down' }, page)).toMatch(
+      /id="theme-now"[^>]*hidden="".*M10\.3 4\.2.*ui_theme_load_failed:down/s,
+    );
+  });
+
   it('opens a page’s themes alone, wide, the page’s theme checked and no card that takes it off', () => {
     expect.assertions(2);
     const html = draw({}, { slug: 'a', title: 'A', theme: 'mine' } as Page);

@@ -6,6 +6,7 @@ import { Dialog, DialogActions, DialogClose, DialogHead } from '@/components/dia
 import { FIELD, HINT, SAID, TEXT } from '@/components/fields';
 import { focusOn } from '@/components/focus-places';
 import { EditIcon } from '@/components/icons';
+import { NoteBox } from '@/components/note-box';
 import { getBoot } from '@/config/boot';
 import { AddNameDialog, type AddNameOpen } from '@/features/tasks/components/add-name-dialog';
 import { SortableList } from '@/features/tasks/components/sortable-list';
@@ -388,14 +389,9 @@ export function TaskEditDialog({
               {categoriesSaid}
             </p>
           </div>
-          <p
-            id="edit-task-error"
-            role="alert"
-            hidden={!error}
-            className="m-0 rounded-menu bg-danger-soft px-3.5 py-2.5 whitespace-pre-wrap text-danger"
-          >
+          <NoteBox id="edit-task-error" tone="mistake" alert hidden={!error}>
             {error}
-          </p>
+          </NoteBox>
           <DialogActions>
             <DialogClose words="ui_cancel" />
             <Button id="edit-task-submit" kind="primary" type="submit" disabled={read.gone}>

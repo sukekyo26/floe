@@ -287,6 +287,7 @@ export type MessageKey =
   | 'ui_open_raw'
   | 'ui_open_raw_named'
   | 'ui_optional'
+  | 'ui_own_read_failed'
   | 'ui_page_add'
   | 'ui_page_add_none'
   | 'ui_page_add_put'

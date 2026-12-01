@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { DeleteIcon } from '@/components/icons';
+import { NoteBox } from '@/components/note-box';
 import { TextLink } from '@/components/text-link';
 import { taskPageActs, type TaskPageActs } from '@/features/tasks/stores/task-page-acts';
 import { useArm } from '@/hooks/use-arm';
@@ -60,14 +61,9 @@ export function TaskNone({
             <span data-testid="label">{t(arm.armed ? 'ui_task_forget_sure' : 'ui_task_forget')}</span>
           </Button>
         </p>
-        <p
-          id="task-delete-error"
-          role="alert"
-          hidden={kids || !error}
-          className="rounded-menu bg-danger-soft px-[0.9rem] py-[0.65rem] whitespace-pre-wrap text-danger"
-        >
+        <NoteBox id="task-delete-error" tone="mistake" alert hidden={kids || !error}>
           {error}
-        </p>
+        </NoteBox>
         <p id="task-none-kids" hidden={!kids}>
           {t('ui_task_none_kids')}
         </p>

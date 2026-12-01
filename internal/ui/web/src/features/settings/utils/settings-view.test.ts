@@ -99,10 +99,15 @@ describe(themeCards, () => {
       '',
       null,
     );
-    expect([broken.now, broken.cards, broken.mistakes]).toStrictEqual([
-      { kind: 'ownBroken' },
+    expect([broken.now, broken.cards]).toStrictEqual([
+      {
+        kind: 'ownBroken',
+        drawing: {
+          mistakes: [{ file: 'p.html', line: 3, column: 2, text: 'bad' }, { text: 'odd' }],
+          failure: 'stopped',
+        },
+      },
       [],
-      ['p.html:3:2: bad', 'odd', 'stopped'],
     ]);
   });
 
