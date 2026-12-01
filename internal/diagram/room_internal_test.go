@@ -33,6 +33,21 @@ func TestRoomOf(t *testing.T) {
 	}
 }
 
+// roomOf measures what it is given: a label whose corner is 0.00125 off a circle's edge is out, and in at the numbers
+// inspect shows, as the check of a label written at x and y compares it.
+func TestRoomOfShown(t *testing.T) {
+	t.Parallel()
+
+	g := region{in: []circle{{Name: "A", CX: 100.3, CY: 100, R: 50, Tone: ""}}, out: nil}
+	label := rect{x: 98.7, y: 122.00125, w: 31.6, h: 18, what: "", at: ""}
+	if got := g.roomOf(label); got >= -eps {
+		t.Errorf("roomOf = %v, want it out", got)
+	}
+	if got := g.shown().roomOf(shownRect(label)); got < -eps {
+		t.Errorf("roomOf shown = %v, want it in", got)
+	}
+}
+
 // pick takes the most room and the nearest within eps of them, measured from the most and the nearest: rounding left
 // in either, or the order the tries come in, picks no other.
 func TestPick(t *testing.T) {

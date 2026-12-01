@@ -41,9 +41,6 @@ func (l *layout) checked() error {
 // LIMIT: the other labels are not kept off a frame's edge: an edge's with no at (in the middle of the edge, which may
 // cross frames), an axis's (which may too), a graph edge's, and a label part's in its region of a Venn diagram, minding
 // only circles. Keep them off too if one strays.
-// LIMIT: the numbers told are rounded by num to 2 places, so with coordinates of 3 places or more an edge within 0.005
-// of a part's end reads as that end (at x 140, spanning 140 to 180), and a frame written to the numbers told may still
-// be refused; round the coordinates to mend it. Tell more places if writers come to need them.
 // LIMIT: the edges one part crosses are told in the order of their words (usererr.Sorted compares text), so at x 140
 // comes before at x 20. Sort them by number if the order comes to matter.
 // LIMIT: an edge's label is not measured against its own edge, so a label over a run little longer than itself
@@ -51,7 +48,7 @@ func (l *layout) checked() error {
 func (l *layout) checkPlacement() {
 	canvas := l.canvas()
 	for _, r := range slices.Concat(l.boxes, l.marks, l.labels, l.frames, l.areas, l.strokes) {
-		if !r.inside(canvas) {
+		if !shownRect(r).inside(shownRect(canvas)) {
 			l.tell("diagram_outside", []placed{{r.at, r.graph}}, r.what, num(l.w), num(l.h))
 		}
 	}
@@ -63,7 +60,7 @@ func (l *layout) checkPlacement() {
 	// compare only the parts that share a cell of a grid.
 	for i, a := range solids {
 		for _, b := range solids[i+1:] {
-			if a.overlaps(b) {
+			if shownRect(a).overlaps(shownRect(b)) {
 				l.tell("diagram_overlap", []placed{{a.at, a.graph}, {b.at, b.graph}}, a.what, b.what)
 			}
 		}
@@ -71,7 +68,7 @@ func (l *layout) checkPlacement() {
 	offEdge := slices.DeleteFunc(slices.Clone(l.labels), func(r rect) bool { return !r.offEdge })
 	for _, b := range slices.Concat(l.boxes, l.marks, offEdge) {
 		for _, f := range l.frames {
-			if !b.overlaps(f) {
+			if !shownRect(b).overlaps(shownRect(f)) {
 				continue
 			}
 			things := []placed{{b.at, b.graph}, {f.at, f.graph}}
@@ -88,11 +85,11 @@ type edgeCrossed struct {
 	at, lo, hi float64
 }
 
-// edgesCrossed are the edges of frame f that a, overlapping f, runs across. An end within eps of an edge does not cross
-// it: a frame written to the numbers told must pass, though a sum of a label's place and width is off them by float
-// error.
+// edgesCrossed are the edges of frame f that a, overlapping f, runs across, at the numbers inspect shows. An end within
+// eps of an edge does not cross it: a sum of those numbers is off by float error.
 func edgesCrossed(a, f rect) []edgeCrossed {
 	var out []edgeCrossed
+	a, f = shownRect(a), shownRect(f)
 	for axis, name := range []string{"x", "y"} {
 		lo, hi := a.lo(axis), a.lo(axis)+a.size(axis)
 		for _, at := range []float64{f.lo(axis), f.lo(axis) + f.size(axis)} {
@@ -163,8 +160,10 @@ func (l *layout) sharesLabel(p path, r rect) bool {
 	if !p.sameWay(own) || (p.own >= 0 && own.runsThrough(l.labels[p.own])) {
 		return false
 	}
+	r = shownRect(r)
 	return p.endsOff(r) && !slices.ContainsFunc(p.segs, func(s seg) bool {
-		return crossedBy(s, r) && !slices.ContainsFunc(own.segs, func(o seg) bool { return onOwnRun(s, o, r) })
+		s = shownSeg(s)
+		return crossedBy(s, r) && !slices.ContainsFunc(own.segs, func(o seg) bool { return onOwnRun(s, shownSeg(o), r) })
 	})
 }
 
@@ -181,14 +180,16 @@ func onOwnRun(s, o seg, r rect) bool {
 		start, size = r.y, r.h
 	}
 	return s[3-a] == s[1-a] && o[1-a] == s[1-a] && o[3-a] == s[1-a] &&
-		min(o[a], o[a+2]) <= start+1 && max(o[a], o[a+2]) >= start+size-1
+		min(o[a], o[a+2]) <= start+1+eps && max(o[a], o[a+2]) >= start+size-1-eps
 }
 
 // endsOff reports whether p's two ends stand off r by the longest marker's length, so that no marker hides behind it.
 func (p path) endsOff(r rect) bool {
 	m := longestMark()
-	off := func(x, y float64) bool { return x <= r.x-m || x >= r.x+r.w+m || y <= r.y-m || y >= r.y+r.h+m }
-	first, last := p.segs[0], p.segs[len(p.segs)-1]
+	off := func(x, y float64) bool {
+		return x <= r.x-m+eps || x >= r.x+r.w+m-eps || y <= r.y-m+eps || y >= r.y+r.h+m-eps
+	}
+	first, last := shownSeg(p.segs[0]), shownSeg(p.segs[len(p.segs)-1])
 	return off(first[0], first[1]) && off(last[2], last[3])
 }
 
@@ -201,7 +202,7 @@ func (l *layout) canvas() rect {
 // LIMIT: edges overlapping along a stretch pass (a ↔ drawn on purpose); refuse them if accidental overlaps mislead.
 func (l *layout) checkCrossings() {
 	for a, b := range l.crossPairs() {
-		if x, y, ok := firstCrossing(a, b); ok {
+		if x, y, ok := firstCrossing(a.shown(), b.shown()); ok {
 			l.tell("diagram_crossing", []placed{{a.at, a.graph}, {b.at, b.graph}}, a.what, b.what, num(x), num(y))
 		}
 	}
@@ -303,7 +304,8 @@ func partOf(at string) (part int, tree bool, err error) {
 }
 
 func (p path) runsThrough(r rect) bool {
-	return slices.ContainsFunc(p.segs, func(s seg) bool { return crossedBy(s, r) })
+	r = shownRect(r)
+	return slices.ContainsFunc(p.segs, func(s seg) bool { return crossedBy(shownSeg(s), r) })
 }
 
 // firstCrossing finds where a run of a first crosses a run of b, rounded to whole units.
@@ -400,7 +402,7 @@ func (l *layout) addLabel(lb *label, at string) {
 	if lb.X != nil {
 		i := l.label(at, "", lb.Text, *lb.X, *lb.Y, anchor, plain, lb.Strong)
 		// One out of its region is told so, and not again for a frame's edge it straddles.
-		if lb.In != nil && g.roomOf(l.labels[i]) < -eps {
+		if lb.In != nil && g.shown().roomOf(shownRect(l.labels[i])) < -eps {
 			l.problem(at, "diagram_label_region", l.labels[i].what, strings.Join(lb.In, ", "))
 			return
 		}
@@ -537,4 +539,32 @@ type stack struct {
 
 func regionKey(in []string) string {
 	return strings.Join(slices.Sorted(slices.Values(in)), "\x00")
+}
+
+// shown is g with its circles at the numbers inspect shows.
+func (g region) shown() region {
+	var o region
+	for _, c := range g.in {
+		o.in = append(o.in, c.shown())
+	}
+	for _, c := range g.out {
+		o.out = append(o.out, c.shown())
+	}
+	return o
+}
+
+// shown is c at the numbers inspect shows.
+func (c circle) shown() circle {
+	c.CX, c.CY, c.R = hundredths(c.CX), hundredths(c.CY), hundredths(c.R)
+	return c
+}
+
+// shown is p with its runs at the numbers inspect shows.
+func (p path) shown() path {
+	segs := make([]seg, len(p.segs))
+	for i, s := range p.segs {
+		segs[i] = shownSeg(s)
+	}
+	p.segs = segs
+	return p
 }

@@ -46,7 +46,6 @@ Work in small steps: write a diagram of a few parts, run `floe diagram inspect <
 | `example` | a kind that `floe diagram example` lists | — | Draws a built-in example, in the page's language. It MUST be the only key: floe refuses it beside `title` or any other |
 
 - The coordinates MUST be within a million either way (the top left is 0, 0), a size of a part within a million, and a canvas within ten million.
-- Write coordinates with 2 decimals at most (floe checks the numbers written, and draws and prints them rounded to 2 places).
 - The canvas's top left stays 0, 0 when `width` or `height` is left out, so that the coordinates are as written. `raw` SVG is not measured: write `width` and `height` with it, or it may be cut off.
 - Start the parts a little off 0, and leave room before a `width` or `height` written (floe does not refuse a part at the canvas's edge, but the canvas cuts the half of its line that falls outside; a `width` or `height` left out leaves room on the right and below only).
 - A page shows the diagram of an `example`, not its spec. To read or copy an example's spec, print it with `floe diagram example <kind>`, whose comments explain its grid.

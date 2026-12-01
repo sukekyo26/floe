@@ -240,8 +240,9 @@ func (l *layout) inspect() string {
 // regionNames are the circles the centre of r is in, by name; "" for none.
 func (l *layout) regionNames(r rect) string {
 	var in []string
+	r = shownRect(r)
 	for _, name := range slices.Sorted(maps.Keys(l.circles)) {
-		c := l.circles[name]
+		c := l.circles[name].shown()
 		if math.Hypot(r.x+r.w/2-c.CX, r.y+r.h/2-c.CY) < c.R-eps {
 			in = append(in, name)
 		}

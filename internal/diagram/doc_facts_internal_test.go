@@ -23,8 +23,6 @@ func TestDiagramDocFacts(t *testing.T) {
 	en := i18n.EnglishCatalog()
 	ab := edgeWho(`"a"`, `"b"`)
 	db := rect{}.named("icon", "db", Text{"en": "aws/amazon-rds"}, "").what //nolint:exhaustruct_v5 // a name alone
-	_, decimals, _ := strings.Cut(num(1.0/3), ".")
-	places := len(decimals)
 	for _, q := range []struct {
 		text  string
 		times int
@@ -46,8 +44,6 @@ func TestDiagramDocFacts(t *testing.T) {
 		{"`" + labelWho("", Text{"en": "HTTPS"}, labelClass(false)) + "`", 1},
 		{"runs through " + labelWho(db, Text{"en": "RDS"}, labelClass(false)), 1},
 		{"Its length along the line: " + markerLengths(), 1},
-		{"with " + strconv.Itoa(places) + " decimals at most", 1},
-		{"rounded to " + strconv.Itoa(places) + " places", 1},
 		{en.Msg("diagram_runs_through", `edge "a"→"c"`, `box "b"`), 1},
 		{en.Msg("diagram_overlap", `box "a"`, `the heading of frame "F"`), 1},
 		{en.Msg("diagram_overlap", `the icon of frame "G"`, `box "a"`), 1},
