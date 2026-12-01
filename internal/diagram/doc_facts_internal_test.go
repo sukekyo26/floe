@@ -36,6 +36,7 @@ func TestDiagramDocFacts(t *testing.T) {
 		{"plus " + num(2*markers[slices.IndexFunc(markers, func(m marker) bool { return m.Kind == "arrow" })].W), 2},
 		{"| `r` | a size | " + num(dotR(&dot{})) + " |", 1},
 		{"| `size` | a size | " + num(iconSize(&icon{})) + " |", 1},
+		{"the middle of the bar, " + num(barH) + " tall", 1},
 		{"below the icon, " + strconv.Itoa(iconLabelY-labelTop) + " under it and " + strconv.Itoa(labelH) + " tall", 1},
 		{"by its box, " + num(labelWidth(Text{}, false)/2) + " wider each side than its text", 1},
 		{en.Msg("diagram_too_narrow", `box "a"`, "A long title here", "", "<n>"), 1},
@@ -105,4 +106,15 @@ func markerLengths() string {
 		parts = append(parts, said+" "+num(w))
 	}
 	return strings.Join(parts, ", ")
+}
+
+// A bar stands from the lesser of x1 and x2, centred on its y, as the doc of diagrams says in bar.
+func TestBarCentred(t *testing.T) {
+	t.Parallel()
+
+	r := barRect(&bar{Name: "", X1: 120, X2: 20, Y: 40, Tone: "", Label: nil}, "")
+	if r.x != 20 || r.y+r.h/2 != 40 || r.h != barH {
+		t.Errorf("a bar of x1 120, x2 20, y 40 stands at %v,%v %vx%v, want x 20, its middle at 40 and %v tall",
+			r.x, r.y, r.w, r.h, barH)
+	}
 }
