@@ -50,7 +50,7 @@ export function createThemeWrites({
         await pages.load();
       });
       if (!ran) return { ran, why };
-      if (why) toasts.toast(t(page ? 'ui_theme_page_failed' : 'ui_theme_set_failed', why));
+      if (why) toasts.toast(t(page ? 'ui_theme_page_failed' : 'ui_theme_set_failed', why), { tone: 'mistake' });
       else if (!page) {
         saved();
         toasts.toast(t('ui_theme_set', theme));
@@ -63,7 +63,7 @@ export function createThemeWrites({
         why = await putSettings({ taskMode: on });
       });
       if (!ran) return { ran, why };
-      if (why) toasts.toast(t('ui_task_mode_failed', why));
+      if (why) toasts.toast(t('ui_task_mode_failed', why), { tone: 'mistake' });
       else {
         saved();
         toasts.toast(t(on ? 'ui_task_mode_set_on' : 'ui_task_mode_set_off'));

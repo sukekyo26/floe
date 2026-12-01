@@ -144,7 +144,7 @@ func TestMistakesInNoteBox(t *testing.T) {
 		{"bg-danger-soft", []string{"components/icon-button.tsx", "components/note-box.tsx"}},
 		{"text-danger", []string{
 			"components/button.tsx", "components/fields.ts", "components/icon-button.tsx", "components/note-box.tsx",
-			"components/server-state.tsx", "features/settings/components/settings-dialog.tsx",
+			"components/server-state.tsx", "components/toasts.tsx", "features/settings/components/settings-dialog.tsx",
 		}},
 		{`role="alert"`, nil},
 		{"'alert'", []string{"components/note-box.tsx"}},
