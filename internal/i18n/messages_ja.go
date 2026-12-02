@@ -334,6 +334,10 @@ var messagesJA = map[string]string{
 	"icons_too_many_zips":      "%[1]s のアイコンは %[2]s だけです。zip はそれより多く渡さないでください：%[3]s",
 
 	// diagram
+	"diagram_laid_crossing":             "%sが%sと %s,%s で交差しています。どちらかを置いた tree か graph の x・y を動かしてください",
+	"diagram_laid_overlap":              "%sが%sと重なっています（%s で %s から %s までと、%s から %s まで）。どちらかを置いた tree か graph の x・y を動かしてください",
+	"diagram_laid_straddle":             "%sが%sの %s %s の縁をまたいでいます（%s から %s まで）。どちらかを置いた tree か graph の x・y を動かしてください",
+	"diagram_laid_through":              "%sが%sを通っています。どちらかを置いた tree か graph の x・y を動かしてください",
 	"diagram_name_used":                 "名前「%s」は前にも付いています。部品・行・節にはそれぞれ別の名前を付けてください",
 	"diagram_name_unknown":              "edge: 「%s」という名前の部品も行も節もありません",
 	"diagram_graph_with_unknown":        "with: この graph に「%s」という名前の箱もアイコンもありません",
@@ -344,10 +348,6 @@ var messagesJA = map[string]string{
 	"diagram_graph_inside":              "edge %s→%s: 両端がまとまり「%s」かその中にあります。「%s」の外の箱かアイコンか、ほかのまとまりで終えてください",
 	"diagram_graph_among":               "edge %[1]s→%[2]s: %[3]s はまとまり「%[4]s」の上にも下にも立てません（%[5]s が %[3]s と同じ段か上に、%[6]s が同じ段か下に立ちます）。「%[7]s」の中の箱かアイコンで終えてください",
 	"diagram_graph_long":                "graph: 図の graph の線が端と端の間で越える段が合わせて %d あり、%d を超えています。図を分けてください",
-	"diagram_graph_crossing":            "%sが別の graph の%sと %s,%s で交差しています。どちらかの graph の x・y を動かしてください",
-	"diagram_graph_overlap":             "%sが別の graph の%sと重なっています（%s で %s から %s までと、%s から %s まで）。どちらかの graph の x・y を動かしてください",
-	"diagram_graph_through":             "%sが別の graph の%sを通っています。どちらかの graph の x・y を動かしてください",
-	"diagram_graph_straddle":            "%sが別の graph の%sの %s %s の縁をまたいでいます（%s から %s まで）。どちらかの graph の x・y を動かしてください",
 	"diagram_laid_high":                 "その %s が %s×%s のキャンバスからはみ出しています（%s で %s から %s まで）。%s の %s を %s から %s までにするか、キャンバスの %s を %s 以上に広げて（か %s を省いて）ください",
 	"diagram_laid_high_at":              "その %s が %s×%s のキャンバスからはみ出しています（%s で %s から %s まで）。%s の %s を %s にするか、キャンバスの %s を %s 以上に広げて（か %s を省いて）ください",
 	"diagram_laid_long":                 "その %s が %s×%s のキャンバスからはみ出しています（%s で %s から %s まで、長さ %s。キャンバスの %s には長すぎます）。キャンバスの %s を %s に広げて（か %s を省いて）、%s の %s を %s にしてください（両端を 20 空けます）",
