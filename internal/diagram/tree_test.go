@@ -151,7 +151,6 @@ edge "A"→"L" M108,44.5 H68
 	}
 }
 
-// A tree's mistakes are at its nodes, as those of boxes and edges are at the parts.
 // Two nodes of one text and no name read alike: a box written by hand over both, told at the box, is told once when
 // they span alike on the axis told, and twice when they do not (LIMIT in tell).
 func TestTreeTwinsTold(t *testing.T) {
@@ -175,6 +174,7 @@ func TestTreeTwinsTold(t *testing.T) {
 	}
 }
 
+// A tree's mistakes are at its nodes, as those of boxes and edges are at the parts.
 func TestTreeMistakes(t *testing.T) {
 	t.Parallel()
 
