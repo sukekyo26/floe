@@ -1,6 +1,7 @@
 package diagram
 
 import (
+	"maps"
 	"math/rand/v2"
 	"slices"
 	"strconv"
@@ -124,6 +125,37 @@ func TestOutsideOn(t *testing.T) {
 		a := rect{x: at(), y: at(), w: float64(r.IntN(30000)) / 100, h: float64(r.IntN(30000)) / 100} //nolint:exhaustruct_v5 // its place
 		if got := outsideOn(a, c); (len(got) == 0) != a.inside(c) {
 			t.Errorf("%v: sticks out on %v, inside %v", a, got, a.inside(c))
+		}
+	}
+}
+
+// The parts a tree or graph laid out, held as one span, stick out on an axis exactly when one of them does.
+func TestLaidSpan(t *testing.T) {
+	t.Parallel()
+
+	c := rect{x: 0, y: 0, w: 200, h: 100} //nolint:exhaustruct_v5 // the canvas
+	r := rand.New(rand.NewPCG(7, 23))     //nolint:gosec // a test's fixed draws
+	at := func() float64 { return float64(r.IntN(30000)-5000) / 1000 * 3 }
+	for range 5000 {
+		var s *laidSpan
+		axes := map[string]bool{}
+		for range 1 + r.IntN(6) {
+			a := rect{x: at(), y: at(), w: float64(r.IntN(9000)) / 1000 * 3, h: float64(r.IntN(9000)) / 1000 * 3} //nolint:exhaustruct_v5 // its place
+			for _, o := range outsideOn(shownRect(a), c) {
+				axes[o.axis] = true
+			}
+			if s == nil {
+				s = &laidSpan{at: "", kind: "", raw: a, shown: shownRect(a)}
+			} else {
+				s.add(a)
+			}
+		}
+		got := map[string]bool{}
+		for _, o := range outsideOn(s.shown, c) {
+			got[o.axis] = true
+		}
+		if !maps.Equal(got, axes) {
+			t.Fatalf("%+v: out on %v, its parts on %v", s, got, axes)
 		}
 	}
 }
