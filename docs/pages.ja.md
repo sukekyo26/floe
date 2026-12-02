@@ -145,7 +145,7 @@ Markdown で名指した画像のファイル（`![x](shots/list.png)`）は書�
 
 ## 誤りの読み方
 
-`floe check` は誤りを 1 行ずつ出し、誤りがあれば終了コードは 1 です。データファイルは段ごとに確かめます（[templates.md](agents/templates.md#the-order-of-the-checks)）。1 つの段の誤りは全部まとめて言い、前の段に誤りがあれば、後の段は走りません。だから、まず形を確かめ：
+`floe check` は誤りを 1 行ずつ出し、誤りがあれば終了コードは 1 です。データファイルは段ごとに確かめます（[templates.md](agents/templates.md#what-floe-template-check-refuses)）。1 つの段の誤りは全部まとめて言い、前の段に誤りがあれば、後の段は走りません。だから、まず形を確かめ：
 
 ```text
 plan.yaml:6:13: additional properties 'colour' not allowed
