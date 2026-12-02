@@ -75,7 +75,8 @@ func TestPick(t *testing.T) {
 }
 
 // What noRoom tells is the most and the least: labels 0.01 wider than told find no room, nor do circles grown 0.01
-// less than told (the grid's points 4 apart, on a canvas under 2000); and none of one letter when no width is told. Random
+// less than told (the grid's points 4 apart, on a canvas under 2000), or than told once everything moves; and none of
+// one letter when no width is told. Random
 // regions of one to three circles of in, some circles out, on a canvas that bounds them.
 func TestNoRoomBounds(t *testing.T) {
 	t.Parallel()
@@ -89,7 +90,7 @@ func TestNoRoomBounds(t *testing.T) {
 		}
 		return region{in: in, out: g.out}
 	}
-	widths, grows := 0, 0
+	widths, grows, moves := 0, 0, 0
 	for range tries(1500) {
 		canvas := rect{x: 0, y: 0, w: float64(120 + rnd.IntN(500)), h: float64(120 + rnd.IntN(400)), what: "", at: ""}
 		var g region
@@ -120,6 +121,23 @@ func TestNoRoomBounds(t *testing.T) {
 			widths++
 		}
 		if f.grow < 0 {
+			// Moved, the growth is the least on no canvas, and the circles grown and moved stay on the canvas told.
+			mv := f.moved
+			if !mv.found {
+				continue
+			}
+			moves++
+			free := rect{x: 0, y: 0, w: math.Inf(1), h: math.Inf(1), what: "", at: ""}
+			if mv.n > 1 && g.grownBy(mv.n-1, 400_000_000, 400_000_000).fits(w, h, free) {
+				t.Errorf("%+v: %v told the least growth once moved for %vx%v, but it is not", g, mv.n, w, h)
+			}
+			told := canvas
+			if mv.canvas {
+				told.w, told.h = float64(mv.w)/100, float64(mv.h)/100
+			}
+			if moved := g.grownBy(mv.n, mv.dx, mv.dy); !moved.fits(w, h, told) || !moved.onCanvas(told) {
+				t.Errorf("%+v: grown by %v and moved %v,%v, it finds no room on %+v", g, mv.n, mv.dx, mv.dy, told)
+			}
 			continue
 		}
 		grows++
@@ -132,7 +150,7 @@ func TestNoRoomBounds(t *testing.T) {
 			}
 		}
 	}
-	if widths == 0 || grows == 0 {
-		t.Errorf("told a width %d times and a growth %d: try more regions that are short", widths, grows)
+	if widths == 0 || grows == 0 || moves == 0 {
+		t.Errorf("told a width %d times, a growth %d and a move %d: try more regions that are short", widths, grows, moves)
 	}
 }
