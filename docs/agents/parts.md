@@ -28,7 +28,8 @@ In a repository with `.floe/repository.yaml`, put `floe repository` before every
 6. Keep the data file of `template: report` in the part's directory as `example.yaml` (*Files*), with the images it names in `assets/`: `floe part check` then draws it.
 7. Move the directory `quote` into your parts' directory, and stop setting `FLOE_PARTS_DIR`.
 
-- Do not `floe publish` while `FLOE_PARTS_DIR` is set to the other directory: a server running refuses it (it draws with the directories it was started with), and with none running, the publish starts one on the other directory.
+- Do not `floe publish` or `floe rebuild` while `FLOE_PARTS_DIR` is set to the other directory: a server running refuses it (it draws with the directories it was started with), and with none running, either starts one on the other directory.
+- To change a part or look you have, copy it to the other directory, change and check it there, and move it back in place of the old one. Then run `floe rebuild`: a published page stays as it was drawn until then.
 
 ## Files
 

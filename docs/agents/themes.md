@@ -26,7 +26,8 @@ In a repository with `.floe/repository.yaml`, put `floe repository` before every
 5. Write data files of `theme: harbor` that hold the parts the theme restyles (`floe template show report example.yaml` is one to start from), draw each with `floe render` (`--out-dir` names where the page goes), and open the pages, as the check does not look at them (*What `floe theme check` refuses*).
 6. Move the directory `harbor` into your themes' directory, and stop setting `FLOE_THEMES_DIR`.
 
-- Do not `floe publish` while `FLOE_THEMES_DIR` is set to the other directory: a server running refuses it (it draws with the directories it was started with), and with none running, the publish starts one on the other directory.
+- Do not `floe publish` or `floe rebuild` while `FLOE_THEMES_DIR` is set to the other directory: a server running refuses it (it draws with the directories it was started with), and with none running, either starts one on the other directory.
+- To change a theme you have, copy it to the other directory, change and check it there, and move it back in place of the old one. Then run `floe rebuild`: a published page stays as it was drawn until then.
 
 ## Files
 
