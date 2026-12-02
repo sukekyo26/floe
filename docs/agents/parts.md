@@ -20,7 +20,7 @@ In a repository with `.floe/repository.yaml`, put `floe repository` before every
 
 `floe repository` uses no server: in a repository, make the part in place with `floe repository part new` and check it with `floe repository part check`. Elsewhere, make it in another directory, and move it in once it is checked (a part half written in your parts' directory stops the server's pages):
 
-1. Make your parts' directory if it is not there, and a directory for new parts on the same file system (so that moving the part in is done at once), and set `FLOE_PARTS_DIR` to its whole path for each command below (in a shell that keeps no variable between commands, on each command).
+1. Make your parts' directory if it is not there, and a directory for new parts on the same file system (so that moving the part in is done at once), and set `FLOE_PARTS_DIR` to its whole path for each command below (in a shell that keeps no variable between commands, on each command). Copy into the new directory all that your parts' directory holds (your themes, templates and parts name what is in it, and floe refuses a name it does not find).
 2. `floe part new quote` makes `quote` there.
 3. Write its files (*Files*).
 4. Run `floe part check` until it tells no mistake, and check that the line it then prints names the other directory and `quote` (*What `floe part check` refuses*).
@@ -29,7 +29,7 @@ In a repository with `.floe/repository.yaml`, put `floe repository` before every
 7. Move the directory `quote` into your parts' directory, and stop setting `FLOE_PARTS_DIR`.
 
 - Do not `floe publish` or `floe rebuild` while `FLOE_PARTS_DIR` is set to the other directory: a server running refuses it (it draws with the directories it was started with), and with none running, either starts one on the other directory.
-- To change a part or look you have, copy it to the other directory, change and check it there, then move the old one out of your parts' directory and this one in. Then run `floe rebuild`: a published page stays as it was drawn until then.
+- To change a part or look you have, make the other directory as step 1 says, change and check it there, then move the old one out of your parts' directory and the changed one in. Then run `floe rebuild`: a published page stays as it was drawn until then.
 
 ## Files
 
