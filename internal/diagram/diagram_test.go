@@ -246,7 +246,7 @@ func TestLayoutMistakes(t *testing.T) {
 		},
 		{
 			"  - circle: { name: a, cx: 100, cy: 100, r: 20 }\n  - label: { text: a label far too wide for it, in: [a] }",
-			`s.yaml:6:5: label "a label far too wide for it" finds no room inside a and outside the other circles for 204.4x18: labels up to 35.72 wide fit there, or they fit as they are once each of its circles is 82.6 larger in r and everything is moved 2.6 right and 2.6 down, on a canvas 400 by 205.2 or larger`,
+			`s.yaml:6:5: label "a label far too wide for it" finds no room inside a and outside the other circles for 204.4x18: labels up to 35.72 wide fit there, or they fit as they are once each of its circles is 82.6 larger in r and everything is moved 82.6 right and 82.6 down, on a canvas 400 by 285.2 or larger`,
 		},
 		{"  - raw: { svg: '<rect/></svg><p>x</p>' }", "s.yaml:5:17: raw SVG holds <p>, " + rawWords},
 		{"  - raw: { svg: '<foreignObject><div/></foreignObject>' }", "s.yaml:5:17: raw SVG holds <foreignObject>, " + rawWords},
@@ -331,7 +331,7 @@ func TestLayoutMistakes(t *testing.T) {
 		{"  - box: { x: 20, y: 20, rows: [[{ en: \"あいう\", ja: \"abcde\" }, main code]] }\n  - box: { name: b, x: 30, y: 30, w: 80, h: 30, rows: [b] }", `s.yaml:6:5: box "abcde" overlaps box "b" on y, spanning 20 to 49 and 30 to 60`},
 		{
 			"  - circle: { name: A, cx: 150, cy: 100, r: 20 }\n  - label: { text: a much longer label than fits, in: [A] }",
-			"s.yaml:6:5: label \"a much longer label than fits\" finds no room inside A and outside the other circles for 218.8x18: labels up to 35.72 wide fit there, or they fit as they are once each of its circles is 89.77 larger in r and everything is moved 0 right and 9.77 down, on a canvas 400 by 219.54 or larger",
+			"s.yaml:6:5: label \"a much longer label than fits\" finds no room inside A and outside the other circles for 218.8x18: labels up to 35.72 wide fit there, or they fit as they are once each of its circles is 89.77 larger in r and everything is moved 0 right and 89.77 down, on a canvas 400 by 299.54 or larger",
 		},
 		{"  - circle: { cx: 390, cy: 100, r: 20 }", "s.yaml:5:5: circle 370,80 40x40 sticks out of the 400x200 canvas on x, spanning 370 to 410"},
 		// A label at x and y whose corner is on the circle's edge is in, wherever the circle stands; one 0.01 out is not.
@@ -2462,13 +2462,22 @@ func TestVennShort(t *testing.T) {
 				`everything is moved 0 right and 0 down, on a canvas 400 by 330.14 or larger`, true,
 		},
 		{
-			// Grown alike, a stands left of the canvas: everything moved right as much, on the canvas as written.
+			// Grown alike, a stands left of the canvas: everything moved right as much as a grows, so that it keeps its
+			// room from the edge, on the canvas as written.
 			"three stacked at the canvas's edge",
 			"  - circle: { name: a, cx: 30, cy: 150, r: 25 }\n  - label: { text: one, in: [a] }\n  - label: { text: two, in: [a] }\n" +
 				"  - label: { text: three, in: [a] }\n",
 			`s.yaml:6:5: label "one" finds no room inside a and outside the other circles for 46x54: ` +
 				`no labels 54 high fit there, but they fit once each of its circles is 10.47 larger in r and everything is moved ` +
-				`5.47 right and 0 down`, false,
+				`10.47 right and 0 down`, false,
+		},
+		{
+			// Off the canvas, the circles find room once moved alone: grown by none.
+			"a lens left of the canvas",
+			"  - circle: { name: a, cx: -58, cy: 100, r: 60 }\n  - circle: { name: b, cx: -10, cy: 100, r: 60 }\n  - label: { text: x, in: [a, b] }\n",
+			`s.yaml:7:5: label "x" finds no room inside a, b and outside the other circles for 17.2x18: no labels 18 high ` +
+				`fit there, but they fit once each of its circles is 0 larger in r and everything is moved 118 right and 0 down`,
+			false,
 		},
 		{
 			"circles apart",
@@ -2642,6 +2651,16 @@ func TestVennShortMended(t *testing.T) {
 			fix := mend{grow: num(m[4])}
 			if m[5] != "" {
 				fix.dx, fix.dy = num(m[5]), num(m[6])
+				// An axis moved along keeps a circle of the area that was on the canvas as far from the edge as it was.
+				for j, c := range cs {
+					if !slices.Contains(in, names[j]) {
+						continue
+					}
+					if fix.dx > 0 && c[0]-c[2] >= 0 && c[0]+fix.dx-c[2]-fix.grow < c[0]-c[2]-0.005 ||
+						fix.dy > 0 && c[1]-c[2] >= 0 && c[1]+fix.dy-c[2]-fix.grow < c[1]-c[2]-0.005 {
+						t.Errorf("diagram %d, mended %+v: circle %s comes nearer the edge than it was", i, fix, names[j])
+					}
+				}
 			}
 			if m[7] != "" {
 				fix.w, fix.h = num(m[7]), num(m[8])
