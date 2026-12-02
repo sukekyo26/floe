@@ -1166,6 +1166,8 @@ func TestVennBounded(t *testing.T) {
 	for _, tt := range []struct{ circle, want string }{
 		{"cx: -100.5, cy: 100, r: 100.5", `s.yaml:6:5: label "x" sticks out of the 400x200 canvas on x, spanning -201 to 0`},
 		{"cx: 0.5, cy: 100, r: 1.5", `s.yaml:6:5: label "x" finds no room inside c`},
+		// In the canvas by 0.004, which inspect shows as none.
+		{"cx: -4.998, cy: 100, r: 5.002", `s.yaml:6:5: label "x" sticks out of the 400x200 canvas on x, spanning -10 to 0`},
 	} {
 		src := head + "  - circle: { name: c, " + tt.circle + " }\n  - label: { text: x, in: [c] }\n"
 		if _, got := draw(t, src, render("en")); !strings.Contains(got, tt.want) {
