@@ -539,8 +539,9 @@ func (g region) roomOf(r rect) float64 {
 // alike, makes room for them while each stays on the canvas (grow, in hundredths: -1 when none does). Each is what
 // the tries that place labels find, so that a label mended by it is placed.
 // LIMIT: each region told so takes its own searches, of the grid of up to 501 points a side each, so drawing grows
-// with how many are told: 5.8 seconds for 7 regions of circles of r 1000 on 4200x4200, each told to move, against
-// the 30 a drawing may take (guard.Time).
+// with how many are told and how large their circles are: 1.7 seconds for 7 regions of circles of r 1000 on
+// 4200x4200, 8.9 for 25 such circles each told, 20 for 50. Past the 30 a drawing may take (guard.Time) it stops,
+// and no region is told.
 type shortfall struct {
 	w, h        float64
 	width, grow int
@@ -599,21 +600,71 @@ func (g region) onCanvas(canvas rect) bool {
 	return true
 }
 
-// moving is the least growth alike, in hundredths, that makes room for labels w by h in g on no canvas (everything
-// moved far right and down, the canvas unbounded), and how far everything must move right and down, and how large a
-// canvas written must be, for the circles grown by it to stay on the canvas: checked on the canvas told (a side left
-// out unbounded) before it is told, and not found when that fails, or when no growth to 1,000,000 makes room.
+// moving is the least growth alike, in hundredths, that makes room for labels w by h in g on no canvas (leastFree),
+// and how far everything moves right and down, and how large a canvas written must be, for the circles grown by it
+// to stay on the canvas: checked on the canvas told (a side left out unbounded) before it is told, and not found
+// when that fails, or when leastFree finds none.
 // LIMIT: past a grid's range of 2000 its points are more than 4 apart and room need not grow with the circles: a
 // growth found there may be more than the least, or fail the check and be told none.
 func (g region) moving(w, h float64, canvas rect) moving {
-	// In hundredths: everything moved 4,000,000 right and down, and growth up to 1,000,000.
-	const far, most = 400_000_000, 100_000_000
+	hi, ok := g.leastFree(w, h)
+	if !ok {
+		return none
+	}
+	// On an axis where the grown circles stand left of 0 or above it, everything moves by as much, and no less than
+	// the growth, so that a circle that was on the canvas keeps the room it had from its edge (a line on the edge is
+	// cut in half); on the other axis, not at all. In whole hundredths, rounded to a millionth first, so that a float's
+	// error does not round one up.
+	up := func(v float64) int { return int(math.Ceil(math.Round(v*1e8) / 1e6)) }
+	grown := g.grownBy(hi, 0, 0)
+	left, top, right, bottom := math.Inf(1), math.Inf(1), math.Inf(-1), math.Inf(-1)
+	for _, c := range slices.Concat(grown.in, grown.out) {
+		left, top = min(left, c.CX-c.R), min(top, c.CY-c.R)
+		right, bottom = max(right, c.CX+c.R), max(bottom, c.CY+c.R)
+	}
+	move := func(below float64) int {
+		if n := up(below); n > 0 {
+			return max(n, hi)
+		}
+		return 0
+	}
+	mv := moving{n: hi, dx: move(-left), dy: move(-top), w: 0, h: 0, canvas: false, found: false}
+	mv.w, mv.h = up(right)+mv.dx, up(bottom)+mv.dy
+	told := canvas
+	short := func(need int, side float64) bool { return !math.IsInf(side, 1) && float64(need)/100 > side }
+	if short(mv.w, canvas.w) || short(mv.h, canvas.h) {
+		mv.canvas = true
+		// A side written is told as written when it is enough; one left out is told what the circles need, which the
+		// canvas floe draws reaches.
+		if !math.IsInf(canvas.w, 1) {
+			mv.w = max(mv.w, up(canvas.w))
+			told.w = float64(mv.w) / 100
+		}
+		if !math.IsInf(canvas.h, 1) {
+			mv.h = max(mv.h, up(canvas.h))
+			told.h = float64(mv.h) / 100
+		}
+	}
+	moved := g.grownBy(mv.n, mv.dx, mv.dy)
+	mv.found = moved.fits(w, h, told) && moved.onCanvas(told)
+	return mv
+}
+
+// leastFree is the least growth alike, in hundredths, that makes room for labels w by h in g on no canvas: everything
+// moved far right and down, the canvas unbounded; false when none to 671,088.64 does, tried doubling.
+func (g region) leastFree(w, h float64) (int, bool) {
+	// In hundredths: everything moved 4,000,000 right and down.
+	const far, most = 400_000_000, 1 << 26
 	free := rect{x: 0, y: 0, w: math.Inf(1), h: math.Inf(1), what: "", at: ""}
 	fits := func(d int) bool { return g.grownBy(d, far, far).fits(w, h, free) }
+	// Moving alone may make room: the circles were off the canvas.
+	if fits(0) {
+		return 0, true
+	}
 	hi := 1
 	for !fits(hi) {
 		if hi *= 2; hi > most {
-			return none
+			return 0, false
 		}
 	}
 	lo := hi / 2
@@ -624,42 +675,41 @@ func (g region) moving(w, h float64, canvas rect) moving {
 			lo = m
 		}
 	}
-	// Moved by as much as the grown circles stand left of 0 and above it, in whole hundredths.
-	grown := g.grownBy(hi, 0, 0)
-	left, top, right, bottom := math.Inf(1), math.Inf(1), math.Inf(-1), math.Inf(-1)
-	for _, c := range slices.Concat(grown.in, grown.out) {
-		left, top = min(left, c.CX-c.R), min(top, c.CY-c.R)
-		right, bottom = max(right, c.CX+c.R), max(bottom, c.CY+c.R)
-	}
-	mv := moving{
-		n: hi, dx: max(0, int(math.Ceil(-left*100))), dy: max(0, int(math.Ceil(-top*100))), w: 0, h: 0,
-		canvas: false, found: false,
-	}
-	mv.w, mv.h = int(math.Ceil(right*100))+mv.dx, int(math.Ceil(bottom*100))+mv.dy
-	told := canvas
-	short := func(need int, side float64) bool { return !math.IsInf(side, 1) && float64(need)/100 > side }
-	if short(mv.w, canvas.w) || short(mv.h, canvas.h) {
-		mv.canvas = true
-		// A side written is told as written when it is enough; one left out is told what the circles need, which the
-		// canvas floe draws reaches.
-		if !math.IsInf(canvas.w, 1) {
-			mv.w = max(mv.w, int(math.Ceil(canvas.w*100)))
-			told.w = float64(mv.w) / 100
-		}
-		if !math.IsInf(canvas.h, 1) {
-			mv.h = max(mv.h, int(math.Ceil(canvas.h*100)))
-			told.h = float64(mv.h) / 100
-		}
-	}
-	moved := g.grownBy(mv.n, mv.dx, mv.dy)
-	mv.found = moved.fits(w, h, told) && moved.onCanvas(told)
-	return mv
+	return hi, true
 }
 
-// fits is whether labels w by h find room in g on canvas, as place tries them.
+// fits is whether labels w by h find room in g on canvas, as place tries them: whether a point of the grid has more
+// room than eps, told at the first one, and each point's room measured no further than it takes to fall to eps.
 func (g region) fits(w, h float64, canvas rect) bool {
-	best, _, _ := g.mostOn(w, h, canvas)
-	return best > eps
+	x0, y0, x1, y1 := g.overlap()
+	mx, my := (x0+x1)/2, (y0+y1)/2
+	ys := grid(y0, y1, my, canvas.h)
+	for _, px := range grid(x0, x1, mx, canvas.w) {
+		for _, py := range ys {
+			if g.roomAbove(rect{x: px - w/2, y: py - h/2, w: w, h: h, what: "", at: ""}) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// roomAbove is whether roomOf r is more than eps, stopping at the first circle that leaves eps or less.
+func (g region) roomAbove(r rect) bool {
+	for _, c := range g.in {
+		for _, p := range [4][2]float64{{r.x, r.y}, {r.x + r.w, r.y}, {r.x, r.y + r.h}, {r.x + r.w, r.y + r.h}} {
+			if c.R-math.Hypot(p[0]-c.CX, p[1]-c.CY) <= eps {
+				return false
+			}
+		}
+	}
+	for _, c := range g.out {
+		nx, ny := min(max(c.CX, r.x), r.x+r.w), min(max(c.CY, r.y), r.y+r.h)
+		if math.Hypot(nx-c.CX, ny-c.CY)-c.R <= eps {
+			return false
+		}
+	}
+	return true
 }
 
 // widest is the widest labels, h high, that fit in g, in hundredths: lo fits and hi does not while it halves them,
