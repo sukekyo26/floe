@@ -208,7 +208,8 @@ In `cards.css`, `:scope` is the cards as a whole (the part's root) and `.card` i
 ### code
 
 - When you lighten code's heading, set `--code-head-add` and `--code-head-del` too (a diff's counts are drawn on it).
-- When you paint code's lines a background of your own on `:scope pre`, set `--code-ground` on `:scope` to the same colour and `--code-fg` on `:scope > .floe-copy` to their text's colour (the copy button stands beside `pre`: it is painted in the one and drawn in the other).
+- To make code light, set its colours on `:scope` in `code.css` (`:scope { --code-bg: #f7f5ef; --code-fg: #2b2b2b; --code-prompt: #a8430a; --code-add: #1f7a3d; --code-del: #b3261e; }`), not a light background on `:scope pre` (the copy button's check after copying is drawn in `--code-add` and a terminal's `$` and a diff's `@@` lines in `--code-prompt`, which sink into lines painted light, and the root's `--code-bg` shows at their round corners). Pick a `--code-prompt` that `--code-bg` reads on (the language is drawn in `--code-bg` on a ground of `--code-prompt`).
+- When you paint code's lines a background of your own on `:scope pre` and keep its colours, set `--code-ground` on `:scope` to the same colour and `--code-fg` on `:scope > .floe-copy` to their text's colour (the copy button stands beside `pre`: it is painted in the one and drawn in the other).
 - A heading's `color` in `code.css` (`:scope figcaption { color: red; }`) paints a terminal's heading too. Set `--code-head-fg` to keep a terminal's heading fainter than code's (a terminal draws its heading faded from it).
 - Write a heading's rule and its type on `:scope figcaption` in `code.css`.
 
