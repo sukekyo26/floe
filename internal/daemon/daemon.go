@@ -153,7 +153,8 @@ func Addr(port int) string {
 // outdated one as needed. It returns the pid of the server of another build that it asked to stop and that took the
 // request (Stop's asked: 0 when it asked none, or another command's request stopped it), with the mistake of what
 // came after as well: a server asked to stop and not gone, or gone and not started in its place, is told too. It
-// returns too whether this command started the server that serves now (not another command's, started meanwhile).
+// returns too whether this command started the server that serves now (not another command's that held the port
+// first; see startAndWait for the narrow case it is wrong in).
 func Ensure(ctx context.Context, s Server) (stopped int, started bool, err error) {
 	p := Probe(ctx, Base(s.Port))
 	outdated := p.State == Ours && sameDir(p.Health.Root, s.Root) && p.Health.Build != s.Build
@@ -195,9 +196,9 @@ func (s Server) serves(ctx context.Context, p Status) (bool, error) {
 	case p.State == Down:
 		return false, usererr.New("daemon_not_started")
 	// LIMIT: a Root that sameDir cannot stat (it is gone) is refused as another store, though it may be this one.
-	// LIMIT: the messages that name a path (this one, daemon_other_dirs) quote it with %q, which is Go's quoting and
-	// not a shell's: a character it cannot show (a wide space, a tab) is escaped, and a $, a backtick or a ! is
-	// expanded by the shell, so such a path does not go through when pasted as it is.
+	// LIMIT: the messages that name a path (this one, daemon_other_dirs, cli_started_server) quote it with %q, which
+	// is Go's quoting and not a shell's: a character it cannot show (a wide space, a tab) is escaped, and a $, a
+	// backtick or a ! is expanded by the shell, so such a path does not go through when pasted as it is.
 	case !sameDir(p.Health.Root, s.Root):
 		// A Root that is not an absolute path here (none, too) is of a server of another system, or none floe's own:
 		// FLOE_DIR cannot be set to it, and floe stop may leave the port held by what reaches that server.
@@ -329,6 +330,8 @@ func sameOrUnread(a, b string) bool {
 // port, it binds it again every 20 ms for waitFor in all, so that it starts its own once that one's server fails to
 // start and frees the port. What ends two requests in a row without an HTTP answer is another program (probeEnded).
 // It returns whether it started a server itself: one that answers while the port is held is another command's.
+// LIMIT: when its child fails right after the bind and frees the port, and another command's server takes it before
+// the wait ends, the wait sees that one and both commands say they started it (not seen); no pid is checked for it.
 func startAndWait(ctx context.Context, s Server, p Status) (Status, bool, error) {
 	held, cancel := context.WithTimeout(ctx, waitFor)
 	defer cancel()
