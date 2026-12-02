@@ -1040,7 +1040,7 @@ main { display: grid; gap: 2.6rem; align-content: start; min-width: 0; }
 <h2 id="conclusion">Conclusion</h2>
 <ol>
 <li><span class="question">How to build the file</span><strong class="pick">Write each page to the response as it is read</strong><span class="why">Memory stays small at 50,000 rows, and the download starts at once</span></li>
-<li><span class="question">How to read the orders page by page</span><strong class="pick">After the last order number read</strong></li>
+<li><span class="question">How to read the orders page by page</span><strong class="pick">After the last <code>order_no</code> read</strong></li>
 </ol>
 </section>
 <section class="block"><h2 id="background">Background</h2><div data-floe-markdown=""><p>Today the order list can only be <strong>read on screen</strong>. Sales operations copy its orders into a spreadsheet by hand
@@ -1259,8 +1259,8 @@ The period dialog calls <code>GET /orders/export/count</code> with the same peri
 <div class="card option" data-floe-look="panel"><div class="title">Build the whole file in memory, then send it</div><div class="body"><ul class="points" data-floe-look="marked"><li class="pro"><span><span class="floe-hidden">Pro: </span>A failure is told before any byte is sent</span></li><li class="con"><span><span class="floe-hidden">Con: </span>Memory grows with the rows: all 50,000 at once</span></li></ul></div></div>
 </div></section>
 <section class="decision" aria-labelledby="q-1"><h3 id="q-1">How to read the orders page by page</h3><div class="numbered" data-floe-part="options">
-<div class="card option pick" data-floe-look="panel"><div class="title">After the last order number read <span data-floe-part="cell">Recommended</span></div><div class="body"><div data-floe-text=""><p>Each page asks for the orders after the last one read; the last page is as fast as the first.</p></div></div></div>
-<div class="card option" data-floe-look="panel"><div class="title">`OFFSET`</div><div class="body"><div data-floe-text=""><p>Simpler, but each page skips every row before it, so the pages get slower.</p></div></div></div>
+<div class="card option pick" data-floe-look="panel"><div class="title">After the last <code>order_no</code> read <span data-floe-part="cell">Recommended</span></div><div class="body"><div data-floe-text=""><p>Each page asks for the orders after the last one read; the last page is as fast as the first.</p></div></div></div>
+<div class="card option" data-floe-look="panel"><div class="title"><code>OFFSET</code></div><div class="body"><div data-floe-text=""><p>Simpler, but each page skips every row before it, so the pages get slower.</p></div></div></div>
 </div></section><h3 id="decided">Decided</h3><ul data-floe-look="rows" class="decided"><li>The file is UTF-8 with BOM, and lines end with CRLF (ADR-0008)</li><li>Orders are read <code>1000</code> at a time</li><li>Over <strong>50,000</strong> rows the export is refused before any row is written</li></ul>
 </section>
 <section class="group"><h2 id="build" class="grouphead">Build</h2><section class="block"><h3 id="data">Data</h3><div data-floe-part="table"><table>
