@@ -304,7 +304,7 @@ func TestGraphBlame(t *testing.T) {
 	// Off the canvas, what a graph laid out is told at the graph, to move it.
 	_, got := draw(t, "width: 100\n"+g1, inspect)
 	told := strings.Split(got, "\n")
-	if !slices.Contains(told, `s.yaml:4:5: box "write" sticks out of the 100x175 canvas; move its graph by its x and y, or widen the canvas by its width and height (or leave them out)`) ||
+	if !slices.Contains(told, `s.yaml:4:5: box "write" sticks out of the 100x175 canvas; move its graph by its x and y, or, if it sticks out to the right or below, widen the canvas by its width and height (or leave them out)`) ||
 		slices.ContainsFunc(told, func(s string) bool { return !strings.HasPrefix(s, "s.yaml:4:5: ") }) {
 		t.Errorf("off the canvas: told %q", got)
 	}
