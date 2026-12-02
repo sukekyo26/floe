@@ -284,20 +284,20 @@ func TestGraphBlame(t *testing.T) {
 		}
 	}
 
-	// An icon's label across the frame of another graph is told at its graph, once for each edge crossed.
+	// An icon's label across the frame of another graph is told at the graph written last, once for each edge crossed.
 	const across = "title: T\nparts:\n  - graph:\n      x: 20\n      y: 20\n      nodes:\n        - group: { name: g1, label: g1, nodes: [{ box: { name: a, rows: [A] } }] }\n" +
 		"  - graph:\n      x: 30\n      y: 34\n      nodes:\n        - icon: { name: l, icon: aws/aws-lambda, label: A long Lambda function name that is wide }\n"
-	if _, got := draw(t, across, inspect); got != `s.yaml:8:5: the label "A long Lambda function name that is wide" of icon "l" straddles the edge of frame "g1" of another graph at x 92, spanning 30 to 328; move one of the graphs by its x and y`+"\n"+
-		`s.yaml:8:5: the label "A long Lambda function name that is wide" of icon "l" straddles the edge of frame "g1" of another graph at y 91, spanning 85 to 103; move one of the graphs by its x and y` {
+	if _, got := draw(t, across, inspect); got != `s.yaml:8:5: the label "A long Lambda function name that is wide" of icon "l" straddles the edge of frame "g1" at x 92, spanning 30 to 328; move the tree or graph that laid out either by its x and y`+"\n"+
+		`s.yaml:8:5: the label "A long Lambda function name that is wide" of icon "l" straddles the edge of frame "g1" at y 91, spanning 85 to 103; move the tree or graph that laid out either by its x and y` {
 		t.Errorf("an icon's label across another graph's frame:\n  told %q", got)
 	}
 
-	// A box of one graph over a label of another and an edge through a box of another are told at the graph of the first
-	// box, to move a graph.
+	// A box of one graph over a label of another and an edge through a box of another are told at the graph written
+	// last, to move one.
 	second := strings.NewReplacer("x: 20", "x: 100", "y: 20", "y: 125", "write", "write2", "check", "check2", "show", "show2").
 		Replace(strings.TrimPrefix(g2, "title: T\nparts:\n"))
-	if _, got := draw(t, g2+second, inspect); got != `s.yaml:14:5: box "write2" overlaps the label "yes" of edge "check"→"show" of another graph on x, spanning 106 to 258 and 88.2 to 119.8; move one of the graphs by its x and y`+"\n"+
-		`s.yaml:14:5: edge "write2"→"check2" runs through box "show" of another graph; move one of the graphs by its x and y` {
+	if _, got := draw(t, g2+second, inspect); got != `s.yaml:14:5: box "write2" overlaps the label "yes" of edge "check"→"show" on x, spanning 106 to 258 and 88.2 to 119.8; move the tree or graph that laid out either by its x and y`+"\n"+
+		`s.yaml:14:5: edge "write2"→"check2" runs through box "show"; move the tree or graph that laid out either by its x and y` {
 		t.Errorf("two graphs: told %q", got)
 	}
 
