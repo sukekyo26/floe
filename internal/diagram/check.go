@@ -46,15 +46,7 @@ func (l *layout) checked() error {
 // LIMIT: an edge's label is not measured against its own edge, so a label over a run little longer than itself
 // hides the run and its marker (18 tall over a run 21 long). Refuse it if hidden edges come to mislead.
 func (l *layout) checkPlacement() {
-	canvas := l.canvas()
-	for _, r := range slices.Concat(l.boxes, l.marks, l.labels, l.frames, l.areas, l.strokes) {
-		if !shownRect(r).inside(shownRect(canvas)) {
-			l.tell("diagram_outside", []placed{{r.at, r.graph}}, r.what, num(l.w), num(l.h))
-		}
-	}
-	for _, r := range l.strays {
-		l.problem(r.at, "diagram_outside", r.what, num(l.w), num(l.h))
-	}
+	l.checkOutside()
 	solids := slices.Concat(l.boxes, l.marks, l.labels, l.heads)
 	// LIMIT: every pair is compared (O(n²)), here and for edges. If diagrams of hundreds of parts get slow,
 	// compare only the parts that share a cell of a grid.
@@ -79,6 +71,40 @@ func (l *layout) checkPlacement() {
 			}
 		}
 	}
+}
+
+// checkOutside reports parts sticking out of the canvas, once for each axis they stick out on.
+func (l *layout) checkOutside() {
+	canvas := shownRect(l.canvas())
+	for _, r := range slices.Concat(l.boxes, l.marks, l.labels, l.frames, l.areas, l.strokes) {
+		for _, o := range outsideOn(shownRect(r), canvas) {
+			l.tell("diagram_outside", []placed{{r.at, r.graph}}, r.what, num(l.w), num(l.h), o.axis, num(o.lo), num(o.hi))
+		}
+	}
+	for _, r := range l.strays {
+		for _, o := range outsideOn(shownRect(r), canvas) {
+			l.problem(r.at, "diagram_outside", r.what, num(l.w), num(l.h), o.axis, num(o.lo), num(o.hi))
+		}
+	}
+}
+
+// stickOut is an axis a part sticks out of the canvas on, and where the part spans on it.
+type stickOut struct {
+	axis   string
+	lo, hi float64
+}
+
+// outsideOn are the axes on which a sticks out of c, inside's comparison taken an axis at a time: a is inside c
+// when there are none.
+func outsideOn(a, c rect) []stickOut {
+	var out []stickOut
+	for axis, name := range []string{"x", "y"} {
+		lo, hi := a.lo(axis), a.lo(axis)+a.size(axis)
+		if lo < c.lo(axis)-eps || hi > c.lo(axis)+c.size(axis)+eps {
+			out = append(out, stickOut{name, lo, hi})
+		}
+	}
+	return out
 }
 
 // edgeCrossed is an edge of a frame across a part: where it stands on axis, and where the part spans on it.
@@ -285,7 +311,8 @@ var graphKeys = map[string]string{
 // floe's failure.
 // LIMIT: a mistake two things make named in the same words twice (two boxes of one text) told at one place with the
 // same numbers is told once (usererr.Tell), where it was told at each before; name them if one comes to need both.
-// So is a mistake of one thing told at its tree or graph: two nodes of one text that stick out are told once.
+// So is a mistake of one thing told at its tree or graph: two nodes of one text that stick out over the same span
+// are told once.
 func (l *layout) tell(key string, things []placed, args ...any) {
 	at, part, tree, err := toldAt(things)
 	if err != nil {
@@ -466,7 +493,11 @@ func (l *layout) addLabel(lb *label, at string) {
 	who := labelWho("", lb.Text, labelClass(lb.Strong))
 	switch {
 	case !st.tried:
-		l.strays = append(l.strays, rect{x: 0, y: 0, w: 0, h: 0, what: who, at: at})
+		// LIMIT: the span told is of where the circles' boxes all overlap, not of the label, which is placed
+		// nowhere. Tell the label's own if a writer comes to need it.
+		stray := st.area
+		stray.what, stray.at = who, at
+		l.strays = append(l.strays, stray)
 		return
 	case !st.found:
 		l.problem(at, "diagram_label_no_room", who, names)
@@ -495,8 +526,12 @@ func (l *layout) place(lb *label, g region) (x, y float64, st stack) {
 		for _, c := range g.in {
 			x0, y0, x1, y1 = max(x0, c.CX-c.R), max(y0, c.CY-c.R), min(x1, c.CX+c.R), min(y1, c.CY+c.R)
 		}
-		st.tried = x0 >= x1 || y0 >= y1 ||
-			max(x0, 0) < min(x1, l.w) && max(y0, 0) < min(y1, l.h)
+		// Whether any of it is in the canvas is told at the numbers inspect shows, as the checks compare: one
+		// sticking out has an axis that checkPlacement tells.
+		sx0, sy0, sx1, sy1 := hundredths(x0), hundredths(y0), hundredths(x1), hundredths(y1)
+		st.area = rect{x: sx0, y: sy0, w: sx1 - sx0, h: sy1 - sy0, what: "", at: ""}
+		st.tried = sx0 >= sx1 || sy0 >= sy1 ||
+			max(sx0, 0) < min(sx1, hundredths(l.w)) && max(sy0, 0) < min(sy1, hundredths(l.h))
 		mx, my := (x0+x1)/2, (y0+y1)/2
 		xs, ys := grid(x0, x1, mx, l.w), grid(y0, y1, my, l.h)
 		var best float64
@@ -586,6 +621,7 @@ type stack struct {
 	next   int
 	x, top float64
 	tried  bool // false when the box of where the circles all are has no area in the canvas: the label sticks out
+	area   rect // that box, its ends to a hundredth: where a label sticking out is told to span
 	found  bool
 }
 
