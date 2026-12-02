@@ -1832,6 +1832,8 @@ func TestGraphTold(t *testing.T) {
 	hand.at, hand.graph, hand.what = "#/parts/1", "", "edge [50,-10]→[50,100]"
 	handBox := box(20, "")
 	handBox.at = "#/parts/1"
+	treeBox := box(480, "")
+	treeBox.at = "#/parts/3/tree/root/children/0"
 	for _, c := range []struct {
 		name    string
 		l       *layout
@@ -1843,13 +1845,22 @@ func TestGraphTold(t *testing.T) {
 		{"two graphs' edges", &layout{paths: []path{across, down}, w: 500, h: 500}, "diagram_graph_crossing", ga},                                                //nolint:exhaustruct_v5 // what it checks
 		{"the other first", &layout{paths: []path{down, across}, w: 500, h: 500}, "diagram_graph_crossing", gb},                                                  //nolint:exhaustruct_v5 // what it checks
 		{"a graph's edge and one by hand", &layout{paths: []path{across, hand}, w: 500, h: 500}, "diagram_crossing", "#/parts/1"},                                //nolint:exhaustruct_v5 // what it checks
-		{"a graph's box off the canvas", &layout{boxes: []rect{box(480, ga)}, w: 500, h: 500}, "diagram_graph_outside", ga},                                      //nolint:exhaustruct_v5 // what it checks
+		{"a graph's box off the canvas", &layout{boxes: []rect{box(480, ga)}, w: 500, h: 500}, "diagram_laid_outside", ga},                                       //nolint:exhaustruct_v5 // what it checks
+		{"a tree's box off the canvas", &layout{boxes: []rect{treeBox}, w: 500, h: 500}, "diagram_laid_outside", "#/parts/3/tree"},                               //nolint:exhaustruct_v5 // what it checks
 		{"a graph's frame and a box by hand", &layout{boxes: []rect{handBox}, frames: []rect{frame(40, ga)}, w: 500, h: 500}, "diagram_straddle", "#/parts/1"},   //nolint:exhaustruct_v5 // what it checks
 		{"a graph's frame and another's box", &layout{boxes: []rect{box(120, gb)}, frames: []rect{frame(40, ga)}, w: 500, h: 500}, "diagram_graph_straddle", gb}, //nolint:exhaustruct_v5 // what it checks
 	} {
 		c.l.check()
 		if len(c.l.problems) != 1 || c.l.problems[0].Key != c.key || c.l.problems[0].At() != c.at {
 			t.Errorf("%s: %v, want %s at %s", c.name, c.l.problems, c.key, c.at)
+		}
+	}
+	// A key with no words for things a tree or graph laid out is floe's failure, not a mistake of no words.
+	for _, t1 := range []placed{{"#/parts/3/tree/root", ""}, {ga + "/nodes/0", ga}} {
+		l := &layout{w: 500, h: 500} //nolint:exhaustruct_v5 // what tell reads
+		l.tell("diagram_unknown", []placed{t1}, "x")
+		if l.failure == nil || len(l.problems) != 0 {
+			t.Errorf("a key of no words at %v: failure %v, mistakes %v", t1, l.failure, l.problems)
 		}
 	}
 	// Things of one graph meet only by a fault of its layout: floe's failure, not a mistake to move a graph, which

@@ -293,7 +293,7 @@ A tree of boxes. floe places each node next to its parent and draws an edge from
 
 | Key | Takes | Default | What it does |
 |---|---|---|---|
-| `x` `y` | numbers, required | — | Growing down, the root's centre and top. Growing right, the top left of all of it: with `left` too, the root stands right of `x` by the width of the left branches |
+| `x` `y` | numbers, required | — | Growing down, the root's centre and top: its children spread to both sides of `x`. Growing right, the top left of all of it: with `left` too, the root stands right of `x` by the width of the left branches |
 | `direction` | `down`, `right` | `down` | Which way the tree grows |
 | `root` | a node, required | — | The root. Growing right, its `children` grow right |
 | `left` | a list of nodes | none | The root's children on its left, which grow left. It MUST NOT be written without `direction: right` |

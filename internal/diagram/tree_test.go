@@ -174,7 +174,62 @@ func TestTreeTwinsTold(t *testing.T) {
 	}
 }
 
-// A tree's mistakes are at its nodes, as those of boxes and edges are at the parts.
+// A tree's node or edge off the canvas is told at the tree, which its writer moves, a line for each, as a graph's
+// is; a part written by hand beside it at the part. Two nodes of one text told at the tree are told once (LIMIT in
+// tell).
+func TestTreeOutside(t *testing.T) {
+	t.Parallel()
+
+	const tell = "; move its tree by its x and y, or, if it sticks out to the right or below, widen the canvas by its width and height (or leave them out)"
+	abc := "root: { rows: [A], children: [{ rows: [B] }, { rows: [C] }] }"
+	for _, tt := range []struct{ name, src, want string }{
+		{
+			"down, out to the left",
+			"title: T\nparts:\n  - tree: { x: 20, y: 10, " + abc + " }\n",
+			`s.yaml:3:5: box "A" sticks out of the 100x128 canvas` + tell + "\n" +
+				`s.yaml:3:5: box "B" sticks out of the 100x128 canvas` + tell + "\n" +
+				`s.yaml:3:5: edge "A"→"B" sticks out of the 100x128 canvas` + tell,
+		},
+		{
+			"right, out to the right",
+			"title: T\nwidth: 120\nparts:\n  - tree: { x: 10, y: 10, direction: right, " + abc + " }\n",
+			`s.yaml:4:5: box "B" sticks out of the 120x112 canvas` + tell + "\n" +
+				`s.yaml:4:5: box "C" sticks out of the 120x112 canvas` + tell,
+		},
+		{
+			"two nodes of one text",
+			"title: T\nparts:\n  - tree: { x: 20, y: 10, root: { rows: [A], children: [{ rows: [S] }, { rows: [S] }, { rows: [T] }] } }\n",
+			`s.yaml:3:5: box "A" sticks out of the 136x128 canvas` + tell + "\n" +
+				`s.yaml:3:5: box "S" sticks out of the 136x128 canvas` + tell + "\n" +
+				`s.yaml:3:5: edge "A"→"S" sticks out of the 136x128 canvas` + tell,
+		},
+		{
+			"two trees",
+			"title: T\nwidth: 100\nparts:\n  - tree: { x: 20, y: 10, " + abc + " }\n" +
+				"  - tree:\n      x: 90\n      y: 150\n      root: { rows: [D], children: [{ rows: [E] }] }\n",
+			`s.yaml:4:5: box "A" sticks out of the 100x268 canvas` + tell + "\n" +
+				`s.yaml:4:5: box "B" sticks out of the 100x268 canvas` + tell + "\n" +
+				`s.yaml:4:5: edge "A"→"B" sticks out of the 100x268 canvas` + tell + "\n" +
+				`s.yaml:5:5: box "D" sticks out of the 100x268 canvas` + tell + "\n" +
+				`s.yaml:5:5: box "E" sticks out of the 100x268 canvas` + tell,
+		},
+		{
+			"a tree and a box by hand",
+			"title: T\nwidth: 100\nparts:\n  - tree: { x: 20, y: 10, " + abc + " }\n  - box: { x: 70, y: 150, w: 60, rows: [H] }\n",
+			`s.yaml:4:5: box "A" sticks out of the 100x199 canvas` + tell + "\n" +
+				`s.yaml:4:5: box "B" sticks out of the 100x199 canvas` + tell + "\n" +
+				`s.yaml:4:5: edge "A"→"B" sticks out of the 100x199 canvas` + tell + "\n" +
+				`s.yaml:5:5: box "H" sticks out of the 100x199 canvas`,
+		},
+	} {
+		if _, told := draw(t, tt.src, inspect); told != tt.want {
+			t.Errorf("%s: told\n%s\nwant\n%s", tt.name, told, tt.want)
+		}
+	}
+}
+
+// A tree's mistakes are at its nodes, as those of boxes and edges are at the parts; but one of its node or edge off
+// the canvas, at the tree (TestTreeOutside).
 func TestTreeMistakes(t *testing.T) {
 	t.Parallel()
 
@@ -210,7 +265,7 @@ func TestTreeMistakes(t *testing.T) {
 		},
 		{
 			"  - tree:\n      x: 20\n      y: 10\n      root:\n        rows: [A]\n        children:\n          - rows: [B]\n          - rows: [Wide child]\n",
-			`s.yaml:11:13: edge "A"→"B" sticks out of the 400x200 canvas`,
+			`s.yaml:5:5: edge "A"→"B" sticks out of the 400x200 canvas; move its tree by its x and y, or, if it sticks out to the right or below, widen the canvas by its width and height (or leave them out)`,
 		},
 		{
 			"  - tree: { x: 200, y: 10, root: { rows: [A] } }\n  - edge: { from: [10, 10], to: nope }\n",
@@ -228,7 +283,7 @@ func TestTreeMistakes(t *testing.T) {
 		},
 		{
 			"  - tree:\n      x: 10\n      y: 10\n      direction: right\n      root: { rows: [R] }\n      left:\n        - rows: [L]\n          children:\n            - rows: [Long node past the bottom of the canvas, b, c, d, e, f, g, h, i, j, k, l]\n",
-			`s.yaml:13:15: box "Long node past the bottom of the canvas" sticks out of the 400x200 canvas`,
+			`s.yaml:5:5: box "Long node past the bottom of the canvas" sticks out of the 400x200 canvas; move its tree by its x and y, or, if it sticks out to the right or below, widen the canvas by its width and height (or leave them out)`,
 		},
 		// A left node and a box written by hand: at the box, written before the tree or after.
 		{
