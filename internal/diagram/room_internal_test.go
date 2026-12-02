@@ -1,6 +1,8 @@
 package diagram
 
 import (
+	"math"
+	"math/rand/v2"
 	"testing"
 )
 
@@ -69,5 +71,68 @@ func TestPick(t *testing.T) {
 		if x != tt.want || best != tt.best {
 			t.Errorf("%s: pick = %v, %v, want %v, %v", tt.name, best, x, tt.best, tt.want)
 		}
+	}
+}
+
+// What noRoom tells is the most and the least: labels 0.01 wider than told find no room, nor do circles grown 0.01
+// less than told (the grid's points 4 apart, on a canvas under 2000); and none 10 wide when no width is told. Random
+// regions of one to three circles of in, some circles out, on a canvas that bounds them.
+func TestNoRoomBounds(t *testing.T) {
+	t.Parallel()
+
+	rnd := rand.New(rand.NewPCG(3, 571)) //nolint:gosec // G404: regions to try, no secret
+	grown := func(g region, d int) region {
+		in := make([]circle, len(g.in))
+		for i, c := range g.in {
+			c.R += float64(d) / 100
+			in[i] = c
+		}
+		return region{in: in, out: g.out}
+	}
+	widths, grows := 0, 0
+	for range tries(1500) {
+		canvas := rect{x: 0, y: 0, w: float64(120 + rnd.IntN(500)), h: float64(120 + rnd.IntN(400)), what: "", at: ""}
+		var g region
+		for j := range 1 + rnd.IntN(4) {
+			r := math.Round((15+rnd.Float64()*90)*100) / 100
+			c := circle{
+				Name: string(rune('a' + j)), CX: math.Ceil(r + rnd.Float64()*(canvas.w-2*r-1)),
+				CY: math.Ceil(r + rnd.Float64()*(canvas.h-2*r-1)), R: r, Tone: "",
+			}
+			if j == 0 || rnd.IntN(2) == 0 {
+				g.in = append(g.in, c)
+			} else {
+				g.out = append(g.out, c)
+			}
+		}
+		w, h := 20+rnd.Float64()*300, labelH*float64(1+rnd.IntN(3))
+		if g.fits(w, h, canvas) || g.apart() != nil {
+			continue
+		}
+		_, f := g.noRoom(w, h, canvas)
+		switch {
+		case f.width == 0 && g.fits(10, h, canvas):
+			t.Errorf("%+v: no width told, but labels 10 wide fit", g)
+		case f.width > 0 && (!g.fits(float64(f.width)/100, h, canvas) || g.fits(float64(f.width+1)/100, h, canvas)):
+			t.Errorf("%+v: %v wide told the most for %vx%v, but it is not", g, f.width, w, h)
+		}
+		if f.width > 0 {
+			widths++
+		}
+		if f.grow < 0 {
+			continue
+		}
+		grows++
+		if !grown(g, f.grow).fits(w, h, canvas) || f.grow > 0 && grown(g, f.grow-1).fits(w, h, canvas) {
+			t.Errorf("%+v: %v told the least growth for %vx%v, but it is not", g, f.grow, w, h)
+		}
+		for _, c := range grown(g, f.grow).in {
+			if outsideOn(shownRect(circleArea(c, "")), shownRect(canvas)) != nil {
+				t.Errorf("%+v: grown by %v, circle %s leaves the canvas", g, f.grow, c.Name)
+			}
+		}
+	}
+	if widths == 0 || grows == 0 {
+		t.Errorf("told a width %d times and a growth %d: try more regions that are short", widths, grows)
 	}
 }

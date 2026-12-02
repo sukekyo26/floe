@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"math"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -245,7 +246,7 @@ func TestLayoutMistakes(t *testing.T) {
 		},
 		{
 			"  - circle: { name: a, cx: 100, cy: 100, r: 20 }\n  - label: { text: a label far too wide for it, in: [a] }",
-			`s.yaml:6:5: label "a label far too wide for it" finds no room inside a and outside the other circles for 204.4x18; where it has the most, at 100,100, it is short at the edge of circle "a" by 82.6 or more; make that area larger, or the text shorter`,
+			`s.yaml:6:5: label "a label far too wide for it" finds no room inside a and outside the other circles for 204.4x18: labels up to 35.72 wide fit there; growing its circles alike does not make room inside the canvas`,
 		},
 		{"  - raw: { svg: '<rect/></svg><p>x</p>' }", "s.yaml:5:17: raw SVG holds <p>, " + rawWords},
 		{"  - raw: { svg: '<foreignObject><div/></foreignObject>' }", "s.yaml:5:17: raw SVG holds <foreignObject>, " + rawWords},
@@ -330,7 +331,7 @@ func TestLayoutMistakes(t *testing.T) {
 		{"  - box: { x: 20, y: 20, rows: [[{ en: \"あいう\", ja: \"abcde\" }, main code]] }\n  - box: { name: b, x: 30, y: 30, w: 80, h: 30, rows: [b] }", `s.yaml:6:5: box "abcde" overlaps box "b" on y, spanning 20 to 49 and 30 to 60`},
 		{
 			"  - circle: { name: A, cx: 150, cy: 100, r: 20 }\n  - label: { text: a much longer label than fits, in: [A] }",
-			"s.yaml:6:5: label \"a much longer label than fits\" finds no room inside A and outside the other circles for 218.8x18; where it has the most, at 150,100, it is short at the edge of circle \"A\" by 89.77 or more; make that area larger, or the text shorter",
+			"s.yaml:6:5: label \"a much longer label than fits\" finds no room inside A and outside the other circles for 218.8x18: labels up to 35.72 wide fit there; growing its circles alike does not make room inside the canvas",
 		},
 		{"  - circle: { cx: 390, cy: 100, r: 20 }", "s.yaml:5:5: circle 370,80 40x40 sticks out of the 400x200 canvas on x, spanning 370 to 410"},
 		// A label at x and y whose corner is on the circle's edge is in, wherever the circle stands; one 0.01 out is not.
@@ -462,7 +463,7 @@ func TestLayoutMistakes(t *testing.T) {
 		},
 		{
 			"  - circle: { name: b, cx: 150, cy: 150, r: 60 }\n  - label: { text: a fairly long label for the ring, in: [a] }",
-			`s.yaml:7:5: label "a fairly long label for the ring" finds no room inside a and outside the other circles for 240.4x18; where it has the most, at 150,82, it is short at the edge of circle "a" by 2.75 or more; make that area larger, or the text shorter`,
+			`s.yaml:7:5: label "a fairly long label for the ring" finds no room inside a and outside the other circles for 240.4x18: labels up to 228.37 wide fit there, or these do once each of its circles is 4.95 larger in r`,
 		},
 		{"  - circle: { name: b, cx: 150, cy: 200, r: 8 }\n" + at, ""},
 		{"  - circle: { name: b, cx: 150, cy: 168, r: 9 }\n" + at, ""},
@@ -1991,7 +1992,7 @@ func TestFacesNamed(t *testing.T) {
 	}
 	// A bold label in that finds no room is named as it is measured too.
 	const small = "  - circle: { name: A, cx: 150, cy: 150, r: 10 }\n  - label: { text: " + text + ", in: [A], strong: true }\n"
-	want := `s.yaml:6:5: label "The page" finds no room inside A and outside the other circles for 76.56x18; where it has the most, at 150,150, it is short at the edge of circle "A" by 29.33 or more; make that area larger, or the text shorter`
+	want := `s.yaml:6:5: label "The page" finds no room inside A and outside the other circles for 76.56x18: no labels 18 high fit there, but these do once each of its circles is 29.33 larger in r`
 	if _, told := draw(t, head+small, inspect); told != want {
 		t.Errorf("no room:\n  told %q\n  want %q", told, want)
 	}
@@ -2413,79 +2414,98 @@ func TestLabelOwners(t *testing.T) {
 	}
 }
 
-// A label that finds no room in its area is told its size, where it has the most room, and how much room at least
-// the edge of which circle leaves short there, at whatever circles: covering it, or off the canvas. One of circles two
-// of which do not overlap, at the numbers inspect shows, is told so instead, with its size.
+// A label that finds no room in its area is told its size and what makes room: the widest labels that fit there as
+// they are stacked, and by how much more r every circle of the area, grown alike, makes room inside the canvas; at
+// whatever circles: covering it, or off the canvas. One of circles two of which do not overlap, at the numbers inspect
+// shows, is told so instead, with its size.
 func TestVennShort(t *testing.T) {
 	t.Parallel()
 
 	const canvas = "width: 400\nheight: 300\ntitle: T\nparts:\n"
-	const mend = "; make that area larger, or the text shorter"
 	tri := "  - circle: { name: fast, cx: 150, cy: 120, r: 80 }\n  - circle: { name: cheap, cx: 250, cy: 120, r: 80 }\n" +
 		"  - circle: { name: good, cx: 200, cy: 200, r: 80 }\n"
-	for _, tt := range []struct{ name, parts, want string }{
+	for _, tt := range []struct {
+		name, parts, want string
+		bound             bool // the canvas bounds how far the circles grow: left out, it grows with them
+	}{
 		{
-			// fast and cheap leave as little room there: the first by name is told.
 			"a lens", tri + "  - label: { text: Fragile, in: [fast, cheap] }\n",
-			`s.yaml:8:5: label "Fragile" finds no room inside fast, cheap and outside the other circles for 60.4x18; ` +
-				`where it has the most, at 200,112, it is short at the edge of circle "cheap" by 1.99 or more` + mend,
+			`s.yaml:8:5: label "Fragile" finds no room inside fast, cheap and outside the other circles for 60.4x18: ` +
+				`labels up to 54.38 wide fit there, or these do once each of its circles is 2.91 larger in r`, false,
 		},
 		{
 			"a lens, in written the other way", tri + "  - label: { text: Fragile, in: [cheap, fast] }\n",
-			`s.yaml:8:5: label "Fragile" finds no room inside cheap, fast and outside the other circles for 60.4x18; ` +
-				`where it has the most, at 200,112, it is short at the edge of circle "cheap" by 1.99 or more` + mend,
+			`s.yaml:8:5: label "Fragile" finds no room inside cheap, fast and outside the other circles for 60.4x18: ` +
+				`labels up to 54.38 wide fit there, or these do once each of its circles is 2.91 larger in r`, false,
 		},
 		{
 			"a circle covering it",
 			"  - circle: { name: a, cx: 150, cy: 150, r: 40 }\n  - circle: { cx: 150, cy: 150, r: 60 }\n  - label: { text: only a, in: [a] }\n",
-			`s.yaml:7:5: label "only a" finds no room inside a and outside the other circles for 53.2x18; ` +
-				`where it has the most, at 150,110, it is short at the edge of circle 90,90 120x120 by 29.01 or more` + mend,
+			`s.yaml:7:5: label "only a" finds no room inside a and outside the other circles for 53.2x18: ` +
+				`no labels 18 high fit there, but these do once each of its circles is 45.26 larger in r`, false,
 		},
 		{
 			"two labels of one area, stacked",
 			"  - circle: { name: a, cx: 100, cy: 100, r: 15 }\n  - label: { text: one, in: [a] }\n  - label: { text: two, in: [a] }\n",
-			`s.yaml:6:5: label "one" finds no room inside a and outside the other circles for 31.6x36; ` +
-				`where it has the most, at 100,100, it is short at the edge of circle "a" by 8.96 or more` + mend + "\n" +
-				`s.yaml:7:5: label "two" finds no room inside a and outside the other circles for 31.6x36; ` +
-				`where it has the most, at 100,100, it is short at the edge of circle "a" by 8.96 or more` + mend,
+			`s.yaml:6:5: label "one" finds no room inside a and outside the other circles for 31.6x36: ` +
+				`no labels 36 high fit there, but these do once each of its circles is 8.96 larger in r` + "\n" +
+				`s.yaml:7:5: label "two" finds no room inside a and outside the other circles for 31.6x36: ` +
+				`no labels 36 high fit there, but these do once each of its circles is 8.96 larger in r`, false,
+		},
+		{
+			"three in the middle, held by the canvas",
+			"  - circle: { name: cheap, cx: 150, cy: 130, r: 80 }\n  - circle: { name: fast, cx: 250, cy: 130, r: 80 }\n" +
+				"  - circle: { name: good, cx: 200, cy: 210, r: 80 }\n  - label: { text: Everything at once, in: [fast, cheap, good] }\n",
+			`s.yaml:8:5: label "Everything at once" finds no room inside fast, cheap, good and outside the other circles for 139.6x18: ` +
+				`labels up to 51.98 wide fit there; growing its circles alike does not make room inside the canvas`, true,
+		},
+		{
+			"three stacked at the canvas's edge",
+			"  - circle: { name: a, cx: 30, cy: 150, r: 25 }\n  - label: { text: one, in: [a] }\n  - label: { text: two, in: [a] }\n" +
+				"  - label: { text: three, in: [a] }\n",
+			`s.yaml:6:5: label "one" finds no room inside a and outside the other circles for 46x54: ` +
+				`no labels 54 high fit there, and growing its circles alike does not make room inside the canvas`, false,
 		},
 		{
 			"circles apart",
 			"  - circle: { name: b, cx: 60, cy: 100, r: 40 }\n  - circle: { name: a, cx: 300, cy: 100, r: 40 }\n  - label: { text: x, in: [b, a] }\n",
-			`s.yaml:7:5: label "x" finds no room inside b, a for 17.2x18: circle "a" and circle "b" do not overlap`,
+			`s.yaml:7:5: label "x" finds no room inside b, a for 17.2x18: circle "a" and circle "b" do not overlap`, false,
 		},
 		{
 			"circles whose boxes overlap",
 			"  - circle: { name: a, cx: 100, cy: 100, r: 50 }\n  - circle: { name: b, cx: 180, cy: 180, r: 50 }\n  - label: { text: x, in: [a, b] }\n",
-			`s.yaml:7:5: label "x" finds no room inside a, b for 17.2x18: circle "a" and circle "b" do not overlap`,
+			`s.yaml:7:5: label "x" finds no room inside a, b for 17.2x18: circle "a" and circle "b" do not overlap`, false,
 		},
 		{
 			"circles touching",
 			"  - circle: { name: a, cx: 100, cy: 100, r: 50 }\n  - circle: { name: b, cx: 200, cy: 100, r: 50 }\n  - label: { text: x, in: [a, b] }\n",
-			`s.yaml:7:5: label "x" finds no room inside a, b for 17.2x18: circle "a" and circle "b" do not overlap`,
+			`s.yaml:7:5: label "x" finds no room inside a, b for 17.2x18: circle "a" and circle "b" do not overlap`, false,
 		},
 		{
 			// At the numbers inspect shows, -50 and 50 of radius 50: touching.
 			"circles touching as shown, left of the canvas",
 			"  - circle: { name: a, cx: -50.001, cy: 100, r: 50 }\n  - circle: { name: b, cx: 49.996, cy: 100, r: 50 }\n  - label: { text: x, in: [a, b] }\n",
-			`s.yaml:7:5: label "x" finds no room inside a, b for 17.2x18: circle "a" and circle "b" do not overlap`,
+			`s.yaml:7:5: label "x" finds no room inside a, b for 17.2x18: circle "a" and circle "b" do not overlap`, false,
 		},
 		{
 			"circles apart right of the canvas",
 			"  - circle: { name: a, cx: 500, cy: 100, r: 40 }\n  - circle: { name: b, cx: 700, cy: 100, r: 40 }\n  - label: { text: x, in: [a, b] }\n",
-			`s.yaml:7:5: label "x" finds no room inside a, b for 17.2x18: circle "a" and circle "b" do not overlap`,
+			`s.yaml:7:5: label "x" finds no room inside a, b for 17.2x18: circle "a" and circle "b" do not overlap`, false,
 		},
 		{
 			"two of three circles apart",
 			"  - circle: { name: a, cx: 100, cy: 100, r: 60 }\n  - circle: { name: b, cx: 160, cy: 100, r: 60 }\n" +
 				"  - circle: { name: c, cx: 330, cy: 100, r: 50 }\n  - label: { text: abc, in: [a, b, c] }\n",
-			`s.yaml:8:5: label "abc" finds no room inside a, b, c for 31.6x18: circle "a" and circle "c" do not overlap`,
+			`s.yaml:8:5: label "abc" finds no room inside a, b, c for 31.6x18: circle "a" and circle "c" do not overlap`, false,
 		},
 	} {
 		if _, told := draw(t, canvas+tt.parts, inspect); !strings.Contains(told, tt.want) {
 			t.Errorf("%s: told\n%s\nwant in it\n%s", tt.name, told, tt.want)
 		}
-		// The canvas left out, which grows as the parts are added, gives the same words.
+		// The canvas left out, which grows as the parts are added, gives the same words, but where it bounds the growth.
+		if tt.bound {
+			continue
+		}
 		first, _, _ := strings.Cut(tt.want, "\n")
 		_, words, _ := strings.Cut(first, ": label")
 		if _, left := draw(t, "title: T\nparts:\n"+tt.parts, inspect); !strings.Contains(left, words) {
@@ -2493,15 +2513,101 @@ func TestVennShort(t *testing.T) {
 		}
 	}
 
-	// One circle, short at its middle, which has the most room of any point (not only of a grid's): grown by what is
-	// told, it holds the label.
+	// One circle, grown by what is told, holds the label.
 	one := func(r string) string {
 		return canvas + "  - circle: { name: a, cx: 200, cy: 150, r: " + r + " }\n  - label: { text: a label far too wide for it, in: [a] }\n"
 	}
-	if _, told := draw(t, one("30"), inspect); !strings.Contains(told, `at 200,150, it is short at the edge of circle "a" by 72.6 or more;`) {
+	if _, told := draw(t, one("30"), inspect); !strings.Contains(told, `labels up to 57.23 wide fit there, or these do once each of its circles is 72.6 larger in r`) {
 		t.Errorf("one circle of r 30: told %s", told)
 	}
 	if _, told := draw(t, one("102.6"), inspect); told != "" {
 		t.Errorf("one circle of r 30 + 72.6: told %s, want the label placed", told)
+	}
+}
+
+var toldShortRe = regexp.MustCompile(`s\.yaml:(\d+):5: label "[^"]*" finds no room inside ([^ ].*?) and outside the other circles ` +
+	`for [\d.]+x[\d.]+: (?:labels up to ([\d.]+) wide fit there|no labels [\d.]+ high fit there)` +
+	`(?:, (?:or|but) these do once each of its circles is ([\d.]+) larger in r)?`)
+
+// A label told no room in its area, mended as told, finds room: every label of the area made as wide as told (or
+// less), or every circle of the area grown by what is told, which then stays on the canvas. Random Venn diagrams of
+// one to three circles, some outside the area, and one to three labels of one area.
+func TestVennShortMended(t *testing.T) {
+	t.Parallel()
+
+	rnd := rand.New(rand.NewPCG(57, 70)) //nolint:gosec // G404: diagrams to try, no secret
+	names := []string{"a", "b", "c"}
+	told, widths, grows := 0, 0, 0
+	for i := range diagram.Tries(600) {
+		w, h := 120+rnd.IntN(500), 120+rnd.IntN(400)
+		n := 1 + rnd.IntN(3)
+		var circles strings.Builder
+		cs := make([][3]float64, n)
+		for j := range n {
+			r := math.Round((15+rnd.Float64()*90)*100) / 100
+			cs[j] = [3]float64{math.Ceil(r + rnd.Float64()*(float64(w)-2*r-1)), math.Ceil(r + rnd.Float64()*(float64(h)-2*r-1)), r}
+		}
+		in := names[:1+rnd.IntN(n)]
+		texts := make([]string, 1+rnd.IntN(3))
+		for j := range texts {
+			texts[j] = strings.TrimSpace(strings.Repeat("word ", 8)[:2+rnd.IntN(30)])
+		}
+		spec := func(grow float64, text func(string) string) string {
+			circles.Reset()
+			for j, c := range cs {
+				r := c[2]
+				if slices.Contains(in, names[j]) {
+					r += grow
+				}
+				fmt.Fprintf(&circles, "  - circle: { name: %s, cx: %v, cy: %v, r: %v }\n", names[j], c[0], c[1], r)
+			}
+			src := fmt.Sprintf("width: %d\nheight: %d\ntitle: T\nparts:\n%s", w, h, circles.String())
+			for _, tx := range texts {
+				src += fmt.Sprintf("  - label: { text: %q, in: [%s] }\n", text(tx), strings.Join(in, ", "))
+			}
+			return src
+		}
+		_, words := draw(t, spec(0, func(s string) string { return s }), inspect)
+		m := toldShortRe.FindStringSubmatch(words)
+		if m == nil || strings.Count(words, "\n")+1 != len(texts) {
+			continue // placed, or told something else too
+		}
+		told++
+		if m[3] != "" {
+			widths++
+			most, err := strconv.ParseFloat(m[3], 64)
+			if err != nil {
+				t.Fatal(err)
+			}
+			narrow := func(string) string {
+				s := "x"
+				for diagram.WidthOfLabel(s+"x") <= most {
+					s += "x"
+				}
+				return s
+			}
+			// The narrowest text, one letter, may be wider than what is told, which is true of no text then.
+			if diagram.WidthOfLabel("x") > most {
+				continue
+			}
+			if _, again := draw(t, spec(0, narrow), inspect); strings.Contains(again, "finds no room") {
+				t.Errorf("diagram %d, its labels made %v wide: told\n%s\nfrom\n%s", i, most, again, words)
+			}
+		}
+		if m[4] != "" {
+			grows++
+			by, err := strconv.ParseFloat(m[4], 64)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, again := draw(t, spec(by, func(s string) string { return s }), inspect); strings.Contains(again, "finds no room") ||
+				strings.Contains(again, "sticks out") {
+				t.Errorf("diagram %d, its circles grown by %v: told\n%s\nfrom\n%s", i, by, again, words)
+			}
+		}
+	}
+	// Enough of each told to see them work, at a fifth under the race detector too.
+	if told < diagram.Tries(600)/10 || widths == 0 || grows == 0 {
+		t.Errorf("told no room %d times, a width %d and a growth %d: draw more that are short", told, widths, grows)
 	}
 }
