@@ -73,17 +73,123 @@ func (l *layout) checkPlacement() {
 	}
 }
 
-// checkOutside reports parts sticking out of the canvas, once for each axis they stick out on.
+// checkOutside reports parts sticking out of the canvas, once for each axis they stick out on: a part written by hand
+// itself, and the parts a tree or graph laid out as one, at the tree or graph (laidOutside).
 func (l *layout) checkOutside() {
 	canvas := shownRect(l.canvas())
+	var laid []*laidSpan
 	for _, r := range slices.Concat(l.boxes, l.marks, l.labels, l.frames, l.areas, l.strokes) {
-		for _, o := range outsideOn(shownRect(r), canvas) {
-			l.tell("diagram_outside", []placed{{r.at, r.graph}}, r.what, num(l.w), num(l.h), o.axis, num(o.lo), num(o.hi))
+		at, kind, err := laidBy(r)
+		if err != nil {
+			l.fail(err)
+			return
 		}
+		if at == "" {
+			for _, o := range outsideOn(shownRect(r), canvas) {
+				l.problem(r.at, "diagram_outside", r.what, num(l.w), num(l.h), o.axis, num(o.lo), num(o.hi))
+			}
+			continue
+		}
+		i := slices.IndexFunc(laid, func(s *laidSpan) bool { return s.at == at })
+		if i < 0 {
+			laid = append(laid, &laidSpan{at: at, kind: kind, raw: r, shown: shownRect(r)})
+			continue
+		}
+		laid[i].add(r)
+	}
+	for _, s := range laid {
+		l.laidOutside(s, canvas)
 	}
 	for _, r := range l.strays {
 		for _, o := range outsideOn(shownRect(r), canvas) {
 			l.problem(r.at, "diagram_outside", r.what, num(l.w), num(l.h), o.axis, num(o.lo), num(o.hi))
+		}
+	}
+}
+
+// laidBy is the pointer of the tree or graph that laid r out, and which ("tree" or "graph"); "" for one written by
+// hand. A pointer of no part is floe's failure.
+func laidBy(r rect) (at, kind string, err error) {
+	if r.graph != "" {
+		return r.graph, "graph", nil
+	}
+	part, tree, err := partOf(r.at)
+	if err != nil || !tree {
+		return "", "", err
+	}
+	return pointer(part) + "/tree", "tree", nil
+}
+
+// laidSpan is where the parts one tree or graph laid out reach, on each axis: raw as laid out, shown at the numbers
+// inspect shows, which the checks compare. It holds the least and the most on each axis, of the same numbers
+// outsideOn compares, so that it sticks out on an axis exactly when one of them does.
+type laidSpan struct {
+	at, kind   string
+	raw, shown rect
+}
+
+func (s *laidSpan) add(r rect) {
+	grow := func(a *rect, b rect) {
+		x0, y0 := min(a.x, b.x), min(a.y, b.y)
+		x1, y1 := max(a.x+a.w, b.x+b.w), max(a.y+a.h, b.y+b.h)
+		a.x, a.y, a.w, a.h = x0, y0, x1-x0, y1-y0
+	}
+	grow(&s.raw, r)
+	grow(&s.shown, shownRect(r))
+}
+
+// laidOutside tells, for each axis the parts of s stick out of canvas on, where they all span and the x or y of the
+// tree or graph (its spec's, which moves all it laid out by as much) that brings them in: a range (open: with the
+// canvas's size left out, which reaches right and down, the least alone; high: or a canvas grown to their end); or,
+// longer than a size written, the size that holds them and the x or y that leaves 20 at each end. The range's ends
+// are of the numbers as laid out, the least rounded up and the most down, so that either, written, brings them in at
+// the numbers inspect shows.
+func (l *layout) laidOutside(s *laidSpan, canvas rect) {
+	out := outsideOn(s.shown, canvas)
+	if len(out) == 0 {
+		return
+	}
+	part, _, err := partOf(s.at)
+	if err == nil && (l.s == nil || part >= len(l.s.Parts)) {
+		//nolint:err113 // floe's own
+		err = fmt.Errorf("diagram: %s laid out parts off the canvas, and is no part of the spec", s.at)
+	}
+	if err != nil {
+		l.fail(err)
+		return
+	}
+	var at [2]float64
+	switch p := l.s.Parts[part]; {
+	case p.Tree != nil:
+		at = [2]float64{p.Tree.X, p.Tree.Y}
+	case p.Graph != nil:
+		at = [2]float64{p.Graph.X, p.Graph.Y}
+	default:
+		//nolint:err113 // floe's own
+		l.fail(fmt.Errorf("diagram: %s laid out parts off the canvas, and is no tree or graph", s.at))
+		return
+	}
+	written := [2]bool{l.s.Width != 0, l.s.Height != 0}
+	for _, o := range out {
+		axis := slices.Index([]string{"x", "y"}, o.axis)
+		size, name := canvas.size(axis), []string{"width", "height"}[axis]
+		raw := [2]float64{s.raw.lo(axis), s.raw.lo(axis) + s.raw.size(axis)}
+		least := math.Ceil((at[axis]-raw[0])*100-1e-6) / 100
+		most := math.Floor((at[axis]+size-raw[1])*100+1e-6) / 100
+		long := hundredths(o.hi - o.lo)
+		told := []any{s.kind, num(l.w), num(l.h), o.axis, num(o.lo), num(o.hi)}
+		switch {
+		case !written[axis]:
+			l.problem(s.at, "diagram_laid_open", append(told, o.axis, num(least))...)
+		// LIMIT: no x or y of hundredths brings in a span as long as the canvas at inspect's numbers when the least is
+		// rounded up past the most (width 119.99, a tree's x 50.225); it is told too long, the length then the size.
+		case long > size+eps || least > most:
+			grown := math.Ceil((raw[1]-raw[0])*100-1e-6)/100 + 40
+			l.problem(s.at, "diagram_laid_long", append(told, num(long), num(size), name, num(grown), o.axis, num(least+20))...)
+		case o.lo < -eps:
+			l.problem(s.at, "diagram_laid_low", append(told, o.axis, num(least), num(most))...)
+		default:
+			l.problem(s.at, "diagram_laid_high", append(told, o.axis, num(least), num(most), name, num(o.hi))...)
 		}
 	}
 }
@@ -292,38 +398,34 @@ func crosses(a, b path) bool {
 type placed struct{ at, graph string }
 
 // graphKeys are the words of the mistakes their writer cannot mend where the things that make them are written,
-// but only by moving what laid them out, by its x and y: of two things or more, things graphs laid out (two that a
-// tree laid out are told as written by hand); of one thing, one a tree or a graph laid out.
+// but only by moving what laid them out, by its x and y: of two things or more that graphs laid out (two that a tree
+// laid out are told as written by hand).
 var graphKeys = map[string]string{
-	"diagram_outside":      "diagram_laid_outside",
 	"diagram_overlap":      "diagram_graph_overlap",
 	"diagram_runs_through": "diagram_graph_through",
 	"diagram_crossing":     "diagram_graph_crossing",
 	"diagram_straddle":     "diagram_graph_straddle",
 }
 
-// tell tells the mistake of key that things make: at the one written by hand (no graph's nor tree's) written last, of
-// the greatest part (of one part, the first given), as the one added or moved last most often made it; with none,
-// at the one a tree laid out written last so, but a mistake of one thing a tree laid out at its tree; when graphs
-// laid them all out, at the first's graph. Told at a tree or graph, it is in the words of graphKeys that say to move
-// it, and a mistake of one thing names which, "tree" or "graph", as its last argument; a key with no such words is
-// floe's failure. Two things or more of one graph meet only by a fault of its layout, which no writer can mend:
+// tell tells the mistake of key that two things or more make: at the one written by hand (no graph's nor tree's)
+// written last, of the greatest part (of one part, the first given), as the one added or moved last most often made
+// it; with none, at the one a tree laid out written last so (two that a tree laid out are told as written by hand);
+// when graphs laid them all out, at the first's graph, in the words of graphKeys that say to move it; a key with no
+// such words is floe's failure. Two things of one graph meet only by a fault of its layout, which no writer can mend:
 // floe's failure.
 // LIMIT: a mistake two things make named in the same words twice (two boxes of one text) told at one place with the
 // same numbers is told once (usererr.Tell), where it was told at each before; name them if one comes to need both.
-// So is a mistake of one thing told at its tree or graph: two nodes of one text that stick out over the same span
-// are told once.
 func (l *layout) tell(key string, things []placed, args ...any) {
-	at, part, tree, err := toldAt(things)
+	at, err := toldAt(things)
 	if err != nil {
 		l.fail(err)
 		return
 	}
-	if at >= 0 && (!tree || len(things) > 1) {
+	if at >= 0 {
 		l.problem(things[at].at, key, args...)
 		return
 	}
-	if len(things) > 1 && !slices.ContainsFunc(things, func(t placed) bool { return t.graph != things[0].graph }) {
+	if !slices.ContainsFunc(things, func(t placed) bool { return t.graph != things[0].graph }) {
 		l.fail(fmt.Errorf("diagram: the graph at %s laid out a mistake of its own, %s %v", //nolint:err113 // floe's own
 			things[0].graph, key, args))
 		return
@@ -333,34 +435,27 @@ func (l *layout) tell(key string, things []placed, args ...any) {
 		l.fail(fmt.Errorf("diagram: %s has no words for things a tree or graph laid out", key)) //nolint:err113 // floe's own
 		return
 	}
-	if at >= 0 {
-		l.problem(pointer(part)+"/tree", laid, append(args, "tree")...)
-		return
-	}
-	if len(things) == 1 {
-		args = append(args, "graph")
-	}
 	l.problem(things[0].graph, laid, args...)
 }
 
-// toldAt is the index in things of the one tell tells a mistake at, its part and whether a tree laid it out: the one
-// written by hand written last, of the greatest part (of one part, the first given); with none, the one a tree laid
-// out written last so; -1 when graphs laid them all out. A pointer of no part is floe's failure.
-func toldAt(things []placed) (at, part int, tree bool, err error) {
-	at, hand := -1, false
+// toldAt is the index in things of the one tell tells a mistake at: the one written by hand written last, of the
+// greatest part (of one part, the first given); with none, the one a tree laid out written last so; -1 when graphs
+// laid them all out. A pointer of no part is floe's failure.
+func toldAt(things []placed) (int, error) {
+	at, part, hand := -1, 0, false
 	for i, t := range things {
 		if t.graph != "" {
 			continue
 		}
 		p, isTree, err := partOf(t.at)
 		if err != nil {
-			return 0, 0, false, err
+			return 0, err
 		}
 		if at < 0 || !isTree && !hand || !isTree == hand && p > part {
-			at, hand, part, tree = i, !isTree, p, isTree
+			at, hand, part = i, !isTree, p
 		}
 	}
-	return at, part, tree, nil
+	return at, nil
 }
 
 // fail keeps err as l's failure, unless one is kept already.
