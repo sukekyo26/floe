@@ -607,7 +607,7 @@ func (l *layout) addEdge(e *edge, at string) {
 	l.edgeEls = append(l.edgeEls, el)
 	p := path{
 		segs: segs, what: who, at: at, own: -1, crossing: e.Crossing, graph: e.graph,
-		ends: [2]string{e.From.Name, e.To.Name},
+		ends: [2]string{e.From.Name, e.To.Name}, rides: false,
 	}
 	if e.Label != nil {
 		x, y := middle(segs)
@@ -624,7 +624,7 @@ func (l *layout) addEdge(e *edge, at string) {
 		i := l.label(at, who, e.Label, x, y, anchor, e.beside, false)
 		l.labels[i].graph, l.labels[i].offEdge = e.graph, e.At != nil && e.graph == ""
 		if !e.beside {
-			p.own = i
+			p.own, p.rides = i, rides(e)
 		}
 	}
 	l.paths = append(l.paths, p)
@@ -634,6 +634,10 @@ func (l *layout) addEdge(e *edge, at string) {
 		l.strokes = append(l.strokes, r)
 	}
 }
+
+// rides reports whether e, with a label in the middle of its longest run, takes it along as its ends move: written by
+// hand with no at or via.
+func rides(e *edge) bool { return e.At == nil && len(e.Via) == 0 && e.graph == "" }
 
 // segsOf is the runs between corners pts, those of no length left out.
 func segsOf(pts [][2]float64) []seg {
@@ -653,13 +657,19 @@ func noLength(segs []seg) bool {
 
 // middle is the middle of the longest run, where an edge's label goes unless it says where.
 func middle(segs []seg) (x, y float64) {
+	best := longestRun(segs)
+	return (best[0] + best[2]) / 2, (best[1] + best[3]) / 2
+}
+
+// longestRun is the first of the longest runs of segs.
+func longestRun(segs []seg) seg {
 	longest, best := -1.0, seg{}
 	for _, s := range segs {
 		if n := segLength(s); n > longest {
 			longest, best = n, s
 		}
 	}
-	return (best[0] + best[2]) / 2, (best[1] + best[3]) / 2
+	return best
 }
 
 // markerKinds are the kinds of e's markers at its start and its end.

@@ -91,6 +91,7 @@ type path struct {
 	crossing bool
 	graph    string
 	ends     [2]string // the names its ends are at, "" for a point
+	rides    bool      // its own label stands in the middle of its longest run, moving with its ends: no at, no via
 }
 
 // target is what an edge's end may name: a part's area, a table's row, or a dot's centre.
@@ -141,6 +142,9 @@ type layout struct {
 	// The canvas: its width and height as written, or for one left out, +Inf while the parts are added and then
 	// what is drawn reaches, so that each check and the drawing read the canvas they are told of.
 	w, h float64
+	// Whether this is the check told (checked): a check made only to see whether a layout has mistakes tells a label
+	// overlapping the ends of its edge with no length to lengthen it to, which takes drawing the spec again.
+	final bool
 	// Labels placed by their region that had none of it in the canvas, told sticking out by checkPlacement, once
 	// the canvas is known, as spanning the box of where the circles of the region all are.
 	strays []rect
@@ -239,7 +243,7 @@ func blankLayout(s *spec, opts Options) *layout {
 		boxes: nil, marks: nil, frames: nil, areas: nil, labels: nil, heads: nil, strokes: nil, paths: nil,
 		shares: nil, rules: nil, loose: nil, straightened: 0,
 		areaEls: nil, gridEls: nil, edgeEls: nil, boxEls: nil, labelEls: nil, markers: nil, iconDefs: nil,
-		iconIDs: map[string]string{}, stacks: nil, w: written(s.Width), h: written(s.Height), strays: nil,
+		iconIDs: map[string]string{}, stacks: nil, w: written(s.Width), h: written(s.Height), strays: nil, final: false,
 	}
 }
 
@@ -957,7 +961,11 @@ func (l *layout) label(at, owner string, t Text, x, y float64, anchor string, pl
 
 // labelArea is where a label of t stands at x, y, by anchor.
 func labelArea(t Text, x, y float64, anchor string, strong bool, at string) rect {
-	w := labelWidth(t, strong)
+	return labelBox(labelWidth(t, strong), x, y, anchor, at)
+}
+
+// labelBox is where a label w wide stands at x, y, by anchor.
+func labelBox(w, x, y float64, anchor, at string) rect {
 	x0 := x - w/2
 	switch anchor {
 	case "start":

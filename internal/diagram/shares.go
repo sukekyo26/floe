@@ -484,7 +484,7 @@ func (s *sharing) line(e *edge, segs []seg) path {
 	}
 	return path{
 		segs: segs, what: "", at: "", own: own, crossing: e.Crossing, graph: e.graph,
-		ends: [2]string{e.From.Name, e.To.Name},
+		ends: [2]string{e.From.Name, e.To.Name}, rides: false,
 	}
 }
 
