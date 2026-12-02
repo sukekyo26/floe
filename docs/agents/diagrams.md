@@ -55,7 +55,7 @@ Work in small steps: write a diagram of a few parts, run `floe diagram inspect <
 
 ## Placing parts by hand
 
-`floe diagram inspect` prints where each part went (`box "api" 400,72 136x46`), and each refusal at the line to change. Place the next part by the sizes it prints. The checks compare these numbers, each `x`, `y`, `w` and `h` rounded to 2 decimals: a box written `x: 214.285714, w: 71.428571` is checked as 214.29 to 285.72, so more decimals do not part it from one at 285.71.
+`floe diagram inspect` prints where each part went (`box "api" 400,72 136x46`), and each refusal at the line to change. Place the next part by the sizes it prints. The checks compare these numbers, each `x`, `y`, `w` and `h` rounded to 2 decimals: a box written `x: 214.285714, w: 71.428571` is checked as 214.29 to 285.72 and overlaps one at 285.71, however many decimals are written.
 
 - Leave `w` and `h` out to let floe size a box to its text; write them when boxes must align. A `w` left out is rounded up to a multiple of 8, so a `w` up to 7 less may still fit; a `w` too small is refused with the one it needs: `box "a": "A long title here" needs w: <n> or more`. An `h` left out is the least its rows take.
 - Leave these spaces:

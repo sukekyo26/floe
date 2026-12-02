@@ -36,7 +36,7 @@ func TestDiagramDocFacts(t *testing.T) {
 		{"| `size` | a size | " + num(iconSize(&icon{})) + " |", 1},
 		{"the middle of the bar, " + num(barH) + " tall", 1},
 		{"below the icon, " + strconv.Itoa(iconLabelY-labelTop) + " under it and " + strconv.Itoa(labelH) + " tall", 1},
-		{"is checked as " + num(214.285714) + " to " + num(hundredths(214.285714)+hundredths(71.428571)) + ", so more decimals", 1},
+		{"is checked as " + num(214.285714) + " to " + num(hundredths(214.285714)+hundredths(71.428571)) + " and overlaps one at " + num(285.714286), 1},
 		{"by its box, " + num(labelWidth(Text{}, false)/2) + " wider each side than its text", 1},
 		{en.Msg("diagram_too_narrow", `box "a"`, "A long title here", "", "<n>"), 1},
 		{en.Msg("diagram_outside", labelWho(ab, Text{"en": "HTTPS-LONG-LABEL"}, labelClass(false)), "<w>", "<h>"), 1},
