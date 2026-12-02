@@ -154,3 +154,34 @@ func TestNoRoomBounds(t *testing.T) {
 		t.Errorf("told a width %d times, a growth %d and a move %d: try more regions that are short", widths, grows, moves)
 	}
 }
+
+// fits, which stops at the first point with room and measures each point no further than it falls to eps, tells
+// what place tells: room more than eps at the point with the most. Random regions, labels and canvases.
+func TestFitsAsPlaced(t *testing.T) {
+	t.Parallel()
+
+	rnd := rand.New(rand.NewPCG(11, 908)) //nolint:gosec // G404: regions to try, no secret
+	for range tries(3000) {
+		canvas := rect{x: 0, y: 0, w: float64(80 + rnd.IntN(400)), h: float64(80 + rnd.IntN(300)), what: "", at: ""}
+		if rnd.IntN(3) == 0 {
+			canvas.w, canvas.h = math.Inf(1), math.Inf(1)
+		}
+		var g region
+		for j := range 1 + rnd.IntN(4) {
+			c := circle{
+				Name: string(rune('a' + j)), CX: rnd.Float64() * 300, CY: rnd.Float64() * 300, R: 10 + rnd.Float64()*120,
+				Tone: "",
+			}
+			if j == 0 || rnd.IntN(2) == 0 {
+				g.in = append(g.in, c)
+			} else {
+				g.out = append(g.out, c)
+			}
+		}
+		w, h := 10+rnd.Float64()*150, labelH*float64(1+rnd.IntN(3))
+		best, _, _ := g.mostOn(w, h, canvas)
+		if got := g.fits(w, h, canvas); got != (best > eps) {
+			t.Errorf("%+v on %+v, %vx%v: fits %v, the most room %v", g, canvas, w, h, got, best)
+		}
+	}
+}

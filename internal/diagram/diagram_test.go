@@ -246,7 +246,7 @@ func TestLayoutMistakes(t *testing.T) {
 		},
 		{
 			"  - circle: { name: a, cx: 100, cy: 100, r: 20 }\n  - label: { text: a label far too wide for it, in: [a] }",
-			`s.yaml:6:5: label "a label far too wide for it" finds no room inside a and outside the other circles for 204.4x18: labels up to 35.72 wide fit there, or they fit as they are once each of its circles is 82.6 larger in r and everything is moved 82.6 right and 82.6 down, on a canvas 400 by 285.2 or larger`,
+			`s.yaml:6:5: label "a label far too wide for it" finds no room inside a and outside the other circles for 204.4x18: labels up to 35.72 wide fit there, or they fit as they are once each of its circles is 82.6 larger in r and everything is moved 82.6 right and 82.6 down, on a canvas 400 by 365.2 or larger`,
 		},
 		{"  - raw: { svg: '<rect/></svg><p>x</p>' }", "s.yaml:5:17: raw SVG holds <p>, " + rawWords},
 		{"  - raw: { svg: '<foreignObject><div/></foreignObject>' }", "s.yaml:5:17: raw SVG holds <foreignObject>, " + rawWords},
@@ -331,7 +331,7 @@ func TestLayoutMistakes(t *testing.T) {
 		{"  - box: { x: 20, y: 20, rows: [[{ en: \"あいう\", ja: \"abcde\" }, main code]] }\n  - box: { name: b, x: 30, y: 30, w: 80, h: 30, rows: [b] }", `s.yaml:6:5: box "abcde" overlaps box "b" on y, spanning 20 to 49 and 30 to 60`},
 		{
 			"  - circle: { name: A, cx: 150, cy: 100, r: 20 }\n  - label: { text: a much longer label than fits, in: [A] }",
-			"s.yaml:6:5: label \"a much longer label than fits\" finds no room inside A and outside the other circles for 218.8x18: labels up to 35.72 wide fit there, or they fit as they are once each of its circles is 89.77 larger in r and everything is moved 0 right and 89.77 down, on a canvas 400 by 299.54 or larger",
+			"s.yaml:6:5: label \"a much longer label than fits\" finds no room inside A and outside the other circles for 218.8x18: labels up to 35.72 wide fit there, or they fit as they are once each of its circles is 89.77 larger in r and everything is moved 0 right and 89.77 down, on a canvas 400 by 379.54 or larger",
 		},
 		{"  - circle: { cx: 390, cy: 100, r: 20 }", "s.yaml:5:5: circle 370,80 40x40 sticks out of the 400x200 canvas on x, spanning 370 to 410"},
 		// A label at x and y whose corner is on the circle's edge is in, wherever the circle stands; one 0.01 out is not.
@@ -2453,13 +2453,14 @@ func TestVennShort(t *testing.T) {
 				`no labels 36 high fit there, but they fit once each of its circles is 8.96 larger in r`, false,
 		},
 		{
-			// Grown alike, good stands below the canvas: a canvas 330.14 high holds it, the width as written.
+			// Grown alike, good stands below the canvas: a canvas 340 high holds it with the room cheap keeps above, 9.86,
+			// below it too; the width as written.
 			"three in the middle, held by the canvas",
 			"  - circle: { name: cheap, cx: 150, cy: 130, r: 80 }\n  - circle: { name: fast, cx: 250, cy: 130, r: 80 }\n" +
 				"  - circle: { name: good, cx: 200, cy: 210, r: 80 }\n  - label: { text: Everything at once, in: [fast, cheap, good] }\n",
 			`s.yaml:8:5: label "Everything at once" finds no room inside fast, cheap, good and outside the other circles for 139.6x18: ` +
 				`labels up to 51.98 wide fit there, or they fit as they are once each of its circles is 40.14 larger in r and ` +
-				`everything is moved 0 right and 0 down, on a canvas 400 by 330.14 or larger`, true,
+				`everything is moved 0 right and 0 down, on a canvas 400 by 340 or larger`, true,
 		},
 		{
 			// Grown alike, a stands left of the canvas: everything moved right as much as a grows, so that it keeps its
@@ -2664,6 +2665,19 @@ func TestVennShortMended(t *testing.T) {
 			}
 			if m[7] != "" {
 				fix.w, fix.h = num(m[7]), num(m[8])
+				// The canvas told leaves the circles as much room at its right and bottom as at its left and top.
+				left, top, right, bottom := math.Inf(1), math.Inf(1), math.Inf(-1), math.Inf(-1)
+				for j, c := range cs {
+					r := c[2]
+					if slices.Contains(in, names[j]) {
+						r += fix.grow
+					}
+					left, top = min(left, c[0]+fix.dx-r), min(top, c[1]+fix.dy-r)
+					right, bottom = max(right, c[0]+fix.dx+r), max(bottom, c[1]+fix.dy+r)
+				}
+				if fix.w < right+max(0, left)-0.01 || fix.h < bottom+max(0, top)-0.01 {
+					t.Errorf("diagram %d, mended %+v: the canvas leaves less room at its far edges than %v,%v", i, fix, left, top)
+				}
 			}
 			if _, again := draw(t, spec(fix), inspect); strings.Contains(again, "finds no room") ||
 				strings.Contains(again, "sticks out") {
