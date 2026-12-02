@@ -137,8 +137,8 @@ func TestServesStartedByAnother(t *testing.T) {
 	root := t.TempDir()
 	servetest.Fake{PID: 4242, Root: root}.Serve(t, ln) //nolint:exhaustruct // the rest unset
 
-	s := daemon.Server{Port: addr.Port, Root: root, Build: "b", AnyDirs: true} //nolint:exhaustruct // the rest unset
-	started, err := s.Serves(t.Context(), daemon.Status{State: daemon.Down})   //nolint:exhaustruct // nothing seen
+	s := daemon.Server{Port: addr.Port, Root: root, Build: "b", AnyDirs: true}   //nolint:exhaustruct // the rest unset
+	started, err := s.ServesFrom(t.Context(), daemon.Status{State: daemon.Down}) //nolint:exhaustruct // nothing seen
 	if err != nil || started {
 		t.Errorf("serves on a port another command's server took = %v, %v, want false, nil", started, err)
 	}
