@@ -86,7 +86,7 @@ Set in `palette.css`. A palette may set properties of the root too (`default` se
 | `--font` | The typeface of text | `"Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, system-ui, -apple-system, "Segoe UI", sans-serif` |
 | `--display` | The typeface of headings | `var(--font)` |
 | `--mono` | The typeface of fixed-width text | `ui-monospace, "SFMono-Regular", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace, "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP"` |
-| `--code-bg`, `--code-fg`, `--code-prompt` | The background of code and a terminal (always dark), their text, and a terminal's prompt | `#1b2120`, `#e2e9e7`, `#b5e05a` |
+| `--code-bg`, `--code-fg`, `--code-prompt` | The background of code, a diff and a terminal (dark in floe's themes), their text, and a terminal's prompt | `#1b2120`, `#e2e9e7`, `#b5e05a` |
 | `--code-add`, `--code-del` | A diff's lines added and removed | `#6fcf97`, `#f2b8b5` |
 | `--chart-1`, `--chart-2`, `--chart-3`, `--chart-4` | The colours of a chart's series, in order | `#008fa3`, `#c2660a`, `#6157d9`, `#c8366f` |
 | `--text-width` | The width a page of one column grows to (a template sets its column to it by `--column-width: var(--text-width)`) | `56rem` |
@@ -208,7 +208,8 @@ In `cards.css`, `:scope` is the cards as a whole (the part's root) and `.card` i
 ### code
 
 - When you lighten code's heading, set `--code-head-add` and `--code-head-del` too (a diff's counts are drawn on it).
-- When you paint code's lines a background of your own on `:scope pre`, set `--code-ground` on `:scope` to the same colour and `--code-fg` on `:scope > .floe-copy` to their text's colour (the copy button stands beside `pre`: it is painted in the one and drawn in the other).
+- To make code light, set its colours and `color-scheme` on `:scope` in `code.css` (`:scope { --code-bg: #f7f5ef; --code-fg: #2b2b2b; --code-prompt: #a8430a; --code-add: #1f7a3d; --code-del: #b3261e; color-scheme: light; }`; code's root sets `color-scheme: dark`, which draws a long line's scrollbar dark), not a light background on `:scope pre` (`--code-prompt` and `--code-add`, made for a dark ground, draw a terminal's `$`, a diff's `@@` lines and the copy button's check after copying, and sink into a light one). Pick a `--code-prompt` that `--code-bg` reads on (the language is drawn in `--code-bg` on a ground of `--code-prompt`).
+- When you paint code's lines a background of your own on `:scope pre` and keep its colours, set `--code-ground` on `:scope` to the same colour and `--code-fg` on `:scope > .floe-copy` to their text's colour (the copy button stands beside `pre`: it is painted in the one and drawn in the other).
 - A heading's `color` in `code.css` (`:scope figcaption { color: red; }`) paints a terminal's heading too. Set `--code-head-fg` to keep a terminal's heading fainter than code's (a terminal draws its heading faded from it).
 - Write a heading's rule and its type on `:scope figcaption` in `code.css`.
 
