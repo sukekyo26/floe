@@ -534,21 +534,25 @@ func (g region) roomOf(r rect) float64 {
 }
 
 // shortfall is how a region of circles that overlap holds no room for labels w by h (the labels of the region,
-// stacked): the widest labels that fit there as they are stacked (width, in hundredths: 0 when none 10 wide does,
-// labelWidth being 10 more than the text), and by how much more r every circle of the region, grown alike, makes room
-// for them while each stays on the canvas (grow, in hundredths: -1 when none does). Each is what the tries that place
-// labels find, so that a label mended by it is placed.
+// stacked): the widest labels that fit there as they are stacked (width, in hundredths: 0 when not even each of
+// them of one letter does, which no text is narrower than), and by how much more r every circle of the region, grown
+// alike, makes room for them while each stays on the canvas (grow, in hundredths: -1 when none does). Each is what
+// the tries that place labels find, so that a label mended by it is placed.
+// LIMIT: each region told so takes its own searches, of the grid of up to 501 points a side each, so drawing grows
+// with how many are told: 2.3 seconds for 7 regions on 4200x4200, 3.8 for 31, against the 30 a drawing may take
+// (guard.Time).
 type shortfall struct {
 	w, h        float64
 	width, grow int
 }
 
-// noRoom is why labels w by h find no room in g on a canvas cw by ch: two circles of in apart, or else the shortfall.
-func (g region) noRoom(w, h float64, canvas rect) ([]circle, shortfall) {
+// noRoom is why labels w by h, none narrower than least, find no room in g on canvas: two circles of in apart, or
+// else the shortfall.
+func (g region) noRoom(w, h, least float64, canvas rect) ([]circle, shortfall) {
 	if two := g.apart(); two != nil {
 		return two, shortfall{w: w, h: h, width: 0, grow: -1}
 	}
-	return nil, shortfall{w: w, h: h, width: g.widest(w, h, canvas), grow: g.growth(w, h, canvas)}
+	return nil, shortfall{w: w, h: h, width: g.widest(w, h, least, canvas), grow: g.growth(w, h, canvas)}
 }
 
 // fits is whether labels w by h find room in g on canvas, as place tries them.
@@ -559,10 +563,10 @@ func (g region) fits(w, h float64, canvas rect) bool {
 
 // widest is the widest labels, h high, that fit in g, in hundredths: lo fits and hi does not while it halves them,
 // as the room of each point the grid tries shrinks as the labels widen (the grid is of the circles and the canvas
-// alone); 0 when labels 10 wide do not.
-func (g region) widest(w, h float64, canvas rect) int {
-	lo, hi := 1000, int(math.Ceil(w*100))
-	if hi <= lo || !g.fits(float64(lo)/100, h, canvas) {
+// alone); 0 when labels as narrow as least do not.
+func (g region) widest(w, h, least float64, canvas rect) int {
+	lo, hi := int(math.Floor(least*100)), int(math.Ceil(w*100))
+	if hi <= lo || !g.fits(least, h, canvas) {
 		return 0
 	}
 	for hi-lo > 1 {
@@ -759,7 +763,12 @@ func (l *layout) place(lb *label, g region) (x, y float64, st stack) {
 		// A region whose most room is eps or less holds no label: floe places none touching an edge.
 		st.found = best > eps
 		if !st.found {
-			st.apart, st.short = g.noRoom(w, h, l.canvas())
+			// No text is narrower than one letter.
+			least := 0.0
+			for _, m := range st.labels {
+				least = max(least, labelWidth(Text{"en": "x"}, m.Strong))
+			}
+			st.apart, st.short = g.noRoom(w, h, least, l.canvas())
 		}
 	}
 	n := st.next
