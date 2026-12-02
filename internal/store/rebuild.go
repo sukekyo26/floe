@@ -28,19 +28,20 @@ import (
 // pages of other templates before it drawn again and written; floe's own failure alone, which its tests catch.
 // The pages are drawn one after another in one session of dw.Draw, under ctx: once it ends (the command that asked is
 // stopped), the pages not drawn yet keep the page they had, and the mistakes told so far are returned.
-// It returns what came of the pages it drew, with their mistakes. A page published again, removed or renamed
-// meanwhile, and one whose store went, is not counted, as a link and a page of no copy are not.
+// It returns what came of the pages it drew, with their mistakes, or nil when it drew none: refused before the first
+// page, or stopped by floe's own failure. A page published again, removed or renamed meanwhile, and one whose store
+// went, is not counted, as a link and a page of no copy are not.
 // LIMIT: floe's own failure returns at once, with nothing counted: the pages drawn again before it are not named.
 // Count them up to it if that comes to matter.
-func (s *Store) Rebuild(ctx context.Context, dw Drawing) (Rebuilt, error) {
-	rebuilt := Rebuilt{Changed: []string{}, Same: 0, Kept: 0}
+func (s *Store) Rebuild(ctx context.Context, dw Drawing) (*Rebuilt, error) {
 	if dw.Err != nil {
-		return rebuilt, dw.Err
+		return nil, dw.Err
 	}
 	slugs, err := s.slugs()
 	if err != nil {
-		return rebuilt, err
+		return nil, err
 	}
+	rebuilt := &Rebuilt{Changed: []string{}, Same: 0, Kept: 0}
 	session := dw.Draw.Start(ctx)
 	defer session.Close()
 	var found usererr.List
@@ -51,7 +52,7 @@ func (s *Store) Rebuild(ctx context.Context, dw Drawing) (Rebuilt, error) {
 			break
 		}
 		if failed := found.Add(err); failed != nil {
-			return Rebuilt{Changed: []string{}, Same: 0, Kept: 0}, failed
+			return nil, failed
 		}
 		switch what {
 		case changed:
@@ -111,7 +112,7 @@ func (s *Store) rebuildPage(session drawproc.Session, slug string) (came, error)
 		if errors.Is(lockErr, fs.ErrNotExist) {
 			return uncounted, nil // the store went, and the page with it
 		}
-		return uncounted, lockErr
+		return keptFor(slug, dir, lockErr)
 	}
 	defer unlock()
 	// Published again, removed or renamed since it was read: what it is now is not what was drawn. A theme picked
@@ -127,6 +128,11 @@ func (s *Store) rebuildPage(session drawproc.Session, slug string) (came, error)
 		}
 		return same, nil // the template it names written alone
 	}
+	return keptFor(slug, dir, err)
+}
+
+// keptFor tells err of the page slug, whose copy is dir, which keeps the page it had: kept, or floe's own failure.
+func keptFor(slug, dir string, err error) (came, error) {
 	told := make(usererr.List, 0, 2)
 	if failed := told.Add(err); failed != nil {
 		return uncounted, failed

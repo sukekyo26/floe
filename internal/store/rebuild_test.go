@@ -16,6 +16,7 @@ import (
 	floepublish "floe/internal/publish"
 	"floe/internal/store"
 	"floe/internal/testfs"
+	"floe/internal/usererr"
 )
 
 // A page drawn again the same keeps its copy; one drawn otherwise gets a new copy, every image of the old one
@@ -37,7 +38,7 @@ func TestRebuild(t *testing.T) {
 	if err != nil {
 		t.Fatal(told(err, root))
 	}
-	if want := (store.Rebuilt{Changed: []string{}, Same: 2, Kept: 0}); !reflect.DeepEqual(rebuilt, want) {
+	if want := (store.Rebuilt{Changed: []string{}, Same: 2, Kept: 0}); rebuilt == nil || !reflect.DeepEqual(*rebuilt, want) {
 		t.Errorf("drawn the same, it came to %+v, want %+v", rebuilt, want)
 	}
 	if m := s.ReadMeta("d"); m.Source != before.Source {
@@ -48,7 +49,7 @@ func TestRebuild(t *testing.T) {
 	if err != nil {
 		t.Fatal(told(err, root))
 	}
-	if want := (store.Rebuilt{Changed: []string{"d", "plain"}, Same: 0, Kept: 0}); !reflect.DeepEqual(rebuilt, want) {
+	if want := (store.Rebuilt{Changed: []string{"d", "plain"}, Same: 0, Kept: 0}); rebuilt == nil || !reflect.DeepEqual(*rebuilt, want) {
 		t.Errorf("drawn otherwise, it came to %+v, want %+v", rebuilt, want)
 	}
 	after := s.ReadMeta("d")
@@ -86,7 +87,7 @@ func TestRebuildKept(t *testing.T) {
 	needs := picKit(t, "v2", strings.Replace(picSchema, `"type": "object",`, `"type": "object", "required": ["need"],`, 1))
 	pageA := read(t, filepath.Join(copyOf(t, s, root, "a"), "page.html"))
 	rebuilt, err := s.Rebuild(t.Context(), needs)
-	if want := (store.Rebuilt{Changed: []string{"b"}, Same: 0, Kept: 1}); !reflect.DeepEqual(rebuilt, want) {
+	if want := (store.Rebuilt{Changed: []string{"b"}, Same: 0, Kept: 1}); rebuilt == nil || !reflect.DeepEqual(*rebuilt, want) {
 		t.Errorf("it came to %+v, want %+v", rebuilt, want)
 	}
 	copyA := strings.Replace(copyOf(t, s, root, "a"), root, "S", 1)
@@ -282,6 +283,44 @@ func TestCannotWrite(t *testing.T) {
 
 func lines(l ...string) string { return strings.Join(l, "\n") }
 
+// A page whose store cannot be locked is drawn but not written: it keeps the page it had, and is counted so.
+func TestRebuildLockUnreadable(t *testing.T) {
+	t.Parallel()
+	testfs.UnixOnly(t, "chmod keeps a file from being read")
+
+	if os.Geteuid() == 0 {
+		t.Skip("root reads what it may not")
+	}
+	s, root := newStore(t)
+	dw := picKit(t, "", "")
+	publish(t, s, dw, "a.yaml", "lang: en\ntemplate: pic\n", nil, store.Options{})
+	lock := filepath.Join(root, ".lock")
+	if err := os.Chmod(lock, 0o000); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(lock, 0o600) }) //nolint:errcheck // the test is told already
+	rebuilt, err := s.Rebuild(t.Context(), picKit(t, "v2", ""))
+	if got := told(err, root); !strings.Contains(got, "S/.lock") || !strings.Contains(got, `page "a" keeps`) {
+		t.Errorf("told\n%s", got)
+	}
+	if want := (store.Rebuilt{Changed: []string{}, Same: 0, Kept: 1}); rebuilt == nil || !reflect.DeepEqual(*rebuilt, want) {
+		t.Errorf("it came to %+v, want %+v", rebuilt, want)
+	}
+}
+
+// Refused before a page is drawn, it counts none.
+func TestRebuildNotDrawn(t *testing.T) {
+	t.Parallel()
+
+	s, _ := newStore(t)
+	dw := picKit(t, "", "")
+	publish(t, s, dw, "a.yaml", "lang: en\ntemplate: pic\n", nil, store.Options{})
+	dw.Err = usererr.New("kit_schema_json", "x")
+	if rebuilt, err := s.Rebuild(t.Context(), dw); err == nil || rebuilt != nil {
+		t.Errorf("Rebuild = %+v, %v; want nothing counted, and the mistake", rebuilt, err)
+	}
+}
+
 // meanwhile are icons whose lookup, while a page is drawn again, does what the test gives once: as another
 // process would while a rebuild draws.
 type meanwhile struct {
@@ -389,7 +428,7 @@ func TestRebuildMeanwhile(t *testing.T) {
 			if err != nil {
 				t.Fatal(told(err, root))
 			}
-			if want := (store.Rebuilt{Changed: tt.changed, Same: 0, Kept: 0}); !reflect.DeepEqual(rebuilt, want) {
+			if want := (store.Rebuilt{Changed: tt.changed, Same: 0, Kept: 0}); rebuilt == nil || !reflect.DeepEqual(*rebuilt, want) {
 				t.Errorf("it came to %+v, want %+v", rebuilt, want)
 			}
 			tt.check(t, s, root, before)

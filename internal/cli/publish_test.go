@@ -110,8 +110,6 @@ order.yaml:5:8: the image "img/none.png" ` + none + `
 	}
 }
 
-// A page renamed on the management page is published again from its file without --slug at its new slug, its images
-
 // floe rebuild prints the URL of each page written again, and then on stderr how many it drew: changed, the same,
 // and kept for their mistakes, which are told after it with exit code 1.
 func TestRebuildTells(t *testing.T) {
@@ -133,12 +131,13 @@ func TestRebuildTells(t *testing.T) {
 			t.Fatalf("publish %s: %s", file, errs)
 		}
 	}
-	write := func(name, text string) {
+	writeFile := func(name, file, text string) {
 		t.Helper()
-		if err := os.WriteFile(filepath.Join(s.Dir, "templates", name, "page.html"), []byte(text), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(s.Dir, "templates", name, file), []byte(text), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
+	write := func(name, text string) { writeFile(name, "page.html", text) }
 	for _, step := range []struct {
 		change    func()
 		code      int
@@ -153,6 +152,8 @@ func TestRebuildTells(t *testing.T) {
 			}, 1, s.Base + "/a/a/\n",
 			"drew 2 page(s) again: 1 changed, 0 the same, 1 kept the page it had\n" + filepath.Join(s.Dir, "templates", "two", "page.html"),
 		},
+		// Refused before a page is drawn: no count
+		{func() { writeFile("one", "schema.json", "{") }, 1, "", filepath.Join(s.Dir, "templates", "one", "schema.json") + ":1:2: "},
 	} {
 		step.change()
 		code, out, errs := runIn(dir, s.Env, "rebuild")
@@ -162,6 +163,7 @@ func TestRebuildTells(t *testing.T) {
 	}
 }
 
+// A page renamed on the management page is published again from its file without --slug at its new slug, its images
 // sent when asked for; a title made of the slug follows the rename, so that no title is told changed.
 func TestPublishRenamed(t *testing.T) {
 	t.Parallel()

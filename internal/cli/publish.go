@@ -394,8 +394,8 @@ its templates, parts and themes of now, and keep the page where it changed, or w
 page is gone. A page that no longer draws keeps the page it had, and its mistakes are told. Linked
 files are drawn each time they are opened, and are left alone.
 
-The URL of each page kept anew is printed, a line each, and then on stderr how many pages were
-drawn again: changed, the same, and kept as they were for their mistakes. A page's version and
+The URL of each page that changed is printed, a line each, and then on stderr how many pages were
+drawn again: changed, the same, and kept the page they had for their mistakes. A page's version and
 the time floe info and floe list print are those of its last publish, which rebuild leaves.`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			c, err := a.client(cmd.Context(), false)
@@ -405,11 +405,14 @@ the time floe info and floe list print are those of its last publish, which rebu
 			var got server.Rebuilt
 			err = c.do(cmd.Context(), http.MethodPost, "/api/rebuild", struct{}{}, &got)
 			if e, refused := errors.AsType[*remoteError](err); refused {
-				// Its mistakes come with what the pages came to, but for floe's failure, which counts none.
-				if e.report.Failure != "" || json.Unmarshal(e.body, &got) != nil {
+				// Its mistakes come with what the pages came to, when it drew any.
+				if json.Unmarshal(e.body, &got) != nil {
 					return err
 				}
 			} else if err != nil {
+				return err
+			}
+			if got.Rebuilt == nil {
 				return err
 			}
 			for _, slug := range got.Changed {

@@ -280,10 +280,11 @@ func (s *Server) save(w http.ResponseWriter, r *http.Request) {
 	sendSaved(w, r, entry)
 }
 
-// Rebuilt is rebuild's answer: what store.Rebuild came to, with its mistakes when it is refused.
+// Rebuilt is rebuild's answer: what store.Rebuild came to, none when it drew no page, with its mistakes when it is
+// refused.
 type Rebuilt struct {
 	usererr.Report
-	store.Rebuilt
+	*store.Rebuilt
 }
 
 // rebuild draws every stored page again with the drawing of now (store.Rebuild): what it came to, beside its

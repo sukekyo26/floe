@@ -25,7 +25,7 @@ import (
 )
 
 // errOf is the error of what Rebuild returns.
-func errOf(_ store.Rebuilt, err error) error {
+func errOf(_ *store.Rebuilt, err error) error {
 	return err
 }
 
