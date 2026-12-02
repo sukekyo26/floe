@@ -152,15 +152,16 @@ func Addr(port int) string {
 // Ensure makes sure a server of this build serves the root on the port, starting one or replacing an
 // outdated one as needed. It returns the pid of the server of another build that it asked to stop and that took the
 // request (Stop's asked: 0 when it asked none, or another command's request stopped it), with the mistake of what
-// came after as well: a server asked to stop and not gone, or gone and not started in its place, is told too.
-func Ensure(ctx context.Context, s Server) (stopped int, err error) {
+// came after as well: a server asked to stop and not gone, or gone and not started in its place, is told too. It
+// returns too whether this command started the server that serves now (not another command's, started meanwhile).
+func Ensure(ctx context.Context, s Server) (stopped int, started bool, err error) {
 	p := Probe(ctx, Base(s.Port))
 	outdated := p.State == Ours && sameDir(p.Health.Root, s.Root) && p.Health.Build != s.Build
 	// One of other directories is refused before it is replaced, which would draw others' pages with these,
 	// whatever the command.
 	if !s.AnyDirs || outdated {
 		if err = s.otherDirs(p); err != nil {
-			return 0, err
+			return 0, false, err
 		}
 	}
 	if outdated {
@@ -171,26 +172,28 @@ func Ensure(ctx context.Context, s Server) (stopped int, err error) {
 			stopped = old
 		}
 		if err != nil {
-			return stopped, err
+			return stopped, false, err
 		}
 	}
-	return stopped, s.serves(ctx, p)
+	started, err = s.serves(ctx, p)
+	return stopped, started, err
 }
 
 // serves starts a server on the port when p, what serves it, is none, and refuses what is there when it is not a
-// server of floe for the root of s, or draws with other directories.
-func (s Server) serves(ctx context.Context, p Status) error {
+// server of floe for the root of s, or draws with other directories. It returns whether it started the one there.
+func (s Server) serves(ctx context.Context, p Status) (bool, error) {
+	var started bool
 	if p.State == Down {
 		var err error
-		if p, err = startAndWait(ctx, s, p); err != nil {
-			return err
+		if p, started, err = startAndWait(ctx, s, p); err != nil {
+			return false, err
 		}
 	}
 	switch {
 	case p.State == Other:
-		return usererr.New("daemon_port_taken", s.Port)
+		return false, usererr.New("daemon_port_taken", s.Port)
 	case p.State == Down:
-		return usererr.New("daemon_not_started")
+		return false, usererr.New("daemon_not_started")
 	// LIMIT: a Root that sameDir cannot stat (it is gone) is refused as another store, though it may be this one.
 	// LIMIT: the messages that name a path (this one, daemon_other_dirs) quote it with %q, which is Go's quoting and
 	// not a shell's: a character it cannot show (a wide space, a tab) is escaped, and a $, a backtick or a ! is
@@ -204,13 +207,13 @@ func (s Server) serves(ctx context.Context, p Status) error {
 		// a server of WSL is taken for this one and not refused, and, of another build, Ensure may stop it as outdated.
 		// LIMIT: floe serve on such a port is refused with daemon_port_in_use, which names floe stop all the same.
 		if !filepath.IsAbs(p.Health.Root) {
-			return usererr.New("daemon_root_not_absolute", s.Port, p.Health.Root)
+			return false, usererr.New("daemon_root_not_absolute", s.Port, p.Health.Root)
 		}
-		return usererr.New("daemon_other_root", s.Port, p.Health.Root)
+		return false, usererr.New("daemon_other_root", s.Port, p.Health.Root)
 	case s.AnyDirs:
-		return nil
+		return started, nil
 	default:
-		return s.otherDirs(p)
+		return started, s.otherDirs(p)
 	}
 }
 
@@ -325,17 +328,18 @@ func sameOrUnread(a, b string) bool {
 // startAndWait starts a server on the port, p being Down, and waits for one to answer there. While another holds the
 // port, it binds it again every 20 ms for waitFor in all, so that it starts its own once that one's server fails to
 // start and frees the port. What ends two requests in a row without an HTTP answer is another program (probeEnded).
-func startAndWait(ctx context.Context, s Server, p Status) (Status, error) {
+// It returns whether it started a server itself: one that answers while the port is held is another command's.
+func startAndWait(ctx context.Context, s Server, p Status) (Status, bool, error) {
 	held, cancel := context.WithTimeout(ctx, waitFor)
 	defer cancel()
 	ended := 0
 	for held.Err() == nil {
 		started, err := start(ctx, s)
 		if err != nil {
-			return p, err
+			return p, false, err
 		}
 		if started {
-			return waitWhile(ctx, Base(s.Port), p, func(q Status) bool { return q.State == Down }), nil
+			return waitWhile(ctx, Base(s.Port), p, func(q Status) bool { return q.State == Down }), true, nil
 		}
 		// One ended request may be of a starting server that failed and closed the listener: the port is free then.
 		q, endedNow := probeEnded(held, Base(s.Port))
@@ -343,12 +347,12 @@ func startAndWait(ctx context.Context, s Server, p Status) (Status, error) {
 		case held.Err() != nil:
 			continue
 		case q.State != Down:
-			return q, nil
+			return q, false, nil
 		case !endedNow:
 			ended = 0
 		default:
 			if ended++; ended == 2 {
-				return Status{State: Other, Health: q.Health}, nil
+				return Status{State: Other, Health: q.Health}, false, nil
 			}
 		}
 		select {
@@ -356,7 +360,7 @@ func startAndWait(ctx context.Context, s Server, p Status) (Status, error) {
 		case <-time.After(20 * time.Millisecond):
 		}
 	}
-	return p, usererr.New("daemon_port_silent", s.Port)
+	return p, false, usererr.New("daemon_port_silent", s.Port)
 }
 
 // ListenerEnv tells "floe serve" the file descriptor of the listener the command that started it bound.

@@ -26,7 +26,7 @@ func TestCannotListen(t *testing.T) {
 		}
 		t.Skip("port 1 is not refused here")
 	}
-	_, err := daemon.Ensure(t.Context(), daemon.Server{Port: 1, Root: t.TempDir(), Build: "b", Env: nil})
+	_, _, err := daemon.Ensure(t.Context(), daemon.Server{Port: 1, Root: t.TempDir(), Build: "b", Env: nil})
 	var ue *usererr.Error
 	if !errors.As(err, &ue) || ue.Key != "daemon_cannot_listen" || len(ue.Args) != 1 {
 		t.Errorf("Ensure on a privileged port = %#v", err)
@@ -108,7 +108,7 @@ func TestEnsureStopped(t *testing.T) {
 			}
 			c.fake.Serve(t, ln)
 
-			stopped, err := daemon.Ensure(t.Context(), daemon.Server{Port: addr.Port, Build: "b"}) //nolint:exhaustruct // the rest unset
+			stopped, _, err := daemon.Ensure(t.Context(), daemon.Server{Port: addr.Port, Build: "b"}) //nolint:exhaustruct // the rest unset
 			var ue *usererr.Error
 			if kept := errors.As(err, &ue) && ue.Key == "daemon_kept_answering"; kept != c.kept || !c.kept && err != nil {
 				t.Errorf("Ensure = %d, %v, want a mistake of the server that kept answering: %v", stopped, err, c.kept)
@@ -117,5 +117,29 @@ func TestEnsureStopped(t *testing.T) {
 				t.Errorf("Ensure told it stopped pid %d, want %d", stopped, c.want)
 			}
 		})
+	}
+}
+
+// A command that saw the port free and then could not bind it did not start the server that answers there: another
+// command's did, and only that one says it started a server.
+func TestServesStartedByAnother(t *testing.T) {
+	t.Parallel()
+
+	var lc net.ListenConfig
+	ln, err := lc.Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr, ok := ln.Addr().(*net.TCPAddr)
+	if !ok {
+		t.Fatalf("a TCP listener on %v", ln.Addr())
+	}
+	root := t.TempDir()
+	servetest.Fake{PID: 4242, Root: root}.Serve(t, ln) //nolint:exhaustruct // the rest unset
+
+	s := daemon.Server{Port: addr.Port, Root: root, Build: "b", AnyDirs: true} //nolint:exhaustruct // the rest unset
+	started, err := s.Serves(t.Context(), daemon.Status{State: daemon.Down})   //nolint:exhaustruct // nothing seen
+	if err != nil || started {
+		t.Errorf("serves on a port another command's server took = %v, %v, want false, nil", started, err)
 	}
 }

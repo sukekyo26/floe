@@ -145,7 +145,7 @@ func (a *app) client(ctx context.Context, anyDirs bool) (client, error) {
 	if err != nil {
 		return client{}, err //nolint:wrapcheck // already says what failed
 	}
-	stopped, err := daemon.Ensure(ctx, daemon.Server{
+	stopped, started, err := daemon.Ensure(ctx, daemon.Server{
 		Port: cfg.Port, Root: cfg.Store.Root(), Build: build, Templates: cfg.Templates, Parts: cfg.Parts,
 		Themes: cfg.Themes, Icons: cfg.Icons, AnyDirs: anyDirs, Env: a.serverEnv(),
 	})
@@ -155,6 +155,10 @@ func (a *app) client(ctx context.Context, anyDirs bool) (client, error) {
 	}
 	if err != nil {
 		return client{}, err //nolint:wrapcheck // the message is for the user as is
+	}
+	// Told only of a server that serves: one this command started that then failed is told by the mistake.
+	if started {
+		a.warn("cli_started_server", cfg.Port, cfg.Templates, cfg.Parts, cfg.Themes, cfg.Icons)
 	}
 	return client{base: daemon.Base(cfg.Port)}, nil
 }
