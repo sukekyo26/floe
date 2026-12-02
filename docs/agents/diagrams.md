@@ -18,7 +18,7 @@ Work in small steps: write a diagram of a few parts, run `floe diagram inspect <
 
 ## The spec
 
-- The part `diagram` holds a spec, in a section's `parts` and in the `parts` of `details`, `tabs`, `columns` and of an item of `entries`, `checks` and `options`. `floe part show diagram schema.json` prints every key it takes.
+- The part `diagram` holds a spec, in a section's `parts` and in the `parts` of `details`, `tabs`, `columns`, of an item of `entries`, `checks` and `options`, and of a step of `runbook`. `floe part show diagram schema.json` prints every key it takes.
 - A spec in a file of its own holds what a `diagram:` item holds (the keys written under `- diagram:` in the example below): `title`, `parts` and so on at the top of the file, with no `diagram:` key, no `template` and no `lang`. `floe guide` tells how to write the data file that holds a `- diagram:` item.
 - `floe diagram render <file>` prints a spec on stdout as a page draws it: an HTML fragment with its style, its text in the language `--lang` names (`en` when left out; `floe diagram render --help`).
 - With `--page`, `floe diagram render` prints a page of its own to open as it is, with `<!doctype html>`, `<meta charset="utf-8">` and the `lang` of `--lang`; without it, paste the fragment into a page that has them (opened by itself, the fragment declares no encoding, and its zoom buttons are named in English).

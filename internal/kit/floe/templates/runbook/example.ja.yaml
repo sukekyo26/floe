@@ -34,6 +34,10 @@ steps:
   - title: 'アプリを再起動し、受注を保存できることを確かめる'
     who: '作業者、続いて営業事務'
     text: 'アプリを再起動し、ヘルスチェックの URL を確かめる。続いて営業事務に受注を 1 件保存してもらい、保存に失敗した受注を入力し直してもらう。'
+    parts:
+      - note:
+          tone: warn
+          text: '再起動は 1 台ずつ行う。`orders` を再起動している間、そのサーバーは受注を保存しない。'
     run:
       shell: bash
       steps:
@@ -42,6 +46,17 @@ steps:
           out: 'ok'
   - title: 'ローテーションの設定が `rotate 14` であることを確かめる'
     text: 'ほかの値なら下の内容に直し、もう一度確かめる。`rotate` を直しても 14 を超えた古いログは消えないため、手順 2 も実行する。'
+    parts:
+      - code:
+          file: '/etc/logrotate.d/orders'
+          text: |
+            /var/log/orders/*.log {
+                daily
+                rotate 14
+                missingok
+                notifempty
+                copytruncate
+            }
     run:
       shell: bash
       steps:
@@ -57,18 +72,6 @@ rollback:
   - title: '運用担当に伝える'
     text: 'どの手順で失敗し、何が出力されたかを伝える。'
 more:
-  - heading: 'ローテーションの設定'
-    parts:
-      - code:
-          file: '/etc/logrotate.d/orders'
-          text: |
-            /var/log/orders/*.log {
-                daily
-                rotate 14
-                missingok
-                notifempty
-                copytruncate
-            }
   - heading: '関連文書'
     parts:
       - links:

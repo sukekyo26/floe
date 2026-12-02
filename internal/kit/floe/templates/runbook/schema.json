@@ -95,7 +95,11 @@
         },
         "text": {
           "$ref": "floe:///parts/text.json",
-          "description": "What to do or know; commands go in run"
+          "description": "What to do or know; commands go in run, and code and notes in parts"
+        },
+        "parts": {
+          "$ref": "floe:///parts/stack.json",
+          "description": "Parts drawn between the text and run, such as code that is not run and a note"
         },
         "run": {
           "$ref": "floe:///parts/terminal.json",
