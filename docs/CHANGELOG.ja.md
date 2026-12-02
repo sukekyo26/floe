@@ -14,6 +14,7 @@ floe の主要な変更を記録します。フォーマットは
 
 ### 変更
 
+- 変更：図の、線が部品を通るという誤りと、2 本の線が交わるという誤りに、`via` と `crossing: true` は手で書いた線に書くものだと添えました（`move one of them, or, if the edge running through is written by hand, go round it by via`、`move one of them, or add crossing: true to one written by hand if it cannot be avoided`）。tree や graph が引いた線はどちらも取らないのに、前はその線にも書くよう勧めていました。
 - 変更：図の 2 つの部品が重なるという誤りに、どこで重なるかを `floe diagram inspect` が出す数で添えるようにしました。いちばん少ない動きで離れる軸で、それぞれが占める範囲を言います（`box "thu" overlaps box "fri" on x, spanning 234.29 to 305.72 and 305.71 to 377.14`）。枠をまたぐ誤りが部品の範囲を言うのと同じです。同じ名前の 2 つの部品が 3 つ目と違う数で重なるときは、2 回言うようになりました。
 - 変更：管理ページの誤りを、Note と同じ形の 1 つの箱（左に警告の三角）で見せるようにしました。一覧の上の 1 行、モーダルの中の誤り、ヘルプのアイコン集の誤り、ヘルプと設定のテーマの自作のテンプレート・部品・テーマの誤りです。設定のテーマの誤りは、カードの場所に全幅で出て、その中でスクロールします。ヘルプでも、誤りごとに行と列を言います。
 - 変更：自作のテンプレート・部品・テーマを読むときに見つかる誤り（どのページも止める）と一緒に、`floe: no page is drawn until the mistakes in your own templates, parts and themes are fixed`（管理ページでは日本語）を出すようにしました。ページのデータの誤りと見分けられます。ページや見本を描くときに見つかる誤りは今までどおりです。

@@ -236,7 +236,7 @@ func TestLayoutMistakes(t *testing.T) {
 		},
 		{
 			"  - edge: { from: [10, 100], to: [390, 100] }\n  - edge: { from: [200, 10], to: [200, 190] }",
-			"s.yaml:6:5: edge [10,100]→[390,100] crosses edge [200,10]→[200,190] at 200,100; move one of them, or add crossing: true to one if it cannot be avoided",
+			"s.yaml:6:5: edge [10,100]→[390,100] crosses edge [200,10]→[200,190] at 200,100; move one of them, or add crossing: true to one written by hand if it cannot be avoided",
 		},
 		{"  - label: { text: hi, x: 500, y: 20 }", `s.yaml:5:5: label "hi" sticks out of the 400x200 canvas`},
 		{
@@ -277,8 +277,8 @@ func TestLayoutMistakes(t *testing.T) {
 			"s.yaml:7:5: dot 103,93 14x14 overlaps dot 103,105 14x14 on y, spanning 93 to 107 and 105 to 119\ns.yaml:8:5: label \"Dark mode\" overlaps label \"Share a note\" on y, spanning 91 to 109 and 103 to 121",
 		},
 		{"  - label: { text: a note, x: 150, y: 100 }\n  - box: { name: a, x: 120, y: 80, w: 80, h: 40, rows: [a] }", `s.yaml:6:5: box "a" overlaps label "a note" on y, spanning 80 to 120 and 91 to 109`},
-		{"  - box: { name: a, x: 120, y: 80, w: 80, h: 40, rows: [a] }\n  - edge: { from: [20, 100], to: [300, 100] }", `s.yaml:6:5: edge [20,100]→[300,100] runs through box "a"; move one of them, or go round it by via`},
-		{"  - edge: { from: [20, 100], to: [300, 100] }\n  - box: { name: a, x: 120, y: 80, w: 80, h: 40, rows: [a] }", `s.yaml:6:5: edge [20,100]→[300,100] runs through box "a"; move one of them, or go round it by via`},
+		{"  - box: { name: a, x: 120, y: 80, w: 80, h: 40, rows: [a] }\n  - edge: { from: [20, 100], to: [300, 100] }", `s.yaml:6:5: edge [20,100]→[300,100] runs through box "a"; move one of them, or, if the edge running through is written by hand, go round it by via`},
+		{"  - edge: { from: [20, 100], to: [300, 100] }\n  - box: { name: a, x: 120, y: 80, w: 80, h: 40, rows: [a] }", `s.yaml:6:5: edge [20,100]→[300,100] runs through box "a"; move one of them, or, if the edge running through is written by hand, go round it by via`},
 		{"  - frame: { x: 10, y: 10, w: 200, h: 180, label: F }\n  - box: { name: a, x: 180, y: 80, w: 80, h: 40, rows: [a] }", `s.yaml:6:5: box "a" straddles the edge of frame "F" at x 210, spanning 180 to 260`},
 		{"  - box: { name: a, x: 180, y: 80, w: 80, h: 40, rows: [a] }\n  - frame: { x: 10, y: 10, w: 200, h: 180, label: F }", `s.yaml:6:5: box "a" straddles the edge of frame "F" at x 210, spanning 180 to 260`},
 		{
@@ -343,7 +343,7 @@ func TestLayoutMistakes(t *testing.T) {
 		{"  - dot: { name: d, cx: 50, cy: 50 }\n  - box: { name: b, x: 40, y: 40, w: 60, h: 30, rows: [b] }", `s.yaml:6:5: box "b" overlaps dot "d" on x, spanning 40 to 100 and 43 to 57`},
 		// Each check of the placement on its own.
 		{"  - frame: { x: 10, y: 10, w: 100, h: 100, label: F }\n  - box: { x: 80, y: 40, w: 60, h: 40, rows: [A] }", `s.yaml:6:5: box "A" straddles the edge of frame "F" at x 110, spanning 80 to 140`},
-		{"  - box: { name: b, x: 150, y: 80, w: 60, h: 40, rows: [B] }\n  - edge: { from: [100, 100], to: [300, 100] }", `s.yaml:6:5: edge [100,100]→[300,100] runs through box "b"; move one of them, or go round it by via`},
+		{"  - box: { name: b, x: 150, y: 80, w: 60, h: 40, rows: [B] }\n  - edge: { from: [100, 100], to: [300, 100] }", `s.yaml:6:5: edge [100,100]→[300,100] runs through box "b"; move one of them, or, if the edge running through is written by hand, go round it by via`},
 		// A label part written at an x and y straddles a frame as a box does, by its box; inside or outside one, or
 		// across frames that cross, as a box would.
 		{"  - frame: { x: 10, y: 10, w: 100, h: 100, label: F }\n  - label: { text: across, x: 100, y: 50 }", `s.yaml:6:5: label "across" straddles the edge of frame "F" at x 110, spanning 73.4 to 126.6`},
@@ -422,7 +422,7 @@ func TestLayoutMistakes(t *testing.T) {
 				"      edges:\n        - { from: a, to: b, label: a graph label }\n  - frame: { x: 120, y: 5, w: 200, h: 150, label: F }",
 			"",
 		},
-		{"  - label: { text: L, x: 200, y: 100 }\n  - edge: { from: [100, 100], to: [300, 100] }", `s.yaml:6:5: edge [100,100]→[300,100] runs through label "L"; move one of them, or go round it by via`},
+		{"  - label: { text: L, x: 200, y: 100 }\n  - edge: { from: [100, 100], to: [300, 100] }", `s.yaml:6:5: edge [100,100]→[300,100] runs through label "L"; move one of them, or, if the edge running through is written by hand, go round it by via`},
 		{"  - box: { x: 20, y: 20, w: 80, h: 20, rows: [A, B] }", `s.yaml:5:5: box "A": its text needs a height of 46px or more; the box has 20px`},
 		{"  - box: { x: 20, y: -5, w: 60, h: 40, rows: [A] }", `s.yaml:5:5: box "A" sticks out of the 400x200 canvas`},
 		{"  - box: { x: 20, y: 180, w: 60, h: 40, rows: [A] }", `s.yaml:5:5: box "A" sticks out of the 400x200 canvas`},
@@ -593,15 +593,15 @@ func TestEdgesPastShapes(t *testing.T) {
 		"to: [102, 382]", "to: [106, 386]", "to: [101.3, 464.3]", "to: [103, 466]", "to: [405, 30]", "to: [415, 60]",
 		"from: [130, 21], to: [270, 21]", "from: [60, 46], to: [340, 46]").Replace(shapes)
 	want := strings.Join([]string{
-		`s.yaml:6:5: edge [95,15]→[112,32] runs through box "h"; move one of them, or go round it by via`,
-		`s.yaml:7:5: edge [310,10]→[290,34] runs through box "h"; move one of them, or go round it by via`,
-		`s.yaml:9:5: edge [60,105]→[110,121] runs through box "s"; move one of them, or go round it by via`,
-		`s.yaml:11:5: edge [60,215]→[110,231] runs through box "p"; move one of them, or go round it by via`,
-		`s.yaml:13:5: edge [90,290]→[106,306] runs through box "r"; move one of them, or go round it by via`,
-		`s.yaml:15:5: edge [90,370]→[106,386] runs through table "t"; move one of them, or go round it by via`,
-		`s.yaml:17:5: edge [90,455]→[103,466] runs through bar "b"; move one of them, or go round it by via`,
-		`s.yaml:19:5: edge [390,15]→[415,60] runs through box "tall"; move one of them, or go round it by via`,
-		`s.yaml:20:5: edge [60,46]→[340,46] runs through box "h"; move one of them, or go round it by via`,
+		`s.yaml:6:5: edge [95,15]→[112,32] runs through box "h"; move one of them, or, if the edge running through is written by hand, go round it by via`,
+		`s.yaml:7:5: edge [310,10]→[290,34] runs through box "h"; move one of them, or, if the edge running through is written by hand, go round it by via`,
+		`s.yaml:9:5: edge [60,105]→[110,121] runs through box "s"; move one of them, or, if the edge running through is written by hand, go round it by via`,
+		`s.yaml:11:5: edge [60,215]→[110,231] runs through box "p"; move one of them, or, if the edge running through is written by hand, go round it by via`,
+		`s.yaml:13:5: edge [90,290]→[106,306] runs through box "r"; move one of them, or, if the edge running through is written by hand, go round it by via`,
+		`s.yaml:15:5: edge [90,370]→[106,386] runs through table "t"; move one of them, or, if the edge running through is written by hand, go round it by via`,
+		`s.yaml:17:5: edge [90,455]→[103,466] runs through bar "b"; move one of them, or, if the edge running through is written by hand, go round it by via`,
+		`s.yaml:19:5: edge [390,15]→[415,60] runs through box "tall"; move one of them, or, if the edge running through is written by hand, go round it by via`,
+		`s.yaml:20:5: edge [60,46]→[340,46] runs through box "h"; move one of them, or, if the edge running through is written by hand, go round it by via`,
 	}, "\n")
 	if _, got := draw(t, inward, inspect); got != want {
 		t.Errorf("edges 4 in = %q, want %q", got, want)
@@ -643,12 +643,12 @@ func TestEdgesIconLabel(t *testing.T) {
 		{
 			name:    "another edge at the label",
 			parts:   a + "  - box: { name: c, x: 20, y: 70, w: 44, h: 30, rows: [c] }\n  - box: { name: d, x: 180, y: 70, w: 44, h: 30, rows: [d] }\n  - edge: { from: c, to: d }",
-			refused: `edge "c"→"d" runs through the label "a" of icon "a"; move one of them, or go round it by via`,
+			refused: `edge "c"→"d" runs through the label "a" of icon "a"; move one of them, or, if the edge running through is written by hand, go round it by via`,
 		},
 		{
 			name:    "a via between the icon and its label",
 			parts:   a + "  - box: { name: b, x: 220, y: 100, w: 48, h: 30, rows: [b] }\n  - edge: { from: a, to: b, fromSide: bottom, toSide: left, via: [[124, 70], [190, 70], [190, 115]] }",
-			refused: `edge "a"→"b" runs through the label "a" of icon "a"; move one of them, or go round it by via`,
+			refused: `edge "a"→"b" runs through the label "a" of icon "a"; move one of them, or, if the edge running through is written by hand, go round it by via`,
 		},
 		{
 			name:  "no side, the other's centre as far across as down from the icon with its label",
@@ -663,12 +663,12 @@ func TestEdgesIconLabel(t *testing.T) {
 		{
 			name:    "no side, further down, the other's top beside the label",
 			parts:   a + "  - box: { name: b, x: 160, y: 71, w: 60, h: 100, rows: [b] }\n  - edge: { from: a, to: b }",
-			refused: `edge "a"→"b" runs through the label "a" of icon "a"; move one of them, or go round it by via`,
+			refused: `edge "a"→"b" runs through the label "a" of icon "a"; move one of them, or, if the edge running through is written by hand, go round it by via`,
 		},
 		{
 			name:    "the same, a side floe chooses moved by the label's place",
 			parts:   a + "  - box: { name: b, x: 160, y: 72, w: 60, h: 100, rows: [b] }\n  - edge: { from: a, to: b }",
-			refused: `edge "a"→"b" runs through box "b"; move one of them, or go round it by via`,
+			refused: `edge "a"→"b" runs through box "b"; move one of them, or, if the edge running through is written by hand, go round it by via`,
 		},
 		{
 			name:  "the same, further off, the bottom side",
@@ -693,12 +693,12 @@ func TestEdgesIconLabel(t *testing.T) {
 		{
 			name:    "the sides written, the other's side above the label's bottom",
 			parts:   a + "  - box: { name: b, x: 300, y: 55, w: 60, h: 30, rows: [b] }\n  - edge: { from: a, fromSide: bottom, to: b, toSide: left }",
-			refused: `edge "a"→"b" runs through the label "a" of icon "a"; move one of them, or go round it by via`,
+			refused: `edge "a"→"b" runs through the label "a" of icon "a"; move one of them, or, if the edge running through is written by hand, go round it by via`,
 		},
 		{
 			name:    "the same, the other way",
 			parts:   a + "  - box: { name: b, x: 300, y: 55, w: 60, h: 30, rows: [b] }\n  - edge: { from: b, fromSide: left, to: a, toSide: bottom }",
-			refused: `edge "b"→"a" runs through the label "a" of icon "a"; move one of them, or go round it by via`,
+			refused: `edge "b"→"a" runs through the label "a" of icon "a"; move one of them, or, if the edge running through is written by hand, go round it by via`,
 		},
 		{
 			name:  "the other's top 2 above the label's bottom, the run in its edge",
@@ -843,12 +843,12 @@ func TestEdgesHandSides(t *testing.T) {
 		// a's bottom, where a→d leaves, is not left though c→a ends at its top: the level edge's side kept, and told.
 		{
 			"width: 400\nheight: 320\ntitle: T\nparts:\n  - graph:\n      x: 20\n      y: 20\n      nodes:\n        - box: { name: c, rows: [c] }\n        - box: { name: a, rows: [a] }\n        - box: { name: b, rows: [b] }\n        - box: { name: d, rows: [d] }\n      edges:\n        - { from: c, to: a }\n        - { from: a, to: d }\n        - { from: a, to: b, level: true }\n  - edge: { from: [200, 140], via: [[80, 140]], to: a }\n",
-			"s.yaml:17:5: edge \"a\"→\"b\" crosses edge [200,140]→\"a\" at 80,94; move one of them, or add crossing: true to one if it cannot be avoided",
+			"s.yaml:17:5: edge \"a\"→\"b\" crosses edge [200,140]→\"a\" at 80,94; move one of them, or add crossing: true to one written by hand if it cannot be avoided",
 		},
 		// No side left with the via outside it: the side kept, crossing the loop, is told.
 		{
 			"width: 260\nheight: 200\ntitle: T\nparts:\n  - graph:\n      x: 20\n      y: 20\n      nodes:\n        - box: { name: a, rows: [a] }\n        - box: { name: b, rows: [b] }\n      edges:\n        - { from: a, to: b }\n        - { from: b, to: b }\n  - edge: { from: [200, 0], via: [[200, 100]], to: b }\n",
-			"s.yaml:14:5: edge \"b\"→\"b\" crosses edge [200,0]→\"b\" at 92,88; move one of them, or add crossing: true to one if it cannot be avoided",
+			"s.yaml:14:5: edge \"b\"→\"b\" crosses edge [200,0]→\"b\" at 92,88; move one of them, or add crossing: true to one written by hand if it cannot be avoided",
 		},
 	} {
 		got, mistakes := draw(t, c.spec, render("en"))
@@ -932,9 +932,9 @@ func TestEdgeViaAxis(t *testing.T) {
 	for _, c := range []struct {
 		parts, want string
 	}{
-		{"  - edge: { from: a, to: b, fromSide: top, toSide: left, via: [{ x: 150 }] }", `s.yaml:8:5: edge "a"→"b" runs through box "a"; move one of them, or go round it by via`},
-		{"  - edge: { from: a, to: b, fromSide: right, toSide: top, via: [{ y: 150 }] }", `s.yaml:8:5: edge "a"→"b" runs through box "a"; move one of them, or go round it by via`},
-		{"  - edge: { from: a, to: b, via: [{ x: 50 }] }", "s.yaml:8:5: edge \"a\"→\"b\" runs through box \"a\"; move one of them, or go round it by via\ns.yaml:8:5: edge \"a\"→\"b\" runs through box \"c\"; move one of them, or go round it by via"},
+		{"  - edge: { from: a, to: b, fromSide: top, toSide: left, via: [{ x: 150 }] }", `s.yaml:8:5: edge "a"→"b" runs through box "a"; move one of them, or, if the edge running through is written by hand, go round it by via`},
+		{"  - edge: { from: a, to: b, fromSide: right, toSide: top, via: [{ y: 150 }] }", `s.yaml:8:5: edge "a"→"b" runs through box "a"; move one of them, or, if the edge running through is written by hand, go round it by via`},
+		{"  - edge: { from: a, to: b, via: [{ x: 50 }] }", "s.yaml:8:5: edge \"a\"→\"b\" runs through box \"a\"; move one of them, or, if the edge running through is written by hand, go round it by via\ns.yaml:8:5: edge \"a\"→\"b\" runs through box \"c\"; move one of them, or, if the edge running through is written by hand, go round it by via"},
 		{"  - edge: { from: nobody, to: b, via: [{ x: 50 }] }", `s.yaml:8:5: edge: no part, row or node named "nobody"`},
 	} {
 		if _, got := draw(t, head+c.parts+"\n", inspect); got != c.want {
@@ -1076,19 +1076,19 @@ func TestEdgesVia(t *testing.T) {
 		{
 			"  - frame: { name: f, x: 200, y: 40, w: 280, h: 200, label: F }\n  - box: { name: a, x: 260, y: 120, w: 100, h: 40, rows: [a] }\n" +
 				"  - edge: { from: a, via: [[420, 140], [420, 200]], to: f }",
-			`s.yaml:7:5: edge "a"→"f" runs through box "a"; move one of them, or go round it by via`,
+			`s.yaml:7:5: edge "a"→"f" runs through box "a"; move one of them, or, if the edge running through is written by hand, go round it by via`,
 		},
 		{
 			"  - box: { name: b, x: 300, y: 100, w: 100, h: 40, rows: [b] }\n  - edge: { from: [450, 300], via: [[500, 300]], to: b, toSide: top }",
-			`s.yaml:6:5: edge [450,300]→"b" runs through box "b"; move one of them, or go round it by via`,
+			`s.yaml:6:5: edge [450,300]→"b" runs through box "b"; move one of them, or, if the edge running through is written by hand, go round it by via`,
 		},
 		{
 			"  - box: { name: a, x: 40, y: 140, w: 100, h: 40, rows: [a] }\n  - edge: { from: a, via: [[200, 220]], to: [210, 0] }",
-			`s.yaml:6:5: edge "a"→[210,0] runs through box "a"; move one of them, or go round it by via`,
+			`s.yaml:6:5: edge "a"→[210,0] runs through box "a"; move one of them, or, if the edge running through is written by hand, go round it by via`,
 		},
 		{
 			"  - box: { name: k, x: 180, y: 30, w: 40, h: 40, rows: [[k, sub]] }\n  - edge: { from: [0, 0], via: [[200, 0]], to: [100, 100] }",
-			`s.yaml:6:5: edge [0,0]→[100,100] runs through box "k"; move one of them, or go round it by via`,
+			`s.yaml:6:5: edge [0,0]→[100,100] runs through box "k"; move one of them, or, if the edge running through is written by hand, go round it by via`,
 		},
 		{
 			"  - edge: { from: nope1, via: [[30, 200]], to: nope2 }",
@@ -1505,7 +1505,7 @@ func TestEdgesAtDots(t *testing.T) {
 		{"a point at the centre", d + "  - edge: { from: [20, 20], via: [[300, 20]], to: [300, 100] }", `d="M20,20 H300 V100"`},
 		{
 			"checked as routed", d + "  - edge: { from: [100, 103], to: [340, 103] }\n  - edge: { from: [300, 150], to: d }",
-			"s.yaml:7:5: edge [100,103]→[340,103] crosses edge [300,150]→\"d\" at 300,103; move one of them, or add crossing: true to one if it cannot be avoided",
+			"s.yaml:7:5: edge [100,103]→[340,103] crosses edge [300,150]→\"d\" at 300,103; move one of them, or add crossing: true to one written by hand if it cannot be avoided",
 		},
 	} {
 		t.Run(c.name, func(t *testing.T) {

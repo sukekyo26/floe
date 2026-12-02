@@ -200,7 +200,13 @@ func TestTreeMistakes(t *testing.T) {
 		{
 			"  - tree:\n      x: 200\n      y: 10\n      root:\n        rows: [{ en: Top, ja: \"いちばん上の節\" }]\n        children:\n          - rows: [{ en: Kid, ja: \"子の節\" }]\n" +
 				"  - box: { name: b, x: 180, y: 50, w: 60, h: 30, rows: [b] }\n",
-			`s.yaml:12:5: edge "いちばん上の節"→"子の節" runs through box "b"; move one of them, or go round it by via`,
+			`s.yaml:12:5: edge "いちばん上の節"→"子の節" runs through box "b"; move one of them, or, if the edge running through is written by hand, go round it by via`,
+		},
+		// Two trees' edges crossing: neither takes crossing, written only on an edge by hand.
+		{
+			"  - tree: { x: 300, y: 20, root: { rows: [A], children: [{ rows: [B] }] } }\n" +
+				"  - tree: { x: 242, y: 54.5, direction: right, root: { rows: [C], children: [{ rows: [D] }] } }\n",
+			`s.yaml:6:78: edge "A"→"B" crosses edge "C"→"D" at 300,69; move one of them, or add crossing: true to one written by hand if it cannot be avoided`,
 		},
 		{
 			"  - tree:\n      x: 20\n      y: 10\n      root:\n        rows: [A]\n        children:\n          - rows: [B]\n          - rows: [Wide child]\n",

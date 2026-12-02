@@ -71,7 +71,7 @@ Work in small steps: write a diagram of a few parts, run `floe diagram inspect <
 - A space smaller than these is not refused by itself: floe refuses only what *What floe refuses* lists, such as a label overlapping a box or another label, or an edge running through a label, and passes a label that hides its own line and arrowhead (floe does not measure a label against its own edge). Keep the spaces by the rows `inspect` prints.
 - Write `at` for the label of an edge that crosses the side of a frame: floe does not check a label without `at` against a frame, so a label that stands on the frame's line is not refused.
 - To fix a label that sticks out on the left (`the label "HTTPS-LONG-LABEL" of edge "a"→"b" sticks out of the <w>x<h> canvas`), move the line to the right or shorten the label: a `width` only widens the canvas to the right.
-- Write an edge as `{ from, to }` and let floe route it. Use `via`, `fromSide` or `toSide` only when you need to control its path (*Edges written by hand*). floe refuses an edge with a box between its ends (`edge "a"→"c" runs through box "b"; move one of them, or go round it by via`): move a box, or write `via`.
+- Write an edge as `{ from, to }` and let floe route it. Use `via`, `fromSide` or `toSide` only when you need to control its path (*Edges written by hand*). floe refuses an edge with a box between its ends (`edge "a"→"c" runs through box "b"; move one of them, or, if the edge running through is written by hand, go round it by via`): move a box, or write `via`.
 
 ## Icons
 
