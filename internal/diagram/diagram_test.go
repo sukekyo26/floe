@@ -2530,84 +2530,102 @@ var toldShortRe = regexp.MustCompile(`s\.yaml:(\d+):5: label "[^"]*" finds no ro
 	`(?:, (?:or|but) these do once each of its circles is ([\d.]+) larger in r)?`)
 
 // A label told no room in its area, mended as told, finds room: every label of the area made as wide as told (or
-// less), or every circle of the area grown by what is told, which then stays on the canvas. Random Venn diagrams of
-// one to three circles, some outside the area, and one to three labels of one area.
+// less) in every language, or every circle of the area grown by what is told, written as a writer types it, which
+// then stays on the canvas. Random Venn diagrams of one to three circles, some outside the area, and one to three
+// labels of one area, some bold, some in two languages, on a canvas written or left out; each way of telling it is
+// seen.
 func TestVennShortMended(t *testing.T) {
 	t.Parallel()
 
 	rnd := rand.New(rand.NewPCG(57, 70)) //nolint:gosec // G404: diagrams to try, no secret
 	names := []string{"a", "b", "c"}
-	told, widths, grows := 0, 0, 0
+	ways := map[[2]bool]int{} // told a width, told a growth
+	type lab struct {
+		en, ja string
+		strong bool
+	}
 	for i := range diagram.Tries(600) {
 		w, h := 120+rnd.IntN(500), 120+rnd.IntN(400)
+		written := rnd.IntN(3) > 0
 		n := 1 + rnd.IntN(3)
-		var circles strings.Builder
 		cs := make([][3]float64, n)
 		for j := range n {
 			r := math.Round((15+rnd.Float64()*90)*100) / 100
 			cs[j] = [3]float64{math.Ceil(r + rnd.Float64()*(float64(w)-2*r-1)), math.Ceil(r + rnd.Float64()*(float64(h)-2*r-1)), r}
 		}
 		in := names[:1+rnd.IntN(n)]
-		texts := make([]string, 1+rnd.IntN(3))
-		for j := range texts {
-			texts[j] = strings.TrimSpace(strings.Repeat("word ", 8)[:2+rnd.IntN(30)])
+		labels := make([]lab, 1+rnd.IntN(3))
+		for j := range labels {
+			labels[j].en = strings.TrimSpace(strings.Repeat("word ", 8)[:2+rnd.IntN(30)])
+			if rnd.IntN(3) == 0 {
+				labels[j].ja = strings.Repeat("語", 1+rnd.IntN(10))
+			}
+			labels[j].strong = rnd.IntN(3) == 0
 		}
-		spec := func(grow float64, text func(string) string) string {
-			circles.Reset()
+		spec := func(grow, narrow float64) string {
+			var b strings.Builder
+			if written {
+				fmt.Fprintf(&b, "width: %d\nheight: %d\n", w, h)
+			}
+			b.WriteString("title: T\nparts:\n")
 			for j, c := range cs {
 				r := c[2]
 				if slices.Contains(in, names[j]) {
 					r += grow
 				}
-				fmt.Fprintf(&circles, "  - circle: { name: %s, cx: %v, cy: %v, r: %v }\n", names[j], c[0], c[1], r)
+				fmt.Fprintf(&b, "  - circle: { name: %s, cx: %v, cy: %v, r: %s }\n", names[j], c[0], c[1], strconv.FormatFloat(r, 'f', 2, 64))
 			}
-			src := fmt.Sprintf("width: %d\nheight: %d\ntitle: T\nparts:\n%s", w, h, circles.String())
-			for _, tx := range texts {
-				src += fmt.Sprintf("  - label: { text: %q, in: [%s] }\n", text(tx), strings.Join(in, ", "))
+			for _, lb := range labels {
+				text := fmt.Sprintf("%q", lb.en)
+				switch {
+				case narrow > 0:
+					x := "x"
+					for diagram.WidthOfLabel(x+"x", lb.strong) <= narrow {
+						x += "x"
+					}
+					text = x
+				case lb.ja != "":
+					text = fmt.Sprintf("{ en: %q, ja: %s }", lb.en, lb.ja)
+				}
+				fmt.Fprintf(&b, "  - label: { text: %s, in: [%s], strong: %v }\n", text, strings.Join(in, ", "), lb.strong)
 			}
-			return src
+			return b.String()
 		}
-		_, words := draw(t, spec(0, func(s string) string { return s }), inspect)
+		_, words := draw(t, spec(0, 0), inspect)
 		m := toldShortRe.FindStringSubmatch(words)
-		if m == nil || strings.Count(words, "\n")+1 != len(texts) {
+		if m == nil || strings.Count(words, "\n")+1 != len(labels) {
 			continue // placed, or told something else too
 		}
-		told++
+		ways[[2]bool{m[3] != "", m[4] != ""}]++
 		if m[3] != "" {
-			widths++
 			most, err := strconv.ParseFloat(m[3], 64)
 			if err != nil {
 				t.Fatal(err)
 			}
-			narrow := func(string) string {
-				s := "x"
-				for diagram.WidthOfLabel(s+"x") <= most {
-					s += "x"
+			for _, lb := range labels {
+				if diagram.WidthOfLabel("x", lb.strong) > most {
+					t.Errorf("diagram %d: told %v wide, narrower than a label of one letter", i, most)
 				}
-				return s
 			}
-			// The narrowest text, one letter, may be wider than what is told, which is true of no text then.
-			if diagram.WidthOfLabel("x") > most {
-				continue
-			}
-			if _, again := draw(t, spec(0, narrow), inspect); strings.Contains(again, "finds no room") {
+			if _, again := draw(t, spec(0, most), inspect); strings.Contains(again, "finds no room") {
 				t.Errorf("diagram %d, its labels made %v wide: told\n%s\nfrom\n%s", i, most, again, words)
 			}
 		}
 		if m[4] != "" {
-			grows++
 			by, err := strconv.ParseFloat(m[4], 64)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, again := draw(t, spec(by, func(s string) string { return s }), inspect); strings.Contains(again, "finds no room") ||
+			if _, again := draw(t, spec(by, 0), inspect); strings.Contains(again, "finds no room") ||
 				strings.Contains(again, "sticks out") {
 				t.Errorf("diagram %d, its circles grown by %v: told\n%s\nfrom\n%s", i, by, again, words)
 			}
 		}
 	}
-	// Enough of each told to see them work, at a fifth under the race detector too.
-	if told < diagram.Tries(600)/10 || widths == 0 || grows == 0 {
-		t.Errorf("told no room %d times, a width %d and a growth %d: draw more that are short", told, widths, grows)
+	// Each way of telling it, at a fifth under the race detector too.
+	for _, way := range [][2]bool{{true, true}, {true, false}, {false, true}, {false, false}} {
+		if ways[way] == 0 {
+			t.Errorf("told a width %v and a growth %v no time of %v: draw more that are short so", way[0], way[1], ways)
+		}
 	}
 }

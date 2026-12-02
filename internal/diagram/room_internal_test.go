@@ -75,7 +75,7 @@ func TestPick(t *testing.T) {
 }
 
 // What noRoom tells is the most and the least: labels 0.01 wider than told find no room, nor do circles grown 0.01
-// less than told (the grid's points 4 apart, on a canvas under 2000); and none 10 wide when no width is told. Random
+// less than told (the grid's points 4 apart, on a canvas under 2000); and none of one letter when no width is told. Random
 // regions of one to three circles of in, some circles out, on a canvas that bounds them.
 func TestNoRoomBounds(t *testing.T) {
 	t.Parallel()
@@ -109,10 +109,10 @@ func TestNoRoomBounds(t *testing.T) {
 		if g.fits(w, h, canvas) || g.apart() != nil {
 			continue
 		}
-		_, f := g.noRoom(w, h, canvas)
+		_, f := g.noRoom(w, h, 17.2, canvas)
 		switch {
-		case f.width == 0 && g.fits(10, h, canvas):
-			t.Errorf("%+v: no width told, but labels 10 wide fit", g)
+		case f.width == 0 && g.fits(17.2, h, canvas):
+			t.Errorf("%+v: no width told, but labels of one letter fit", g)
 		case f.width > 0 && (!g.fits(float64(f.width)/100, h, canvas) || g.fits(float64(f.width+1)/100, h, canvas)):
 			t.Errorf("%+v: %v wide told the most for %vx%v, but it is not", g, f.width, w, h)
 		}
