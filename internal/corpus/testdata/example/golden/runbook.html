@@ -3,7 +3,7 @@
 <title>A web server&#39;s disk is full</title>
 <style>
 @layer floe.defaults, floe.palette, floe.base, floe.theme, floe.looks, floe.marks, floe.page, floe.parts;
-@layer floe.looks.boxes, floe.looks.depth1, floe.looks.depth0, floe.parts.boxes, floe.parts.depth1, floe.parts.depth0;
+@layer floe.looks.boxes, floe.looks.depth2, floe.looks.depth1, floe.looks.depth0, floe.parts.boxes, floe.parts.depth2, floe.parts.depth1, floe.parts.depth0;
 @layer floe.parts.boxes { :is(ul, ol, menu)[data-floe-part] { display: grid; list-style: none; padding: 0; gap: 0; } }
 @layer floe.looks.boxes { :is(ul, ol, menu)[data-floe-look] { display: grid; list-style: none; padding: 0; gap: 0; } }
 @layer floe.base {
@@ -232,8 +232,8 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 }
 </style>
 <style>
-@layer floe.parts.depth0 {
-@scope ([data-floe-part="code"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
+@layer floe.parts.depth1 {
+@scope ([data-floe-part="terminal"]:where(:is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* Always dark, as code in an editor is; the language stands at the right of the heading. A face (base.css) whose
    root is the part's, set on what it holds too, which base.css starts afresh: a scrolling block's ring in its colour */
 :scope, :scope > * { --face: var(--code-bg); --on-face: var(--code-fg); }
@@ -340,8 +340,8 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 }
 </style>
 <style>
-@layer floe.parts.depth1 {
-@scope ([data-floe-part="terminal"]:where(:is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
+@layer floe.parts.depth2 {
+@scope ([data-floe-part="code"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* Always dark, as code in an editor is; the language stands at the right of the heading. A face (base.css) whose
    root is the part's, set on what it holds too, which base.css starts afresh: a scrolling block's ring in its colour */
 :scope, :scope > * { --face: var(--code-bg); --on-face: var(--code-fg); }
@@ -544,6 +544,37 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 }
 </style>
 <style>
+@layer floe.parts.depth2 {
+@scope ([data-floe-part="note"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
+/* A mark of the tone stands at the left, the box a row (marks: box) that floe lays out, drawn by the style and
+   silent to a screen reader, to which the hidden word at the box's head tells the tone instead: its Markdown stands in a
+   text's box after the title, and what a note drawn in HTML holds is counted from after the word.
+   LIMIT: i is a letter in the CSS, past words.yaml, so it stays in English on a page in any language; make
+   it a mark or a word of the page's language once a part's CSS can take its text from words.yaml */
+:scope {
+  --floe-mark: 1.6rem; --floe-mark-gap: 0.85rem; background: var(--tone-soft); color: var(--fg); padding: var(--floe-pad-block) var(--floe-pad-inline); border-radius: var(--radius);
+}
+:scope::before {
+  content: "i"; content: "i" / ""; border-radius: 50%;
+  background: var(--tone); color: var(--on-fill); font-size: var(--floe-text-small); font-weight: 700; line-height: 1;
+}
+/* A tone's mark, no more specific than the mark's own rule, so that a theme's :scope::before (content: none) wins */
+:scope:where([data-floe-tone=good])::before { content: "✓"; content: "✓" / ""; }
+:scope:where([data-floe-tone=warn])::before { content: "!"; content: "!" / ""; }
+:scope:where([data-floe-tone=bad])::before { content: "×"; content: "×" / ""; }
+/* The gap between what a note drawn in HTML holds (a template's caution, a data item's note); a note of Markdown has its
+   title next to its text's box, and the box spaces its Markdown. It wins over a part's box held in it, whose other
+   margins stay its own */
+:scope > :not(.floe-hidden) + * { margin-top: 0.5rem; }
+.title { display: block; font-size: var(--floe-text-aside); color: var(--tone); }
+:scope > .title + * { margin-top: 0.1rem; }
+/* A part's box stands --floe-room from what is next to it, as what it draws outside itself reaches that far */
+:scope > :is([data-floe-part], [data-floe-look]) + *, :scope > :not(.floe-hidden) + :is([data-floe-part], [data-floe-look]) { margin-top: var(--floe-room); }
+:scope code { background: var(--face, var(--surface)); }
+}
+}
+</style>
+<style>
 @layer floe.looks.depth0 {
 @scope ([data-floe-look~="numbered"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* Items of a list numbered in rings, a line joining each to the next: each item is a row (marks: joined), which floe
@@ -583,6 +614,18 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 </style>
 <style>
 @layer floe.parts.depth1 {
+@scope ([data-floe-part="stack"]:where(:is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
+/* What details, tabs, columns, an item of entries, checks or options and a step of runbook hold.
+   LIMIT: kept within its place one stack deep and two (an option of options in an option), but for options and bars
+   two deep; deeper, a part comes to want more room than it has, and overflows. Measure it in wrapPage if it comes to matter */
+:scope { display: grid; gap: var(--floe-room); }
+/* A word kept whole (a table's on paper) overflows the stack's column instead of widening it */
+:scope > * { min-width: 0; }
+}
+}
+</style>
+<style>
+@layer floe.parts.depth1 {
 @scope ([data-floe-part="terminal"]:where(:is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* In the look of code, dark as a terminal is; the prompt is drawn, so a copy of the commands leaves it out, and a
    hidden word before each command, outside what is copied, tells a screen reader it is one */
@@ -603,8 +646,8 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 }
 </style>
 <style>
-@layer floe.parts.depth0 {
-@scope ([data-floe-part="code"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
+@layer floe.parts.depth1 {
+@scope ([data-floe-part="terminal"]:where(:is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 :scope { padding: var(--default-pad); --code-ground: color-mix(in srgb, var(--code-fg) 4%, var(--code-bg)); --code-head-bg: none; }
 :scope figcaption { border: 0; padding: 0.3rem 0.6rem 0.5rem; }
 :scope pre { background: var(--code-ground); border-radius: var(--default-inner); }
@@ -612,8 +655,8 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 }
 </style>
 <style>
-@layer floe.parts.depth1 {
-@scope ([data-floe-part="terminal"]:where(:is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
+@layer floe.parts.depth2 {
+@scope ([data-floe-part="code"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 :scope { padding: var(--default-pad); --code-ground: color-mix(in srgb, var(--code-fg) 4%, var(--code-bg)); --code-head-bg: none; }
 :scope figcaption { border: 0; padding: 0.3rem 0.6rem 0.5rem; }
 :scope pre { background: var(--code-ground); border-radius: var(--default-inner); }
@@ -639,6 +682,22 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 <style>
 @layer floe.parts.depth1 {
 @scope ([data-floe-part="note"]:where(:is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
+/* A tile paler than its tone's soft colour, holding all it says, in a thin edge of its tone a little deeper than that
+   colour, drawn within the note to --default-pad. The colours are mixed here, not in base.css, as --tone-soft is each
+   note's own and the root's would take the root's tone */
+:scope {
+  background: color-mix(in srgb, var(--tone-soft) 45%, var(--surface)); --floe-mark: 1.75rem;
+  --floe-inset: inset 0 0 0 var(--default-pad) color-mix(in srgb, var(--tone) 15%, var(--tone-soft));
+  --quiet: var(--default-panel); --default-quote: var(--default-panel); --default-quote-quiet: var(--surface);
+}
+/* A line's code on the tile takes its quiet ground, as the tile would melt into it */
+:scope code { background: var(--quiet); }
+}
+}
+</style>
+<style>
+@layer floe.parts.depth2 {
+@scope ([data-floe-part="note"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A tile paler than its tone's soft colour, holding all it says, in a thin edge of its tone a little deeper than that
    colour, drawn within the note to --default-pad. The colours are mixed here, not in base.css, as --tone-soft is each
    note's own and the root's would take the root's tone */
@@ -913,7 +972,7 @@ h2 { font-size: 1.15rem; }
   show(words.copy, false);
   document.currentScript.after(button, status);
 })({"copied":"Copied","copy":"Copy","failed":"Could not copy"});</script></figure><div class="fails" data-floe-part="note" data-floe-tone="bad"><strong class="title">If it fails</strong><p>If <code>df -h /var</code> still shows 100% after these steps, do not restart the app; call operations (Daichi Ito).</p></div></li>
-<li data-floe-mark="solid"><div class="head"><h3 id="restart-the-app-and-check-that-orders-save">Restart the app and check that orders save</h3><span class="who">You, then sales operations</span></div><div data-floe-text=""><p>Restart the app and check its health URL. Then ask sales operations to save one order and to re-enter the orders that failed.</p></div><figure class="bash" data-floe-part="terminal"><figcaption>bash</figcaption><pre><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">sudo systemctl restart orders</span><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">curl -fsS localhost:8080/health</span><span class="out">ok</span></pre><script>(function copyButton(words) {
+<li data-floe-mark="solid"><div class="head"><h3 id="restart-the-app-and-check-that-orders-save">Restart the app and check that orders save</h3><span class="who">You, then sales operations</span></div><div data-floe-text=""><p>Restart the app and check its health URL. Then ask sales operations to save one order and to re-enter the orders that failed.</p></div><div data-floe-part="stack"><div data-floe-tone="warn" data-floe-part="note"><span class="floe-hidden">Warning: </span><div data-floe-text=""><p>Restart one server at a time: while <code>orders</code> restarts, that server saves no orders.</p></div></div></div><figure class="bash" data-floe-part="terminal"><figcaption>bash</figcaption><pre><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">sudo systemctl restart orders</span><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">curl -fsS localhost:8080/health</span><span class="out">ok</span></pre><script>(function copyButton(words) {
   const part = document.currentScript.closest('[data-floe-part]');
   const icon = (d) =>
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
@@ -977,7 +1036,77 @@ h2 { font-size: 1.15rem; }
   show(words.copy, false);
   document.currentScript.after(button, status);
 })({"copied":"Copied","copy":"Copy","failed":"Could not copy"});</script></figure></li>
-<li data-floe-mark="solid"><div class="head"><h3 id="check-that-the-rotation-setting-says-rotate-14">Check that the rotation setting says <code>rotate 14</code></h3></div><div data-floe-text=""><p>If it says anything else, fix it as below and check again. Changing <code>rotate</code> does not remove logs already past 14, so also run step 2.</p></div><figure class="bash" data-floe-part="terminal"><figcaption>bash</figcaption><pre><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">sudo logrotate --debug /etc/logrotate.d/orders</span><span class="out">rotating pattern: /var/log/orders/*.log  after 1 days (14 rotations)</span></pre><script>(function copyButton(words) {
+<li data-floe-mark="solid"><div class="head"><h3 id="check-that-the-rotation-setting-says-rotate-14">Check that the rotation setting says <code>rotate 14</code></h3></div><div data-floe-text=""><p>If it says anything else, fix it as below and check again. Changing <code>rotate</code> does not remove logs already past 14, so also run step 2.</p></div><div data-floe-part="stack"><figure data-floe-part="code"><figcaption><span class="names"><span class="file">/etc/logrotate.d/orders</span></span></figcaption><pre><code class="lines"><span data-floe-copy="">/var/log/orders/*.log {
+</span><span data-floe-copy="">    daily
+</span><span data-floe-copy="">    rotate 14
+</span><span data-floe-copy="">    missingok
+</span><span data-floe-copy="">    notifempty
+</span><span data-floe-copy="">    copytruncate
+</span><span data-floe-copy="">}
+</span></code></pre><script>(function copyButton(words) {
+  const part = document.currentScript.closest('[data-floe-part]');
+  const icon = (d) =>
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
+    `stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'floe-copy';
+  button.innerHTML = icon('M9 9h10v11H9zM5 15V4h10') + icon('m5 12.5 4.5 4.5L19 7.5');
+  const status = document.createElement('span');
+  status.className = 'floe-copy-status';
+  status.setAttribute('role', 'status');
+  let timer;
+  let presses = 0;
+  const show = (label, copied) => {
+    button.classList.toggle('copied', copied);
+    button.title = label;
+    button.setAttribute('aria-label', label);
+  };
+  const text = () =>
+    [...part.querySelectorAll('[data-floe-copy]')]
+      .map((e) => (e.textContent.endsWith('\n') ? e.textContent : e.textContent + '\n'))
+      .join('');
+  const command = (s) => {
+    const put = (e) => {
+      e.clipboardData.setData('text/plain', s);
+      e.preventDefault();
+    };
+    document.addEventListener('copy', put);
+    try {
+      return document.execCommand('copy');
+    } catch {
+      return false;
+    } finally {
+      document.removeEventListener('copy', put);
+    }
+  };
+  button.addEventListener('click', async () => {
+    const press = ++presses;
+    clearTimeout(timer);
+    show(words.copy, false);
+    status.textContent = '';
+    const s = text();
+    let ok;
+    try {
+      await navigator.clipboard.writeText(s);
+      ok = true;
+    } catch {
+      ok = command(s);
+    }
+    if (press !== presses) return;
+    const label = ok ? words.copied : words.failed;
+    show(label, ok);
+    setTimeout(() => {
+      status.textContent = label;
+    }, 0);
+    timer = setTimeout(() => {
+      show(words.copy, false);
+      status.textContent = '';
+    }, 1500);
+  });
+  show(words.copy, false);
+  document.currentScript.after(button, status);
+})({"copied":"Copied","copy":"Copy","failed":"Could not copy"});</script></figure></div><figure class="bash" data-floe-part="terminal"><figcaption>bash</figcaption><pre><span class="floe-hidden">Command: </span><span class="run" data-floe-copy="">sudo logrotate --debug /etc/logrotate.d/orders</span><span class="out">rotating pattern: /var/log/orders/*.log  after 1 days (14 rotations)</span></pre><script>(function copyButton(words) {
   const part = document.currentScript.closest('[data-floe-part]');
   const icon = (d) =>
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
@@ -1109,79 +1238,6 @@ h2 { font-size: 1.15rem; }
 })({"copied":"Copied","copy":"Copy","failed":"Could not copy"});</script></figure></li>
 <li data-floe-mark="solid"><div class="head"><h3 id="tell-operations">Tell operations</h3></div><div data-floe-text=""><p>Say which step failed and what it printed.</p></div></li>
 </ol></section>
-<section><h2 id="the-rotation-setting">The rotation setting</h2>
-<figure data-floe-part="code"><figcaption><span class="names"><span class="file">/etc/logrotate.d/orders</span></span></figcaption><pre><code class="lines"><span data-floe-copy="">/var/log/orders/*.log {
-</span><span data-floe-copy="">    daily
-</span><span data-floe-copy="">    rotate 14
-</span><span data-floe-copy="">    missingok
-</span><span data-floe-copy="">    notifempty
-</span><span data-floe-copy="">    copytruncate
-</span><span data-floe-copy="">}
-</span></code></pre><script>(function copyButton(words) {
-  const part = document.currentScript.closest('[data-floe-part]');
-  const icon = (d) =>
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
-    `stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'floe-copy';
-  button.innerHTML = icon('M9 9h10v11H9zM5 15V4h10') + icon('m5 12.5 4.5 4.5L19 7.5');
-  const status = document.createElement('span');
-  status.className = 'floe-copy-status';
-  status.setAttribute('role', 'status');
-  let timer;
-  let presses = 0;
-  const show = (label, copied) => {
-    button.classList.toggle('copied', copied);
-    button.title = label;
-    button.setAttribute('aria-label', label);
-  };
-  const text = () =>
-    [...part.querySelectorAll('[data-floe-copy]')]
-      .map((e) => (e.textContent.endsWith('\n') ? e.textContent : e.textContent + '\n'))
-      .join('');
-  const command = (s) => {
-    const put = (e) => {
-      e.clipboardData.setData('text/plain', s);
-      e.preventDefault();
-    };
-    document.addEventListener('copy', put);
-    try {
-      return document.execCommand('copy');
-    } catch {
-      return false;
-    } finally {
-      document.removeEventListener('copy', put);
-    }
-  };
-  button.addEventListener('click', async () => {
-    const press = ++presses;
-    clearTimeout(timer);
-    show(words.copy, false);
-    status.textContent = '';
-    const s = text();
-    let ok;
-    try {
-      await navigator.clipboard.writeText(s);
-      ok = true;
-    } catch {
-      ok = command(s);
-    }
-    if (press !== presses) return;
-    const label = ok ? words.copied : words.failed;
-    show(label, ok);
-    setTimeout(() => {
-      status.textContent = label;
-    }, 0);
-    timer = setTimeout(() => {
-      show(words.copy, false);
-      status.textContent = '';
-    }, 1500);
-  });
-  show(words.copy, false);
-  document.currentScript.after(button, status);
-})({"copied":"Copied","copy":"Copy","failed":"Could not copy"});</script></figure>
-</section>
 <section><h2 id="related">Related</h2>
 <ul data-floe-part="links">
 <li><a href="/a/postmortem-disk-full/"><span class="to">docs</span><span class="title">Postmortem: orders could not be saved for 35 minutes</span></a><span class="text">The incident that led to this runbook</span></li>
