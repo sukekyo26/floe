@@ -33,7 +33,7 @@ Read the sections of your task:
 - Your templates' directory MUST NOT be the directory of your parts or of your themes, a directory above either, or a directory under either: floe would read the files of one as those of the other.
 - A mistake floe finds as it reads your templates, parts, looks, shared schemas and themes (a file it cannot read, a `page.html` that does not parse) stops every page, whether or not the page uses it (a page of `report` too), until it is fixed: `floe check`, `floe render`, and the server's publishes and linked pages alike. One found as a page is drawn, as a word `words.yaml` lacks, stops only that page (*words.yaml*).
 - `floe template check` and `floe part check` (`floe theme check` the same) list the mistakes found as they read, all of them.
-- A published page is drawn with the server's templates (`floe serve --help`). After you change one, `floe rebuild` draws the stored pages again with it.
+- A published page is drawn with the server's templates. After you change one, `floe rebuild` draws the stored pages again with it.
 
 ### Make one in another directory
 

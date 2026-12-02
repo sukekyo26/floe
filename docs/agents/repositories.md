@@ -96,11 +96,15 @@ floe repository check
 
    For an HTML file written by hand in `<documents>`, add a line after these: `/<documents>/notes.html -linguist-generated`.
 
+   Where a line there already gives these files `binary` or `-diff`, ask the user whether to take it off them: a line after it sets only the attributes it names, so their changes stay out of `git diff` (and merges, for `binary`).
+
 7. Add to the repository's AGENTS.md or CLAUDE.md:
 
 ```markdown
 The documents in <documents> are drawn by floe. To change one, run `floe repository guide` first, and commit its data file (.yaml or .yml) and its .html together. Do not edit the .html. Draw with `floe repository render`, check with `floe repository check`. Their templates are in .floe/, which some searches leave out.
 ```
+
+   Where the file already has another rule for these HTML files (as one to edit them by hand), ask the user which stands before you add these lines or change that rule.
 
 ### What floe repository reads
 
