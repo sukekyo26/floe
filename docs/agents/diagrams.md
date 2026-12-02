@@ -638,7 +638,7 @@ Some points cannot be left out: without them the edge runs another way, and noth
 
 floe refuses a diagram that holds any of these, mostly at the line of the part to change; a refusal of the whole diagram (the ranks of a graph, icons not kept) may have no line. A refusal of the shape of the spec (a key that is missing, one no part takes, a value out of range) is told in the words of the JSON Schema library.
 
-A mistake of two parts names both, at the line of the one written later; of a part a graph or a tree laid out and one written by hand, at the one written by hand.
+A mistake of two parts names both, at the line of the one written later; of a part a graph or a tree laid out and one written by hand, at the one written by hand; of parts that two trees or graphs laid out, at the line of the tree or graph written later (`tree:` or `graph:`), to move one of them by its `x` and `y`.
 
 - Text too wide or too tall for its box (a frame's label for the frame's width).
 - A part (an edge, a line or an axis too) sticking out of the canvas: left of or above 0, 0, or past a `width` or `height` written.
@@ -656,7 +656,7 @@ A mistake of two parts names both, at the line of the one written later; of a pa
 - A `raw` SVG that holds an element a diagram may not hold.
 - An icon named without its set, or not in the set (*Icons*).
 - An `example` that is not one of the kinds `floe diagram example` lists.
-- The refusals of a graph (*Graph*): a name that no box, icon or group of it has, an edge that ends at a lane or joins a group with what it holds, `with` and `level` mistakes, a graph past its limits, and graphs that overlap, cross or straddle one another or stand off the canvas.
+- The refusals of a graph (*Graph*): a name that no box, icon or group of it has, an edge that ends at a lane or joins a group with what it holds, `with` and `level` mistakes, a graph past its limits, and graphs that stand off the canvas.
 
 A straddle is told once for each edge crossed, with where that edge stands and where the part spans on that axis, both in the diagram's numbers (`at x <n>, spanning <n> to <n>`). To mend it, change one of these:
 
