@@ -317,7 +317,7 @@ func TestTreeMistakes(t *testing.T) {
 		{
 			"  - tree: { x: 300, y: 20, root: { rows: [A], children: [{ rows: [B] }] } }\n" +
 				"  - tree: { x: 242, y: 54.5, direction: right, root: { rows: [C], children: [{ rows: [D] }] } }\n",
-			`s.yaml:6:5: edge "A"→"B" crosses edge "C"→"D" at 300,69; move the tree or graph that laid out either by its x and y`,
+			`s.yaml:6:5: edge "A"→"B" crosses edge "C"→"D" at 300,69; move the tree or graph that laid out one of them, by its x and y`,
 		},
 		{
 			"  - tree:\n      x: 20\n      y: 10\n      root:\n        rows: [A]\n        children:\n          - rows: [B]\n          - rows: [Wide child]\n",

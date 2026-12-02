@@ -1848,18 +1848,19 @@ func TestGraphTold(t *testing.T) {
 		l       *layout
 		key, at string
 	}{
-		{"two graphs' boxes", &layout{boxes: []rect{box(0, ga), box(20, gb)}, w: 500, h: 500}, "diagram_laid_overlap", gb},                                                               //nolint:exhaustruct_v5 // what it checks
-		{"a graph's box and one by hand", &layout{boxes: []rect{box(0, ga), handBox}, w: 500, h: 500}, "diagram_overlap", "#/parts/1"},                                                   //nolint:exhaustruct_v5 // what it checks
-		{"an edge through another graph's box", &layout{boxes: []rect{box(30, gb)}, paths: []path{across}, w: 500, h: 500}, "diagram_laid_through", gb},                                  //nolint:exhaustruct_v5 // what it checks
-		{"two graphs' edges", &layout{paths: []path{across, down}, w: 500, h: 500}, "diagram_laid_crossing", gb},                                                                         //nolint:exhaustruct_v5 // what it checks
-		{"the other first", &layout{paths: []path{down, across}, w: 500, h: 500}, "diagram_laid_crossing", gb},                                                                           //nolint:exhaustruct_v5 // what it checks
-		{"a graph's edge and one by hand", &layout{paths: []path{across, hand}, w: 500, h: 500}, "diagram_crossing", "#/parts/1"},                                                        //nolint:exhaustruct_v5 // what it checks
-		{"a graph's frame and a box by hand", &layout{boxes: []rect{handBox}, frames: []rect{frame(40, ga)}, w: 500, h: 500}, "diagram_straddle", "#/parts/1"},                           //nolint:exhaustruct_v5 // what it checks
-		{"a graph's frame and another's box", &layout{boxes: []rect{box(120, gb)}, frames: []rect{frame(40, ga)}, w: 500, h: 500}, "diagram_laid_straddle", gb},                          //nolint:exhaustruct_v5 // what it checks
-		{"two trees' nodes", &layout{boxes: []rect{node(0, ta+"/root"), node(20, tb+"/root")}, w: 500, h: 500}, "diagram_laid_overlap", tb},                                              //nolint:exhaustruct_v5 // what it checks
-		{"two trees' nodes, the later first", &layout{boxes: []rect{node(0, tb+"/root"), node(20, ta+"/root")}, w: 500, h: 500}, "diagram_laid_overlap", tb},                             //nolint:exhaustruct_v5 // what it checks
-		{"a tree's node and a graph's box", &layout{boxes: []rect{node(0, tc+"/root"), box(20, ga)}, w: 500, h: 500}, "diagram_laid_overlap", tc},                                        //nolint:exhaustruct_v5 // what it checks
-		{"a graph's box and a later tree's node", &layout{boxes: []rect{box(0, gb), node(20, ta+"/root")}, w: 500, h: 500}, "diagram_laid_overlap", gb},                                  //nolint:exhaustruct_v5 // what it checks
+		{"two graphs' boxes", &layout{boxes: []rect{box(0, ga), box(20, gb)}, w: 500, h: 500}, "diagram_laid_overlap", gb},                                      //nolint:exhaustruct_v5 // what it checks
+		{"a graph's box and one by hand", &layout{boxes: []rect{box(0, ga), handBox}, w: 500, h: 500}, "diagram_overlap", "#/parts/1"},                          //nolint:exhaustruct_v5 // what it checks
+		{"an edge through another graph's box", &layout{boxes: []rect{box(30, gb)}, paths: []path{across}, w: 500, h: 500}, "diagram_laid_through", gb},         //nolint:exhaustruct_v5 // what it checks
+		{"two graphs' edges", &layout{paths: []path{across, down}, w: 500, h: 500}, "diagram_laid_crossing", gb},                                                //nolint:exhaustruct_v5 // what it checks
+		{"the other first", &layout{paths: []path{down, across}, w: 500, h: 500}, "diagram_laid_crossing", gb},                                                  //nolint:exhaustruct_v5 // what it checks
+		{"a graph's edge and one by hand", &layout{paths: []path{across, hand}, w: 500, h: 500}, "diagram_crossing", "#/parts/1"},                               //nolint:exhaustruct_v5 // what it checks
+		{"a graph's frame and a box by hand", &layout{boxes: []rect{handBox}, frames: []rect{frame(40, ga)}, w: 500, h: 500}, "diagram_straddle", "#/parts/1"},  //nolint:exhaustruct_v5 // what it checks
+		{"a graph's frame and another's box", &layout{boxes: []rect{box(120, gb)}, frames: []rect{frame(40, ga)}, w: 500, h: 500}, "diagram_laid_straddle", gb}, //nolint:exhaustruct_v5 // what it checks
+		{"two trees' nodes", &layout{boxes: []rect{node(0, ta+"/root"), node(20, tb+"/root")}, w: 500, h: 500}, "diagram_laid_overlap", tb},                     //nolint:exhaustruct_v5 // what it checks
+		{"two trees' nodes, the later first", &layout{boxes: []rect{node(0, tb+"/root"), node(20, ta+"/root")}, w: 500, h: 500}, "diagram_laid_overlap", tb},    //nolint:exhaustruct_v5 // what it checks
+		{"a later tree's node and a graph's box", &layout{boxes: []rect{node(0, tc+"/root"), box(20, ga)}, w: 500, h: 500}, "diagram_laid_overlap", tc},         //nolint:exhaustruct_v5 // what it checks
+		{"a graph's box and an earlier tree's node", &layout{boxes: []rect{box(0, gb), node(20, ta+"/root")}, w: 500, h: 500}, "diagram_laid_overlap", gb},
+		{"a tree's node and a later graph's box", &layout{boxes: []rect{node(0, ta+"/root"), box(20, gb)}, w: 500, h: 500}, "diagram_laid_overlap", gb},                                  //nolint:exhaustruct_v5 // what it checks
 		{"a tree's edge through a graph's box", &layout{boxes: []rect{box(30, ga)}, paths: []path{treeEdge(across, tc+"/root/children/0")}, w: 500, h: 500}, "diagram_laid_through", tc}, //nolint:exhaustruct_v5 // what it checks
 		{"a graph's edge through a tree's node", &layout{boxes: []rect{node(30, tc+"/root")}, paths: []path{across}, w: 500, h: 500}, "diagram_laid_through", tc},                        //nolint:exhaustruct_v5 // what it checks
 		{"two trees' edges", &layout{paths: []path{treeEdge(across, ta+"/root/children/0"), treeEdge(down, tb+"/root/children/0")}, w: 500, h: 500}, "diagram_laid_crossing", tb},        //nolint:exhaustruct_v5 // what it checks

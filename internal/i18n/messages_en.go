@@ -346,10 +346,10 @@ var messagesEN = map[string]string{
 	"icons_too_many_zips":      "%s icons come in %s alone; pass no more zips than that: %s",
 
 	// diagram: the parts' names, layout and raw SVG of a diagram; zoom: the toolbar and frame of a diagram or image that zooms
-	"diagram_laid_crossing":             "%s crosses %s at %s,%s; move the tree or graph that laid out either by its x and y",
-	"diagram_laid_overlap":              "%s overlaps %s on %s, spanning %s to %s and %s to %s; move the tree or graph that laid out either by its x and y",
-	"diagram_laid_straddle":             "%s straddles the edge of %s at %s %s, spanning %s to %s; move the tree or graph that laid out either by its x and y",
-	"diagram_laid_through":              "%s runs through %s; move the tree or graph that laid out either by its x and y",
+	"diagram_laid_crossing":             "%s crosses %s at %s,%s; move the tree or graph that laid out one of them, by its x and y",
+	"diagram_laid_overlap":              "%s overlaps %s on %s, spanning %s to %s and %s to %s; move the tree or graph that laid out one of them, by its x and y",
+	"diagram_laid_straddle":             "%s straddles the edge of %s at %s %s, spanning %s to %s; move the tree or graph that laid out one of them, by its x and y",
+	"diagram_laid_through":              "%s runs through %s; move the tree or graph that laid out one of them, by its x and y",
 	"diagram_name_used":                 `the name "%s" is given before: give each part, row and node its own name`,
 	"diagram_name_unknown":              `edge: no part, row or node named "%s"`,
 	"diagram_graph_with_unknown":        `with: no box or icon of this graph named "%s"`,
