@@ -49,7 +49,7 @@ The server reads your templates again as soon as you save one, so a template hal
 6. Move the directory `memo` into your templates' directory, and stop setting `FLOE_TEMPLATES_DIR`.
 
 - `floe template check` and `floe render` draw without the server. Do not `floe publish` while `FLOE_TEMPLATES_DIR` is set to the other directory: a server running refuses it (it draws with the directories it was started with), and with none running, the publish starts one on the other directory.
-- To change a template you have, copy it to the other directory, change and check it there, and move it back in place of the old one.
+- To change a template you have, copy it to the other directory, change and check it there, then move the old one out of your templates' directory and this one in.
 - To keep templates in a repository with the documents drawn of them, see `floe repository guide`.
 - Parts and themes are made the same way, with `FLOE_PARTS_DIR`, `floe part new` and `floe part check`, and `FLOE_THEMES_DIR`, `floe theme new` and `floe theme check` (`floe part guide`, `floe theme guide`).
 
