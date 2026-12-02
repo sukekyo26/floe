@@ -165,7 +165,7 @@ The commands of a repository's documents ([repository.md](repository.md)). Each 
 
 Have the server draw every stored page again from the copy of its data file and images, with its templates, parts and themes of now, and keep the page where it changed, or where its stored page is gone. Run it after you change a template, part or theme of your own, or upgrade floe.
 
-- It prints the URL of each page it kept anew, a line each, and then on stderr how many pages it drew again: `drew 2 page(s) again: 1 changed, 1 the same`, with `, 1 kept the page it had` when a page no longer draws. Every page that changes is printed, all of them after an upgrade that changes every page.
+- It prints the URL of each page that changed, a line each, and then on stderr how many pages it drew again: `drew 2 page(s) again: 1 changed, 1 the same`, with `, 1 kept the page it had` when a page no longer draws. Every page that changes is printed, all of them after an upgrade that changes every page.
 - A page's version and the time `floe info` and `floe list` print are those of its last publish: `floe rebuild` leaves them.
 - A page that no longer draws keeps the page it had, and its mistakes are told (exit code 1): fix the data file it was published from and publish it again, fix the template, or choose the page another theme (Theme in its menu on the management page). One past the memory or the time of a page (see `floe publish`) is told so, and the other pages are drawn on.
 - Stopping the command (Ctrl+C) stops the drawing: the pages not drawn again yet keep the page they had. Run it again to draw them.
