@@ -3510,3 +3510,75 @@ func TestDetourWallEnds(t *testing.T) {
 		}
 	}
 }
+
+// TestLeveledLaysOut tries random graphs with withs: telling the edges with stands in one rank to be level moves
+// nothing and tells nothing else, and writing level on all the edges told so lays the graph out with no mistake of its
+// own but those it had besides. The graph written stays as it was.
+func TestLeveledLaysOut(t *testing.T) {
+	t.Parallel()
+	rnd := rand.New(rand.NewPCG(5, 84))  //nolint:gosec // G404: graphs to try, no secret
+	more := rand.New(rand.NewPCG(5, 85)) //nolint:gosec // G404: graphs to try, no secret
+	told, kept := 0, 0
+	for i := range tries(300) {
+		g := randomGraph(rnd, []string{"", "right"}[i%2])
+		if i%3 == 0 {
+			addGroups(more, g)
+		}
+		if i%2 == 0 {
+			addLevels(more, g)
+		}
+		addWiths(rnd, g)
+		opts := Options{Lang: "en", Icons: anyIcon{}, Seq: 1}
+		was := newLayout(graphSpec(g), opts)
+		was.check()
+		written := fmt.Sprint(g.Edges)
+		l := newLayout(graphSpec(g), opts)
+		if err := l.checked(); fmt.Sprint(err) != fmt.Sprint(was.failure) {
+			t.Fatalf("graph %d: failed %v, %v before", i, err, was.failure)
+		}
+		if l.inspect() != was.inspect() || len(l.problems) != len(was.problems) {
+			t.Fatalf("graph %d: laid out\n%s\n%v\nbefore\n%s\n%v", i, l.inspect(), l.problems, was.inspect(), was.problems)
+		}
+		if fmt.Sprint(g.Edges) != written {
+			t.Fatalf("graph %d: edges written %s, %s before", i, fmt.Sprint(g.Edges), written)
+		}
+		c := *g
+		c.Edges = slices.Clone(g.Edges)
+		leveled := false
+		for j, e := range l.problems {
+			w := was.problems[j]
+			if e.Key == "diagram_graph_with_rank_level" && w.Key == "diagram_graph_with_rank" && e.At() == w.At() {
+				k, err := strconv.Atoi(strings.TrimPrefix(e.At(), "#/parts/0/graph/edges/"))
+				if err != nil {
+					t.Fatal(err)
+				}
+				c.Edges[k].Level, leveled = true, true
+				continue
+			}
+			if e.Key != w.Key || e.At() != w.At() || fmt.Sprint(e.Args...) != fmt.Sprint(w.Args...) {
+				t.Fatalf("graph %d: told %s %s, %s %s before", i, e.Key, e.At(), w.Key, w.At())
+			}
+			if e.Key == "diagram_graph_with_rank" {
+				kept++
+			}
+		}
+		if !leveled {
+			continue
+		}
+		told++
+		var besides []string
+		for _, e := range was.problems {
+			if e.Key != "diagram_graph_with_rank" {
+				besides = append(besides, e.Key+" "+e.At())
+			}
+		}
+		for _, e := range laid(&c).problems {
+			if !slices.Contains(besides, e.Key+" "+e.At()) {
+				t.Fatalf("graph %d: level as told, told %s at %s", i, e.Key, e.At())
+			}
+		}
+	}
+	if told == 0 || kept == 0 {
+		t.Errorf("of the graphs tried, %d were told level and %d edges not: want some of each", told, kept)
+	}
+}
