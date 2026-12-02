@@ -322,7 +322,7 @@ func (l *layout) endsOf(p path) [2]rect {
 
 // tellRide tells label k, which rides its edge, overlapping met, what that edge ends at, once with them all, so at
 // the one of them written last: on an edge of one run across or down, the run's length that keeps it off both ends
-// whichever end moves; else that it moves with the edge.
+// whichever end moves, and runShown more; else that it moves with the edge.
 // LIMIT: an edge that bends, runs aslant or is one run only at inspect's numbers is told no length: lengthened, its
 // longest run may change, and the label with it. Tell one if writers come to need it.
 func (l *layout) tellRide(k int, met []rect) {
@@ -352,7 +352,7 @@ func (l *layout) tellRide(k int, met []rect) {
 	lo, hi := min(sh[axis], sh[axis+2]), max(sh[axis], sh[axis+2])
 	long := hundredths(hi - lo)
 	l.tell("diagram_label_run", things, lb.what, []string{"x", "y"}[axis], num(lo), num(hi), num(long),
-		num(hundredths(long+d)))
+		num(hundredths(long+d+runShown)))
 }
 
 // apart reports whether the parts at the start and the end of s, one run on axis, stand one after the other along
@@ -369,12 +369,18 @@ func apart(s seg, axis int, ends [2]rect) bool {
 	return first.lo(axis)+first.size(axis) <= last.lo(axis)+eps
 }
 
+// runShown is how much longer than the least that keeps it off its ends a label's run is told to be: 10 of the line
+// shown each side of the label, with its arrowhead (the diagrams guide's label's width plus 20).
+const runShown = 20
+
 // runMove is the least move, in hundredths, of either end of p's one run s on axis away from the other that keeps
 // lb, standing in its middle, off ends (the parts at its start and end), as inspect shows them: each move is tried by
 // drawing the spec again with the part's x or y written so much further, as the middle of a sum may round past it.
 // The sum below, the end moving as far and the label half, is where to start. False when either end is no part with
 // an x and y of its own, or no move tried keeps it off.
 // LIMIT: an edge ending at a point is told no length: the point is not moved to try it. Try it if writers need it.
+// LIMIT: each move tried draws the whole spec again: 400 boxes with 60 such labels are told in 2.8 s, 0.15 s told
+// otherwise. Draw only what stands near the edge if that comes to matter.
 func (l *layout) runMove(p path, s seg, axis int, lb rect, ends [2]rect) (float64, bool) {
 	dir := 1.0
 	if s[axis+2] < s[axis] {
@@ -386,32 +392,40 @@ func (l *layout) runMove(p path, s seg, axis int, lb rect, ends [2]rect) (float6
 	if dir < 0 {
 		over = [2]float64{gap(lb, ends[0]), gap(ends[1], lb)}
 	}
-	offAll := func(d float64) bool {
-		for end, e := range ends {
-			s, ok := l.movedBy(e.at, axis, []float64{-dir, dir}[end]*d)
-			if !ok {
-				return false
-			}
-			again := newLayout(s, l.opts)
-			i := slices.IndexFunc(again.paths, func(q path) bool { return q.at == p.at })
-			if again.failure != nil || i < 0 || again.paths[i].own < 0 {
-				return false
-			}
-			at := shownRect(again.labels[again.paths[i].own])
-			moved := again.endsOf(again.paths[i])
-			if slices.ContainsFunc(moved[:], func(r rect) bool { return r.at != "" && at.overlaps(shownRect(r)) }) {
-				return false
-			}
+	for _, e := range ends {
+		if _, ok := l.movedBy(e.at, axis, 0); !ok {
+			return 0, false
 		}
-		return true
 	}
 	from := max(0, int(math.Ceil(2*max(over[0], over[1])*100-1e-6))-2)
 	for k := from; k < from+20; k++ {
-		if d := float64(k) / 100; offAll(d) {
+		if d := float64(k) / 100; l.offEnds(p, axis, dir, d, ends) {
 			return d, true
 		}
 	}
 	return 0, false
+}
+
+// offEnds reports whether the label of p stays off ends, the parts at p's start and end on axis, along dir, as the
+// spec drawn again with either moved d away from the other shows it.
+func (l *layout) offEnds(p path, axis int, dir, d float64, ends [2]rect) bool {
+	for end, e := range ends {
+		s, ok := l.movedBy(e.at, axis, []float64{-dir, dir}[end]*d)
+		if !ok {
+			return false
+		}
+		again := newLayout(s, l.opts)
+		i := slices.IndexFunc(again.paths, func(q path) bool { return q.at == p.at })
+		if again.failure != nil || i < 0 || again.paths[i].own < 0 {
+			return false
+		}
+		at := shownRect(again.labels[again.paths[i].own])
+		moved := again.endsOf(again.paths[i])
+		if slices.ContainsFunc(moved[:], func(r rect) bool { return r.at != "" && at.overlaps(shownRect(r)) }) {
+			return false
+		}
+	}
+	return true
 }
 
 // movedBy is l's spec with the part at at (a box, table, icon, dot or bar of its own, not a tree's) moved by v on

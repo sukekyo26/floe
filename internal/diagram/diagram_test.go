@@ -297,19 +297,19 @@ func TestLayoutMistakes(t *testing.T) {
 			"  - box: { name: a, x: 20, y: 47, w: 100, h: 44, rows: [A] }\n  - box: { name: b, x: 150, y: 47, w: 100, h: 44, rows: [B] }\n" +
 				"  - edge: { from: a, to: b, label: HTTPS request }",
 			`s.yaml:7:5: the label "HTTPS request" of edge "a"→"b" overlaps what its edge ends at; it stands in the middle of the edge's run ` +
-				`from x 120 to 150, 30 long: make the run 103.6 long or more, write the label's at, or shorten the text`,
+				`from x 120 to 150, 30 long: make the run 123.6 long or more, write the label's at, or shorten the text`,
 		},
 		{
 			"  - edge: { from: a, to: b, label: HTTPS request }\n  - box: { name: a, x: 20, y: 47, w: 100, h: 44, rows: [A] }\n" +
 				"  - box: { name: b, x: 150, y: 47, w: 100, h: 44, rows: [B] }",
 			`s.yaml:7:5: the label "HTTPS request" of edge "a"→"b" overlaps what its edge ends at; it stands in the middle of the edge's run ` +
-				`from x 120 to 150, 30 long: make the run 103.6 long or more, write the label's at, or shorten the text`,
+				`from x 120 to 150, 30 long: make the run 123.6 long or more, write the label's at, or shorten the text`,
 		},
 		{
 			"  - box: { name: a, x: 20, y: 20, w: 80, h: 40, rows: [A] }\n  - box: { name: b, x: 20, y: 70, w: 80, h: 40, rows: [B] }\n" +
 				"  - edge: { from: b, to: a, label: down }",
 			`s.yaml:7:5: the label "down" of edge "b"→"a" overlaps what its edge ends at; it stands in the middle of the edge's run ` +
-				`from y 60 to 70, 10 long: make the run 18 long or more, write the label's at, or shorten the text`,
+				`from y 60 to 70, 10 long: make the run 38 long or more, write the label's at, or shorten the text`,
 		},
 		// No length where lengthening may move the label elsewhere: an edge that bends, runs aslant, or is one run only
 		// at inspect's numbers, or ends at a point.
@@ -360,7 +360,7 @@ func TestLayoutMistakes(t *testing.T) {
 			"  - icon: { name: u, x: 36, y: 20, icon: aws/aws-lambda, label: Users }\n  - box: { name: b, x: 20, y: 90, w: 80, h: 40, rows: [B] }\n" +
 				"  - edge: { from: u, to: b, label: down }",
 			`s.yaml:7:5: the label "down" of edge "u"→"b" overlaps what its edge ends at; it stands in the middle of the edge's run ` +
-				"from y 89 to 90, 1 long: make the run 18 long or more, write the label's at, or shorten the text\n" +
+				"from y 89 to 90, 1 long: make the run 38 long or more, write the label's at, or shorten the text\n" +
 				`s.yaml:7:5: the label "Users" of icon "u" overlaps the label "down" of edge "u"→"b" on y, spanning 71 to 89 and 80.5 to 98.5`,
 		},
 		// A part across the canvas's edge at one point.
@@ -2774,7 +2774,7 @@ var toldRunRe = regexp.MustCompile(`s\.yaml:\d+:5: the label "[^"]*" of edge "[a
 	`it stands in the middle of the edge's run from [xy] -?[\d.]+ to -?[\d.]+, ([\d.]+) long: make the run ([\d.]+) long or more`)
 
 // A label in the middle of an edge of one run across or down, told to lengthen the run, is off both its ends once
-// either end is moved as far as told, and not once moved 0.01 less, the end it was short at moved; it is never told
+// either end is moved as far as told, and not once moved 20.01 less, the end it was short at moved; it is never told
 // as an overlap of the two alone. Random pairs of boxes of each shape and dots, one after the other across or down,
 // the edge either way, with labels of random length.
 func TestLabelRunMended(t *testing.T) {
@@ -2836,17 +2836,18 @@ func TestLabelRunMended(t *testing.T) {
 		}
 		hits++
 		long, need := num(t, m[1]), num(t, m[2])
+		// Told 20 longer than the least that keeps it off, for 10 of the line each side.
 		short := 0
 		for moved := range 2 {
 			if _, again := draw(t, spec(moved, hundredths(need-long)), inspect); strings.Contains(again, "label") {
 				t.Errorf("diagram %d, part %d moved %v: told\n%s\nfrom\n%s\n%s", i, moved, need-long, again, words, spec(0, 0))
 			}
-			if _, again := draw(t, spec(moved, hundredths(need-long-0.01)), inspect); strings.Contains(again, "label") {
+			if _, again := draw(t, spec(moved, hundredths(need-long-20.01)), inspect); strings.Contains(again, "label") {
 				short++
 			}
 		}
-		if need-long >= 0.01 && short == 0 {
-			t.Errorf("diagram %d: told %v, but %v less keeps the label off its ends:\n%s", i, need, 0.01, spec(0, 0))
+		if need-long >= 20.01 && short == 0 {
+			t.Errorf("diagram %d: told %v, but 20.01 less keeps the label off its ends:\n%s", i, need, spec(0, 0))
 		}
 	}
 	if hits < diagram.Tries(500)/10 {
@@ -2872,7 +2873,7 @@ func TestLabelRunJapanese(t *testing.T) {
 	got := toldInJapanese(t, head+"  - box: { name: a, x: 20, y: 47, w: 100, h: 44, rows: [A] }\n"+
 		"  - box: { name: b, x: 150, y: 47, w: 100, h: 44, rows: [B] }\n  - edge: { from: a, to: b, label: HTTPS request }\n")
 	want := `s.yaml:7:5: the label "HTTPS request" of edge "a"→"b"が、その線の端の部品と重なっています。` +
-		"ラベルは線の x 120 から 150 までの部分（長さ 30）の真ん中に立ちます。その長さを 103.6 以上にするか、ラベルの at を書くか、文を短くしてください"
+		"ラベルは線の x 120 から 150 までの部分（長さ 30）の真ん中に立ちます。その長さを 123.6 以上にするか、ラベルの at を書くか、文を短くしてください"
 	if !strings.Contains(got, want) {
 		t.Errorf("told\n%s\nwant it to hold\n%s", got, want)
 	}
