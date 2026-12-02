@@ -630,12 +630,17 @@ func (g region) moving(w, h float64, canvas rect) moving {
 	}
 	mv := moving{n: hi, dx: move(-left), dy: move(-top), w: 0, h: 0, canvas: false, found: false}
 	mv.w, mv.h = up(right)+mv.dx, up(bottom)+mv.dy
+	// A canvas told is as much larger than the circles' right and bottom as they stand from its left and top once
+	// moved, so that the far edges keep room too; whether one is told is of the circles alone.
+	down := func(v float64) int { return int(math.Floor(math.Round(v*1e8) / 1e6)) }
+	roomW, roomH := max(0, down(left)+mv.dx), max(0, down(top)+mv.dy)
 	told := canvas
 	short := func(need int, side float64) bool { return !math.IsInf(side, 1) && float64(need)/100 > side }
 	if short(mv.w, canvas.w) || short(mv.h, canvas.h) {
 		mv.canvas = true
-		// A side written is told as written when it is enough; one left out is told what the circles need, which the
-		// canvas floe draws reaches.
+		// A side written is told as written when it is enough; one left out is told what the circles need with that
+		// room, which the canvas floe draws reaches (it pads what is drawn).
+		mv.w, mv.h = mv.w+roomW, mv.h+roomH
 		if !math.IsInf(canvas.w, 1) {
 			mv.w = max(mv.w, up(canvas.w))
 			told.w = float64(mv.w) / 100
