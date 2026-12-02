@@ -34,6 +34,7 @@
 {{- range .}}
 <li data-floe-mark="solid"><div class="head"><h3>{{markdownLine .title}}</h3>{{with .who}}<span class="who">{{.}}</span>{{end}}</div>
 {{- with .text}}{{.}}{{end}}
+{{- with .parts}}{{.}}{{end}}
 {{- with .run}}{{.}}{{end}}
 {{- with .if_fails}}<div class="fails" data-floe-part="note" data-floe-tone="bad"><strong class="title">{{word "if_fails"}}</strong><p>{{markdownLine .}}</p></div>{{end}}</li>
 {{- end}}

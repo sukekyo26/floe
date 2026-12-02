@@ -1,6 +1,6 @@
-# A runbook: only steps is required, each a title over what to do; commands go in run, as at a terminal, and what to
-# do when a step fails in if_fails. What to check first goes in needs, how to undo it in rollback, and sections of
-# your own, each a heading over parts, in more.
+# A runbook: only steps is required, each a title over what to do; commands go in run, as at a terminal, code that is
+# not run and notes in parts, before run, and what to do when a step fails in if_fails. What to check first goes in
+# needs, how to undo it in rollback, and sections of your own, each a heading over parts, in more.
 template: runbook
 lang: en
 title: 'A web server''s disk is full'
@@ -37,6 +37,10 @@ steps:
   - title: 'Restart the app and check that orders save'
     who: 'You, then sales operations'
     text: 'Restart the app and check its health URL. Then ask sales operations to save one order and to re-enter the orders that failed.'
+    parts:
+      - note:
+          tone: warn
+          text: 'Restart one server at a time: while `orders` restarts, that server saves no orders.'
     run:
       shell: bash
       steps:
@@ -45,6 +49,17 @@ steps:
           out: 'ok'
   - title: 'Check that the rotation setting says `rotate 14`'
     text: 'If it says anything else, fix it as below and check again. Changing `rotate` does not remove logs already past 14, so also run step 2.'
+    parts:
+      - code:
+          file: '/etc/logrotate.d/orders'
+          text: |
+            /var/log/orders/*.log {
+                daily
+                rotate 14
+                missingok
+                notifempty
+                copytruncate
+            }
     run:
       shell: bash
       steps:
@@ -60,18 +75,6 @@ rollback:
   - title: 'Tell operations'
     text: 'Say which step failed and what it printed.'
 more:
-  - heading: 'The rotation setting'
-    parts:
-      - code:
-          file: '/etc/logrotate.d/orders'
-          text: |
-            /var/log/orders/*.log {
-                daily
-                rotate 14
-                missingok
-                notifempty
-                copytruncate
-            }
   - heading: Related
     parts:
       - links:
