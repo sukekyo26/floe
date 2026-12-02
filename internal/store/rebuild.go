@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"path/filepath"
 
+	"floe/internal/dirs"
 	"floe/internal/doc"
 	"floe/internal/drawproc"
 	"floe/internal/files"
@@ -86,11 +87,12 @@ const (
 )
 
 // drawn is a page drawn again from its copy: the data file, the page (nil for the one it has) and every image of the
-// copy, and the template the data file names ("" for none it can tell).
+// copy, the template the data file names ("" for none it can tell), and whether the drawing refused it.
 type drawn struct {
 	src, page []byte
 	images    map[string][]byte
 	template  string
+	refused   bool
 }
 
 // rebuildPage draws slug again, as Rebuild does, and says what came of it.
@@ -107,12 +109,13 @@ func (s *Store) rebuildPage(session drawproc.Session, slug string) (came, error)
 	if err == nil && got.page == nil && (got.template == "" || got.template == m.Template) {
 		return same, nil
 	}
+	refused := got != nil && got.refused
 	unlock, lockErr := s.lock(false)
 	if lockErr != nil {
 		if errors.Is(lockErr, fs.ErrNotExist) {
 			return uncounted, nil // the store went, and the page with it
 		}
-		return keptFor(slug, dir, lockErr)
+		return keptFor(slug, dir, m, false, lockErr)
 	}
 	defer unlock()
 	// Published again, removed or renamed since it was read: what it is now is not what was drawn. A theme picked
@@ -128,16 +131,33 @@ func (s *Store) rebuildPage(session drawproc.Session, slug string) (came, error)
 		}
 		return same, nil // the template it names written alone
 	}
-	return keptFor(slug, dir, err)
+	return keptFor(slug, dir, now, refused, err)
 }
 
-// keptFor tells err of the page slug, whose copy is dir, which keeps the page it had: kept, or floe's own failure.
-func keptFor(slug, dir string, err error) (came, error) {
+// keptFor tells err of the page slug, whose meta.json is m and copy dir, which keeps the page it had: kept, or floe's
+// own failure. With refused, err holds the mistakes of drawing it, which its data file, or a template, part or theme,
+// mends: it is told with the data file to fix as m holds it. A copy that cannot be read, a lock or a write is told by
+// its own words, what to check.
+// LIMIT: a copy's images the drawing cannot read are told as the drawing refused, with what to fix in it, though the
+// store is what is amiss: the drawing's mistakes do not tell them apart. Tell them apart if that comes to matter.
+func keptFor(slug, dir string, m *Meta, refused bool, err error) (came, error) {
 	told := make(usererr.List, 0, 2)
 	if failed := told.Add(err); failed != nil {
 		return uncounted, failed
 	}
-	return kept, append(told, usererr.NewAt(filepath.Join(dir, dataName), 0, 0, "store_rebuild_kept", slug))
+	at := filepath.Join(dir, dataName)
+	if !refused {
+		return kept, append(told, usererr.NewAt(at, 0, 0, "store_rebuild_unwritten", slug))
+	}
+	advice := usererr.NewAt(at, 0, 0, "store_rebuild_kept", slug)
+	switch m.owner() {
+	case ownerPlaced:
+		advice = usererr.NewAt(at, 0, 0, "store_rebuild_kept_placed", slug, m.PublishedFile, m.PublishedFrom)
+	case ownerAlone:
+		advice = usererr.NewAt(at, 0, 0, "store_rebuild_kept_alone", slug, dirs.Shown(m.PublishedFile))
+	case ownerUnkept:
+	}
+	return kept, append(told, advice)
 }
 
 // keepDrawn writes what redraw returned, got (nil for a link, which has no copy) and err, of the page slug, under the
@@ -165,7 +185,7 @@ func redraw(session drawproc.Session, slug string, m *Meta, dir string) (*drawn,
 	if err != nil {
 		return nil, usererr.CannotRead(data, err) //nolint:wrapcheck // the system's words, at the copy
 	}
-	got := &drawn{src: src, page: nil, images: nil, template: ""}
+	got := &drawn{src: src, page: nil, images: nil, template: "", refused: false}
 	if d, _ := doc.Read(data, src, m.Theme); d != nil { //nolint:errcheck // its mistakes are told when it is drawn
 		got.template = d.Template
 	}
@@ -193,6 +213,7 @@ func redraw(session drawproc.Session, slug string, m *Meta, dir string) (*drawn,
 	})
 	page, err := drew.Page, drew.Err
 	if err != nil {
+		got.refused = true
 		return got, err
 	}
 	if bytes.Equal(page, old) {
