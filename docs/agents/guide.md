@@ -60,7 +60,7 @@ To have the page as an HTML file instead of publishing it, `floe render db-choic
 - A new page's project has the name of the git repository `floe publish` runs in: the last part of its `origin`'s URL without `.git`, else its root directory's name (in a worktree, the main checkout's); outside a repository, the directory's name. Where the data file is does not matter: `floe publish ~/notes/db-choice.yaml` run in `~/work/app` puts the page in the project `app`.
 - When a page is new or its project changes (it had none, it replaced another file's page, or `--move-project` moved it), `floe publish` prints the project on stderr after the URL (`page in project app`). If it is not the name of the repository the page is about, move to that repository and publish again with `--move-project` (not for a `--link` page: *Linked files*).
 - `--move-project` takes the page off its task, as a task is of its project, and says so (`page in project app, off task #9`); the task stays in the old project without the page. Tell the user, who decides whether to put the page on a task.
-- A page in the wrong project, of any kind, can have its project changed on the management page. Tell the user how: the page's `…` menu (on its row in the list, or over the page when it is open), Edit, open Slug and project, which is folded, type the project's name in Project, and Save.
+- A page in the wrong project, of any kind, can have its project changed on the management page (no flag of `floe publish` names a project). Tell the user how: the page's `…` menu (on its row in the list, or over the page when it is open), Edit, open Slug and project, which is folded, type the project's name in Project, and Save.
   - The screen is in the browser's language: in Japanese these are 編集, URL 名とプロジェクト, プロジェクト and 保存.
 - `floe info <slug>` prints a page's project, task, data file and the rest floe keeps of it, and writes nothing (it starts the server when none runs): run it to check the project of a page you did not just publish.
 
@@ -77,6 +77,8 @@ To have the page as an HTML file instead of publishing it, `floe render db-choic
 - Its page is in the project of the linked file's directory (for a folder, the folder itself), not of where `floe publish` runs: link a file inside the repository the page is about.
 - Linking it again keeps that project, and `--move-project` does not go with `--link`: only the management page changes it (*The page's project*).
 - On Windows, the file or folder MUST NOT be in `AppData` (the default `%TEMP%` is in it), besides being on a local drive (*Limits*): write it in the repository the page is about.
+- To link files of yours from a page (a `links` item's `url`, as `spec.txt`), draw the page with `floe render` and publish the HTML with `--link`: its relative links reach the files under its directory, but those of a name starting with `.`.
+- A page drawn from a data file, published or linked, serves no file beside it, and no page serves a folder's URL (`logs/`): link each file.
 
 ### Limits
 
@@ -126,7 +128,8 @@ When the user asks you to put a page on a task, or to read or change their tasks
 
 ## Themes
 
-- Do not write `theme` unless the user names a theme for the page: the user picks themes on the management page, at the root of the page's URL. A `theme` (or `--theme`) changes a stored page's theme only when it names another than the last publish did.
+- Do not write `theme` unless the user names for the page a theme that `floe theme list` prints: the user picks themes on the management page, at the root of the page's URL. A `theme` (or `--theme`) changes a stored page's theme only when it names another than the last publish did.
+- For a look the user asks for in words (dark, the team's), write no `theme`: show the user the names and descriptions `floe theme list` prints, and write the one the user picks.
 - When you give the user a URL, run `floe theme default`: if it prints a name, say nothing of themes. If it prints nothing, tell the user once in the conversation that the default theme for new pages can be chosen in the management page's settings (the gear in the page list's bar).
 
 ## Picking parts

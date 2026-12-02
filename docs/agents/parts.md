@@ -85,6 +85,7 @@ A schema takes floe's `format`s as a template's does, declared under `properties
 | `image` | A data URI | `<img src="{{.file}}" alt="{{.alt}}">` (the format is on the item that holds the path, `file` here; `alt` is a plain item beside it) |
 
 - Do not pass such an item to `markdown`, `markdownLine` or `markdownLabel` (refused at the line of `part.html`: wrong type for value), nor to `printf`, `slice`, `eq` or `len` (they take the HTML or the data URI, not the text written). A plain string drawn as Markdown is `{{markdown .text}}`; an item of format `markdown` is written `{{.text}}`.
+- An item that names a part comes drawn too, as HTML: write `{{.snippet}}` for an item `snippet`, and do not pass it to the functions above.
 - Do not put such an item in a `<script>` (an `html` item is refused at the data file's `template:`; a `markdown` or `image` item becomes a string of its HTML or data URI).
 - A value of `any.json` does not come as one item drawn but as a map of every kind: the kind written holds the part drawn, the others nil. `{{.x}}` writes the map as text: draw it with `{{range .x}}{{.}}{{end}}`, or `{{range .}}{{.}}{{end}}` when the schema's root is `any.json` (`floe template guide`, *Parts in a template*).
 
@@ -146,7 +147,7 @@ The functions floe adds to html/template's own (`printf`, `index`, `eq` and the 
 
 - Do not give them, nor `diagram` and `written`, an argument, after them or piped into them: `{{range bars .items}}`, `{{script .js .data}}` or `{{. | stats}}` is refused when the parts are read (`floe part check`, and every command that draws), at its line and column of `part.html`.
 - A part MUST NOT hold more than its list beside a list it gives `bars` or `stats` (a title and its bars): make each its own part.
-- Do not give `code` two texts in one part (it reads `text` alone): make each its own part.
+- Do not give `code` two texts in one part (it reads `text` alone): make each its own part, or give your part items that name `code` (`"items": {"$ref": "floe:///parts/code.json"}`), each drawn as code.
 
 ### copyButton
 

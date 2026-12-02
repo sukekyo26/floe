@@ -265,7 +265,7 @@ An element of the template borrows a look with `data-floe-look`, drawn alike in 
 - Start a `numbered` item with text (`<li><p><span>09:10</span> Restart</p></li>` does): a ring stands at the bottom of a first child with no text (an image, an empty block).
 - A ring of `numbered` takes its colour from the tone (`data-floe-tone`: `accent`, `good`, `warn`, `bad` or `muted`, the item's own or around it) by `data-floe-mark`: `ring` rings it in the tone, `solid` fills it and the line from it (`<li data-floe-mark="solid" data-floe-tone="good">`); without the attribute the ring is the line's colour.
 - Colour the rings so, not over `::before`, so that a theme that fills tones in its own colours draws them too.
-- `toc` goes on `<nav data-floe-look="toc"><ul><li><a href="#one">One</a></li></ul></nav>{{contents}}`; link it to the template's fixed ids. It shows on screen alone, not on paper.
+- `toc` goes on `<nav data-floe-look="toc"><ul><li><a href="#one">One</a></li></ul></nav>{{contents}}`, its `#one` an id `page.html` writes, as `<section id="one">` (*page.html*). It shows on screen alone, not on paper.
 - Where `toc` stands and when it sticks are the template's `page.css`: `floe template show report page.css` and `page.html` show the contents beside the sections on a wide screen and above them on a narrow one.
 - `tags`: write each value in a `<span>` of its own (a line of Markdown, or a pill) in the element; a long pill wraps in it.
 - A part's `looks:` takes `tags` for the part's box: take it so for a part whose box holds its values alone.
@@ -401,7 +401,7 @@ The page's colours and faces are CSS variables that the theme's `palette.css` se
 
 - `--tone`, `--tone-soft` and `--tone-fill` take the tone from `data-floe-tone` (`floe part guide`, *Tones*). A template marks a tone so too.
 - `--radius` rounds a box (a panel, a note, code, a quote), `--radius-small` a small box within one (a key, a bar, an image, code in a line), and `--radius-pill` a pill (a cell, a tab's title; a cell that wraps rounds no more than floe's `--floe-pill-end`).
-- `--radius-small` and `--radius-pill` MUST each be one item, a length or one function (`var()`, `calc()` and `min()`): two lengths or a `/` void a bar's `rx` and a pill's `min()`, and floe counts the items alone.
+- `--radius-small` and `--radius-pill` MUST each be one item: two lengths or a `/` void a bar's `rx` and a pill's `min()`. Give each a length or one function (`var()`, `calc()` and `min()`): floe counts the items alone.
 - Give `--radius` one length too (`floe theme guide`, *Corners*).
 - Name a face before `monospace` in `--mono` (a browser sizes text in `monospace` alone from 13px).
 
