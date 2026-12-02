@@ -174,7 +174,6 @@ func TestTreeTwinsTold(t *testing.T) {
 	}
 }
 
-// A tree's mistakes are at its nodes, as those of boxes and edges are at the parts.
 // A tree's node or edge off the canvas is told at the tree, which its writer moves, a line for each, as a graph's
 // is; a part written by hand beside it at the part. Two nodes of one text told at the tree are told once (LIMIT in
 // tell).
@@ -229,6 +228,8 @@ func TestTreeOutside(t *testing.T) {
 	}
 }
 
+// A tree's mistakes are at its nodes, as those of boxes and edges are at the parts; but one of its node or edge off
+// the canvas, at the tree (TestTreeOutside).
 func TestTreeMistakes(t *testing.T) {
 	t.Parallel()
 
