@@ -1,7 +1,6 @@
 package diagram
 
 import (
-	"math"
 	"testing"
 )
 
@@ -49,7 +48,7 @@ func TestRoomOfShown(t *testing.T) {
 }
 
 // pick takes the most room and the nearest within eps of them, measured from the most and the nearest: rounding left
-// in either, or the order the tries come in, picks no other.
+// in either, or the order the tries come in, picks no other. With no room anywhere, the most is the least short.
 func TestPick(t *testing.T) {
 	t.Parallel()
 
@@ -58,16 +57,17 @@ func TestPick(t *testing.T) {
 		tries []try
 		mx    float64
 		want  float64 // the x picked
+		best  float64
 	}{
-		{"room rounded apart", []try{{10, 0, 5}, {14, 0, 5 + 1e-13}}, 12, 10},
-		{"nearness rounded apart", []try{{10, 0, 5}, {14, 0, 5}}, 12 + 1e-13, 10},
-		{"a chain of rooms each within eps", []try{{370, 0, 5}, {379, 0, 5 + 0.9*eps}, {400, 0, 5 + 1.5*eps}}, 380, 379},
-		{"more room, farther", []try{{380, 0, 5}, {400, 0, 6}}, 380, 400},
-		{"none of room", []try{{380, 0, -1}}, 380, 0},
+		{"room rounded apart", []try{{10, 0, 5}, {14, 0, 5 + 1e-13}}, 12, 10, 5 + 1e-13},
+		{"nearness rounded apart", []try{{10, 0, 5}, {14, 0, 5}}, 12 + 1e-13, 10, 5},
+		{"a chain of rooms each within eps", []try{{370, 0, 5}, {379, 0, 5 + 0.9*eps}, {400, 0, 5 + 1.5*eps}}, 380, 379, 5 + 1.5*eps},
+		{"more room, farther", []try{{380, 0, 5}, {400, 0, 6}}, 380, 400, 6},
+		{"none of room", []try{{380, 0, -3}, {400, 0, -1}, {420, 0, -1}}, 430, 420, -1},
 	} {
 		best, x, _ := pick(tt.tries, tt.mx, 0)
-		if x != tt.want || best < 0 || math.IsInf(best, 0) {
-			t.Errorf("%s: pick = %v, %v, want x %v", tt.name, best, x, tt.want)
+		if x != tt.want || best != tt.best {
+			t.Errorf("%s: pick = %v, %v, want %v, %v", tt.name, best, x, tt.best, tt.want)
 		}
 	}
 }

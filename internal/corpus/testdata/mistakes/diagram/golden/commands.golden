@@ -8,7 +8,7 @@ bounds.yaml:11:48: maximum: got 1×10¹⁷, want 1×10⁰⁶
 far.yaml:19:15: circle "a" sticks out of the 400x300 canvas on x, spanning -201 to 0
 far.yaml:20:15: label "A" sticks out of the 400x300 canvas on x, spanning -201 to 0
 far.yaml:26:15: circle "a" sticks out of the 400x300 canvas on x, spanning -1 to 2
-far.yaml:27:15: label "A" finds no room inside a and outside the other circles: make that area larger, or the text shorter
+far.yaml:27:15: label "A" finds no room inside a and outside the other circles for 17.2x18; where it has the most, at 0.5,150, it is short at the edge of circle "a" by 10.95; make that area larger, or the text shorter
 groups.yaml:24:29: edge "api"→"server": both ends are group "server" or inside it; end the edge at a box, an icon or another group outside "server"
 groups.yaml:25:29: edge "x"→"server": "x" can stand neither above group "server" nor below it, as "api" stands no lower than it and "store" no higher; end the edge at a box or an icon in "server"
 lanes-placed.yaml:17:21: the name "l1" is given before: give each part, row and node its own name
@@ -40,7 +40,7 @@ exit 1
 far.yaml:19:15: circle "a" sticks out of the 400x300 canvas on x, spanning -201 to 0
 far.yaml:20:15: label "A" sticks out of the 400x300 canvas on x, spanning -201 to 0
 far.yaml:26:15: circle "a" sticks out of the 400x300 canvas on x, spanning -1 to 2
-far.yaml:27:15: label "A" finds no room inside a and outside the other circles: make that area larger, or the text shorter
+far.yaml:27:15: label "A" finds no room inside a and outside the other circles for 17.2x18; where it has the most, at 0.5,150, it is short at the edge of circle "a" by 10.95; make that area larger, or the text shorter
 $ floe render --out-dir $TMP/pages/groups.yaml groups.yaml
 exit 1
 --- stderr
@@ -93,7 +93,7 @@ bounds.yaml:11:48: maximum: got 1×10¹⁷, want 1×10⁰⁶
 far.yaml:19:15: circle "a" sticks out of the 400x300 canvas on x, spanning -201 to 0
 far.yaml:20:15: label "A" sticks out of the 400x300 canvas on x, spanning -201 to 0
 far.yaml:26:15: circle "a" sticks out of the 400x300 canvas on x, spanning -1 to 2
-far.yaml:27:15: label "A" finds no room inside a and outside the other circles: make that area larger, or the text shorter
+far.yaml:27:15: label "A" finds no room inside a and outside the other circles for 17.2x18; where it has the most, at 0.5,150, it is short at the edge of circle "a" by 10.95; make that area larger, or the text shorter
 groups.yaml:24:29: edge "api"→"server": both ends are group "server" or inside it; end the edge at a box, an icon or another group outside "server"
 groups.yaml:25:29: edge "x"→"server": "x" can stand neither above group "server" nor below it, as "api" stands no lower than it and "store" no higher; end the edge at a box or an icon in "server"
 lanes-placed.yaml:17:21: the name "l1" is given before: give each part, row and node its own name

@@ -438,6 +438,50 @@ func (g region) roomOf(r rect) float64 {
 	return least
 }
 
+// shortfall is how a region holds no room for a label: the size of the labels of the region, stacked; where they
+// have the most room, their middle; how much room they lack there; and the circle whose edge lacks it.
+type shortfall struct {
+	w, h, x, y, by float64
+	circle         string
+}
+
+// shortOf is the shortfall of labels w by h in g, tried at the points of a grid between x0, y0 and x1, y1, the ends
+// of where the circles of in all are (or of the gap between them when they do not overlap), within a canvas cw by
+// ch; on an axis with no such point, at the middle of the two ends.
+// LIMIT: with no point in the canvas, the middle is told, off the canvas; the circles stick out and are told so too.
+func (g region) shortOf(x0, y0, x1, y1, w, h, cw, ch float64) shortfall {
+	mx, my := (x0+x1)/2, (y0+y1)/2
+	at := func(a, b, mid, size float64) []float64 {
+		if ps := grid(min(a, b), max(a, b), mid, size); ps != nil {
+			return ps
+		}
+		return []float64{mid}
+	}
+	best, x, top := g.most(at(x0, x1, mx, cw), at(y0, y1, my, ch), w, h, mx, my)
+	box := rect{x: x - w/2, y: top, w: w, h: h, what: "", at: ""}
+	return shortfall{w: w, h: h, x: x, y: top + h/2, by: -best, circle: g.leastAt(box)}
+}
+
+// leastAt names the circle whose edge leaves r the least room (roomOf), the first within eps of it: of in by name,
+// so that the order in is written in does not pick one, then of out as written.
+// LIMIT: another circle may leave as little room (the two of a lens), and mending the one named may leave another
+// short. Name every circle short if a writer comes to need them.
+func (g region) leastAt(r rect) string {
+	in := slices.SortedFunc(slices.Values(g.in), func(a, b circle) int { return strings.Compare(a.Name, b.Name) })
+	rooms := make([]float64, 0, len(in)+len(g.out))
+	for _, c := range in {
+		rooms = append(rooms, region{in: []circle{c}, out: nil}.roomOf(r))
+	}
+	for _, c := range g.out {
+		rooms = append(rooms, region{in: nil, out: []circle{c}}.roomOf(r))
+	}
+	least := slices.Min(rooms)
+	i := slices.IndexFunc(rooms, func(v float64) bool { return v <= least+eps })
+	c := slices.Concat(in, g.out)[i]
+	area := rect{x: c.CX - c.R, y: c.CY - c.R, w: c.R * 2, h: c.R * 2, what: "", at: ""}
+	return area.named("circle", c.Name, nil, "").what
+}
+
 // regionOf is the region of the circles named in, telling a name that is no circle; false when there is one.
 func (l *layout) regionOf(at string, in []string) (region, bool) {
 	var g region
@@ -500,7 +544,8 @@ func (l *layout) addLabel(lb *label, at string) {
 		l.strays = append(l.strays, stray)
 		return
 	case !st.found:
-		l.problem(at, "diagram_label_no_room", who, names)
+		f := st.short
+		l.problem(at, "diagram_label_no_room", who, names, num(f.w), num(f.h), num(f.x), num(f.y), f.circle, num(f.by))
 		return
 	}
 	l.label(at, "", lb.Text, x, y, "middle", plain, lb.Strong)
@@ -538,6 +583,9 @@ func (l *layout) place(lb *label, g region) (x, y float64, st stack) {
 		best, st.x, st.top = g.most(xs, ys, w, h, mx, my)
 		// A region whose most room is eps or less holds no label: floe places none touching an edge.
 		st.found = best > eps
+		if !st.found {
+			st.short = g.shortOf(x0, y0, x1, y1, w, h, l.w, l.h)
+		}
 	}
 	n := st.next
 	st.next++
@@ -594,10 +642,11 @@ func (g region) most(xs, ys []float64, w, h, mx, my float64) (best, x, top float
 // try is a point a block is tried centred on, and the room it keeps there.
 type try struct{ x, y, room float64 }
 
-// pick is the most room of tries (0 when none has more) and the first try of the nearest to mx, my of those within
-// eps of it: room and nearness less than eps apart are one, measured from the most and the nearest, so that neither
-// a float's rounding nor the order the tries come in picks one.
+// pick is the most room of tries (negative when none has any, -Inf when there are none) and the first try of the
+// nearest to mx, my of those within eps of it: room and nearness less than eps apart are one, measured from the most
+// and the nearest, so that neither a float's rounding nor the order the tries come in picks one.
 func pick(tries []try, mx, my float64) (best, x, y float64) {
+	best = math.Inf(-1)
 	for _, s := range tries {
 		best = max(best, s.room)
 	}
@@ -620,6 +669,7 @@ type stack struct {
 	labels []*label
 	next   int
 	x, top float64
+	short  shortfall
 	tried  bool // false when the box of where the circles all are has no area in the canvas: the label sticks out
 	area   rect // that box, its ends to a hundredth: where a label sticking out is told to span
 	found  bool
