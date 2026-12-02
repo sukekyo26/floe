@@ -346,6 +346,10 @@ var messagesEN = map[string]string{
 	"icons_too_many_zips":      "%s icons come in %s alone; pass no more zips than that: %s",
 
 	// diagram: the parts' names, layout and raw SVG of a diagram; zoom: the toolbar and frame of a diagram or image that zooms
+	"diagram_laid_crossing":             "%s crosses %s at %s,%s; move the tree or graph that laid out either by its x and y",
+	"diagram_laid_overlap":              "%s overlaps %s on %s, spanning %s to %s and %s to %s; move the tree or graph that laid out either by its x and y",
+	"diagram_laid_straddle":             "%s straddles the edge of %s at %s %s, spanning %s to %s; move the tree or graph that laid out either by its x and y",
+	"diagram_laid_through":              "%s runs through %s; move the tree or graph that laid out either by its x and y",
 	"diagram_name_used":                 `the name "%s" is given before: give each part, row and node its own name`,
 	"diagram_name_unknown":              `edge: no part, row or node named "%s"`,
 	"diagram_graph_with_unknown":        `with: no box or icon of this graph named "%s"`,
@@ -356,10 +360,6 @@ var messagesEN = map[string]string{
 	"diagram_graph_inside":              `edge %s→%s: both ends are group "%s" or inside it; end the edge at a box, an icon or another group outside "%s"`,
 	"diagram_graph_among":               `edge %s→%s: %s can stand neither above group "%s" nor below it, as %s stands no lower than it and %s no higher; end the edge at a box or an icon in "%s"`,
 	"diagram_graph_long":                "graph: the edges of this diagram's graphs pass %d ranks between their ends, more than %d: split the diagram",
-	"diagram_graph_crossing":            "%s crosses %s of another graph at %s,%s; move one of the graphs by its x and y",
-	"diagram_graph_overlap":             "%s overlaps %s of another graph on %s, spanning %s to %s and %s to %s; move one of the graphs by its x and y",
-	"diagram_graph_through":             "%s runs through %s of another graph; move one of the graphs by its x and y",
-	"diagram_graph_straddle":            "%s straddles the edge of %s of another graph at %s %s, spanning %s to %s; move one of the graphs by its x and y",
 	"diagram_laid_high":                 "the %s sticks out of the %sx%s canvas on %s, spanning %s to %s: set the %s's %s to a number from %s to %s, or widen the canvas's %s to %s or more (or leave the %s out)",
 	"diagram_laid_high_at":              "the %s sticks out of the %sx%s canvas on %s, spanning %s to %s: set the %s's %s to %s, or widen the canvas's %s to %s or more (or leave the %s out)",
 	"diagram_laid_long":                 "the %s sticks out of the %sx%s canvas on %s, spanning %s to %s, %s long, too long for the canvas's %s: widen the canvas's %s to %s (or leave the %s out), and set the %s's %s to %s, 20 off each end",
