@@ -60,8 +60,10 @@ func (l *layout) checkPlacement() {
 	// compare only the parts that share a cell of a grid.
 	for i, a := range solids {
 		for _, b := range solids[i+1:] {
-			if shownRect(a).overlaps(shownRect(b)) {
-				l.tell("diagram_overlap", []placed{{a.at, a.graph}, {b.at, b.graph}}, a.what, b.what)
+			if sa, sb := shownRect(a), shownRect(b); sa.overlaps(sb) {
+				o := overlapAxis(sa, sb)
+				l.tell("diagram_overlap", []placed{{a.at, a.graph}, {b.at, b.graph}}, a.what, b.what, o.axis,
+					num(o.a[0]), num(o.a[1]), num(o.b[0]), num(o.b[1]))
 			}
 		}
 	}
@@ -99,6 +101,26 @@ func edgesCrossed(a, f rect) []edgeCrossed {
 		}
 	}
 	return out
+}
+
+// overlapTold is the axis an overlap is told on, and where each of the two spans on it.
+type overlapTold struct {
+	axis string
+	a, b [2]float64
+}
+
+// overlapAxis is the axis on which the least move parts a and b, rects as inspect shows them that overlap, x when y
+// needs no less beyond eps: a move is a sum of those numbers, off by float error.
+func overlapAxis(a, b rect) overlapTold {
+	move := func(axis int) float64 {
+		return min(a.lo(axis)+a.size(axis)-b.lo(axis), b.lo(axis)+b.size(axis)-a.lo(axis))
+	}
+	axis := 0
+	if move(1) < move(0)-eps {
+		axis = 1
+	}
+	span := func(r rect) [2]float64 { return [2]float64{r.lo(axis), r.lo(axis) + r.size(axis)} }
+	return overlapTold{[]string{"x", "y"}[axis], span(a), span(b)}
 }
 
 // checkEdges reports edges running through boxes, labels or frame headings: an edge across a label hides part
@@ -258,8 +280,8 @@ var graphKeys = map[string]string{
 // at the one a tree laid out written last so; when graphs laid them all out, at the first's graph, in the words that
 // say to move it. Two things or more of one graph meet only by a fault of its layout, which no writer can mend:
 // floe's failure.
-// LIMIT: a mistake two things make named in the same words twice (two boxes of one text) told at one place is told
-// once (usererr.Tell), where it was told at each before; name them if one comes to need both.
+// LIMIT: a mistake two things make named in the same words twice (two boxes of one text) told at one place with the
+// same numbers is told once (usererr.Tell), where it was told at each before; name them if one comes to need both.
 func (l *layout) tell(key string, things []placed, args ...any) {
 	at, hand, last := -1, false, 0
 	for i, t := range things {

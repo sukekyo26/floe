@@ -114,7 +114,7 @@ func TestDiagramMistakes(t *testing.T) {
 	// At the box key of the item /parts/1, written after the box it overlaps; the icons' once, at no place, where
 	// Sorted puts those of no place: after d.yaml's, as the first diagram's mistake is d.yaml's.
 	want := lines(
-		`d.yaml:7:110: box "A" overlaps box "B"`,
+		`d.yaml:7:110: box "A" overlaps box "B" on y, spanning 20 to 60 and 30 to 70`,
 		`floe: there is no directory for icons, as HOME is not an absolute path; set FLOE_ICONS_DIR to an absolute path`,
 	)
 	noDir := none
@@ -212,7 +212,7 @@ func TestOwnPartDiagrams(t *testing.T) {
 	overlap := `{width: 300, height: 100, title: o, parts: [{box: {x: 20, y: 20, w: 80, h: 40, rows: [A]}}, ` +
 		`{box: {x: 40, y: 30, w: 80, h: 40, rows: [B]}}]}`
 	for _, tt := range []struct{ src, want string }{
-		{"lang: en\ntemplate: mine\ntwo:\n  a: " + boxSpec + "\n  b: " + overlap + "\n", `d.yaml:5:98: box "A" overlaps box "B"`},
+		{"lang: en\ntemplate: mine\ntwo:\n  a: " + boxSpec + "\n  b: " + overlap + "\n", `d.yaml:5:98: box "A" overlaps box "B" on y, spanning 20 to 60 and 30 to 70`},
 		{"lang: en\ntemplate: mine\npic: {x: 1}\n", lines(
 			`d.yaml:3:1: missing properties 'title', 'parts'`,
 			`d.yaml:3:10: additional properties 'x' not allowed`,

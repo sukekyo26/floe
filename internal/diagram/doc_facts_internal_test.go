@@ -36,6 +36,7 @@ func TestDiagramDocFacts(t *testing.T) {
 		{"| `size` | a size | " + num(iconSize(&icon{})) + " |", 1},
 		{"the middle of the bar, " + num(barH) + " tall", 1},
 		{"below the icon, " + strconv.Itoa(iconLabelY-labelTop) + " under it and " + strconv.Itoa(labelH) + " tall", 1},
+		{"is checked as " + num(214.285714) + " to " + num(hundredths(214.285714)+hundredths(71.428571)) + " and overlaps one at " + num(285.714286), 1},
 		{"by its box, " + num(labelWidth(Text{}, false)/2) + " wider each side than its text", 1},
 		{en.Msg("diagram_too_narrow", `box "a"`, "A long title here", "", "<n>"), 1},
 		{en.Msg("diagram_outside", labelWho(ab, Text{"en": "HTTPS-LONG-LABEL"}, labelClass(false)), "<w>", "<h>"), 1},
@@ -45,8 +46,8 @@ func TestDiagramDocFacts(t *testing.T) {
 		{"runs through " + labelWho(db, Text{"en": "RDS"}, labelClass(false)), 1},
 		{"Its length along the line: " + markerLengths(), 1},
 		{en.Msg("diagram_runs_through", `edge "a"→"c"`, `box "b"`), 1},
-		{en.Msg("diagram_overlap", `box "a"`, `the heading of frame "F"`), 1},
-		{en.Msg("diagram_overlap", `the icon of frame "G"`, `box "a"`), 1},
+		{en.Msg("diagram_overlap", `box "a"`, `the heading of frame "F"`, "x", "<n>", "<n>", "<n>", "<n>"), 1},
+		{en.Msg("diagram_overlap", `the icon of frame "G"`, `box "a"`, "x", "<n>", "<n>", "<n>", "<n>"), 1},
 		{en.Msg("diagram_straddle", `box "a"`, `frame "F"`, "x", "<n>", "<n>", "<n>"), 1},
 	} {
 		if got := strings.Count(doc, q.text); got != q.times {

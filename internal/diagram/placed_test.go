@@ -65,6 +65,11 @@ func TestPlacedAsShown(t *testing.T) {
 		{"a shared run from a shared label's side", spec("600", "200", joined("150.46", "128.464", "200", "120")...), ""},
 
 		{"boxes overlapping as shown", spec("400", "100", "box: { x: 20.005, y: 20, w: 100.005, rows: [A] }", "box: { x: 120.014, y: 20, rows: [B] }"), "overlaps"},
+		{
+			"boxes a seventh of 500 wide",
+			spec("400", "60", "box: { name: thu, x: 234.285714, y: 10, w: 71.428571, h: 40, rows: [thu] }", "box: { name: fri, x: 305.714285, y: 10, w: 71.428571, h: 40, rows: [fri] }"),
+			`box "thu" overlaps box "fri" on x, spanning 234.29 to 305.72 and 305.71 to 377.14`,
+		},
 		{"boxes overlapping", spec("400", "60", "box: { x: 20, y: 20, w: 100.12, rows: [A] }", "box: { x: 120.11, y: 20, rows: [B] }"), "overlaps"},
 		{"a frame's edge across a box as shown", spec("400", "200", "frame: { x: 105.014, y: 10, w: 100, h: 100, label: F }", "box: { x: 5.006, y: 40, w: 100.006, h: 40, rows: [A] }"), "straddles"},
 		{"a label off a circle", spec("400", "200", "circle: { name: A, cx: 100.3, cy: 100, r: 50 }", "label: { text: Mon, in: [A], x: 114.5, y: 131.01, plain: true }"), "is not all inside"},
