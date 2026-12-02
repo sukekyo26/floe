@@ -159,10 +159,15 @@ func (l *layout) laidOutside(s *laidSpan, canvas rect) {
 		return
 	}
 	var at [2]float64
-	if p := l.s.Parts[part]; p.Tree != nil {
+	switch p := l.s.Parts[part]; {
+	case p.Tree != nil:
 		at = [2]float64{p.Tree.X, p.Tree.Y}
-	} else if p.Graph != nil {
+	case p.Graph != nil:
 		at = [2]float64{p.Graph.X, p.Graph.Y}
+	default:
+		//nolint:err113 // floe's own
+		l.fail(fmt.Errorf("diagram: %s laid out parts off the canvas, and is no tree or graph", s.at))
+		return
 	}
 	written := [2]bool{l.s.Width != 0, l.s.Height != 0}
 	for _, o := range out {
@@ -176,7 +181,9 @@ func (l *layout) laidOutside(s *laidSpan, canvas rect) {
 		switch {
 		case !written[axis]:
 			l.problem(s.at, "diagram_laid_open", append(told, o.axis, num(least))...)
-		case long > size+eps || least > most: // no x or y of hundredths brings them in
+		// LIMIT: no x or y of hundredths brings in a span as long as the canvas at inspect's numbers when the least is
+		// rounded up past the most (width 119.99, a tree's x 50.225); it is told too long, the length then the size.
+		case long > size+eps || least > most:
 			grown := math.Ceil((raw[1]-raw[0])*100-1e-6)/100 + 40
 			l.problem(s.at, "diagram_laid_long", append(told, num(long), num(size), name, num(grown), o.axis, num(least+20))...)
 		case o.lo < -eps:

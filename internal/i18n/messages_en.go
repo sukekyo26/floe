@@ -355,7 +355,7 @@ var messagesEN = map[string]string{
 	"diagram_graph_through":      "%s runs through %s of another graph; move one of the graphs by its x and y",
 	"diagram_graph_straddle":     "%s straddles the edge of %s of another graph at %s %s, spanning %s to %s; move one of the graphs by its x and y",
 	"diagram_laid_high":          "the %s sticks out of the %sx%s canvas on %s, spanning %s to %s: set its %s to a number from %s to %s, or widen the canvas's %s to %s or more (or leave it out)",
-	"diagram_laid_long":          "the %s sticks out of the %sx%s canvas on %s, spanning %s to %s, %s long, more than the canvas's %s: widen the canvas's %s to %s (or leave it out), and set its %s to %s, 20 off each end",
+	"diagram_laid_long":          "the %s sticks out of the %sx%s canvas on %s, spanning %s to %s, %s long, too long for the canvas's %s: widen the canvas's %s to %s (or leave it out), and set its %s to %s, 20 off each end",
 	"diagram_laid_low":           "the %s sticks out of the %sx%s canvas on %s, spanning %s to %s: set its %s to a number from %s to %s",
 	"diagram_laid_open":          "the %s sticks out of the %sx%s canvas on %s, spanning %s to %s: set its %s to %s or more",
 	"diagram_end_kind":           `edge: "%s" is a %s, which no edge can end at: end it at a box, a table or its named row, an icon, a frame, a bar, a dot or a point`,

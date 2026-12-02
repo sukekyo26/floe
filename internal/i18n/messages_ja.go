@@ -343,7 +343,7 @@ var messagesJA = map[string]string{
 	"diagram_graph_through":      "%sが別の graph の%sを通っています。どちらかの graph の x・y を動かしてください",
 	"diagram_graph_straddle":     "%sが別の graph の%sの %s %s の縁をまたいでいます（%s から %s まで）。どちらかの graph の x・y を動かしてください",
 	"diagram_laid_high":          "その %s が %s×%s のキャンバスからはみ出しています（%s で %s から %s まで）。その %s を %s から %s までにするか、キャンバスの %s を %s 以上に広げて（か省いて）ください",
-	"diagram_laid_long":          "その %s が %s×%s のキャンバスからはみ出しています（%s で %s から %s まで、長さ %s。キャンバスの %s より長い）。キャンバスの %s を %s に広げて（か省いて）、その %s を %s にしてください（両端を 20 空けます）",
+	"diagram_laid_long":          "その %s が %s×%s のキャンバスからはみ出しています（%s で %s から %s まで、長さ %s。キャンバスの %s には長すぎます）。キャンバスの %s を %s に広げて（か省いて）、その %s を %s にしてください（両端を 20 空けます）",
 	"diagram_laid_low":           "その %s が %s×%s のキャンバスからはみ出しています（%s で %s から %s まで）。その %s を %s から %s までにしてください",
 	"diagram_laid_open":          "その %s が %s×%s のキャンバスからはみ出しています（%s で %s から %s まで）。その %s を %s 以上にしてください",
 	"diagram_end_kind":           "edge: 「%s」は %s で、線の端にできません。box・table かその名前の付いた行・icon・frame・bar・dot・点で終えてください",

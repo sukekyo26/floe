@@ -214,7 +214,7 @@ func TestTreeOutside(t *testing.T) {
 		{
 			"longer than the canvas",
 			"title: T\nwidth: 100\nheight: 150\nparts:\n" + tree("20", "10"),
-			`s.yaml:5:5: the tree sticks out of the 100x150 canvas on x, spanning -40 to 80, 120 long, more than the canvas's 100: ` +
+			`s.yaml:5:5: the tree sticks out of the 100x150 canvas on x, spanning -40 to 80, 120 long, too long for the canvas's 100: ` +
 				`widen the canvas's width to 160 (or leave it out), and set its x to 80, 20 off each end`,
 			[]string{"title: T\nwidth: 160\nheight: 150\nparts:\n" + tree("80", "10"), "title: T\nheight: 150\nparts:\n" + tree("80", "10")},
 		},
@@ -222,10 +222,18 @@ func TestTreeOutside(t *testing.T) {
 			// Each axis by its own size: the width written, the height left out.
 			"the width written, the height left out",
 			"title: T\nwidth: 100\nparts:\n" + tree("20", "-10"),
-			"s.yaml:4:5: the tree sticks out of the 100x108 canvas on x, spanning -40 to 80, 120 long, more than the canvas's 100: " +
+			"s.yaml:4:5: the tree sticks out of the 100x108 canvas on x, spanning -40 to 80, 120 long, too long for the canvas's 100: " +
 				"widen the canvas's width to 160 (or leave it out), and set its x to 80, 20 off each end\n" +
 				"s.yaml:4:5: the tree sticks out of the 100x108 canvas on y, spanning -10 to 88: set its y to 0 or more",
 			[]string{"title: T\nwidth: 160\nparts:\n" + tree("80", "0")},
+		},
+		{
+			// As long as the canvas at inspect's numbers, but no x of hundredths brings it in (LIMIT in laidOutside).
+			"as long as the canvas, no x bringing it in",
+			"title: T\nwidth: 119.99\nheight: 150\nparts:\n" + tree("50.225", "10"),
+			`s.yaml:5:5: the tree sticks out of the 119.99x150 canvas on x, spanning -9.77 to 110.22, 119.99 long, too long for the canvas's 119.99: ` +
+				`widen the canvas's width to 160 (or leave it out), and set its x to 80, 20 off each end`,
+			[]string{"title: T\nwidth: 160\nheight: 150\nparts:\n" + tree("80", "10")},
 		},
 		{
 			"an x of 3 decimals",
@@ -236,7 +244,7 @@ func TestTreeOutside(t *testing.T) {
 		{
 			"two trees",
 			"title: T\nwidth: 100\nparts:\n" + tree("20", "10") + "  - tree:\n      x: 90\n      y: 150\n      root: { rows: [D], children: [{ rows: [E] }] }\n",
-			"s.yaml:4:5: the tree sticks out of the 100x268 canvas on x, spanning -40 to 80, 120 long, more than the canvas's 100: " +
+			"s.yaml:4:5: the tree sticks out of the 100x268 canvas on x, spanning -40 to 80, 120 long, too long for the canvas's 100: " +
 				"widen the canvas's width to 160 (or leave it out), and set its x to 80, 20 off each end\n" +
 				"s.yaml:5:5: the tree sticks out of the 100x268 canvas on x, spanning 66 to 114: " +
 				"set its x to a number from 24 to 76, or widen the canvas's width to 114 or more (or leave it out)",
@@ -245,7 +253,7 @@ func TestTreeOutside(t *testing.T) {
 		{
 			"a tree and a box by hand",
 			"title: T\nwidth: 100\nparts:\n" + tree("20", "10") + "  - box: { x: 70, y: 150, w: 60, rows: [H] }\n",
-			"s.yaml:4:5: the tree sticks out of the 100x199 canvas on x, spanning -40 to 80, 120 long, more than the canvas's 100: " +
+			"s.yaml:4:5: the tree sticks out of the 100x199 canvas on x, spanning -40 to 80, 120 long, too long for the canvas's 100: " +
 				"widen the canvas's width to 160 (or leave it out), and set its x to 80, 20 off each end\n" +
 				`s.yaml:5:5: box "H" sticks out of the 100x199 canvas on x, spanning 70 to 130`,
 			nil,
@@ -317,7 +325,7 @@ func TestTreeMistakes(t *testing.T) {
 		},
 		{
 			"  - tree:\n      x: 10\n      y: 10\n      direction: right\n      root: { rows: [R] }\n      left:\n        - rows: [L]\n          children:\n            - rows: [Long node past the bottom of the canvas, b, c, d, e, f, g, h, i, j, k, l]\n",
-			`s.yaml:5:5: the tree sticks out of the 400x200 canvas on y, spanning 10 to 226, 216 long, more than the canvas's 200: widen the canvas's height to 256 (or leave it out), and set its y to 20, 20 off each end`,
+			`s.yaml:5:5: the tree sticks out of the 400x200 canvas on y, spanning 10 to 226, 216 long, too long for the canvas's 200: widen the canvas's height to 256 (or leave it out), and set its y to 20, 20 off each end`,
 		},
 		// A left node and a box written by hand: at the box, written before the tree or after.
 		{
