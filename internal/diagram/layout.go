@@ -142,7 +142,7 @@ type layout struct {
 	// what is drawn reaches, so that each check and the drawing read the canvas they are told of.
 	w, h float64
 	// Labels placed by their region that had none of it in the canvas, told sticking out by checkPlacement, once
-	// the canvas is known; only what and at are kept.
+	// the canvas is known, as spanning the box of where the circles of the region all are.
 	strays []rect
 }
 

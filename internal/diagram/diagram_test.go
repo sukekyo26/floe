@@ -238,7 +238,7 @@ func TestLayoutMistakes(t *testing.T) {
 			"  - edge: { from: [10, 100], to: [390, 100] }\n  - edge: { from: [200, 10], to: [200, 190] }",
 			"s.yaml:6:5: edge [10,100]→[390,100] crosses edge [200,10]→[200,190] at 200,100; move one of them, or add crossing: true to one written by hand if it cannot be avoided",
 		},
-		{"  - label: { text: hi, x: 500, y: 20 }", `s.yaml:5:5: label "hi" sticks out of the 400x200 canvas`},
+		{"  - label: { text: hi, x: 500, y: 20 }", `s.yaml:5:5: label "hi" sticks out of the 400x200 canvas on x, spanning 487.8 to 512.2`},
 		{
 			"  - circle: { name: a, cx: 100, cy: 100, r: 60 }\n  - label: { text: a long label here, x: 100, y: 100, in: [a] }",
 			`s.yaml:6:5: label "a long label here" is not all inside a and outside the other circles: move it, or leave out x and y for floe to place it`,
@@ -304,7 +304,7 @@ func TestLayoutMistakes(t *testing.T) {
 		},
 		{
 			"  - frame: { x: 10, y: 10, w: 250, h: 150 }\n  - frame: { x: 300, y: 100, w: 150, h: 40 }\n  - box: { x: 0, y: 140, w: 80, h: 40, rows: [A] }",
-			"s.yaml:6:5: frame 300,100 150x40 sticks out of the 400x200 canvas\ns.yaml:7:5: box \"A\" straddles the edge of frame 10,10 250x150 at x 10, spanning 0 to 80\ns.yaml:7:5: box \"A\" straddles the edge of frame 10,10 250x150 at y 160, spanning 140 to 180",
+			"s.yaml:6:5: frame 300,100 150x40 sticks out of the 400x200 canvas on x, spanning 300 to 450\ns.yaml:7:5: box \"A\" straddles the edge of frame 10,10 250x150 at x 10, spanning 0 to 80\ns.yaml:7:5: box \"A\" straddles the edge of frame 10,10 250x150 at y 160, spanning 140 to 180",
 		},
 		// A label's text is empty in no language, wherever a key takes one; rows and a table's title may be.
 		{"  - box: { name: a, x: 10, y: 30, w: 60, h: 30, rows: [a] }\n  - edge: { from: a, to: [200, 45], label: \"\" }", "s.yaml:6:44: minLength: got 0, want 1"},
@@ -332,7 +332,7 @@ func TestLayoutMistakes(t *testing.T) {
 			"  - circle: { name: A, cx: 150, cy: 100, r: 20 }\n  - label: { text: a much longer label than fits, in: [A] }",
 			"s.yaml:6:5: label \"a much longer label than fits\" finds no room inside A and outside the other circles: make that area larger, or the text shorter",
 		},
-		{"  - circle: { cx: 390, cy: 100, r: 20 }", "s.yaml:5:5: circle 370,80 40x40 sticks out of the 400x200 canvas"},
+		{"  - circle: { cx: 390, cy: 100, r: 20 }", "s.yaml:5:5: circle 370,80 40x40 sticks out of the 400x200 canvas on x, spanning 370 to 410"},
 		// A label at x and y whose corner is on the circle's edge is in, wherever the circle stands; one 0.01 out is not.
 		{"  - circle: { name: A, cx: 100.3, cy: 100, r: 50 }\n  - label: { text: Mon, in: [A], x: 114.5, y: 131, plain: true }", ""},
 		{"  - circle: { name: A, cx: 117.3, cy: 100, r: 50 }\n  - label: { text: Mon, in: [A], x: 131.5, y: 131, plain: true }", ""},
@@ -424,8 +424,8 @@ func TestLayoutMistakes(t *testing.T) {
 		},
 		{"  - label: { text: L, x: 200, y: 100 }\n  - edge: { from: [100, 100], to: [300, 100] }", `s.yaml:6:5: edge [100,100]→[300,100] runs through label "L"; move one of them, or, if the edge running through is written by hand, go round it by via`},
 		{"  - box: { x: 20, y: 20, w: 80, h: 20, rows: [A, B] }", `s.yaml:5:5: box "A": its text needs a height of 46px or more; the box has 20px`},
-		{"  - box: { x: 20, y: -5, w: 60, h: 40, rows: [A] }", `s.yaml:5:5: box "A" sticks out of the 400x200 canvas`},
-		{"  - box: { x: 20, y: 180, w: 60, h: 40, rows: [A] }", `s.yaml:5:5: box "A" sticks out of the 400x200 canvas`},
+		{"  - box: { x: 20, y: -5, w: 60, h: 40, rows: [A] }", `s.yaml:5:5: box "A" sticks out of the 400x200 canvas on y, spanning -5 to 35`},
+		{"  - box: { x: 20, y: 180, w: 60, h: 40, rows: [A] }", `s.yaml:5:5: box "A" sticks out of the 400x200 canvas on y, spanning 180 to 220`},
 		{"  - edge: { from: [10, 10], to: [10, 10] }", "s.yaml:5:5: edge [10,10]→[10,10] starts where it ends: end it at another part or point"},
 		{
 			"  - box: { name: a, x: 100, y: 20, w: 80, h: 29, rows: [a] }\n  - edge: { from: a, fromSide: left, to: a, toSide: left }",
@@ -1161,16 +1161,23 @@ func TestVennBounded(t *testing.T) {
 	if got, mistakes := draw(t, far, inspect); mistakes != "" || !strings.Contains(got, `label "x" 998991.4,141`) {
 		t.Errorf("a region far from 0 = %s %s, want the label placed", got, mistakes)
 	}
-	// A region that only touches the canvas has no room in it and sticks out; one with some of the canvas looks for
-	// room there.
+	// A region that only touches the canvas has no room in it and sticks out, spanning where its circles all are;
+	// one with some of the canvas looks for room there.
 	for _, tt := range []struct{ circle, want string }{
-		{"cx: -100.5, cy: 100, r: 100.5", `s.yaml:6:5: label "x" sticks out of the 400x200 canvas`},
+		{"cx: -100.5, cy: 100, r: 100.5", `s.yaml:6:5: label "x" sticks out of the 400x200 canvas on x, spanning -201 to 0`},
 		{"cx: 0.5, cy: 100, r: 1.5", `s.yaml:6:5: label "x" finds no room inside c`},
 	} {
 		src := head + "  - circle: { name: c, " + tt.circle + " }\n  - label: { text: x, in: [c] }\n"
 		if _, got := draw(t, src, render("en")); !strings.Contains(got, tt.want) {
 			t.Errorf("a circle of %s = %q, want %q", tt.circle, got, tt.want)
 		}
+	}
+	// Where the circles all are is compared at the numbers inspect shows: an overlap of 0.004 left of the canvas is
+	// none, and its label finds no room, not sticking out on no axis.
+	thin := head + "  - circle: { name: a, cx: -50, cy: 100, r: 50 }\n  - circle: { name: b, cx: 49.996, cy: 100, r: 50 }\n" +
+		"  - label: { text: x, in: [a, b] }\n"
+	if _, got := draw(t, thin, render("en")); !strings.Contains(got, `label "x" finds no room inside a, b`) {
+		t.Errorf("circles overlapping by 0.004 left of the canvas = %q, want no room", got)
 	}
 }
 
@@ -1235,11 +1242,16 @@ func TestCanvasLeftOut(t *testing.T) {
 	}
 
 	for _, c := range []struct{ parts, want string }{
-		{"  - box: { x: -10, y: 20, rows: [Write] }\n", `s.yaml:3:5: box "Write" sticks out of the 90x69 canvas`},
-		{"  - box: { x: -200, y: -100, rows: [Write] }\n", `s.yaml:3:5: box "Write" sticks out of the 20x20 canvas`},
+		{"  - box: { x: -10, y: 20, rows: [Write] }\n", `s.yaml:3:5: box "Write" sticks out of the 90x69 canvas on x, spanning -10 to 70`},
+		{
+			"  - box: { x: -200, y: -100, rows: [Write] }\n",
+			"s.yaml:3:5: box \"Write\" sticks out of the 20x20 canvas on x, spanning -200 to -120\n" +
+				"s.yaml:3:5: box \"Write\" sticks out of the 20x20 canvas on y, spanning -100 to -71",
+		},
 		{
 			"  - circle: { name: a, cx: -200, cy: 50, r: 50 }\n  - label: { text: x, in: [a] }\n",
-			"s.yaml:3:5: circle \"a\" sticks out of the 20x120 canvas\ns.yaml:4:5: label \"x\" sticks out of the 20x120 canvas",
+			"s.yaml:3:5: circle \"a\" sticks out of the 20x120 canvas on x, spanning -250 to -150\n" +
+				"s.yaml:4:5: label \"x\" sticks out of the 20x120 canvas on x, spanning -250 to -150",
 		},
 		// Coordinates and sizes stand within a million either way, the schema refusing past it; at a million, the
 		// layout checks the part as any other.
@@ -1250,7 +1262,8 @@ func TestCanvasLeftOut(t *testing.T) {
 		},
 		{
 			"  - box: { x: 20, y: 20, w: 100, h: 40, rows: [A] }\n  - circle: { name: c, cx: -1000000, cy: 50, r: 1000000 }\n",
-			`s.yaml:4:5: circle "c" sticks out of the 140x1000070 canvas`,
+			"s.yaml:4:5: circle \"c\" sticks out of the 140x1000070 canvas on x, spanning -2000000 to 0\n" +
+				"s.yaml:4:5: circle \"c\" sticks out of the 140x1000070 canvas on y, spanning -999950 to 1000050",
 		},
 	} {
 		_, got := draw(t, "title: T\nparts:\n"+c.parts, render("en"))

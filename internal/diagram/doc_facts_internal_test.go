@@ -39,7 +39,7 @@ func TestDiagramDocFacts(t *testing.T) {
 		{"is checked as " + num(214.285714) + " to " + num(hundredths(214.285714)+hundredths(71.428571)) + " and overlaps one at " + num(285.714286), 1},
 		{"by its box, " + num(labelWidth(Text{}, false)/2) + " wider each side than its text", 1},
 		{en.Msg("diagram_too_narrow", `box "a"`, "A long title here", "", "<n>"), 1},
-		{en.Msg("diagram_outside", labelWho(ab, Text{"en": "HTTPS-LONG-LABEL"}, labelClass(false)), "<w>", "<h>"), 1},
+		{en.Msg("diagram_outside", labelWho(ab, Text{"en": "HTTPS-LONG-LABEL"}, labelClass(false)), "<w>", "<h>", "x", "-<n>", "<m>"), 1},
 		{labelWho(ab, Text{"en": "HTTPS"}, labelClass(false)) + " 80,5.5 46x18", 1},
 		{labelWho(ab, Text{"en": "HTTPS"}, labelClass(false)) + "`", 1},
 		{"`" + labelWho("", Text{"en": "HTTPS"}, labelClass(false)) + "`", 1},

@@ -148,7 +148,7 @@ func TestDiagramInStack(t *testing.T) {
 		t.Errorf("draws %d diagrams in a stack, want 2", got)
 	}
 	bad := head + "      - details: {title: d, parts: [{diagram: " + box("400") + "}]}\n"
-	if got, want := drawn(t, k, bad, none), `d.yaml:6:91: box "pic" sticks out of the 300x100 canvas`; got != want {
+	if got, want := drawn(t, k, bad, none), `d.yaml:6:91: box "pic" sticks out of the 300x100 canvas on x, spanning 20 to 420`; got != want {
 		t.Errorf("told %s, want %s", got, want)
 	}
 }

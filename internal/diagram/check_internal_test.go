@@ -91,3 +91,39 @@ func TestEdgesCrossed(t *testing.T) {
 		t.Error("no rectangle straddled the frame")
 	}
 }
+
+// A part sticks out on each axis it is not inside the canvas on, spanning where it is on that axis; on none
+// exactly when inside holds.
+func TestOutsideOn(t *testing.T) {
+	t.Parallel()
+
+	c := rect{x: 0, y: 0, w: 200, h: 100} //nolint:exhaustruct_v5 // the canvas
+	for _, tt := range []struct {
+		name string
+		a    rect
+		want []stickOut
+	}{
+		{"left", rect{x: -12, y: 10, w: 60, h: 30}, []stickOut{{"x", -12, 48}}},                       //nolint:exhaustruct_v5 // its place
+		{"right", rect{x: 150, y: 10, w: 80, h: 30}, []stickOut{{"x", 150, 230}}},                     //nolint:exhaustruct_v5 // its place
+		{"top", rect{x: 10, y: -5, w: 60, h: 30}, []stickOut{{"y", -5, 25}}},                          //nolint:exhaustruct_v5 // its place
+		{"bottom", rect{x: 10, y: 80, w: 60, h: 30}, []stickOut{{"y", 80, 110}}},                      //nolint:exhaustruct_v5 // its place
+		{"a corner", rect{x: 180, y: 90, w: 40, h: 20}, []stickOut{{"x", 180, 220}, {"y", 90, 110}}},  //nolint:exhaustruct_v5 // its place
+		{"both sides", rect{x: -10, y: 10, w: 300, h: 30}, []stickOut{{"x", -10, 290}}},               //nolint:exhaustruct_v5 // its place
+		{"on the edges", rect{x: 0, y: 0, w: 200, h: 100}, nil},                                       //nolint:exhaustruct_v5 // its place
+		{"off by float error", rect{x: 0.1, y: 0, w: 199.9 + 1e-12, h: 100}, nil},                     //nolint:exhaustruct_v5 // its place
+		{"a hundredth out", rect{x: -0.01, y: 0, w: 10, h: 10}, []stickOut{{"x", -0.01, -0.01 + 10}}}, //nolint:exhaustruct_v5 // its place
+	} {
+		if got := outsideOn(tt.a, c); !slices.Equal(got, tt.want) {
+			t.Errorf("%s: %v, want %v", tt.name, got, tt.want)
+		}
+	}
+
+	r := rand.New(rand.NewPCG(5, 61)) //nolint:gosec // a test's fixed draws
+	for range 10000 {
+		at := func() float64 { return float64(r.IntN(30000)-5000) / 100 }
+		a := rect{x: at(), y: at(), w: float64(r.IntN(30000)) / 100, h: float64(r.IntN(30000)) / 100} //nolint:exhaustruct_v5 // its place
+		if got := outsideOn(a, c); (len(got) == 0) != a.inside(c) {
+			t.Errorf("%v: sticks out on %v, inside %v", a, got, a.inside(c))
+		}
+	}
+}

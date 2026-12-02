@@ -5,9 +5,9 @@ bounds.yaml:10:25: maximum: got 1.000001×10⁰⁶, want 1×10⁰⁶
 bounds.yaml:10:37: minimum: got -1.000001×10⁰⁶, want -1×10⁰⁶
 bounds.yaml:10:50: maximum: got 1.000001×10⁰⁶, want 1×10⁰⁶
 bounds.yaml:11:48: maximum: got 1×10¹⁷, want 1×10⁰⁶
-far.yaml:19:15: circle "a" sticks out of the 400x300 canvas
-far.yaml:20:15: label "A" sticks out of the 400x300 canvas
-far.yaml:26:15: circle "a" sticks out of the 400x300 canvas
+far.yaml:19:15: circle "a" sticks out of the 400x300 canvas on x, spanning -201 to 0
+far.yaml:20:15: label "A" sticks out of the 400x300 canvas on x, spanning -201 to 0
+far.yaml:26:15: circle "a" sticks out of the 400x300 canvas on x, spanning -1 to 2
 far.yaml:27:15: label "A" finds no room inside a and outside the other circles: make that area larger, or the text shorter
 groups.yaml:24:29: edge "api"→"server": both ends are group "server" or inside it; end the edge at a box, an icon or another group outside "server"
 groups.yaml:25:29: edge "x"→"server": "x" can stand neither above group "server" nor below it, as "api" stands no lower than it and "store" no higher; end the edge at a box or an icon in "server"
@@ -37,9 +37,9 @@ bounds.yaml:11:48: maximum: got 1×10¹⁷, want 1×10⁰⁶
 $ floe render --out-dir $TMP/pages/far.yaml far.yaml
 exit 1
 --- stderr
-far.yaml:19:15: circle "a" sticks out of the 400x300 canvas
-far.yaml:20:15: label "A" sticks out of the 400x300 canvas
-far.yaml:26:15: circle "a" sticks out of the 400x300 canvas
+far.yaml:19:15: circle "a" sticks out of the 400x300 canvas on x, spanning -201 to 0
+far.yaml:20:15: label "A" sticks out of the 400x300 canvas on x, spanning -201 to 0
+far.yaml:26:15: circle "a" sticks out of the 400x300 canvas on x, spanning -1 to 2
 far.yaml:27:15: label "A" finds no room inside a and outside the other circles: make that area larger, or the text shorter
 $ floe render --out-dir $TMP/pages/groups.yaml groups.yaml
 exit 1
@@ -90,9 +90,9 @@ bounds.yaml:10:25: maximum: got 1.000001×10⁰⁶, want 1×10⁰⁶
 bounds.yaml:10:37: minimum: got -1.000001×10⁰⁶, want -1×10⁰⁶
 bounds.yaml:10:50: maximum: got 1.000001×10⁰⁶, want 1×10⁰⁶
 bounds.yaml:11:48: maximum: got 1×10¹⁷, want 1×10⁰⁶
-far.yaml:19:15: circle "a" sticks out of the 400x300 canvas
-far.yaml:20:15: label "A" sticks out of the 400x300 canvas
-far.yaml:26:15: circle "a" sticks out of the 400x300 canvas
+far.yaml:19:15: circle "a" sticks out of the 400x300 canvas on x, spanning -201 to 0
+far.yaml:20:15: label "A" sticks out of the 400x300 canvas on x, spanning -201 to 0
+far.yaml:26:15: circle "a" sticks out of the 400x300 canvas on x, spanning -1 to 2
 far.yaml:27:15: label "A" finds no room inside a and outside the other circles: make that area larger, or the text shorter
 groups.yaml:24:29: edge "api"→"server": both ends are group "server" or inside it; end the edge at a box, an icon or another group outside "server"
 groups.yaml:25:29: edge "x"→"server": "x" can stand neither above group "server" nor below it, as "api" stands no lower than it and "store" no higher; end the edge at a box or an icon in "server"
