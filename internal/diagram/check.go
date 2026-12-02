@@ -438,28 +438,62 @@ func (g region) roomOf(r rect) float64 {
 	return least
 }
 
-// shortfall is how a region holds no room for a label: the size of the labels of the region, stacked; where they
-// have the most room, their middle; how much room they lack there; and the circle whose edge lacks it.
+// shortfall is how a region of circles that overlap holds no room for a label: the size of the labels of the
+// region, stacked; where they have the most room, their middle; the circle whose edge leaves them the least room
+// there; and how much room they lack there, to the hundredth above it (and so above eps), so that as much more room
+// there is room enough. Grown by it, a circle may move the point of most room, which a grid tries, and leave a
+// little short again (LIMIT in shortAt).
 type shortfall struct {
 	w, h, x, y, by float64
 	circle         string
 }
 
-// shortOf is the shortfall of labels w by h in g, tried at the points of a grid between x0, y0 and x1, y1, the ends
-// of where the circles of in all are (or of the gap between them when they do not overlap), within a canvas cw by
-// ch; on an axis with no such point, at the middle of the two ends.
-// LIMIT: with no point in the canvas, the middle is told, off the canvas; the circles stick out and are told so too.
-func (g region) shortOf(x0, y0, x1, y1, w, h, cw, ch float64) shortfall {
-	mx, my := (x0+x1)/2, (y0+y1)/2
-	at := func(a, b, mid, size float64) []float64 {
-		if ps := grid(min(a, b), max(a, b), mid, size); ps != nil {
+// noRoom is why labels w by h find no room in g, tried at xs and ys with the most room, best, at x, top: two circles
+// of in apart, or else the shortfall there. With no point on an axis, the most room is measured at the middle of
+// the circles there, mx or my.
+func (g region) noRoom(xs, ys []float64, best, x, top, w, h, mx, my float64) ([]circle, shortfall) {
+	if two := g.apart(); two != nil {
+		return two, shortfall{w: w, h: h, x: 0, y: 0, by: 0, circle: ""}
+	}
+	if xs == nil || ys == nil {
+		orMid := func(ps []float64, mid float64) []float64 {
+			if ps == nil {
+				return []float64{mid}
+			}
 			return ps
 		}
-		return []float64{mid}
+		best, x, top = g.most(orMid(xs, mx), orMid(ys, my), w, h, mx, my)
 	}
-	best, x, top := g.most(at(x0, x1, mx, cw), at(y0, y1, my, ch), w, h, mx, my)
+	return nil, g.shortAt(best, x, top, w, h)
+}
+
+// shortAt is the shortfall of labels w by h whose most room in g, best, is at x, top.
+// LIMIT: the room is measured at the points of a grid 4 apart, which move as a circle grows; mended by what is told,
+// a label may be short by a little at another point. Told "or more", the words do not say it is enough.
+func (g region) shortAt(best, x, top, w, h float64) shortfall {
 	box := rect{x: x - w/2, y: top, w: w, h: h, what: "", at: ""}
-	return shortfall{w: w, h: h, x: x, y: top + h/2, by: -best, circle: g.leastAt(box)}
+	return shortfall{w: w, h: h, x: x, y: top + h/2, by: math.Floor((eps-best)*100)/100 + 0.01, circle: g.leastAt(box)}
+}
+
+// apart is the first two circles of in, by name, that share no area (one inside the other shares it), at the
+// numbers inspect shows; none when every two share some.
+// LIMIT: three circles that each overlap the others may still have no area in all of them; their label is told
+// short, as one of a narrow area is.
+func (g region) apart() []circle {
+	in := byName(g.in)
+	for i, a := range in {
+		for _, b := range in[i+1:] {
+			if math.Hypot(hundredths(a.CX)-hundredths(b.CX), hundredths(a.CY)-hundredths(b.CY)) >=
+				hundredths(a.R)+hundredths(b.R)-eps {
+				return []circle{a, b}
+			}
+		}
+	}
+	return nil
+}
+
+func byName(cs []circle) []circle {
+	return slices.SortedFunc(slices.Values(cs), func(a, b circle) int { return strings.Compare(a.Name, b.Name) })
 }
 
 // leastAt names the circle whose edge leaves r the least room (roomOf), the first within eps of it: of in by name,
@@ -467,7 +501,7 @@ func (g region) shortOf(x0, y0, x1, y1, w, h, cw, ch float64) shortfall {
 // LIMIT: another circle may leave as little room (the two of a lens), and mending the one named may leave another
 // short. Name every circle short if a writer comes to need them.
 func (g region) leastAt(r rect) string {
-	in := slices.SortedFunc(slices.Values(g.in), func(a, b circle) int { return strings.Compare(a.Name, b.Name) })
+	in := byName(g.in)
 	rooms := make([]float64, 0, len(in)+len(g.out))
 	for _, c := range in {
 		rooms = append(rooms, region{in: []circle{c}, out: nil}.roomOf(r))
@@ -477,9 +511,7 @@ func (g region) leastAt(r rect) string {
 	}
 	least := slices.Min(rooms)
 	i := slices.IndexFunc(rooms, func(v float64) bool { return v <= least+eps })
-	c := slices.Concat(in, g.out)[i]
-	area := rect{x: c.CX - c.R, y: c.CY - c.R, w: c.R * 2, h: c.R * 2, what: "", at: ""}
-	return area.named("circle", c.Name, nil, "").what
+	return circleArea(slices.Concat(in, g.out)[i], "").what
 }
 
 // regionOf is the region of the circles named in, telling a name that is no circle; false when there is one.
@@ -543,6 +575,11 @@ func (l *layout) addLabel(lb *label, at string) {
 		stray.what, stray.at = who, at
 		l.strays = append(l.strays, stray)
 		return
+	case st.apart != nil:
+		a, b := st.apart[0], st.apart[1]
+		l.problem(at, "diagram_label_apart", who, names, num(st.short.w), num(st.short.h), circleArea(a, "").what,
+			circleArea(b, "").what)
+		return
 	case !st.found:
 		f := st.short
 		l.problem(at, "diagram_label_no_room", who, names, num(f.w), num(f.h), num(f.x), num(f.y), f.circle, num(f.by))
@@ -584,7 +621,7 @@ func (l *layout) place(lb *label, g region) (x, y float64, st stack) {
 		// A region whose most room is eps or less holds no label: floe places none touching an edge.
 		st.found = best > eps
 		if !st.found {
-			st.short = g.shortOf(x0, y0, x1, y1, w, h, l.w, l.h)
+			st.apart, st.short = g.noRoom(xs, ys, best, st.x, st.top, w, h, mx, my)
 		}
 	}
 	n := st.next
@@ -621,9 +658,10 @@ func grid(lo, hi, mid, size float64) []float64 {
 }
 
 // most is the room of the point of xs and ys where a block w by h, centred on it, keeps the most room, and where
-// the block goes then (its middle and top), 0 for none of room: of points of one room, the one nearest mx, my,
-// the middle of the circles' boxes, as room told by the point of a box nearest a circle is one while the box
-// covers its centre, and a label stays on the axis of a Venn diagram of one, the middle being a point of the grid.
+// the block goes then (its middle and top), negative for none of room and -Inf for no point: of points of one room,
+// the one nearest mx, my, the middle of the circles' boxes, as room told by the point of a box nearest a circle is
+// one while the box covers its centre, and a label stays on the axis of a Venn diagram of one, the middle being a
+// point of the grid.
 // LIMIT: the label stands on the axis only when the circles in and out of its region are all symmetric about it and
 // the most room is not split into two points either side of it: then the left one is picked, off the axis. Pick
 // the point nearer the axis among those if diagrams need it.
@@ -670,8 +708,9 @@ type stack struct {
 	next   int
 	x, top float64
 	short  shortfall
-	tried  bool // false when the box of where the circles all are has no area in the canvas: the label sticks out
-	area   rect // that box, its ends to a hundredth: where a label sticking out is told to span
+	apart  []circle // two circles of the region that do not overlap, when the label finds no room for that
+	tried  bool     // false when the box of where the circles all are has no area in the canvas: the label sticks out
+	area   rect     // that box, its ends to a hundredth: where a label sticking out is told to span
 	found  bool
 }
 
