@@ -93,7 +93,7 @@ A JSON Schema (2020-12) of the data file's items.
 - The `additionalProperties` of the root MUST NOT hold a part or an item of a format of floe's (it would draw those keys too): declare the items of the page under `properties`.
 - floe reaches a part, or an item of a format of floe's (`markdown`, `html`, `image`), only by walking from the root through `properties`, `additionalProperties` and `items`, and through a `$ref` to `#/$defs/…`. The schema MUST place each one so.
 - floe refuses a part or such an item under any other keyword (`if`, `then`, `oneOf`, `allOf` and the rest), and a format of floe's beside a `$ref` to a part (a `description` beside it is fine).
-- An item `prefixItems` takes comes to `page.html` as written: a part or a format of floe's in `items` does not draw it (in draft 2020-12, `items` beside `prefixItems` takes only the items after them).
+- An item `prefixItems` takes comes to `page.html` as written: a part or a format of floe's in `items` does not draw that item (in draft 2020-12, `items` beside `prefixItems` takes only the items after them).
 - Read a key of such an item with `index`, as `{{with index . "more"}}…{{end}}`, not as `.more` (a key it leaves out is not there, not nil, so `.more` stops the drawing where `more` is left out).
 - A `$ref` MUST name a part or a schema the parts share, whole (`floe:///parts/table.json`), or a place in the schema's own file (`#/$defs/row`). One out of floe (`file://`, `https://`), into a part (`floe:///parts/table.json#/properties/rows`) or to a part there is none of is refused.
 - The root of the schema MUST NOT take an `$id`.
@@ -115,8 +115,8 @@ A JSON Schema (2020-12) of the data file's items.
 An item of `"format": "markdown"`:
 
 - It is Markdown text: `{{.Data.text}}` draws it as HTML, in the box of a template's own Markdown (`<div data-floe-markdown>`), as `{{markdown}}` does.
-- floe's base spaces the box's blocks `--floe-room` apart and sizes its headings, as a part text's.
-- Name your own headings outside the box (`header h1`, `section > h2`), not by the element alone (`h2 { … }`): `page.css` and the theme's `base.css` reach in this box, unlike a part text's, and would restyle the author's headings too.
+- floe's base spaces the box's blocks `--floe-room` apart, and sizes its `h1` 1.05em, its `h2` 1em and its `h3` to `h6` 0.95em, as a part text's.
+- In `page.css`, select your own headings by what holds them outside the box (`header h1`, `section > h2`), not by the element alone (`h2 { … }`): `page.css` and the theme's `base.css` reach in this box, unlike a part text's, and would restyle the author's headings too.
 - Placed in the box of a part that `page.html` writes (`<div data-floe-part="note">{{.Data.text}}</div>`), it is spaced `--floe-room` apart still, and `page.css` does not reach it, as it stops at the part's box.
 
 An item of `"format": "html"`:
@@ -224,7 +224,7 @@ The part `text` is Markdown that stands among other parts:
 
 - `code` and `terminal` can stand beside it: floe warns of a fenced block of code in it, to be written in `code`. A field of plain Markdown, where no code part stands, is `{"type": "string", "format": "markdown"}` instead.
 - floe draws its Markdown in a box of no part (`data-floe-text`), with no background or tone of its own, so that it takes the face and tone around it.
-- The theme's `markdown.css` draws its Markdown, as anywhere on the page.
+- The theme's `markdown.css` draws its Markdown, as anywhere on the page, and floe's base sizes its headings as a template's own Markdown (*schema.json*).
 
 An item that is a part of any kind, written as one key that names its kind (`note: …`), refers to `any.json`; a list of them, as report's sections do, refers to it as its items. Your own parts join it (`floe part guide`). In a template's root schema:
 
