@@ -168,7 +168,7 @@ A heading over rows of a name and a type (an ER entity, a class).
 | `origin` | `left`, `centre` | `left` | What `x` is |
 | `tone` | a tone | none | The colour |
 
-A row is `[name]`, `[name, type]`, `---` for a separator (written as an item of the list: `- ---`), or `{ name, cells: [name, type] }` for a row an edge can end at, by the row's `name`; an end at a row MUST NOT be given `top` or `bottom`, as floe takes its left or right side. A row's `name` is a name like any other, so rows of two tables that read alike (`id`) need names that differ (`c_id`, `o_id`).
+A row is `[name]`, `[name, type]`, `---` for a separator (written as an item of the list: `- ---`), or `{ name, cells: [name, type] }` for a row an edge can end at, by the row's `name`; an end at a row takes `left` or `right` alone, and MUST NOT be given `top` or `bottom`. A row's `name` is a name like any other, so rows of two tables that read alike (`id`) need names that differ (`c_id`, `o_id`).
 
 The heading is 30 tall, a row 22 and a separator 9, and 6 more stand under the last row: a table of a heading and two rows is 80 tall. An edge ends at the middle of its row, and `floe diagram inspect` prints the path of the edge.
 
@@ -614,7 +614,7 @@ Some points cannot be left out: without them the edge runs another way, and noth
 - The first point of an edge with no `fromSide`: it chooses the side the edge starts from. Write `fromSide`, or keep the point on one axis (`{ y: 10 }`).
 - The first point of an edge leaving a point or a dot upward or downward: they leave across. Keep the point on one axis (`{ y: 120 }`).
 - A turn the other way than the edge came: a turn floe adds goes on the way the edge came first, so after a run down, a corner that goes across first has to be written.
-- The only point left in an edge's `via`: with no `via`, floe chooses the way and the edge shares the side with the others: keep a `via` to stay in the middle of the side.
+- The only point left in an edge's `via`: with no `via`, floe chooses the way and the edge shares the side with the others, so keep a `via` to stay in the middle of the side.
 
 ### Ends that share a side
 
