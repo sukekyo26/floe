@@ -194,7 +194,7 @@ func TestNoContent(t *testing.T) {
 		{http.MethodDelete, "/api/tasks?taskProject=p&task=%231", "", http.StatusNoContent},
 		{http.MethodPost, "/api/pages/d/read", `{"n":9,"at":"x"}`, http.StatusOK},
 		{http.MethodDelete, "/api/pages/d/read", "", http.StatusNoContent},
-		{http.MethodPost, "/api/rebuild", "{}", http.StatusNoContent},
+		{http.MethodPost, "/api/rebuild", "{}", http.StatusOK},
 		{http.MethodDelete, "/api/pages/d", "", http.StatusNoContent},
 		// Last: the server it stops is the one the rows before are sent to.
 		{http.MethodPost, "/api/stop", `{"pid":` + strconv.Itoa(os.Getpid()) + `}`, http.StatusNoContent},

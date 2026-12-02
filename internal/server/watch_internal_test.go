@@ -362,7 +362,7 @@ func TestWatchParallel(t *testing.T) {
 					h.ServeHTTP(httptest.NewRecorder(), req)
 				}
 				// A file read half written is the user's mistake (400), never floe's failure.
-				noFailure(t, api(ctx, t, h, http.MethodPost, "/api/rebuild", "{}"), http.StatusNoContent)
+				noFailure(t, api(ctx, t, h, http.MethodPost, "/api/rebuild", "{}"), http.StatusOK)
 				noFailure(t, publishPage(ctx, t, h), http.StatusOK)
 			}
 		})

@@ -21,7 +21,7 @@ slug, url, kind, pinned, archived, version and updated are not. project is empty
 project and, unquoted, is what --project of floe task takes. kind is data, link or folder. source is the
 data file's path from the root of repository, or its real path when repository is empty, or the linked
 file's or folder's real path. version is empty for a link. updated is the time, local, as floe list
-prints it.`,
+prints it, of the page's last publish: floe rebuild leaves it.`,
 		Args: usage(cobra.ExactArgs(1)),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// LIMIT: every page is read to tell one, as floe task --slug does. Add GET /api/pages/{slug} if the

@@ -284,6 +284,8 @@ var messagesJA = map[string]string{
 	"cli_stopped":              "サーバーを止めました（pid %d）",
 	"cli_stopped_other":        "サーバー（pid %d）は止まり、今は別のサーバー（pid %d）がポートで動いています",
 	"cli_replaced_server":      "別のビルドの floe のサーバー（ポート %d、pid %d）を、このビルドのサーバーに替えるため止めています",
+	"cli_rebuild_drawn":        "%d ページを描き直しました。変わった %d、同じ %d",
+	"cli_rebuild_kept":         "%d ページを描き直しました。変わった %d、同じ %d、前のページを残した %d",
 	"cli_started_server":       "ポート %d でサーバーを起動しました。テンプレート %q、部品 %q、テーマ %q、アイコン %q で描きます",
 	"cli_updated":              "「%s」を置き換えました（前の更新は %s）",
 	"cli_updated_titled":       "「%s」を置き換えました（前の更新は %s、題は「%s」）",
