@@ -54,7 +54,7 @@ func TestPickTheme(t *testing.T) {
 		{"picked over --theme", "washi", func() { pick("washi") }},
 		{"the same --theme published again", "washi", func() { pub("", store.Options{Theme: new("app")}) }},
 		{"rebuilt", "washi", func() {
-			if err := s.Rebuild(t.Context(), dw); err != nil {
+			if _, err := s.Rebuild(t.Context(), dw); err != nil {
 				t.Fatal(told(err, root))
 			}
 		}},

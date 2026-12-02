@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -15,6 +16,7 @@ import (
 	floepublish "floe/internal/publish"
 	"floe/internal/store"
 	"floe/internal/testfs"
+	"floe/internal/usererr"
 )
 
 // A page drawn again the same keeps its copy; one drawn otherwise gets a new copy, every image of the old one
@@ -32,15 +34,23 @@ func TestRebuild(t *testing.T) {
 		t.Fatal(err)
 	}
 	before := *s.ReadMeta("d")
-	if err := s.Rebuild(t.Context(), dw); err != nil {
+	rebuilt, err := s.Rebuild(t.Context(), dw)
+	if err != nil {
 		t.Fatal(told(err, root))
+	}
+	if want := (store.Rebuilt{Changed: []string{}, Same: 2, Kept: 0}); rebuilt == nil || !reflect.DeepEqual(*rebuilt, want) {
+		t.Errorf("drawn the same, it came to %+v, want %+v", rebuilt, want)
 	}
 	if m := s.ReadMeta("d"); m.Source != before.Source {
 		t.Errorf("drawn the same, its copy changed: %s to %s", before.Source, m.Source)
 	}
 	v2 := picKit(t, "v2", "")
-	if err := s.Rebuild(t.Context(), v2); err != nil {
+	rebuilt, err = s.Rebuild(t.Context(), v2)
+	if err != nil {
 		t.Fatal(told(err, root))
+	}
+	if want := (store.Rebuilt{Changed: []string{"d", "plain"}, Same: 0, Kept: 0}); rebuilt == nil || !reflect.DeepEqual(*rebuilt, want) {
+		t.Errorf("drawn otherwise, it came to %+v, want %+v", rebuilt, want)
 	}
 	after := s.ReadMeta("d")
 	if after.Source == before.Source || after.UpdatedAt != before.UpdatedAt {
@@ -60,7 +70,7 @@ func TestRebuild(t *testing.T) {
 		t.Errorf("a page of no image not drawn again:\n%s", page)
 	}
 	again := s.ReadMeta("d").Source
-	if err := s.Rebuild(t.Context(), v2); err != nil || s.ReadMeta("d").Source != again {
+	if _, err := s.Rebuild(t.Context(), v2); err != nil || s.ReadMeta("d").Source != again {
 		t.Errorf("a second rebuild changed the copy: %v", err)
 	}
 }
@@ -76,7 +86,10 @@ func TestRebuildKept(t *testing.T) {
 	publish(t, s, dw, "b.yaml", "lang: en\ntemplate: pic\nneed: 1\ni: []\n", nil, store.Options{})
 	needs := picKit(t, "v2", strings.Replace(picSchema, `"type": "object",`, `"type": "object", "required": ["need"],`, 1))
 	pageA := read(t, filepath.Join(copyOf(t, s, root, "a"), "page.html"))
-	err := s.Rebuild(t.Context(), needs)
+	rebuilt, err := s.Rebuild(t.Context(), needs)
+	if want := (store.Rebuilt{Changed: []string{"b"}, Same: 0, Kept: 1}); rebuilt == nil || !reflect.DeepEqual(*rebuilt, want) {
+		t.Errorf("it came to %+v, want %+v", rebuilt, want)
+	}
 	copyA := strings.Replace(copyOf(t, s, root, "a"), root, "S", 1)
 	want := lines(
 		filepath.Join(copyA, "data.yaml")+": missing property 'need'",
@@ -99,7 +112,7 @@ func TestRebuildKept(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	err = s.Rebuild(t.Context(), dw)
+	_, err = s.Rebuild(t.Context(), dw)
 	got := told(err, root)
 	// Kept for a theme that is none, it names the page's theme among what to fix
 	if strings.Count(got, `there is no theme "gone"`) != 1 || strings.Count(got, "keeps the page it had") != 2 ||
@@ -123,7 +136,7 @@ func TestRebuildTooDeep(t *testing.T) {
 		filepath.Join(copyA, "data.yaml")+": html: open stack of elements exceeds 512 nodes",
 		filepath.Join(copyA, "data.yaml")+": "+kept("a"),
 	)
-	if got := told(s.Rebuild(t.Context(), deep), root); got != want {
+	if got := told(errOf(s.Rebuild(t.Context(), deep)), root); got != want {
 		t.Errorf("told\n%s\nwant\n%s", got, want)
 	}
 	if got := read(t, filepath.Join(copyOf(t, s, root, "a"), "page.html")); got != pageA {
@@ -150,7 +163,7 @@ func TestRebuildUnreadable(t *testing.T) {
 			t.Fatal(err)
 		}
 		before := listedOf(t, s, "a")
-		if err := s.Rebuild(t.Context(), picKit(t, "v2", "")); err != nil {
+		if _, err := s.Rebuild(t.Context(), picKit(t, "v2", "")); err != nil {
 			t.Fatal(told(err, root))
 		}
 		if page := read(t, filepath.Join(copyOf(t, s, root, "a"), "page.html")); !strings.Contains(page, "<body>v2") {
@@ -173,7 +186,7 @@ func TestRebuildUnreadable(t *testing.T) {
 		if err := os.Mkdir(had, 0o700); err != nil {
 			t.Fatal(err)
 		}
-		got := told(s.Rebuild(t.Context(), picKit(t, "v2", "")), root)
+		got := told(errOf(s.Rebuild(t.Context(), picKit(t, "v2", ""))), root)
 		copyA := strings.Replace(copyOf(t, s, root, "a"), root, "S", 1)
 		if !strings.HasPrefix(got, filepath.Join(copyA, "page.html")+": ") || !strings.HasSuffix(got, filepath.Join(copyA, "data.yaml")+fmt.Sprintf(keeps, "a")) {
 			t.Errorf("told\n%s\nwant the page.html that cannot be read, and that it keeps its page", got)
@@ -195,7 +208,7 @@ func TestRebuildUnreadable(t *testing.T) {
 		t.Cleanup(func() { _ = os.Chmod(images, 0o700) }) //nolint:errcheck // the test is told already
 		copyB := strings.Replace(copyOf(t, s, root, "b"), root, "S", 1)
 		want := lines(copyB+"/images: permission denied", copyB+"/data.yaml"+fmt.Sprintf(keeps, "b"))
-		if got := told(s.Rebuild(t.Context(), picKit(t, "v2", "")), root); got != want {
+		if got := told(errOf(s.Rebuild(t.Context(), picKit(t, "v2", ""))), root); got != want {
 			t.Errorf("told\n%s\nwant\n%s", got, want)
 		}
 	})
@@ -228,7 +241,7 @@ func TestRebuildUnreadable(t *testing.T) {
 			copyA+"/page.html: is a directory", copyA+"/data.yaml"+fmt.Sprintf(keeps, "a"),
 			copyB+"/images: permission denied", copyB+"/data.yaml"+fmt.Sprintf(keeps, "b"),
 		)
-		if got := told(s.Rebuild(t.Context(), picKit(t, "v2", "")), root); got != want {
+		if got := told(errOf(s.Rebuild(t.Context(), picKit(t, "v2", ""))), root); got != want {
 			t.Errorf("told\n%s\nwant\n%s", got, want)
 		}
 	})
@@ -259,7 +272,7 @@ func TestCannotWrite(t *testing.T) {
 	if got := told(s.Save(e), root); got != want {
 		t.Errorf("Save: told\n%s\nwant\n%s", got, want)
 	}
-	err = s.Rebuild(t.Context(), picKit(t, "v2", ""))
+	_, err = s.Rebuild(t.Context(), picKit(t, "v2", ""))
 	if got := told(err, root); !strings.HasPrefix(got, want+"\n") || !strings.Contains(got, `page "a" keeps`) {
 		t.Errorf("Rebuild: told\n%s", got)
 	}
@@ -269,6 +282,44 @@ func TestCannotWrite(t *testing.T) {
 }
 
 func lines(l ...string) string { return strings.Join(l, "\n") }
+
+// A page whose store cannot be locked is drawn but not written: it keeps the page it had, and is counted so.
+func TestRebuildLockUnreadable(t *testing.T) {
+	t.Parallel()
+	testfs.UnixOnly(t, "chmod keeps a file from being read")
+
+	if os.Geteuid() == 0 {
+		t.Skip("root reads what it may not")
+	}
+	s, root := newStore(t)
+	dw := picKit(t, "", "")
+	publish(t, s, dw, "a.yaml", "lang: en\ntemplate: pic\n", nil, store.Options{})
+	lock := filepath.Join(root, ".lock")
+	if err := os.Chmod(lock, 0o000); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(lock, 0o600) }) //nolint:errcheck // the test is told already
+	rebuilt, err := s.Rebuild(t.Context(), picKit(t, "v2", ""))
+	if got := told(err, root); !strings.Contains(got, "S/.lock") || !strings.Contains(got, `page "a" keeps`) {
+		t.Errorf("told\n%s", got)
+	}
+	if want := (store.Rebuilt{Changed: []string{}, Same: 0, Kept: 1}); rebuilt == nil || !reflect.DeepEqual(*rebuilt, want) {
+		t.Errorf("it came to %+v, want %+v", rebuilt, want)
+	}
+}
+
+// Refused before a page is drawn, it counts none.
+func TestRebuildNotDrawn(t *testing.T) {
+	t.Parallel()
+
+	s, _ := newStore(t)
+	dw := picKit(t, "", "")
+	publish(t, s, dw, "a.yaml", "lang: en\ntemplate: pic\n", nil, store.Options{})
+	dw.Err = usererr.New("kit_schema_json", "x")
+	if rebuilt, err := s.Rebuild(t.Context(), dw); err == nil || rebuilt != nil {
+		t.Errorf("Rebuild = %+v, %v; want nothing counted, and the mistake", rebuilt, err)
+	}
+}
 
 // meanwhile are icons whose lookup, while a page is drawn again, does what the test gives once: as another
 // process would while a rebuild draws.
@@ -297,6 +348,8 @@ func TestRebuildMeanwhile(t *testing.T) {
 		name  string
 		then  func(t *testing.T, s *store.Store, dw store.Drawing)
 		check func(t *testing.T, s *store.Store, root, before string)
+		// The page is counted as written only when what was drawn is still the page
+		changed []string
 	}{
 		{"edited", func(t *testing.T, s *store.Store, _ store.Drawing) {
 			t.Helper()
@@ -313,7 +366,7 @@ func TestRebuildMeanwhile(t *testing.T) {
 			if page := read(t, filepath.Join(copyOf(t, s, root, "d"), "page.html")); page == before {
 				t.Error("not drawn again")
 			}
-		}},
+		}, []string{"d"}},
 		{"published again", func(t *testing.T, s *store.Store, dw store.Drawing) {
 			t.Helper()
 			publish(t, s, dw, "d.yaml", "lang: en\ntemplate: pic\ntitle: Again\n", nil, store.Options{})
@@ -322,7 +375,7 @@ func TestRebuildMeanwhile(t *testing.T) {
 			if page := read(t, filepath.Join(copyOf(t, s, root, "d"), "page.html")); !strings.Contains(page, "<title>Again</title>") {
 				t.Errorf("the page published again was written over:\n%s", page)
 			}
-		}},
+		}, []string{}},
 		{"theme picked", func(t *testing.T, s *store.Store, dw store.Drawing) {
 			t.Helper()
 			if err := s.PickTheme(t.Context(), dw, "d", "ink"); err != nil {
@@ -333,7 +386,7 @@ func TestRebuildMeanwhile(t *testing.T) {
 			if m := s.ReadMeta("d"); m.Theme != "ink" || drawnIn(t, s, root, "d") != "ink" {
 				t.Errorf("the theme was written over: %q, drawn in %q", m.Theme, drawnIn(t, s, root, "d"))
 			}
-		}},
+		}, []string{}},
 		{"removed", func(t *testing.T, s *store.Store, _ store.Drawing) {
 			t.Helper()
 			if err := s.Remove("d"); err != nil {
@@ -344,7 +397,7 @@ func TestRebuildMeanwhile(t *testing.T) {
 			if _, err := os.Stat(filepath.Join(root, "d")); !os.IsNotExist(err) {
 				t.Errorf("the page removed is back: %v", err)
 			}
-		}},
+		}, []string{}},
 		{"renamed", func(t *testing.T, s *store.Store, _ store.Drawing) {
 			t.Helper()
 			if _, err := s.Edit("d", store.Edit{Slug: new("z")}); err != nil {
@@ -358,7 +411,7 @@ func TestRebuildMeanwhile(t *testing.T) {
 			if page := read(t, filepath.Join(copyOf(t, s, root, "z"), "page.html")); page != before {
 				t.Error("the page renamed was written")
 			}
-		}},
+		}, []string{}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
@@ -371,8 +424,12 @@ func TestRebuildMeanwhile(t *testing.T) {
 			before := read(t, filepath.Join(copyOf(t, s, root, "d"), "page.html"))
 			icons.svg = "<g>v2</g>"
 			icons.then = func() { tt.then(t, s, dw) }
-			if err := s.Rebuild(t.Context(), dw); err != nil {
+			rebuilt, err := s.Rebuild(t.Context(), dw)
+			if err != nil {
 				t.Fatal(told(err, root))
+			}
+			if want := (store.Rebuilt{Changed: tt.changed, Same: 0, Kept: 0}); rebuilt == nil || !reflect.DeepEqual(*rebuilt, want) {
+				t.Errorf("it came to %+v, want %+v", rebuilt, want)
 			}
 			tt.check(t, s, root, before)
 		})
@@ -395,7 +452,7 @@ func TestRebuildImagesKept(t *testing.T) {
 		t.Fatal(err)
 	}
 	testfs.Symlink(t, "a.png", filepath.Join(images, "link.png"))
-	if err := s.Rebuild(t.Context(), picKit(t, "v2", "")); err != nil {
+	if _, err := s.Rebuild(t.Context(), picKit(t, "v2", "")); err != nil {
 		t.Fatal(told(err, root))
 	}
 	if got, want := files(t, copyOf(t, s, root, "d")), []string{"data.yaml", "images/a.png", "images/sub/c.png", "page.html"}; !slices.Equal(got, want) {
@@ -406,7 +463,7 @@ func TestRebuildImagesKept(t *testing.T) {
 		s, root := newStore(t)
 		publish(t, s, dw, "d.yaml", "lang: en\ntemplate: pic\ni: [a.png]\n", map[string][]byte{"a.png": png}, store.Options{})
 		testfs.Mkfifo(t, filepath.Join(copyOf(t, s, root, "d"), "images", "fifo.png"))
-		if err := s.Rebuild(t.Context(), picKit(t, "v2", "")); err != nil {
+		if _, err := s.Rebuild(t.Context(), picKit(t, "v2", "")); err != nil {
 			t.Fatal(told(err, root))
 		}
 		if got, want := files(t, copyOf(t, s, root, "d")), []string{"data.yaml", "images/a.png", "page.html"}; !slices.Equal(got, want) {
@@ -435,7 +492,7 @@ func TestRebuildImageUnreadable(t *testing.T) {
 		copyD+"/images/old.png: permission denied",
 		copyD+"/data.yaml: "+kept("d"),
 	)
-	if got := told(s.Rebuild(t.Context(), picKit(t, "v2", "")), root); got != want {
+	if got := told(errOf(s.Rebuild(t.Context(), picKit(t, "v2", ""))), root); got != want {
 		t.Errorf("told\n%s\nwant\n%s", got, want)
 	}
 }
@@ -477,7 +534,7 @@ func TestRebuildStopped(t *testing.T) {
 	v2.Draw = c
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if err := s.Rebuild(ctx, v2); err != nil {
+	if _, err := s.Rebuild(ctx, v2); err != nil {
 		t.Errorf("a rebuild stopped = %s, want nothing", told(err, root))
 	}
 	if c.started != 1 || c.closed != 1 {

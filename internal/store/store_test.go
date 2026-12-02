@@ -24,6 +24,11 @@ import (
 	"floe/internal/usererr"
 )
 
+// errOf is the error of what Rebuild returns.
+func errOf(_ *store.Rebuilt, err error) error {
+	return err
+}
+
 // told words err as the command line does, the store's path as "S".
 func told(err error, root string) string {
 	return strings.ReplaceAll(usererr.Tell(i18n.EnglishCatalog(), err).Render("floe: "), root, "S")
@@ -238,7 +243,7 @@ func TestImagePartPublished(t *testing.T) {
 	if got := files(t, copyOf(t, s, root, "d")); !slices.Equal(got, want) {
 		t.Errorf("files %v, want %v", got, want)
 	}
-	if err := s.Rebuild(t.Context(), picKit(t, "v2", "")); err != nil {
+	if _, err := s.Rebuild(t.Context(), picKit(t, "v2", "")); err != nil {
 		t.Fatal(told(err, root))
 	}
 	dir := copyOf(t, s, root, "d")
@@ -477,7 +482,7 @@ func TestCopyIsUnderItsPage(t *testing.T) {
 		if _, ok := s.File("d", m, ""); ok {
 			t.Errorf("File with source %q gave a file", source)
 		}
-		if err := s.Rebuild(t.Context(), picKit(t, "v2", "")); err != nil {
+		if _, err := s.Rebuild(t.Context(), picKit(t, "v2", "")); err != nil {
 			t.Errorf("Rebuild with source %q: %s", source, told(err, root))
 		}
 	}

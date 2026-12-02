@@ -185,7 +185,7 @@ func TestVersionTabMark(t *testing.T) {
 	three := since(3)
 	got = append(got, ask("/api/changed/d?since="+one+"&v=1"), ask("/api/changed/d?since="+two+"&v=2"))
 	writeFiles(t, e.tpl, map[string]string{"pic/page.html": "<!doctype html>\n<html lang=\"{{.Lang}}\"><head><title>{{.Title}}</title></head><body>v2</body></html>\n"})
-	want(t, e.write(t, http.MethodPost, "/api/rebuild", struct{}{}), http.StatusNoContent, "")
+	want(t, e.write(t, http.MethodPost, "/api/rebuild", struct{}{}), http.StatusOK, "")
 	got = append(got, ask("/api/changed/d?since="+one+"&v=1"), ask("/api/changed/d?since="+three+"&v=3"),
 		ask("/api/changed/d/x?since="+one+"&v=1"), ask("/api/changed/nope?since="+one+"&v=1"))
 	want(t, e.do(t, http.MethodDelete, "/api/pages/d", "", "Origin", origin), http.StatusNoContent, "")

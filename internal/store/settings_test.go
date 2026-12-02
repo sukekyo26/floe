@@ -243,7 +243,7 @@ func TestPublishNewPageTheme(t *testing.T) {
 	}
 	publish(t, s, dw, "d.yaml", report("washi"), nil, store.Options{})
 	publish(t, s, dw, "a.yaml", report(""), nil, store.Options{})
-	if err = s.Rebuild(t.Context(), dw); err != nil {
+	if _, err = s.Rebuild(t.Context(), dw); err != nil {
 		t.Errorf("Rebuild: %s", told(err, root))
 	}
 }
