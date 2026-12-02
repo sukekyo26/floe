@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"floe/internal/dirs"
 	"floe/internal/drawhere"
 	"floe/internal/drawproc"
 	"floe/internal/i18n"
@@ -152,7 +153,7 @@ func TestRebuildTooDeep(t *testing.T) {
 func TestRebuildUnreadable(t *testing.T) {
 	t.Parallel()
 
-	keeps := ": " + kept("%s")
+	keeps := ": " + unwritten("%s")
 	t.Run("no page.html", func(t *testing.T) {
 		t.Parallel()
 
@@ -207,7 +208,8 @@ func TestRebuildUnreadable(t *testing.T) {
 		}
 		t.Cleanup(func() { _ = os.Chmod(images, 0o700) }) //nolint:errcheck // the test is told already
 		copyB := strings.Replace(copyOf(t, s, root, "b"), root, "S", 1)
-		want := lines(copyB+"/images: permission denied", copyB+"/data.yaml"+fmt.Sprintf(keeps, "b"))
+		// Read by the drawing, they are told as a drawing refused (LIMIT in keptFor)
+		want := lines(copyB+"/images: permission denied", copyB+"/data.yaml: "+kept("b"))
 		if got := told(errOf(s.Rebuild(t.Context(), picKit(t, "v2", ""))), root); got != want {
 			t.Errorf("told\n%s\nwant\n%s", got, want)
 		}
@@ -239,7 +241,7 @@ func TestRebuildUnreadable(t *testing.T) {
 		copyB := strings.Replace(copyOf(t, s, root, "b"), root, "S", 1)
 		want := lines(
 			copyA+"/page.html: is a directory", copyA+"/data.yaml"+fmt.Sprintf(keeps, "a"),
-			copyB+"/images: permission denied", copyB+"/data.yaml"+fmt.Sprintf(keeps, "b"),
+			copyB+"/images: permission denied", copyB+"/data.yaml: "+kept("b"),
 		)
 		if got := told(errOf(s.Rebuild(t.Context(), picKit(t, "v2", ""))), root); got != want {
 			t.Errorf("told\n%s\nwant\n%s", got, want)
@@ -490,7 +492,7 @@ func TestRebuildImageUnreadable(t *testing.T) {
 	copyD := strings.Replace(copyOf(t, s, root, "d"), root, "S", 1)
 	want := lines(
 		copyD+"/images/old.png: permission denied",
-		copyD+"/data.yaml: "+kept("d"),
+		copyD+"/data.yaml: "+unwritten("d"),
 	)
 	if got := told(errOf(s.Rebuild(t.Context(), picKit(t, "v2", ""))), root); got != want {
 		t.Errorf("told\n%s\nwant\n%s", got, want)
@@ -547,7 +549,58 @@ func TestRebuildStopped(t *testing.T) {
 	}
 }
 
-// kept is store_rebuild_kept of slug in English, as Rebuild tells it.
+// kept is store_rebuild_kept_placed of slug in English, as Rebuild tells a page publish (of slug.yaml in repository
+// p) saved that no longer draws.
 func kept(slug string) string {
-	return i18n.EnglishCatalog().Msg("store_rebuild_kept", slug)
+	return i18n.EnglishCatalog().Msg("store_rebuild_kept_placed", slug, slug+".yaml", "p")
+}
+
+// unwritten is store_rebuild_unwritten of slug in English, as Rebuild tells a page whose copy cannot be read or
+// whose drawing cannot be written.
+func unwritten(slug string) string {
+	return i18n.EnglishCatalog().Msg("store_rebuild_unwritten", slug)
+}
+
+// A page that no longer draws is told with the data file to fix as its meta.json holds it: a path in a repository
+// with the repository, a real path alone (with or without the repository a publish of before kept beside it), or
+// none for a page published before data files were keys.
+func TestRebuildKeptSource(t *testing.T) {
+	t.Parallel()
+
+	s, root := newStore(t)
+	dw := picKit(t, "", "")
+	file := filepath.Join(t.TempDir(), "real.yaml")
+	for _, u := range []floepublish.Upload{
+		{File: "placed.yaml", Repo: "p", Place: "docs/placed.yaml"},
+		{File: "alone.yaml", Repo: "", Place: file},
+		{File: "before.yaml", Repo: "floe", Place: file + "-before"},
+		{File: "unkept.yaml", Repo: "p", Place: "unkept.yaml"},
+	} {
+		u.Source, u.Project = []byte("lang: en\ntemplate: pic\n"), "p"
+		e, err := floepublish.PrepareData(t.Context(), s, dw, u, store.Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := s.Save(e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m := s.ReadMeta("unkept")
+	m.PublishedFile = ""
+	if err := s.WriteMeta("unkept", m); err != nil {
+		t.Fatal(err)
+	}
+	needs := picKit(t, "v2", strings.Replace(picSchema, `"type": "object",`, `"type": "object", "required": ["need"],`, 1))
+	got := told(errOf(s.Rebuild(t.Context(), needs)), root)
+	en := i18n.EnglishCatalog()
+	for _, want := range []string{
+		en.Msg("store_rebuild_kept_placed", "placed", "docs/placed.yaml", "p"),
+		en.Msg("store_rebuild_kept_alone", "alone", dirs.Shown(file)),
+		en.Msg("store_rebuild_kept_alone", "before", dirs.Shown(file+"-before")),
+		en.Msg("store_rebuild_kept", "unkept"),
+	} {
+		if !strings.Contains(got, ": "+want+"\n") && !strings.HasSuffix(got, ": "+want) {
+			t.Errorf("told\n%s\nwithout\n%s", got, want)
+		}
+	}
 }

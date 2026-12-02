@@ -15,6 +15,7 @@ floe の主要な変更を記録します。フォーマットは
 
 ### 変更
 
+- 変更：`floe rebuild` で描けなくなったページについて、前のままにしたと言う行が、publish した元のデータファイル（リポジトリの中のパスか、実際のパス）を名指すようにした。上の誤りは floe が持つ写しの位置で、元のファイルを言わなかった。助言も、そのファイルを直す（場所は `floe check` が言う）、描くのに使うテンプレート・部品・テーマを直して `floe rebuild` をし直す、テーマの誤りならテーマを選び直す、と言うようにした。写しのデータファイルかページが読めない、ページを書けないページには、この助言を付けない。
 - 変更：`floe rebuild` が、描き直して変わったページの URL を 1 行ずつ出し、続けて標準エラー出力に、描き直したページの数（変わった・同じ・前のページを残した）を出すようにした。今までは何も出さず、テンプレート・部品・テーマの変更が効いたかが分からなかった。ページの版と、`floe info`・`floe list` の時刻は、最後に publish したときのままで、help と docs にもそう書いた。
 - 変更：図で、Venn の領域にラベルを置く場所が無いという誤りに、`floe diagram inspect` が出す数で、その領域のラベルを積んだ大きさ、いちばん空く所（その真ん中）、そこで足りない縁の円と足りない量を添えるようにしました（`label "Fragile" finds no room inside fast, cheap and outside the other circles for 60.4x18; where it has the most, at 200,112, it is short at the edge of circle "cheap" by 1.99 or more; …`）。量は切り上げます。前はどれも言わず、置けなかったラベルは `inspect` にも出ません。円のうち 2 つが重ならないときは、代わりにそのことを、ラベルの大きさと一緒に言います（`label "Both" finds no room inside backend, frontend for 38.8x18: circle "backend" and circle "frontend" do not overlap`）。
 - 変更：図の部品がキャンバスからはみ出したという誤りに、どこに出たかを `floe diagram inspect` が出す数で添えるようにしました。出た軸ごとに 1 回、その軸で部品が占める範囲を言います（`box "h" sticks out of the 200x128 canvas on x, spanning 150 to 230`）。重なりの誤りが部品の範囲を言うのと同じ形です。キャンバスの大きさと比べれば、どちら側にどれだけ出たかが分かります。Venn の領域が置くラベルで、領域がキャンバスに少しも無いものは、領域の円がみな重なる範囲を言います。その数で余地の無い領域は、はみ出しでなく、余地が無いという誤りで言います。
