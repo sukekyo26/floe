@@ -391,7 +391,7 @@ The page's colours and faces are CSS variables that the theme's `palette.css` se
 | `--floe-shadow-x`, `--floe-shadow-y`, `--floe-shadow-blur`, `--floe-shadow-spread` | The theme's one shadow, in px or rem (none by default) | not set |
 | `--radius`, `--radius-small`, `--radius-pill` | How round corners are: a box's, a small box's within one, and a pill's (below the table) | `20px`, `6px`, `999px` |
 | `--font`, `--display`, `--mono` | The text's typeface, the headings', and the fixed-width one (below the table) | `"Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, system-ui, -apple-system, "Segoe UI", sans-serif`, `var(--font)`, `ui-monospace, "SFMono-Regular", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace, "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP"` |
-| `--code-bg`, `--code-fg`, `--code-prompt` | The background of code and a terminal, always dark; their text; a terminal's prompt | `#1b2120`, `#e2e9e7`, `#b5e05a` |
+| `--code-bg`, `--code-fg`, `--code-prompt` | The background of code, a diff and a terminal, dark in floe's themes; their text; a terminal's prompt | `#1b2120`, `#e2e9e7`, `#b5e05a` |
 | `--code-add`, `--code-del` | A diff's lines added and removed | `#6fcf97`, `#f2b8b5` |
 | `--chart-1`, `--chart-2`, `--chart-3`, `--chart-4` | The colours of a chart's series, in order, at 3:1 at the least on a part's background | `#008fa3`, `#c2660a`, `#6157d9`, `#c8366f` |
 | `--page-bg` | The whole page's background, a pattern such as squares too (`--bg` by default) | `var(--bg)` |
