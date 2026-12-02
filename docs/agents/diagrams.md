@@ -650,8 +650,8 @@ A mistake of two parts names both, at the line of the one written later; of a pa
 - Two edges crossing like an X, unless one has `crossing: true`, or both are edges of one `graph`.
 - An edge ending at a name no part has, a name that no edge can end at (a circle, say), a side its end does not have, or the same point at both ends.
 - Two parts, rows or nodes of one name.
-- A `label` in a Venn diagram that names a circle that is none, that stands where it is not all inside its circles and outside the others, or that has no space inside them: make the area larger or the text shorter.
-- In the words of a Venn label with no space, the point is the middle of the labels of that area, stacked in the order written (the size is of them all), not the top left `inspect` prints. The amount is what is short at that point and that edge: mending the circle by it may not be enough, as the point moves when a circle changes, and another circle may be as short.
+- A `label` in a Venn diagram that names a circle that is none, that stands where it is not all inside its circles and outside the others, or that has no space inside them: mend it as its words tell.
+- The words of a Venn label with no space tell the size of the labels of that area, stacked (as wide as the widest, in its widest language, and 18 high for each), how wide they may be to fit there, and by how much more `r` the area's circles, grown alike, make room inside the canvas. Make every label of the area that wide or less in every language, or grow each of its circles by that much, and the label is placed (other checks, as a circle grown over another label, are apart); only fewer labels make them less high.
 - A `raw` SVG that holds an element a diagram may not hold.
 - An icon named without its set, or not in the set (*Icons*).
 - An `example` that is not one of the kinds `floe diagram example` lists.
