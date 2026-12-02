@@ -533,41 +533,251 @@ func (g region) roomOf(r rect) float64 {
 	return least
 }
 
-// shortfall is how a region of circles that overlap holds no room for a label: the size of the labels of the
-// region, stacked; where they have the most room, their middle; the circle whose edge leaves them the least room
-// there; and how much room they lack there, to the hundredth above it (and so above eps), so that as much more room
-// there is room enough. Grown by it, a circle may move the point of most room, which a grid tries, and leave a
-// little short again (LIMIT in shortAt).
+// shortfall is how a region of circles that overlap holds no room for labels w by h (the labels of the region,
+// stacked): the widest labels that fit there as they are stacked (width, in hundredths: 0 when not even each of
+// them of one letter does, which no text is narrower than), and by how much more r every circle of the region, grown
+// alike, makes room for them while each stays on the canvas (grow, in hundredths: -1 when none does). Each is what
+// the tries that place labels find, so that a label mended by it is placed.
+// LIMIT: each region told so takes its own searches, of the grid of up to 501 points a side each, so drawing grows
+// with how many are told and how large their circles are: 1.7 seconds for 7 regions of circles of r 1000 on
+// 4200x4200, 8.9 for 25 such circles each told, 20 for 50. Past the 30 a drawing may take (guard.Time) it stops,
+// and no region is told.
 type shortfall struct {
-	w, h, x, y, by float64
-	circle         string
+	w, h        float64
+	width, grow int
+	moved       moving // when grow is -1: the growth that makes room once everything moves, if any
 }
 
-// noRoom is why labels w by h find no room in g, tried at xs and ys with the most room, best, at x, top: two circles
-// of in apart, or else the shortfall there. With no point on an axis, the most room is measured at the middle of
-// the circles there, mx or my.
-func (g region) noRoom(xs, ys []float64, best, x, top, w, h, mx, my float64) ([]circle, shortfall) {
+// none is no moving found.
+var none = moving{n: 0, dx: 0, dy: 0, w: 0, h: 0, canvas: false, found: false}
+
+// moving is a growth of every circle of a region alike, n, that makes room once everything is moved dx right and dy
+// down, on a canvas w by h or larger when canvas is set (the canvas written being too small); all in hundredths.
+type moving struct {
+	n, dx, dy, w, h int
+	canvas, found   bool
+}
+
+// noRoom is why labels w by h, none narrower than least, find no room in g on canvas: two circles of in apart, or
+// else the shortfall.
+func (g region) noRoom(w, h, least float64, canvas rect) ([]circle, shortfall) {
 	if two := g.apart(); two != nil {
-		return two, shortfall{w: w, h: h, x: 0, y: 0, by: 0, circle: ""}
+		return two, shortfall{w: w, h: h, width: 0, grow: -1, moved: none}
 	}
-	if xs == nil || ys == nil {
-		orMid := func(ps []float64, mid float64) []float64 {
-			if ps == nil {
-				return []float64{mid}
-			}
-			return ps
-		}
-		best, x, top = g.most(orMid(xs, mx), orMid(ys, my), w, h, mx, my)
+	f := shortfall{w: w, h: h, width: g.widest(w, h, least, canvas), grow: g.growth(w, h, canvas), moved: none}
+	if f.grow < 0 {
+		f.moved = g.moving(w, h, canvas)
 	}
-	return nil, g.shortAt(best, x, top, w, h)
+	return nil, f
 }
 
-// shortAt is the shortfall of labels w by h whose most room in g, best, is at x, top.
-// LIMIT: the room is measured at the points of a grid 4 apart, which move as a circle grows; mended by what is told,
-// a label may be short by a little at another point. Told "or more", the words do not say it is enough.
-func (g region) shortAt(best, x, top, w, h float64) shortfall {
-	box := rect{x: x - w/2, y: top, w: w, h: h, what: "", at: ""}
-	return shortfall{w: w, h: h, x: x, y: top + h/2, by: math.Floor((eps-best)*100)/100 + 0.01, circle: g.leastAt(box)}
+// grownBy is g with every circle of in grown by d hundredths and every circle moved dx right and dy down.
+func (g region) grownBy(d, dx, dy int) region {
+	shift := func(c circle) circle {
+		c.CX += float64(dx) / 100
+		c.CY += float64(dy) / 100
+		return c
+	}
+	in, out := make([]circle, len(g.in)), make([]circle, len(g.out))
+	for i, c := range g.in {
+		c = shift(c)
+		c.R += float64(d) / 100
+		in[i] = c
+	}
+	for i, c := range g.out {
+		out[i] = shift(c)
+	}
+	return region{in: in, out: out}
+}
+
+// onCanvas is whether every circle of g is on canvas, as checkOutside sees it.
+func (g region) onCanvas(canvas rect) bool {
+	for _, c := range slices.Concat(g.in, g.out) {
+		if outsideOn(shownRect(circleArea(c, "")), shownRect(canvas)) != nil {
+			return false
+		}
+	}
+	return true
+}
+
+// moving is the least growth alike, in hundredths, that makes room for labels w by h in g on no canvas (leastFree),
+// and how far everything moves right and down, and how large a canvas written must be, for the circles grown by it
+// to stay on the canvas: checked on the canvas told (a side left out unbounded) before it is told, and not found
+// when that fails, or when leastFree finds none.
+// LIMIT: past a grid's range of 2000 its points are more than 4 apart and room need not grow with the circles: a
+// growth found there may be more than the least, or fail the check and be told none.
+func (g region) moving(w, h float64, canvas rect) moving {
+	hi, ok := g.leastFree(w, h)
+	if !ok {
+		return none
+	}
+	// On an axis where the grown circles stand left of 0 or above it, everything moves by as much, and no less than
+	// the growth, so that a circle that was on the canvas keeps the room it had from its edge (a line on the edge is
+	// cut in half); on the other axis, not at all. In whole hundredths, rounded to a millionth first, so that a float's
+	// error does not round one up.
+	up := func(v float64) int { return int(math.Ceil(math.Round(v*1e8) / 1e6)) }
+	grown := g.grownBy(hi, 0, 0)
+	left, top, right, bottom := math.Inf(1), math.Inf(1), math.Inf(-1), math.Inf(-1)
+	for _, c := range slices.Concat(grown.in, grown.out) {
+		left, top = min(left, c.CX-c.R), min(top, c.CY-c.R)
+		right, bottom = max(right, c.CX+c.R), max(bottom, c.CY+c.R)
+	}
+	move := func(below float64) int {
+		if n := up(below); n > 0 {
+			return max(n, hi)
+		}
+		return 0
+	}
+	mv := moving{n: hi, dx: move(-left), dy: move(-top), w: 0, h: 0, canvas: false, found: false}
+	mv.w, mv.h = up(right)+mv.dx, up(bottom)+mv.dy
+	// A canvas told is as much larger than the circles' right and bottom as they stand from its left and top once
+	// moved, so that the far edges keep room too; whether one is told is of the circles alone.
+	down := func(v float64) int { return int(math.Floor(math.Round(v*1e8) / 1e6)) }
+	roomW, roomH := max(0, down(left)+mv.dx), max(0, down(top)+mv.dy)
+	told := canvas
+	short := func(need int, side float64) bool { return !math.IsInf(side, 1) && float64(need)/100 > side }
+	if short(mv.w, canvas.w) || short(mv.h, canvas.h) {
+		mv.canvas = true
+		// A side written is told as written when it is enough; one left out is told what the circles need with that
+		// room, which the canvas floe draws reaches (it pads what is drawn).
+		mv.w, mv.h = mv.w+roomW, mv.h+roomH
+		if !math.IsInf(canvas.w, 1) {
+			mv.w = max(mv.w, up(canvas.w))
+			told.w = float64(mv.w) / 100
+		}
+		if !math.IsInf(canvas.h, 1) {
+			mv.h = max(mv.h, up(canvas.h))
+			told.h = float64(mv.h) / 100
+		}
+	}
+	moved := g.grownBy(mv.n, mv.dx, mv.dy)
+	mv.found = moved.fits(w, h, told) && moved.onCanvas(told)
+	return mv
+}
+
+// leastFree is the least growth alike, in hundredths, that makes room for labels w by h in g on no canvas: everything
+// moved far right and down, the canvas unbounded; false when none to 671,088.64 does, tried doubling.
+func (g region) leastFree(w, h float64) (int, bool) {
+	// In hundredths: everything moved 4,000,000 right and down.
+	const far, most = 400_000_000, 1 << 26
+	free := rect{x: 0, y: 0, w: math.Inf(1), h: math.Inf(1), what: "", at: ""}
+	fits := func(d int) bool { return g.grownBy(d, far, far).fits(w, h, free) }
+	// Moving alone may make room: the circles were off the canvas.
+	if fits(0) {
+		return 0, true
+	}
+	hi := 1
+	for !fits(hi) {
+		if hi *= 2; hi > most {
+			return 0, false
+		}
+	}
+	lo := hi / 2
+	for hi-lo > 1 {
+		if m := (lo + hi) / 2; fits(m) {
+			hi = m
+		} else {
+			lo = m
+		}
+	}
+	return hi, true
+}
+
+// fits is whether labels w by h find room in g on canvas, as place tries them: whether a point of the grid has more
+// room than eps, told at the first one, and each point's room measured no further than it takes to fall to eps.
+func (g region) fits(w, h float64, canvas rect) bool {
+	x0, y0, x1, y1 := g.overlap()
+	mx, my := (x0+x1)/2, (y0+y1)/2
+	ys := grid(y0, y1, my, canvas.h)
+	for _, px := range grid(x0, x1, mx, canvas.w) {
+		for _, py := range ys {
+			if g.roomAbove(rect{x: px - w/2, y: py - h/2, w: w, h: h, what: "", at: ""}) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// roomAbove is whether roomOf r is more than eps, stopping at the first circle that leaves eps or less.
+func (g region) roomAbove(r rect) bool {
+	for _, c := range g.in {
+		for _, p := range [4][2]float64{{r.x, r.y}, {r.x + r.w, r.y}, {r.x, r.y + r.h}, {r.x + r.w, r.y + r.h}} {
+			if c.R-math.Hypot(p[0]-c.CX, p[1]-c.CY) <= eps {
+				return false
+			}
+		}
+	}
+	for _, c := range g.out {
+		nx, ny := min(max(c.CX, r.x), r.x+r.w), min(max(c.CY, r.y), r.y+r.h)
+		if math.Hypot(nx-c.CX, ny-c.CY)-c.R <= eps {
+			return false
+		}
+	}
+	return true
+}
+
+// widest is the widest labels, h high, that fit in g, in hundredths: lo fits and hi does not while it halves them,
+// as the room of each point the grid tries shrinks as the labels widen (the grid is of the circles and the canvas
+// alone); 0 when labels as narrow as least do not.
+func (g region) widest(w, h, least float64, canvas rect) int {
+	lo, hi := int(math.Floor(least*100)), int(math.Ceil(w*100))
+	if hi <= lo || !g.fits(least, h, canvas) {
+		return 0
+	}
+	for hi-lo > 1 {
+		if m := (lo + hi) / 2; g.fits(float64(m)/100, h, canvas) {
+			lo = m
+		} else {
+			hi = m
+		}
+	}
+	return lo
+}
+
+// growth is by how much more r, in hundredths, every circle of g grown alike makes room for labels w by h, each
+// staying on the canvas as checkOutside sees it: the most it may grow is found first, and then the least that makes
+// room, lo not making it and hi making it; -1 when the most does not (one on no canvas already).
+// LIMIT: room grows with the circles only while the grid's points are 4 apart (its range within the canvas up to
+// 2000): past that a smaller growth may make room too, which this does not tell. Neither does it tell how much an
+// outside circle must shrink.
+func (g region) growth(w, h float64, canvas rect) int {
+	grown := func(d int) region {
+		in := make([]circle, len(g.in))
+		for i, c := range g.in {
+			c.R += float64(d) / 100
+			in[i] = c
+		}
+		return region{in: in, out: g.out}
+	}
+	onCanvas := func(d int) bool { return region{in: grown(d).in, out: nil}.onCanvas(canvas) }
+	if !onCanvas(0) {
+		return -1
+	}
+	// The most: a circle stays on the canvas no further than its centre is from the canvas's left or top.
+	most, past := 0, 1
+	for _, c := range g.in {
+		past = max(past, int(math.Ceil(max(c.CX, c.CY)*100))+1)
+	}
+	for past-most > 1 {
+		if m := (most + past) / 2; onCanvas(m) {
+			most = m
+		} else {
+			past = m
+		}
+	}
+	if !grown(most).fits(w, h, canvas) {
+		return -1
+	}
+	lo, hi := 0, most
+	for hi-lo > 1 {
+		if m := (lo + hi) / 2; grown(m).fits(w, h, canvas) {
+			hi = m
+		} else {
+			lo = m
+		}
+	}
+	return hi
 }
 
 // apart is the first two circles of in, by name, that share no area (one inside the other shares it), at the
@@ -589,24 +799,6 @@ func (g region) apart() []circle {
 
 func byName(cs []circle) []circle {
 	return slices.SortedFunc(slices.Values(cs), func(a, b circle) int { return strings.Compare(a.Name, b.Name) })
-}
-
-// leastAt names the circle whose edge leaves r the least room (roomOf), the first within eps of it: of in by name,
-// so that the order in is written in does not pick one, then of out as written.
-// LIMIT: another circle may leave as little room (the two of a lens), and mending the one named may leave another
-// short. Name every circle short if a writer comes to need them.
-func (g region) leastAt(r rect) string {
-	in := byName(g.in)
-	rooms := make([]float64, 0, len(in)+len(g.out))
-	for _, c := range in {
-		rooms = append(rooms, region{in: []circle{c}, out: nil}.roomOf(r))
-	}
-	for _, c := range g.out {
-		rooms = append(rooms, region{in: nil, out: []circle{c}}.roomOf(r))
-	}
-	least := slices.Min(rooms)
-	i := slices.IndexFunc(rooms, func(v float64) bool { return v <= least+eps })
-	return circleArea(slices.Concat(in, g.out)[i], "").what
 }
 
 // regionOf is the region of the circles named in, telling a name that is no circle; false when there is one.
@@ -679,7 +871,25 @@ func (l *layout) addLabel(lb *label, at string) {
 		return
 	case !st.found:
 		f := st.short
-		l.problem(at, "diagram_label_no_room", who, names, num(f.w), num(f.h), num(f.x), num(f.y), f.circle, num(f.by))
+		hundredth := func(v int) string { return num(float64(v) / 100) }
+		key, args := "diagram_label_no_room", []any{hundredth(f.width)}
+		if f.width == 0 {
+			key, args = "diagram_label_no_room_high", []any{num(f.h)}
+		}
+		mv := f.moved
+		switch {
+		case f.grow >= 0:
+			args = append(args, hundredth(f.grow))
+		case mv.found && mv.canvas:
+			key += "_canvas"
+			args = append(args, hundredth(mv.n), hundredth(mv.dx), hundredth(mv.dy), hundredth(mv.w), hundredth(mv.h))
+		case mv.found:
+			key += "_moved"
+			args = append(args, hundredth(mv.n), hundredth(mv.dx), hundredth(mv.dy))
+		default:
+			key += "_none"
+		}
+		l.problem(at, key, append([]any{who, names, num(f.w), num(f.h)}, args...)...)
 		return
 	}
 	l.label(at, "", lb.Text, x, y, "middle", plain, lb.Strong)
@@ -698,33 +908,48 @@ func (l *layout) place(lb *label, g region) (x, y float64, st stack) {
 			w = max(w, labelWidth(m.Text, m.Strong))
 		}
 		h := labelH * float64(len(st.labels))
-		// The points of a grid over where the circles of in all are (their boxes' overlap, in no order of in),
-		// those within the canvas alone: a label sticks out when none of it has room in the canvas. Circles
-		// whose boxes do not overlap hold no room, wherever they are.
-		x0, y0, x1, y1 := math.Inf(-1), math.Inf(-1), math.Inf(1), math.Inf(1)
-		for _, c := range g.in {
-			x0, y0, x1, y1 = max(x0, c.CX-c.R), max(y0, c.CY-c.R), min(x1, c.CX+c.R), min(y1, c.CY+c.R)
-		}
+		x0, y0, x1, y1 := g.overlap()
 		// Whether any of it is in the canvas is told at the numbers inspect shows, as the checks compare: one
 		// sticking out has an axis that checkPlacement tells.
 		sx0, sy0, sx1, sy1 := hundredths(x0), hundredths(y0), hundredths(x1), hundredths(y1)
 		st.area = rect{x: sx0, y: sy0, w: sx1 - sx0, h: sy1 - sy0, what: "", at: ""}
 		st.tried = sx0 >= sx1 || sy0 >= sy1 ||
 			max(sx0, 0) < min(sx1, hundredths(l.w)) && max(sy0, 0) < min(sy1, hundredths(l.h))
-		mx, my := (x0+x1)/2, (y0+y1)/2
-		xs, ys := grid(x0, x1, mx, l.w), grid(y0, y1, my, l.h)
 		var best float64
-		best, st.x, st.top = g.most(xs, ys, w, h, mx, my)
+		best, st.x, st.top = g.mostOn(w, h, l.canvas())
 		// A region whose most room is eps or less holds no label: floe places none touching an edge.
 		st.found = best > eps
 		if !st.found {
-			st.apart, st.short = g.noRoom(xs, ys, best, st.x, st.top, w, h, mx, my)
+			// No text is narrower than one letter.
+			least := 0.0
+			for _, m := range st.labels {
+				least = max(least, labelWidth(Text{"en": "x"}, m.Strong))
+			}
+			st.apart, st.short = g.noRoom(w, h, least, l.canvas())
 		}
 	}
 	n := st.next
 	st.next++
 	l.stacks[key] = st
 	return st.x, st.top + labelH*float64(n) + labelH/2, st
+}
+
+// overlap is where the circles of g's in all are: their boxes' overlap, in no order of in.
+func (g region) overlap() (x0, y0, x1, y1 float64) {
+	x0, y0, x1, y1 = math.Inf(-1), math.Inf(-1), math.Inf(1), math.Inf(1)
+	for _, c := range g.in {
+		x0, y0, x1, y1 = max(x0, c.CX-c.R), max(y0, c.CY-c.R), min(x1, c.CX+c.R), min(y1, c.CY+c.R)
+	}
+	return x0, y0, x1, y1
+}
+
+// mostOn is the most room of labels w by h in g on canvas, and where they go (most), tried at the points of a grid
+// over where the circles of in all are, those within the canvas alone: a label sticks out when none of it has room
+// in the canvas. Circles whose boxes do not overlap hold no room, wherever they are.
+func (g region) mostOn(w, h float64, canvas rect) (best, x, top float64) {
+	x0, y0, x1, y1 := g.overlap()
+	mx, my := (x0+x1)/2, (y0+y1)/2
+	return g.most(grid(x0, x1, mx, canvas.w), grid(y0, y1, my, canvas.h), w, h, mx, my)
 }
 
 // grid is at most 501 points from lo to hi within 0 and size, step apart, step being 4 or more: counted from mid,
