@@ -727,7 +727,7 @@ func TestListTemplate(t *testing.T) {
 	}
 	// Rebuilt to the same page: meta.json alone, the copy, the versions and the time as they were.
 	was := cleared()
-	if err := s.Rebuild(t.Context(), dw); err != nil {
+	if _, err := s.Rebuild(t.Context(), dw); err != nil {
 		t.Fatal(err)
 	}
 	got := s.ReadMeta("d")
@@ -736,7 +736,7 @@ func TestListTemplate(t *testing.T) {
 	}
 	// Rebuilt to another page.
 	was = cleared()
-	if err := s.Rebuild(t.Context(), picKit(t, "v2", "")); err != nil {
+	if _, err := s.Rebuild(t.Context(), picKit(t, "v2", "")); err != nil {
 		t.Fatal(err)
 	}
 	got = s.ReadMeta("d")
@@ -746,7 +746,7 @@ func TestListTemplate(t *testing.T) {
 	// Not drawn: its mistakes told, the template kept all the same.
 	was = cleared()
 	needs := picKit(t, "", strings.Replace(picSchema, `"type": "object",`, `"type": "object", "required": ["need"],`, 1))
-	if err := s.Rebuild(t.Context(), needs); err == nil {
+	if _, err := s.Rebuild(t.Context(), needs); err == nil {
 		t.Error("a page that does not draw is not told")
 	}
 	got = s.ReadMeta("d")
@@ -941,7 +941,7 @@ func TestMarkUnreadKept(t *testing.T) { //nolint:tparallel // the subtest goes o
 	}
 	publish(t, s, dw, "d.yaml", titled("t0"), images, store.Options{})
 	still("the same content")
-	if err := s.Rebuild(t.Context(), dw); err != nil {
+	if _, err := s.Rebuild(t.Context(), dw); err != nil {
 		t.Fatal(err)
 	}
 	still("a rebuild")
@@ -1081,7 +1081,7 @@ func TestMetaID(t *testing.T) {
 	stays("published again", "a")
 	publish(t, s, dw, "a.yaml", report("ink"), nil, store.Options{})
 	stays("a new version", "a")
-	if err := s.Rebuild(t.Context(), dw); err != nil {
+	if _, err := s.Rebuild(t.Context(), dw); err != nil {
 		t.Fatal(told(err, root))
 	}
 	stays("rebuilt", "a")

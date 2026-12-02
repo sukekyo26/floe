@@ -68,7 +68,7 @@ func TestPublishThroughServer(t *testing.T) {
 		{[]string{"publish", "--link", "h.html", "--theme", "ink"}, 1, "", "floe: --theme picks the theme of a page drawn from a data file: a linked file is shown as it is\n"},
 		{[]string{"list"}, 0, "\th\tH\t", ""},
 		{[]string{"list"}, 0, "\tdocs\tdocs\t" + filepath.Join(dir, "docs") + "\n", ""},
-		{[]string{"rebuild"}, 0, "", ""},
+		{[]string{"rebuild"}, 0, "", "drew 2 page(s) again: 0 changed, 2 the same\n"},
 		{[]string{"rm", "d", "none"}, 1, "", "floe: no page \"none\" (see floe list)\n"},
 		{[]string{"publish", "x.html"}, 1, "", "floe: x.html is not a data file: publish a page as a data file (.yaml or .yml) for a template such as report, or show HTML as it is with --link\n"},
 	} {
@@ -111,6 +111,57 @@ order.yaml:5:8: the image "img/none.png" ` + none + `
 }
 
 // A page renamed on the management page is published again from its file without --slug at its new slug, its images
+
+// floe rebuild prints the URL of each page written again, and then on stderr how many it drew: changed, the same,
+// and kept for their mistakes, which are told after it with exit code 1.
+func TestRebuildTells(t *testing.T) {
+	t.Parallel()
+
+	page := func(body string) string {
+		return "<!doctype html>\n<html lang=\"{{.Lang}}\"><head><title>{{.Title}}</title></head><body>" + body + "</body></html>\n"
+	}
+	s := servetest.Start(t, map[string]string{
+		"templates/one/page.html": page("1"), "templates/one/schema.json": `{"type": "object"}`,
+		"templates/one/example.yaml": "lang: en\ntemplate: one\n",
+		"templates/two/page.html":    page("2"), "templates/two/schema.json": `{"type": "object"}`,
+		"templates/two/example.yaml": "lang: en\ntemplate: two\n",
+		"home/a.yaml":                "lang: en\ntemplate: one\n", "home/b.yaml": "lang: en\ntemplate: two\n",
+	})
+	dir := filepath.Join(s.Dir, "home")
+	for _, file := range []string{"a.yaml", "b.yaml"} {
+		if code, _, errs := runIn(dir, s.Env, "publish", file); code != 0 {
+			t.Fatalf("publish %s: %s", file, errs)
+		}
+	}
+	write := func(name, text string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(s.Dir, "templates", name, "page.html"), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, step := range []struct {
+		change    func()
+		code      int
+		out, errs string
+	}{
+		{func() {}, 0, "", "drew 2 page(s) again: 0 changed, 2 the same\n"},
+		{func() { write("one", page("one again")) }, 0, s.Base + "/a/a/\n", "drew 2 page(s) again: 1 changed, 1 the same\n"},
+		{
+			func() {
+				write("one", page("one once more"))
+				write("two", page("{{.Data.nope.x}}"))
+			}, 1, s.Base + "/a/a/\n",
+			"drew 2 page(s) again: 1 changed, 0 the same, 1 kept the page it had\n" + filepath.Join(s.Dir, "templates", "two", "page.html"),
+		},
+	} {
+		step.change()
+		code, out, errs := runIn(dir, s.Env, "rebuild")
+		if code != step.code || out != step.out || !strings.HasPrefix(errs, step.errs) {
+			t.Errorf("floe rebuild = %d, %q, %q; want %d, %q, %q", code, out, errs, step.code, step.out, step.errs)
+		}
+	}
+}
+
 // sent when asked for; a title made of the slug follows the rename, so that no title is told changed.
 func TestPublishRenamed(t *testing.T) {
 	t.Parallel()

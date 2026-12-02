@@ -53,6 +53,12 @@ func readBody(w http.ResponseWriter, r *http.Request, limit int64) ([]byte, bool
 // alone), 400 for the user's other mistakes. A reader whose Accept is JSON exactly (the CLI) gets the report itself,
 // which it lays out as it does its own mistakes; another, the management page, its text.
 func refuse(w http.ResponseWriter, r *http.Request, err error) {
+	refuseWith(w, r, err, nil)
+}
+
+// refuseWith refuses as refuse does, its JSON what with makes of the report (the report itself for nil): an answer
+// that holds the report and what else the refused request came to, as rebuild's.
+func refuseWith(w http.ResponseWriter, r *http.Request, err error, with func(usererr.Report) any) {
 	if errors.Is(err, store.ErrNotFound) {
 		notFound(w)
 		return
@@ -71,7 +77,11 @@ func refuse(w http.ResponseWriter, r *http.Request, err error) {
 		sendBytes(w, status, textType, []byte(report.Render("")))
 		return
 	}
-	sendJSON(w, status, report)
+	if with == nil {
+		sendJSON(w, status, report)
+		return
+	}
+	sendJSON(w, status, with(report))
 }
 
 // Link is a link to add, as the management page and floe publish --link send it: a field sent is given,
@@ -270,17 +280,26 @@ func (s *Server) save(w http.ResponseWriter, r *http.Request) {
 	sendSaved(w, r, entry)
 }
 
-// rebuild draws every stored page again with the drawing of now (store.Rebuild): 204, or its mistakes.
+// Rebuilt is rebuild's answer: what store.Rebuild came to, with its mistakes when it is refused.
+type Rebuilt struct {
+	usererr.Report
+	store.Rebuilt
+}
+
+// rebuild draws every stored page again with the drawing of now (store.Rebuild): what it came to, beside its
+// mistakes when there are any.
 func (s *Server) rebuild(w http.ResponseWriter, r *http.Request) {
 	if decodeStrict[struct{}](w, r, maxBody) == nil {
 		return
 	}
 	drawing := s.latest()
-	if err := s.cfg.Store.Rebuild(r.Context(), drawing); err != nil {
-		refuse(w, r, err)
+	rebuilt, err := s.cfg.Store.Rebuild(r.Context(), drawing)
+	if err != nil {
+		refuseWith(w, r, err, func(report usererr.Report) any { return Rebuilt{Report: report, Rebuilt: rebuilt} })
 		return
 	}
-	noContent(w)
+	none := usererr.Report{Mistakes: nil, Failure: "", Warnings: nil}
+	sendJSON(w, http.StatusOK, Rebuilt{Report: none, Rebuilt: rebuilt})
 }
 
 // Viewer is who reads the pages, the one key of reads.json until viewers are told apart.
