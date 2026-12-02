@@ -322,6 +322,7 @@ A tree of boxes: floe places each node next to its parent and draws an edge from
 | left (of `left`) | the left | the right | from top to bottom | in one column |
 
 - Growing right, the middle of the root is level with the middle of the tallest of three: the root itself, the branches on its right, and those on its left. Each side is centred there.
+- A tree takes no title: to name it on the diagram, write a `label` part above it.
 - An edge of a tree has an arrowhead at the child. It takes no `label`, `end` or other key of an `edge`: for edges that need them, write a `graph`.
 
 #### A node of a tree
@@ -348,7 +349,7 @@ Boxes, icons and groups that floe lays out in ranks (*Graph*).
 | `edges` | a list of edges | none | The edges between the nodes |
 | `direction` | `down`, `right` | `down` | Which way the edges run |
 
-A node is one key naming its kind, `box`, `icon` or `group`.
+A node is one key naming its kind, `box`, `icon` or `group`. A graph takes no title: to name it on the diagram, hold its `nodes` in one `group` with a `label`.
 
 #### A box of a graph
 
@@ -449,7 +450,7 @@ A `graph` specifies only how its boxes, icons and groups are joined, and floe pl
 
 ### Ranks
 
-- Each box or icon goes a rank below the boxes and icons its edges come from, and an edge that closes a cycle is drawn back against the ranks (upward with `down`, to the left with `right`), as written. Two things stand a box or icon in the rank of another: the two ends of an edge written `level` (*Level edges*), and `with` (below).
+- Each box or icon goes a rank below the boxes and icons its edges come from (one that no edge enters stands in the first rank), and an edge that closes a cycle is drawn back against the ranks (upward with `down`, to the left with `right`), as written. Two things stand a box or icon in the rank of another: the two ends of an edge written `level` (*Level edges*), and `with` (below).
 - A group has no rank of its own: its frame spans the ranks of what it holds. An edge to or from a group puts the end it enters at least a rank below the end it leaves, and a group counts as its whole span: `x → group` puts the group below `x`, and `group → y` puts `y` below the whole group.
 - Where an edge to or from a group would make a cycle, floe draws the edge back against the ranks: the end the edge leaves then stands at least a rank below the end it enters. Where that makes a cycle too, floe may refuse the edge (*Groups and lanes*).
 - floe orders the boxes and icons of a rank so that fewer edges cross, and keeps the order written where none cross. The same spec is always laid out the same way.
@@ -474,7 +475,7 @@ A `graph` specifies only how its boxes, icons and groups are joined, and floe pl
 
 - `with` MUST name a box or icon of the same graph.
 - `with` takes only one kind of edge out of the ranks: an edge from a box or an icon into the one that has `with`, which runs up or down as the ranks fall.
-- An edge into or out of boxes or icons that `with` or a level edge stands in one rank may be refused; the refusal names the edge. Drop `with`, or write the edge by hand beside the graph (*With parts written by hand*).
+- An edge MUST NOT join two boxes or icons that stand in one rank as laid out, which `with` and level edges bring about: `c → b`, with `with: a` on `b`, is refused when no edge enters `a` or `c`, as both stand in the first rank. Drop `with`, or write the edge by hand beside the graph (*With parts written by hand*).
 - Other edges still decide ranks, and move the box or icon `with` names too: an edge from a group, an edge into the other end of a `level` edge, and an edge out of the one that has `with`.
 - When such edges make a cycle, one edge of it is drawn back up, the way it is written. The order the boxes and icons are written in decides which, so write them in another order for another.
 - `with` joins boxes or icons that no edge joins, and they are laid out together in one rank; boxes and icons joined by edges keep their order.
