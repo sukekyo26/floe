@@ -569,6 +569,8 @@ func (l *layout) addLabel(lb *label, at string) {
 	who := labelWho("", lb.Text, labelClass(lb.Strong))
 	switch {
 	case !st.tried:
+		// LIMIT: this is before apart, so a label of circles apart whose boxes overlap off the canvas is told sticking
+		// out (a{-100,-100,r50}, b{-25,-25,r50}), and apart only once the circles are in it.
 		// LIMIT: the span told is of where the circles' boxes all overlap, not of the label, which is placed
 		// nowhere. Tell the label's own if a writer comes to need it.
 		stray := st.area

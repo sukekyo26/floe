@@ -619,7 +619,7 @@ A mistake of two parts names both, at the line of the one written later; of a pa
 - An edge ending at a name no part has, a name that no edge can end at (a circle, say), a side its end does not have, or the same point at both ends.
 - Two parts, rows or nodes of one name.
 - A `label` in a Venn diagram that names a circle that is none, that stands where it is not all inside its circles and outside the others, or that has no space inside them: make the area larger or the text shorter.
-- In the words of a Venn label with no space, the point is the middle of the labels of that area, stacked in the order written (the size is of them all), not the top left `inspect` prints. The amount is what is short at that point and that edge: added, it may not be enough, as the point moves when a circle grows, and another circle may be as short.
+- In the words of a Venn label with no space, the point is the middle of the labels of that area, stacked in the order written (the size is of them all), not the top left `inspect` prints. The amount is what is short at that point and that edge: mending the circle by it may not be enough, as the point moves when a circle changes, and another circle may be as short.
 - A `raw` SVG that holds an element a diagram may not hold.
 - An icon named without its set, or not in the set (*Icons*).
 - An `example` that is not one of the kinds `floe diagram example` lists.
