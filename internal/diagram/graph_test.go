@@ -255,10 +255,10 @@ func TestGraphBlame(t *testing.T) {
 	for _, c := range []struct {
 		name, graph, part, want string
 	}{
-		{"a box over a box of the graph", g1, "  - box: { name: note, x: 100, y: 0, rows: [N] }\n", `box "write" overlaps box "note"`},
+		{"a box over a box of the graph", g1, "  - box: { name: note, x: 100, y: 0, rows: [N] }\n", `box "write" overlaps box "note" on y, spanning 20 to 49 and 0 to 29`},
 		{"a frame a box of the graph straddles", g1, "  - frame: { name: f, x: 0, y: 0, w: 100, h: 40 }\n", `box "write" straddles the edge of frame "f" at x 100, spanning 26 to 178` + "\n@: " + `box "write" straddles the edge of frame "f" at y 40, spanning 20 to 49`},
 		{"a label in the graph's channel", g1, "  - label: { text: L, x: 68, y: 61, anchor: middle }\n", `edge "write"→"check" runs through label "L"; move one of them, or go round it by via`},
-		{"a box over a label of the graph", g2, "  - box: { name: note, x: 106, y: 125, rows: [N] }\n", `box "note" overlaps the label "yes" of edge "check"→"show"`},
+		{"a box over a label of the graph", g2, "  - box: { name: note, x: 106, y: 125, rows: [N] }\n", `box "note" overlaps the label "yes" of edge "check"→"show" on x, spanning 106 to 154 and 88.2 to 119.8`},
 		{"an edge by hand through a label of the graph", g2, "  - edge: { from: [110, 141], to: [160, 141] }\n", `edge [110,141]→[160,141] runs through the label "yes" of edge "check"→"show"; move one of them, or go round it by via`},
 		{
 			"a box in the graph's channel", k33, "  - box: { name: note, x: 24, y: 78, rows: [N] }\n",
@@ -296,7 +296,7 @@ func TestGraphBlame(t *testing.T) {
 	// box, to move a graph.
 	second := strings.NewReplacer("x: 20", "x: 100", "y: 20", "y: 125", "write", "write2", "check", "check2", "show", "show2").
 		Replace(strings.TrimPrefix(g2, "title: T\nparts:\n"))
-	if _, got := draw(t, g2+second, inspect); got != `s.yaml:14:5: box "write2" overlaps the label "yes" of edge "check"→"show" of another graph; move one of the graphs by its x and y`+"\n"+
+	if _, got := draw(t, g2+second, inspect); got != `s.yaml:14:5: box "write2" overlaps the label "yes" of edge "check"→"show" of another graph on x, spanning 106 to 258 and 88.2 to 119.8; move one of the graphs by its x and y`+"\n"+
 		`s.yaml:14:5: edge "write2"→"check2" runs through box "show" of another graph; move one of the graphs by its x and y` {
 		t.Errorf("two graphs: told %q", got)
 	}

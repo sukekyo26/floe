@@ -7,6 +7,27 @@ import (
 	"testing"
 )
 
+// An overlap is told on the axis the least move parts the two on, x when y needs as little within eps.
+func TestOverlapAxis(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct {
+		name string
+		a, b rect
+		want overlapTold
+	}{
+		{"side by side", rect{x: 234.29, y: 10, w: 71.43, h: 40}, rect{x: 305.71, y: 10, w: 71.43, h: 40}, overlapTold{"x", [2]float64{234.29, 305.72}, [2]float64{305.71, 377.14}}}, //nolint:exhaustruct_v5 // its place
+		{"one above the other", rect{x: 10, y: 10, w: 80, h: 40}, rect{x: 20, y: 45, w: 80, h: 40}, overlapTold{"y", [2]float64{10, 50}, [2]float64{45, 85}}},                        //nolint:exhaustruct_v5 // its place
+		{"as much either way", rect{x: 40, y: 140, w: 60, h: 30}, rect{x: 43, y: 143, w: 14, h: 14}, overlapTold{"x", [2]float64{40, 100}, [2]float64{43, 57}}},                      //nolint:exhaustruct_v5 // its place
+		{"as much, off by float error", rect{x: 0.1, y: 0, w: 0.2, h: 0.3}, rect{x: 0, y: 0, w: 1, h: 1}, overlapTold{"x", [2]float64{0.1, 0.30000000000000004}, [2]float64{0, 1}}},  //nolint:exhaustruct_v5 // its place
+		{"within, by the move", rect{x: 10, y: 0, w: 100, h: 30}, rect{x: 20, y: 15, w: 10, h: 30}, overlapTold{"y", [2]float64{0, 30}, [2]float64{15, 45}}},                         //nolint:exhaustruct_v5 // its place
+	} {
+		if got := overlapAxis(c.a, c.b); got != c.want {
+			t.Errorf("%s: %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
 func TestEdgesCrossed(t *testing.T) {
 	t.Parallel()
 
