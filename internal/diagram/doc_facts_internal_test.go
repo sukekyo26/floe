@@ -45,8 +45,8 @@ func TestDiagramDocFacts(t *testing.T) {
 		{"runs through " + labelWho(db, Text{"en": "RDS"}, labelClass(false)), 1},
 		{"Its length along the line: " + markerLengths(), 1},
 		{en.Msg("diagram_runs_through", `edge "a"→"c"`, `box "b"`), 1},
-		{en.Msg("diagram_overlap", `box "a"`, `the heading of frame "F"`), 1},
-		{en.Msg("diagram_overlap", `the icon of frame "G"`, `box "a"`), 1},
+		{en.Msg("diagram_overlap", `box "a"`, `the heading of frame "F"`, "x", "<n>", "<n>", "<n>", "<n>"), 1},
+		{en.Msg("diagram_overlap", `the icon of frame "G"`, `box "a"`, "x", "<n>", "<n>", "<n>", "<n>"), 1},
 		{en.Msg("diagram_straddle", `box "a"`, `frame "F"`, "x", "<n>", "<n>", "<n>"), 1},
 	} {
 		if got := strings.Count(doc, q.text); got != q.times {

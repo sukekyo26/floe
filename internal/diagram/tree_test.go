@@ -152,6 +152,29 @@ edge "A"→"L" M108,44.5 H68
 }
 
 // A tree's mistakes are at its nodes, as those of boxes and edges are at the parts.
+// Two nodes of one text and no name read alike: a box written by hand over both, told at the box, is told once when
+// they span alike on the axis told, and twice when they do not (LIMIT in tell).
+func TestTreeTwinsTold(t *testing.T) {
+	t.Parallel()
+
+	twins := "  - tree:\n      x: 200\n      y: 10\n      root:\n        rows: [A]\n        children:\n          - rows: [S]\n          - rows: [S]\n"
+	for _, tt := range []struct{ box, want string }{
+		{
+			"{ x: 150, y: 80, w: 100, h: 29, rows: [S] }",
+			`s.yaml:13:5: box "S" overlaps box "S" on y, spanning 79 to 108 and 80 to 109`,
+		},
+		{
+			"{ x: 180, y: 70, w: 41, h: 50, rows: [S] }",
+			`s.yaml:13:5: box "S" overlaps box "S" on x, spanning 140 to 188 and 180 to 221` + "\n" +
+				`s.yaml:13:5: box "S" overlaps box "S" on x, spanning 212 to 260 and 180 to 221`,
+		},
+	} {
+		if _, told := draw(t, head+twins+"  - box: "+tt.box+"\n", inspect); told != tt.want {
+			t.Errorf("a box %s over two nodes S: told\n%s\nwant\n%s", tt.box, told, tt.want)
+		}
+	}
+}
+
 func TestTreeMistakes(t *testing.T) {
 	t.Parallel()
 
@@ -165,15 +188,13 @@ func TestTreeMistakes(t *testing.T) {
 			`s.yaml:9:7: the name "a" is given before: give each part, row and node its own name`,
 		},
 		// A tree's node and a box written by hand: at the box, which its writer moves, written after the tree or before.
-		// Two nodes of one text and no name read alike, and told at the one box, both mistakes are told once (LIMIT in
-		// tell).
 		{
-			"  - tree:\n      x: 200\n      y: 10\n      root:\n        rows: [A]\n        children:\n          - rows: [S]\n          - rows: [S]\n  - box: { x: 150, y: 80, rows: [S] }\n",
-			`s.yaml:13:5: box "S" overlaps box "S"`,
+			"  - tree:\n      x: 200\n      y: 10\n      root:\n        rows: [A]\n        children:\n          - rows: [S]\n          - rows: [T]\n  - box: { x: 150, y: 80, rows: [S] }\n",
+			`s.yaml:13:5: box "S" overlaps box "S" on y, spanning 79 to 108 and 80 to 109`,
 		},
 		{
 			"  - box: { x: 150, y: 80, rows: [S] }\n  - tree:\n      x: 200\n      y: 10\n      root:\n        rows: [A]\n        children:\n          - rows: [S]\n          - rows: [T]\n",
-			`s.yaml:5:5: box "S" overlaps box "S"`,
+			`s.yaml:5:5: box "S" overlaps box "S" on y, spanning 80 to 109 and 79 to 108`,
 		},
 		// A node with no name is named by its widest text, its box and its edges alike.
 		{
