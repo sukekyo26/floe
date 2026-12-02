@@ -145,7 +145,7 @@ A `diagram` part, in a section or in `details`, `tabs`, `columns` and the `parts
 
 ## Reading mistakes
 
-`floe check` prints the mistakes one to a line, and the exit code is 1 when there is one. A data file is checked in stages ([templates.md](agents/templates.md#the-order-of-the-checks)): every mistake of a stage is told at once, and a stage runs only when the one before it has none. So the shape is checked first:
+`floe check` prints the mistakes one to a line, and the exit code is 1 when there is one. A data file is checked in stages ([templates.md](agents/templates.md#what-floe-template-check-refuses)): every mistake of a stage is told at once, and a stage runs only when the one before it has none. So the shape is checked first:
 
 ```text
 plan.yaml:6:13: additional properties 'colour' not allowed
