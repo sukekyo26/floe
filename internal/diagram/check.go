@@ -3,6 +3,7 @@ package diagram
 import (
 	"fmt"
 	"iter"
+	"maps"
 	"math"
 	"slices"
 	"strconv"
@@ -27,6 +28,7 @@ func (l *layout) check() {
 // it (two things of one graph that meet), the mistakes left in l.problems.
 func (l *layout) checked() error {
 	if l.failure == nil {
+		l.final = true
 		l.check()
 	}
 	return l.failure
@@ -47,18 +49,7 @@ func (l *layout) checked() error {
 // hides the run and its marker (18 tall over a run 21 long). Refuse it if hidden edges come to mislead.
 func (l *layout) checkPlacement() {
 	l.checkOutside()
-	solids := slices.Concat(l.boxes, l.marks, l.labels, l.heads)
-	// LIMIT: every pair is compared (O(n²)), here and for edges. If diagrams of hundreds of parts get slow,
-	// compare only the parts that share a cell of a grid.
-	for i, a := range solids {
-		for _, b := range solids[i+1:] {
-			if sa, sb := shownRect(a), shownRect(b); sa.overlaps(sb) {
-				o := overlapAxis(sa, sb)
-				l.tell("diagram_overlap", []placed{{a.at, a.graph}, {b.at, b.graph}}, a.what, b.what, o.axis,
-					num(o.a[0]), num(o.a[1]), num(o.b[0]), num(o.b[1]))
-			}
-		}
-	}
+	l.checkOverlaps()
 	offEdge := slices.DeleteFunc(slices.Clone(l.labels), func(r rect) bool { return !r.offEdge })
 	for _, b := range slices.Concat(l.boxes, l.marks, offEdge) {
 		for _, f := range l.frames {
@@ -70,6 +61,32 @@ func (l *layout) checkPlacement() {
 				l.tell("diagram_straddle", things, b.what, f.what, c.axis, num(c.at), num(c.lo), num(c.hi))
 			}
 		}
+	}
+}
+
+// checkOverlaps reports boxes, marks, labels and frame headings overlapping: a label riding its edge over what the
+// edge ends at once for the label (tellRide), the others a pair at a time.
+func (l *layout) checkOverlaps() {
+	solids := slices.Concat(l.boxes, l.marks, l.labels, l.heads)
+	parts := len(l.boxes) + len(l.marks)
+	rides := map[int][]rect{} // the labels riding their edge that overlap what it ends at, and those ends
+	// LIMIT: every pair is compared (O(n²)), here and for edges. If diagrams of hundreds of parts get slow,
+	// compare only the parts that share a cell of a grid.
+	for i, a := range solids {
+		for j, b := range solids[i+1:] {
+			if sa, sb := shownRect(a), shownRect(b); sa.overlaps(sb) {
+				if k := i + 1 + j - parts; i < parts && k >= 0 && k < len(l.labels) && l.ridesOver(k, a) {
+					rides[k] = append(rides[k], a)
+					continue
+				}
+				o := overlapAxis(sa, sb)
+				l.tell("diagram_overlap", []placed{{a.at, a.graph}, {b.at, b.graph}}, a.what, b.what, o.axis,
+					num(o.a[0]), num(o.a[1]), num(o.b[0]), num(o.b[1]))
+			}
+		}
+	}
+	for _, k := range slices.Sorted(maps.Keys(rides)) {
+		l.tellRide(k, rides[k])
 	}
 }
 
@@ -85,9 +102,7 @@ func (l *layout) checkOutside() {
 			return
 		}
 		if at == "" {
-			for _, o := range outsideOn(shownRect(r), canvas) {
-				l.problem(r.at, "diagram_outside", r.what, num(l.w), num(l.h), o.axis, num(o.lo), num(o.hi))
-			}
+			l.tellOutside(r, canvas)
 			continue
 		}
 		i := slices.IndexFunc(laid, func(s *laidSpan) bool { return s.at == at })
@@ -101,9 +116,19 @@ func (l *layout) checkOutside() {
 		l.laidOutside(s, canvas)
 	}
 	for _, r := range l.strays {
-		for _, o := range outsideOn(shownRect(r), canvas) {
-			l.problem(r.at, "diagram_outside", r.what, num(l.w), num(l.h), o.axis, num(o.lo), num(o.hi))
+		l.tellOutside(r, canvas)
+	}
+}
+
+// tellOutside tells r, a part written by hand, sticking out of canvas, on each axis it does: at the one point it
+// spans on an axis (an edge across it), else where it spans.
+func (l *layout) tellOutside(r, canvas rect) {
+	for _, o := range outsideOn(shownRect(r), canvas) {
+		if o.lo == o.hi {
+			l.problem(r.at, "diagram_outside_at", r.what, num(l.w), num(l.h), o.axis, num(o.lo))
+			continue
 		}
+		l.problem(r.at, "diagram_outside", r.what, num(l.w), num(l.h), o.axis, num(o.lo), num(o.hi))
 	}
 }
 
@@ -180,18 +205,30 @@ func (l *layout) laidOutside(s *laidSpan, canvas rect) {
 		told := []any{s.kind, num(l.w), num(l.h), o.axis, num(o.lo), num(o.hi)}
 		switch {
 		case !written[axis]:
-			l.problem(s.at, "diagram_laid_open", append(told, o.axis, num(least))...)
+			l.problem(s.at, "diagram_laid_open", append(told, s.kind, o.axis, num(least))...)
 		// LIMIT: no x or y of hundredths brings in a span as long as the canvas at inspect's numbers when the least is
 		// rounded up past the most (width 119.99, a tree's x 50.225); it is told too long, the length then the size.
 		case long > size+eps || least > most:
 			grown := math.Ceil((raw[1]-raw[0])*100-1e-6)/100 + 40
-			l.problem(s.at, "diagram_laid_long", append(told, num(long), num(size), name, num(grown), o.axis, num(least+20))...)
+			l.problem(s.at, "diagram_laid_long",
+				append(told, num(long), num(size), name, num(grown), name, s.kind, o.axis, num(least+20))...)
 		case o.lo < -eps:
-			l.problem(s.at, "diagram_laid_low", append(told, o.axis, num(least), num(most))...)
+			end, fit := fitting(least, most)
+			l.problem(s.at, "diagram_laid_low"+end, slices.Concat(told, []any{s.kind, o.axis}, fit)...)
 		default:
-			l.problem(s.at, "diagram_laid_high", append(told, o.axis, num(least), num(most), name, num(o.hi))...)
+			end, fit := fitting(least, most)
+			l.problem(s.at, "diagram_laid_high"+end,
+				slices.Concat(told, []any{s.kind, o.axis}, fit, []any{name, num(o.hi), name})...)
 		}
 	}
+}
+
+// fitting is the end of the key and the numbers of the range from least to most: the one number when they are one.
+func fitting(least, most float64) (string, []any) {
+	if least == most {
+		return "_at", []any{num(least)}
+	}
+	return "", []any{num(least), num(most)}
 }
 
 // stickOut is an axis a part sticks out of the canvas on, and where the part spans on it.
@@ -253,6 +290,179 @@ func overlapAxis(a, b rect) overlapTold {
 	}
 	span := func(r rect) [2]float64 { return [2]float64{r.lo(axis), r.lo(axis) + r.size(axis)} }
 	return overlapTold{[]string{"x", "y"}[axis], span(a), span(b)}
+}
+
+// ridesOver reports whether label k is the label of an edge written by hand that stands in the middle of its longest
+// run, moving with its ends (no at, no via), and r, a box or a mark, is what that edge ends at.
+func (l *layout) ridesOver(k int, r rect) bool {
+	i := slices.IndexFunc(l.paths, func(p path) bool { return p.own == k })
+	if i < 0 || !l.paths[i].rides {
+		return false
+	}
+	ends := l.endsOf(l.paths[i])
+	return slices.ContainsFunc(ends[:], func(e rect) bool { return e.at != "" && e.at == r.at })
+}
+
+// endsOf are the box or mark p ends at, at its start then its end; a rect of no pointer for a point or a frame (whose
+// icon is a box of the frame's pointer).
+func (l *layout) endsOf(p path) [2]rect {
+	var out [2]rect
+	solids := slices.Concat(l.boxes, l.marks)
+	for k, n := range p.ends {
+		t, ok := l.names[n]
+		if n == "" || !ok || t.kind == "frame" {
+			continue
+		}
+		if i := slices.IndexFunc(solids, func(r rect) bool { return r.at == t.r.at }); i >= 0 {
+			out[k] = solids[i]
+		}
+	}
+	return out
+}
+
+// tellRide tells label k, which rides its edge, overlapping met, what that edge ends at, once with them all, so at
+// the one of them written last: on an edge of one run across or down, the run's length that keeps it off both ends
+// whichever end moves; else that it moves with the edge.
+// LIMIT: an edge that bends, runs aslant or is one run only at inspect's numbers is told no length: lengthened, its
+// longest run may change, and the label with it. Tell one if writers come to need it.
+func (l *layout) tellRide(k int, met []rect) {
+	lb := l.labels[k]
+	p := l.paths[slices.IndexFunc(l.paths, func(p path) bool { return p.own == k })]
+	things := make([]placed, 0, 1+len(met))
+	things = append(things, placed{lb.at, lb.graph})
+	for _, r := range met {
+		things = append(things, placed{r.at, r.graph})
+	}
+	s := longestRun(p.segs)
+	sh := shownSeg(s)
+	axis := slices.Index([]bool{s[1] == s[3], s[0] == s[2]}, true)
+	ends := l.endsOf(p)
+	if len(p.segs) != 1 || axis < 0 || !apart(s, axis, ends) {
+		l.tell("diagram_label_moves", things, lb.what, num(sh[0]), num(sh[1]), num(sh[2]), num(sh[3]))
+		return
+	}
+	d, ok := 0.0, false
+	if l.final {
+		d, ok = l.runMove(p, s, axis, lb, ends)
+	}
+	if !ok {
+		l.tell("diagram_label_moves", things, lb.what, num(sh[0]), num(sh[1]), num(sh[2]), num(sh[3]))
+		return
+	}
+	lo, hi := min(sh[axis], sh[axis+2]), max(sh[axis], sh[axis+2])
+	long := hundredths(hi - lo)
+	l.tell("diagram_label_run", things, lb.what, []string{"x", "y"}[axis], num(lo), num(hi), num(long),
+		num(hundredths(long+d)))
+}
+
+// apart reports whether the parts at the start and the end of s, one run on axis, stand one after the other along
+// it, so that moving either away from the other lengthens s, the other parts left behind; a rect of no pointer is
+// none.
+func apart(s seg, axis int, ends [2]rect) bool {
+	if ends[0].at == "" || ends[1].at == "" {
+		return true
+	}
+	first, last := ends[0], ends[1]
+	if s[axis+2] < s[axis] {
+		first, last = last, first
+	}
+	return first.lo(axis)+first.size(axis) <= last.lo(axis)+eps
+}
+
+// runMove is the least move, in hundredths, of either end of p's one run s on axis away from the other that keeps
+// lb, standing in its middle, off ends (the parts at its start and end), as inspect shows them: each move is tried by
+// drawing the spec again with the part's x or y written so much further, as the middle of a sum may round past it.
+// The sum below, the end moving as far and the label half, is where to start. False when either end is no part with
+// an x and y of its own, or no move tried keeps it off.
+// LIMIT: an edge ending at a point is told no length: the point is not moved to try it. Try it if writers need it.
+func (l *layout) runMove(p path, s seg, axis int, lb rect, ends [2]rect) (float64, bool) {
+	dir := 1.0
+	if s[axis+2] < s[axis] {
+		dir = -1
+	}
+	hiOf := func(r rect) float64 { return r.lo(axis) + r.size(axis) }
+	gap := func(near, far rect) float64 { return hiOf(near) - far.lo(axis) } // how far near reaches past far's start
+	over := [2]float64{gap(ends[0], lb), gap(lb, ends[1])}
+	if dir < 0 {
+		over = [2]float64{gap(lb, ends[0]), gap(ends[1], lb)}
+	}
+	offAll := func(d float64) bool {
+		for end, e := range ends {
+			s, ok := l.movedBy(e.at, axis, []float64{-dir, dir}[end]*d)
+			if !ok {
+				return false
+			}
+			again := newLayout(s, l.opts)
+			i := slices.IndexFunc(again.paths, func(q path) bool { return q.at == p.at })
+			if again.failure != nil || i < 0 || again.paths[i].own < 0 {
+				return false
+			}
+			at := shownRect(again.labels[again.paths[i].own])
+			moved := again.endsOf(again.paths[i])
+			if slices.ContainsFunc(moved[:], func(r rect) bool { return r.at != "" && at.overlaps(shownRect(r)) }) {
+				return false
+			}
+		}
+		return true
+	}
+	from := max(0, int(math.Ceil(2*max(over[0], over[1])*100-1e-6))-2)
+	for k := from; k < from+20; k++ {
+		if d := float64(k) / 100; offAll(d) {
+			return d, true
+		}
+	}
+	return 0, false
+}
+
+// movedBy is l's spec with the part at at (a box, table, icon, dot or bar of its own, not a tree's) moved by v on
+// axis, written as its writer types the sum: to hundredths, or as many places as the number had.
+func (l *layout) movedBy(at string, axis int, v float64) (*spec, bool) {
+	n, tree, err := partOf(at)
+	if at == "" || err != nil || tree || l.s == nil || n >= len(l.s.Parts) {
+		return nil, false
+	}
+	add := func(x *float64) {
+		places := 2
+		if _, frac, ok := strings.Cut(strconv.FormatFloat(*x, 'f', -1, 64), "."); ok {
+			places = max(places, len(frac))
+		}
+		*x, _ = strconv.ParseFloat(strconv.FormatFloat(*x+v, 'f', places, 64), 64) //nolint:errcheck // formatted
+	}
+	pick := func(x, y *float64) *float64 { return []*float64{x, y}[axis] }
+	p := l.s.Parts[n]
+	switch {
+	case p.Box != nil:
+		b := *p.Box
+		add(pick(&b.X, &b.Y))
+		p.Box = &b
+	case p.Table != nil:
+		b := *p.Table
+		add(pick(&b.X, &b.Y))
+		p.Table = &b
+	case p.Icon != nil:
+		b := *p.Icon
+		add(pick(&b.X, &b.Y))
+		p.Icon = &b
+	case p.Dot != nil:
+		b := *p.Dot
+		add(pick(&b.CX, &b.CY))
+		p.Dot = &b
+	case p.Bar != nil:
+		b := *p.Bar
+		if axis == 0 {
+			add(&b.X1)
+			add(&b.X2)
+		} else {
+			add(&b.Y)
+		}
+		p.Bar = &b
+	default:
+		return nil, false
+	}
+	moved := *l.s
+	moved.Parts = slices.Clone(l.s.Parts)
+	moved.Parts[n] = p
+	return &moved, true
 }
 
 // checkEdges reports edges running through boxes, labels or frame headings: an edge across a label hides part
