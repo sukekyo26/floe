@@ -1,6 +1,7 @@
 # A runbook: only steps is required, each a title over what to do; commands go in run, as at a terminal, code that is
-# not run and notes in parts, before run, and what to do when a step fails in if_fails. What to check first goes in
-# needs, how to undo it in rollback, and sections of your own, each a heading over parts, in more.
+# not run, notes, tables and the other parts stack holds (floe part show stack schema.json) in parts, before run, and
+# what to do when a step fails in if_fails. What to check first goes in needs, how to undo it in rollback, and sections
+# of your own, each a heading over parts, in more.
 template: runbook
 lang: en
 title: 'A web server''s disk is full'
