@@ -539,20 +539,121 @@ func (g region) roomOf(r rect) float64 {
 // alike, makes room for them while each stays on the canvas (grow, in hundredths: -1 when none does). Each is what
 // the tries that place labels find, so that a label mended by it is placed.
 // LIMIT: each region told so takes its own searches, of the grid of up to 501 points a side each, so drawing grows
-// with how many are told: 2.3 seconds for 7 regions on 4200x4200, 3.8 for 31, against the 30 a drawing may take
-// (guard.Time).
+// with how many are told: 5.8 seconds for 7 regions of circles of r 1000 on 4200x4200, each told to move, against
+// the 30 a drawing may take (guard.Time).
 type shortfall struct {
 	w, h        float64
 	width, grow int
+	moved       moving // when grow is -1: the growth that makes room once everything moves, if any
+}
+
+// none is no moving found.
+var none = moving{n: 0, dx: 0, dy: 0, w: 0, h: 0, canvas: false, found: false}
+
+// moving is a growth of every circle of a region alike, n, that makes room once everything is moved dx right and dy
+// down, on a canvas w by h or larger when canvas is set (the canvas written being too small); all in hundredths.
+type moving struct {
+	n, dx, dy, w, h int
+	canvas, found   bool
 }
 
 // noRoom is why labels w by h, none narrower than least, find no room in g on canvas: two circles of in apart, or
 // else the shortfall.
 func (g region) noRoom(w, h, least float64, canvas rect) ([]circle, shortfall) {
 	if two := g.apart(); two != nil {
-		return two, shortfall{w: w, h: h, width: 0, grow: -1}
+		return two, shortfall{w: w, h: h, width: 0, grow: -1, moved: none}
 	}
-	return nil, shortfall{w: w, h: h, width: g.widest(w, h, least, canvas), grow: g.growth(w, h, canvas)}
+	f := shortfall{w: w, h: h, width: g.widest(w, h, least, canvas), grow: g.growth(w, h, canvas), moved: none}
+	if f.grow < 0 {
+		f.moved = g.moving(w, h, canvas)
+	}
+	return nil, f
+}
+
+// grownBy is g with every circle of in grown by d hundredths and every circle moved dx right and dy down.
+func (g region) grownBy(d, dx, dy int) region {
+	shift := func(c circle) circle {
+		c.CX += float64(dx) / 100
+		c.CY += float64(dy) / 100
+		return c
+	}
+	in, out := make([]circle, len(g.in)), make([]circle, len(g.out))
+	for i, c := range g.in {
+		c = shift(c)
+		c.R += float64(d) / 100
+		in[i] = c
+	}
+	for i, c := range g.out {
+		out[i] = shift(c)
+	}
+	return region{in: in, out: out}
+}
+
+// onCanvas is whether every circle of g is on canvas, as checkOutside sees it.
+func (g region) onCanvas(canvas rect) bool {
+	for _, c := range slices.Concat(g.in, g.out) {
+		if outsideOn(shownRect(circleArea(c, "")), shownRect(canvas)) != nil {
+			return false
+		}
+	}
+	return true
+}
+
+// moving is the least growth alike, in hundredths, that makes room for labels w by h in g on no canvas (everything
+// moved far right and down, the canvas unbounded), and how far everything must move right and down, and how large a
+// canvas written must be, for the circles grown by it to stay on the canvas: checked on the canvas told (a side left
+// out unbounded) before it is told, and not found when that fails, or when no growth to 1,000,000 makes room.
+// LIMIT: past a grid's range of 2000 its points are more than 4 apart and room need not grow with the circles: a
+// growth found there may be more than the least, or fail the check and be told none.
+func (g region) moving(w, h float64, canvas rect) moving {
+	// In hundredths: everything moved 4,000,000 right and down, and growth up to 1,000,000.
+	const far, most = 400_000_000, 100_000_000
+	free := rect{x: 0, y: 0, w: math.Inf(1), h: math.Inf(1), what: "", at: ""}
+	fits := func(d int) bool { return g.grownBy(d, far, far).fits(w, h, free) }
+	hi := 1
+	for !fits(hi) {
+		if hi *= 2; hi > most {
+			return none
+		}
+	}
+	lo := hi / 2
+	for hi-lo > 1 {
+		if m := (lo + hi) / 2; fits(m) {
+			hi = m
+		} else {
+			lo = m
+		}
+	}
+	// Moved by as much as the grown circles stand left of 0 and above it, in whole hundredths.
+	grown := g.grownBy(hi, 0, 0)
+	left, top, right, bottom := math.Inf(1), math.Inf(1), math.Inf(-1), math.Inf(-1)
+	for _, c := range slices.Concat(grown.in, grown.out) {
+		left, top = min(left, c.CX-c.R), min(top, c.CY-c.R)
+		right, bottom = max(right, c.CX+c.R), max(bottom, c.CY+c.R)
+	}
+	mv := moving{
+		n: hi, dx: max(0, int(math.Ceil(-left*100))), dy: max(0, int(math.Ceil(-top*100))), w: 0, h: 0,
+		canvas: false, found: false,
+	}
+	mv.w, mv.h = int(math.Ceil(right*100))+mv.dx, int(math.Ceil(bottom*100))+mv.dy
+	told := canvas
+	short := func(need int, side float64) bool { return !math.IsInf(side, 1) && float64(need)/100 > side }
+	if short(mv.w, canvas.w) || short(mv.h, canvas.h) {
+		mv.canvas = true
+		// A side written is told as written when it is enough; one left out is told what the circles need, which the
+		// canvas floe draws reaches.
+		if !math.IsInf(canvas.w, 1) {
+			mv.w = max(mv.w, int(math.Ceil(canvas.w*100)))
+			told.w = float64(mv.w) / 100
+		}
+		if !math.IsInf(canvas.h, 1) {
+			mv.h = max(mv.h, int(math.Ceil(canvas.h*100)))
+			told.h = float64(mv.h) / 100
+		}
+	}
+	moved := g.grownBy(mv.n, mv.dx, mv.dy)
+	mv.found = moved.fits(w, h, told) && moved.onCanvas(told)
+	return mv
 }
 
 // fits is whether labels w by h find room in g on canvas, as place tries them.
@@ -594,14 +695,7 @@ func (g region) growth(w, h float64, canvas rect) int {
 		}
 		return region{in: in, out: g.out}
 	}
-	onCanvas := func(d int) bool {
-		for _, c := range grown(d).in {
-			if outsideOn(shownRect(circleArea(c, "")), shownRect(canvas)) != nil {
-				return false
-			}
-		}
-		return true
-	}
+	onCanvas := func(d int) bool { return region{in: grown(d).in, out: nil}.onCanvas(canvas) }
 	if !onCanvas(0) {
 		return -1
 	}
@@ -722,17 +816,25 @@ func (l *layout) addLabel(lb *label, at string) {
 		return
 	case !st.found:
 		f := st.short
-		width, grow := num(float64(f.width)/100), num(float64(f.grow)/100)
-		switch {
-		case f.width > 0 && f.grow >= 0:
-			l.problem(at, "diagram_label_no_room", who, names, num(f.w), num(f.h), width, grow)
-		case f.width > 0:
-			l.problem(at, "diagram_label_no_room_wide", who, names, num(f.w), num(f.h), width)
-		case f.grow >= 0:
-			l.problem(at, "diagram_label_no_room_high", who, names, num(f.w), num(f.h), num(f.h), grow)
-		default:
-			l.problem(at, "diagram_label_no_room_none", who, names, num(f.w), num(f.h), num(f.h))
+		hundredth := func(v int) string { return num(float64(v) / 100) }
+		key, args := "diagram_label_no_room", []any{hundredth(f.width)}
+		if f.width == 0 {
+			key, args = "diagram_label_no_room_high", []any{num(f.h)}
 		}
+		mv := f.moved
+		switch {
+		case f.grow >= 0:
+			args = append(args, hundredth(f.grow))
+		case mv.found && mv.canvas:
+			key += "_canvas"
+			args = append(args, hundredth(mv.n), hundredth(mv.dx), hundredth(mv.dy), hundredth(mv.w), hundredth(mv.h))
+		case mv.found:
+			key += "_moved"
+			args = append(args, hundredth(mv.n), hundredth(mv.dx), hundredth(mv.dy))
+		default:
+			key += "_none"
+		}
+		l.problem(at, key, append([]any{who, names, num(f.w), num(f.h)}, args...)...)
 		return
 	}
 	l.label(at, "", lb.Text, x, y, "middle", plain, lb.Strong)
