@@ -354,8 +354,7 @@ func (l *layout) addDot(d *dot, at string) {
 }
 
 func (l *layout) addCircle(c *circle, at string) {
-	l.areas = append(l.areas, rect{x: c.CX - c.R, y: c.CY - c.R, w: c.R * 2, h: c.R * 2, what: "", at: at}.named(
-		"circle", c.Name, nil, ""))
+	l.areas = append(l.areas, circleArea(*c, at))
 	l.areaEls = append(l.areaEls, elem{Kind: "circle", X: c.CX, Y: c.CY, R: c.R, Class: "venn", Tone: c.Tone})
 }
 
@@ -381,6 +380,11 @@ func cmpOr(s, def string) string {
 		return def
 	}
 	return s
+}
+
+// circleArea is the box of c, named as its mistakes name it.
+func circleArea(c circle, at string) rect {
+	return rect{x: c.CX - c.R, y: c.CY - c.R, w: c.R * 2, h: c.R * 2, what: "", at: at}.named("circle", c.Name, nil, "")
 }
 
 // units is the width of s in fiftieths of its size: a full-width character (U+2E80 and above) is 50, any other narrow
