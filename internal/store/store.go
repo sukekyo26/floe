@@ -117,6 +117,27 @@ func (m *Meta) IsLink() bool {
 	return m.Path != ""
 }
 
+// owner is how a stored page's meta.json holds the data file that owns it.
+type owner int
+
+const (
+	ownerUnkept owner = iota // published before data files were keyed by their files: none
+	ownerPlaced              // a path from the root of the repository PublishedFrom names
+	ownerAlone               // a real path
+)
+
+// owner says how m holds its data file, as a publish over it and a rebuild tell it. A real path beside a
+// PublishedFrom, as a publish of before kept it, is the file alone.
+func (m *Meta) owner() owner {
+	switch {
+	case m.PublishedFile == "":
+		return ownerUnkept
+	case !filepath.IsAbs(m.PublishedFile) && m.PublishedFrom != "":
+		return ownerPlaced
+	}
+	return ownerAlone
+}
+
 // PageTheme is the theme the page is drawn in when given is what its publish, or its linked file when opened, names
 // (--theme, else the data's theme:): given when it names one other than the last publish did, else the page's own,
 // which the management page picks. A publish of the same theme: thus keeps the one picked.

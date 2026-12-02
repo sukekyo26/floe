@@ -352,12 +352,13 @@ func checkOwner(slug string, prev *Meta, o Owner, force bool) (bool, error) {
 	if force {
 		return true, nil
 	}
-	if prev.PublishedFile == "" {
+	switch prev.owner() {
+	case ownerUnkept:
 		return false, conflict(usererr.New("store_slug_unkept", slug))
-	}
-	// A path in a repository is told with the repository it is from, the page's file's and not the list's project.
-	if !filepath.IsAbs(prev.PublishedFile) && prev.PublishedFrom != "" {
+	case ownerPlaced:
+		// Told with the repository it is from, the page's file's and not the list's project.
 		return false, conflict(usererr.New("store_slug_placed", slug, prev.PublishedFile, prev.PublishedFrom))
+	case ownerAlone:
 	}
 	return false, conflict(usererr.New("store_slug_placed_alone", slug, prev.PublishedFile))
 }
