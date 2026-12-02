@@ -154,7 +154,7 @@ The template `report` reads this on a section's heading, for the side its `page.
 
 ### Page and layers
 
-- Name `@keyframes` and `@font-face` with the theme's own name, `washi-fade` (the names are the page's: of two files that make one name, the one in the higher layer wins, *Layers*).
+- Name `@keyframes` and `@font-face` with the theme's own name, `harbor-fade` (the names are the page's: of two files that make one name, the one in the higher layer wins, *Layers*).
 - Expect a theme's file of a part to win over the part's `part.css` at equal specificity, and a more specific selector to win by that (it is in the layer of `part.css`, after it).
 
 ### Page and column
@@ -165,12 +165,12 @@ The template `report` reads this on a section's heading, for the side its `page.
 
 - Set `--face` and `--on-face` on `:scope, :scope > *` and paint with `background: var(--face); color: var(--on-face)` to fill a part's root (the two variables paint nothing themselves: floe's base draws the links, a quote's text and the focus ring in `--on-face`, and a line's code on `--face` within a 1px inner ring of `--on-face`; inside a part's box they start from their Default (*floe's own variables*), so without them on `:scope > *` these sink into the fill).
 - Set `--quiet` on a box painted in a background close to it, as in `.card { --quiet: var(--surface); }` in `cards.css` (`--quiet` melts into such a box).
-- Name `--good-fill` and the like in `palette.css`, as in `:scope { --good-fill: #cfe8cf; }`, and draw with `var(--tone-fill)` (`--accent-fill` is for what has no tone).
+- Name `--good-fill` and the like in `palette.css`, as in `:scope { --good-fill: #cfe8cf; }`, and read `var(--tone-fill)` in rules of your own `<part>.css`, as `:scope { background: var(--tone-fill); }` in `note.css` (`--accent-fill` is for what has no tone). floe's parts paint with `--tone-soft` and read no `--tone-fill`.
 - Make a box background that lets what is under it through opaque in a band, in `band.css` (a band is filled with the accent, which would show through and sink its text; `floe theme show aurora band.css` does it for glass).
 
 ### Shadows and space
 
-- Give a shadow its shape with `--floe-shadow-x`, `--floe-shadow-y`, `--floe-shadow-blur` and `--floe-shadow-spread` in `palette.css`, and its colour with `--floe-shadow-color` on the element that casts it: `.card { --floe-shadow-color: var(--fg); }` in `cards.css`, where the cards are inside the root; `:scope { … }` in `panel.css`, where the card is the root; a quote's in `markdown.css`.
+- Give a shadow its shape with `--floe-shadow-x`, `--floe-shadow-y`, `--floe-shadow-blur` and `--floe-shadow-spread` in `palette.css`, and its colour with `--floe-shadow-color` on the element that casts it, in one of two files: `:scope { --floe-shadow-color: var(--fg); }` in `panel.css` reaches every panel, a card too, and `.card { … }` in `cards.css` the cards alone; a quote's goes in `markdown.css`.
 - Give a shadow within the box with `--floe-inset`. floe's base writes `box-shadow` from the shape, the colour and the inset.
 - Do not write `box-shadow` on a part's box, a look's element or a blockquote (it is written over floe's and drops the shadow and the inset).
 - Keep what a box draws outside itself within `--floe-room` (a shadow, a pseudo-element standing out or an outline that reaches further meets the next box or the page's edge).
@@ -180,7 +180,9 @@ The template `report` reads this on a section's heading, for the side its `page.
 
 ### Rows: note, numbered, timeline, marked
 
-- Size a row's marker (the symbol of a note, the ring of numbered, the dot of timeline, the letters of `marked`) with `--floe-mark` and `--floe-mark-gap`, and hide it with `content: none` (its column then takes no space).
+- Size a row's marker (the symbol of a note, the ring of numbered, the dot of timeline, the letters of `marked`) with `--floe-mark` and `--floe-mark-gap`: `--floe-mark` sizes its box, and the symbol in it keeps its `font-size` until you set one on the marker (`:scope::before` in `note.css`, `:scope > li::before` in the files of the others).
+- Hide a marker with `content: none` (its column then takes no space); timeline's line goes with it, as it is drawn from the dot.
+- When you paint a note's ground in its tone's colour (`var(--tone)`), give its marker and `.title` other colours: both are drawn in `--tone`.
 - Do not set `display`, `gap` or `grid-template` on a row with a marker in the file of a part (`timeline.css`): floe lays the marker out in the layer `floe.marks`, under that file, so the rule wins over it without a word. In the file of a look (`marked.css`, on an element that is not a part's box, such as the `<ul>` of a template) the same rule loses to `floe.marks` and changes nothing.
 
 ### cards
@@ -206,7 +208,7 @@ In `cards.css`, `:scope` is the cards as a whole (the part's root) and `.card` i
 ### code
 
 - When you lighten code's heading, set `--code-head-add` and `--code-head-del` too (a diff's counts are drawn on it).
-- When you paint code's lines a background of your own on `:scope pre`, set `--code-ground` to the same colour (the copy button is painted in it).
+- When you paint code's lines a background of your own on `:scope pre`, set `--code-ground` on `:scope` to the same colour and `--code-fg` on `:scope > .floe-copy` to their text's colour (the copy button stands beside `pre`: it is painted in the one and drawn in the other).
 - A heading's `color` in `code.css` (`:scope figcaption { color: red; }`) paints a terminal's heading too. Set `--code-head-fg` to keep a terminal's heading fainter than code's (a terminal draws its heading faded from it).
 - Write a heading's rule and its type on `:scope figcaption` in `code.css`.
 
