@@ -1615,6 +1615,19 @@ func TestInspectOutlineBeside(t *testing.T) {
 			t.Errorf("a box at x %s: told %q, want %q", x, mistakes, want)
 		}
 	}
+	// At the numbers inspect shows each part at: laid out, this graph's width is 176, which reaches only 196.02.
+	graph := "title: T\nparts:\n  - graph:\n      x: 20.025\n      y: 20\n      nodes:\n        - box: { name: a, rows: [Alpha] }\n" +
+		"        - box: { name: b, rows: [Beta] }\n        - box: { name: c, rows: [Gamma] }\n" +
+		"      edges:\n        - { from: a, to: b, label: HTTPS }\n        - { from: a, to: c }\n"
+	if got, mistakes = draw(t, graph, lined); mistakes != "" || !strings.Contains(got, "\ngraph 20.02,20 176.01x100\n") {
+		t.Errorf("inspect = %q %s, want the graph's area 20.02,20 176.01x100", got, mistakes)
+	}
+	for x, want := range map[string]string{"196.03": "", "196.02": "spanning 116.03 to 196.03 and 196.02 to 268.02"} {
+		_, mistakes = draw(t, graph+"  - box: { name: note, x: "+x+", y: 91, rows: [Note] }\n", lined)
+		if (want == "") != (mistakes == "") || !strings.Contains(mistakes, want) {
+			t.Errorf("a box at x %s: told %q, want %q", x, mistakes, want)
+		}
+	}
 }
 
 // A tick's text is at the tick, or with labels between, halfway to the nearest tick right of it, else to x2, however

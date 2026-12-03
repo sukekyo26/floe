@@ -202,19 +202,14 @@ func (d *Drawer) Inspect(spec any, opts Options) (string, error) {
 	return "diagram " + words(l.s.Title, "") + " " + num(l.w) + "x" + num(l.h) + "\n" + areas + l.inspect(), err
 }
 
-// laidAreas is a line for each tree and graph that laid out a part, in the order of the parts: the area it all takes.
+// laidAreas is a line for each tree and graph that laid out a part, in the order of the parts (laid meets them in the
+// order of its first list, the boxes and icons, which every tree and graph lays out, added in the order written): the
+// area it all takes.
 func (l *layout) laidAreas() (string, error) {
 	spans, _, err := l.laid()
 	if err != nil {
 		return "", err
 	}
-	part := map[*laidSpan]int{}
-	for _, s := range spans {
-		if part[s], _, err = partOf(s.at); err != nil {
-			return "", err
-		}
-	}
-	slices.SortStableFunc(spans, func(a, b *laidSpan) int { return part[a] - part[b] })
 	lines := make([]string, 0, len(spans))
 	for _, s := range spans {
 		lines = append(lines, s.kind+" "+placeOf(s.shown)+"\n")
