@@ -29,7 +29,7 @@ export interface IconSet {
 // IconsFound is GET /api/icons: the first icons of total, or none, why there are none
 export interface IconsFound {
   total: number;
-  icons: { name: string; category: string; svg: string }[];
+  icons: { name: string; category: string; svg: string; colour?: string }[];
   none?: string;
 }
 

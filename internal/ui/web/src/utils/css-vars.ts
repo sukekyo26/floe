@@ -10,4 +10,6 @@ export interface CssVars {
   '--toc'?: string;
   '--menu-x'?: string;
   '--menu-y'?: string;
+  '--brand'?: string;
+  '--mask'?: string;
 }
