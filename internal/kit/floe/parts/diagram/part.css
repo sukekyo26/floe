@@ -41,8 +41,10 @@
 .dg .dot { fill: var(--tone, var(--muted)); stroke: var(--tone, var(--muted)); }
 .dg .dot.hollow { fill: var(--bg); stroke-width: 2; }
 .dg .bar { fill: var(--tone, var(--muted)); }
-/* An icon of one colour (lucide, simple-icons) is a mask over currentColor, which only the color of its <use> reaches */
+/* An icon of one colour (lucide, simple-icons) is a mask over currentColor, which only the color of its <use> reaches:
+   its tone's, else the brand's colour floe gives a logo without a tone (.brand), else the text's */
 .dg use.icon { color: var(--tone, var(--fg)); }
+.dg use.icon.brand { color: var(--brand); }
 .dg .axis { stroke: var(--muted); stroke-width: 1.2; }
 .dg .grid { stroke: var(--line); }
 .dg .venn { fill: var(--tone-soft, var(--accent-soft)); fill-opacity: 0.6; stroke: var(--tone, var(--accent)); stroke-width: 1.5; }

@@ -70,6 +70,8 @@ $XDG_DATA_HOME/floe-icons, or ~/.local/share/floe-icons (~ is %USERPROFILE% on W
 			}
 			if got.Already {
 				a.print("%s", english.Msg("icons_already", got.Title, got.Version, got.Dir))
+			} else if got.NoColour > 0 {
+				a.print("%s", english.Msg("icons_fetched_no_colour", got.Count, got.Title, got.Version, got.Dir, got.NoColour))
 			} else {
 				a.print("%s", english.Msg("icons_fetched", got.Count, got.Title, got.Version, got.Dir))
 			}

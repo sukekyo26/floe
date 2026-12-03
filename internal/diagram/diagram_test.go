@@ -42,15 +42,15 @@ func drawer(t *testing.T) *diagram.Drawer {
 // iconsOf are the icons of a set kept in the test: aws/aws-lambda alone.
 type iconsOf map[string][]byte
 
-func (s iconsOf) Lookup(name string) ([]byte, error) {
+func (s iconsOf) Lookup(name string) (icons.Icon, error) {
 	set, _, _ := strings.Cut(name, "/")
 	if !slices.Contains(icons.Sets(), set) {
-		return nil, icons.ErrNoSet
+		return icons.Icon{}, icons.ErrNoSet
 	}
 	if b, ok := s[name]; ok {
-		return b, nil
+		return icons.Icon{SVG: b, Colour: ""}, nil
 	}
-	return nil, icons.ErrNoIcon
+	return icons.Icon{}, icons.ErrNoIcon
 }
 
 var lambda = iconsOf{"aws/aws-lambda": []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`)}
@@ -590,8 +590,8 @@ func TestTitleNotEmpty(t *testing.T) {
 
 type failing struct{ err error }
 
-func (f failing) Lookup(string) ([]byte, error) {
-	return nil, f.err
+func (f failing) Lookup(string) (icons.Icon, error) {
+	return icons.Icon{}, f.err
 }
 
 // Text too wide is told in the language whose text is widest, English when another is only as wide: widths that
@@ -1709,7 +1709,7 @@ type counted struct {
 	n *int
 }
 
-func (c counted) Lookup(name string) ([]byte, error) {
+func (c counted) Lookup(name string) (icons.Icon, error) {
 	*c.n++
 	return c.iconsOf.Lookup(name)
 }

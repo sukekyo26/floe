@@ -1,6 +1,7 @@
 package diagram
 
 import (
+	"floe/internal/icons"
 	"cmp"
 	"fmt"
 	"maps"
@@ -17,8 +18,8 @@ import (
 // anyIcon finds every icon.
 type anyIcon struct{}
 
-func (anyIcon) Lookup(string) ([]byte, error) { //nolint:unparam // as Icons wants
-	return []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`), nil
+func (anyIcon) Lookup(string) (icons.Icon, error) { //nolint:unparam // as Icons wants
+	return icons.Icon{SVG: []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`), Colour: ""}, nil
 }
 
 // iconGraph is a graph of icons, edges as in graphOf.

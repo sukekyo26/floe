@@ -235,3 +235,48 @@ func TestIconsSearchArgs(t *testing.T) {
 		}
 	}
 }
+
+// A fetch of a set with colours says how many of its logos have none, and only when some have none.
+func TestIconsFetchNoColour(t *testing.T) {
+	t.Parallel()
+
+	dir, store := t.TempDir(), t.TempDir()
+	svg := func(title string) string {
+		return `<svg xmlns="http://www.w3.org/2000/svg"><title>` + title + `</title><path d="M0 0h1v1H0z"/></svg>`
+	}
+	for name, data := range map[string]string{
+		"all.zip":  `[{"title": "A", "hex": "111111"}, {"title": "B", "hex": "222222"}]`,
+		"some.zip": `[{"title": "A", "hex": "111111"}]`,
+	} {
+		var b bytes.Buffer
+		zw := zip.NewWriter(&b)
+		for path, body := range map[string]string{
+			"simple-icons-9.9.9/icons/a.svg": svg("A"), "simple-icons-9.9.9/icons/b.svg": svg("B"),
+			"simple-icons-9.9.9/data/simple-icons.json": data,
+		} {
+			w, err := zw.Create(path)
+			if err == nil {
+				_, err = w.Write([]byte(body))
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := zw.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), b.Bytes(), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	env := map[string]string{"FLOE_ICONS_DIR": store}
+	into := filepath.Join(store, "simple-icons")
+	for zipName, want := range map[string]string{
+		"all.zip":  "fetched 2 Simple Icons icons (9.9.9) into " + into + "\n",
+		"some.zip": "fetched 2 Simple Icons icons (9.9.9) into " + into + "; 1 of them have no colour in its data and draw in the text colour\n",
+	} {
+		if code, stdout, stderr := runIn(dir, env, "icons", "fetch", "simple-icons", zipName, "--force"); code != 0 || stdout != want || stderr != "" {
+			t.Errorf("floe icons fetch simple-icons %s = %d, %q, %q; want %q", zipName, code, stdout, stderr, want)
+		}
+	}
+}

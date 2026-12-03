@@ -37,9 +37,9 @@ type Options struct {
 	Seq   int
 }
 
-// Icons finds an icon's SVG by name, as icons.Store.Lookup does.
+// Icons finds an icon's SVG and colour by name, as icons.Store.Lookup does.
 type Icons interface {
-	Lookup(name string) ([]byte, error)
+	Lookup(name string) (icons.Icon, error)
 }
 
 // Drawer draws specs that its schema checks: the one entry of a spec, wherever it comes from.
@@ -141,6 +141,7 @@ type elem struct {
 	Anchor       string
 	Start, End   string // the ids of an edge's markers
 	Ref          string // the id a use places
+	Brand        string // the colour a use is painted in, 6 hexadecimal digits (--brand), "" for none
 	Text         Text
 	Raw          template.HTML
 	Kids         []elem
