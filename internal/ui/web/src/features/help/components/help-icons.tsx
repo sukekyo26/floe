@@ -182,6 +182,7 @@ export function IconsGot({ got }: { readonly got: Search }) {
   }
 }
 
+// LIMIT: a logo of a colour near the white ground is not seen, and in print, which drops grounds, no logo is.
 // Logo is a logo of a set of one colour, painted in its brand's colour as a diagram draws it: the SVG, a base64 data
 // URI the server makes, is its mask. Forced colours would paint its ground over, so it takes the text's colour there.
 function Logo({ svg, colour }: { svg: string; colour: string }) {
