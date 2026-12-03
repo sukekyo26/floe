@@ -29,6 +29,7 @@ var lucide = kit{
 	builtin:     true,
 	mono:        true,
 	categorized: false,
+	brand:       nil,
 	packages: []pack{{
 		what:   "the lucide-icons zip",
 		link:   nil, // never fetched

@@ -82,13 +82,13 @@ func (s *Server) searchIcons(w http.ResponseWriter, r *http.Request) {
 	}
 	out := IconsFound{Total: len(hits), Icons: make([]IconFound, 0, min(len(hits), shownIcons)), None: ""}
 	for _, h := range hits[:min(len(hits), shownIcons)] {
-		svg, err := drawing.Icons.Lookup(h.Name)
+		icon, err := drawing.Icons.Lookup(h.Name)
 		if err != nil {
 			refuse(w, r, err)
 			return
 		}
 		out.Icons = append(out.Icons, IconFound{
-			Name: h.Name, Category: h.Category, SVG: "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString(svg),
+			Name: h.Name, Category: h.Category, SVG: "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString(icon.SVG),
 		})
 	}
 	sendJSON(w, http.StatusOK, out)

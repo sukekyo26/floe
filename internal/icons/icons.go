@@ -45,11 +45,14 @@ type kit struct {
 	short      map[string][]string // the icons a word means as a service's short name
 	// builtin: its icons are in floe (builtinFS), never fetched.
 	builtin bool
-	// mono: its icons are of one colour, which a diagram paints in the text colour or a tone (Mono).
+	// mono: its icons are of one colour, which a diagram paints in the brand's colour (brand), the text colour or a
+	// tone (Mono).
 	mono bool
 	// categorized: a product without an icon of its own is drawn with its category's icon (Google's guide), which a
 	// search finding nothing points to.
 	categorized bool
+	// brand: where its package keeps its logos' colours, nil for a set without.
+	brand *brand
 }
 
 // pack is a zip of a set: its link on the set's page, and which of its paths are icons.
@@ -150,8 +153,8 @@ func IsBuiltin(set string) bool {
 	return k != nil && k.builtin
 }
 
-// Mono reports whether the icon of name, its set in front, is of a set of one colour, which a diagram paints in the
-// text colour or a tone; false for a name of no set.
+// Mono reports whether the icon of name, its set in front, is of a set of one colour, which a diagram paints in its
+// colour (Icon.Colour), the text colour or a tone; false for a name of no set.
 func Mono(name string) bool {
 	set, _, _ := strings.Cut(name, "/")
 	k := kitOf(set)
@@ -228,6 +231,8 @@ type index struct {
 
 type entry struct {
 	Category string `json:"category"`
+	// Colour is the logo's colour, 6 hexadecimal digits (isColour), "" for an icon without one.
+	Colour string `json:"colour,omitempty"`
 }
 
 // readIndex returns nil when the set has not been fetched. One that cannot be read is told in the system's
@@ -297,6 +302,12 @@ func parseIndex(file string, b []byte, k *kit) (*index, error) {
 	// JSON of another shape (null, {}) is no index a fetch wrote: each holds its version.
 	if idx.Version == "" {
 		return nil, usererr.NewAt(file, 0, 0, "icons_index_no_version", k.again())
+	}
+	// A colour goes into a page's style: one edited by hand to something else is refused, in the order of the names.
+	for _, name := range slices.Sorted(maps.Keys(idx.Icons)) {
+		if c := idx.Icons[name].Colour; c != "" && !isColour(c) {
+			return nil, usererr.NewAt(file, 0, 0, "icons_index_colour", c, k.name+"/"+name, k.again())
+		}
 	}
 	return &idx, nil
 }
@@ -421,6 +432,8 @@ type Fetched struct {
 	Version string
 	Count   int
 	Already bool
+	// NoColour is how many of the icons of a set with colours (brand) have none.
+	NoColour int
 }
 
 // Fetch keeps the icons of set (one of Fetchable) from its package zips in its directory, replacing what is there as
@@ -432,7 +445,7 @@ func (s *Store) Fetch(ctx context.Context, set string, from []Source, force bool
 		return Fetched{}, err //nolint:exhaustruct // nothing fetched
 	}
 	k := kitOf(set)
-	got := Fetched{Title: k.title, Dir: s.dir(k), Version: "", Count: 0, Already: false}
+	got := Fetched{Title: k.title, Dir: s.dir(k), Version: "", Count: 0, Already: false, NoColour: 0}
 	// Before the network, so that a store that cannot be written is told for it; made only with the icons.
 	if err := s.checkWritable(); err != nil {
 		return got, err
@@ -478,8 +491,19 @@ func (s *Store) Fetch(ctx context.Context, set string, from []Source, force bool
 	s.mu.Lock()
 	s.indexes[k.name] = idx
 	s.mu.Unlock()
-	got.Version, got.Count = idx.Version, len(idx.Icons)
+	got.Version, got.Count, got.NoColour = idx.Version, len(idx.Icons), k.noColour(idx)
 	return got, nil
+}
+
+// noColour is how many icons of idx have no colour, of a set with colours (brand); 0 for another.
+func (k *kit) noColour(idx *index) int {
+	n := 0
+	for _, e := range idx.Icons {
+		if k.brand != nil && e.Colour == "" {
+			n++
+		}
+	}
+	return n
 }
 
 // checkFetchable refuses a set built in, which is never fetched, and one floe does not know, naming those it fetches.
@@ -628,7 +652,7 @@ func (k *kit) extract(zips []opened, dir string) (*index, error) {
 	defer root.Close() //nolint:errcheck // what was written is checked as written
 	x := extraction{
 		k: k, dir: dir, root: root, light: k.lightOnes(zips), sums: map[string][sha256.Size]byte{},
-		found: make([]bool, len(k.packages)), version: "", written: 0,
+		found: make([]bool, len(k.packages)), version: "", written: 0, data: nil, logos: map[string]logo{},
 		idx: &index{Version: "", Sources: make([]string, len(zips)), Icons: map[string]entry{}},
 	}
 	for i, z := range zips {
@@ -645,6 +669,11 @@ func (k *kit) extract(zips []opened, dir string) (*index, error) {
 	}
 	if len(missing) > 0 {
 		return nil, usererr.New("icons_pack_missing", k.title, whats(missing), k.zips(), k.page, k.usage())
+	}
+	if k.brand != nil {
+		if err := x.colour(zips[0].from); err != nil {
+			return nil, err
+		}
 	}
 	x.idx.Version = x.version
 	if k.version == nil {
@@ -664,12 +693,55 @@ type extraction struct {
 	found   []bool                       // the set's packs any icon was of
 	version string                       // the first icon's version
 	written int64
+	data    []byte          // the brand's data file, the first of the zips'
+	logos   map[string]logo // what ties each icon kept to the data, by its name
+}
+
+// colour writes each icon's colour in the brand's data to the index. A package without the data, or with data too
+// large or not JSON, is refused: a set without colours is not made unsaid. from is the zip told for it, the set's one.
+func (x *extraction) colour(from Source) error {
+	b := x.k.brand
+	if x.data == nil {
+		return usererr.NewAt(from.Name, 0, 0, "icons_data_missing", b.name, x.k.title, b.since, "floe icons fetch "+x.k.name)
+	}
+	got, err := colours(x.data, x.logos)
+	if err != nil {
+		return libraryAt(from.Name, 0, 0, "icons_data_broken", err, b.name, x.k.page)
+	}
+	for name, c := range got {
+		e := x.idx.Icons[name]
+		e.Colour = c
+		x.idx.Icons[name] = e
+	}
+	return nil
+}
+
+// keepData reads f, the brand's data file of the zip from, unless one was read: the first is the zips' data.
+func (x *extraction) keepData(from Source, f *zip.File) error {
+	if x.data != nil {
+		return nil
+	}
+	b, err := readEntry(f, maxData)
+	if errors.Is(err, errTooLarge) {
+		return usererr.NewAt(from.Name, 0, 0, "icons_data_too_large", x.k.brand.name, maxData>>20, x.k.page)
+	}
+	if err != nil {
+		return zipMistake(from, err)
+	}
+	x.data = b
+	return nil
 }
 
 // add keeps the icons of z; a zip holding none of the set's is told for itself.
 func (x *extraction) add(z opened) error {
 	hits := 0
 	for _, f := range z.zr.File {
+		if x.k.brand != nil && x.k.brand.data.MatchString(f.Name) {
+			if err := x.keepData(z.from, f); err != nil {
+				return err
+			}
+			continue
+		}
 		icon, p, ok := x.k.iconOf(f.Name)
 		if !ok {
 			continue
@@ -696,7 +768,7 @@ func (x *extraction) keep(from Source, f *zip.File, icon packed) error {
 	if len(x.idx.Icons) == maxIcons {
 		return usererr.NewAt(from.Name, 0, 0, "icons_too_many", maxIcons)
 	}
-	b, err := readEntry(f)
+	b, err := readEntry(f, maxIcon)
 	if errors.Is(err, errTooLarge) {
 		return usererr.NewAt(from.Name, 0, 0, "icons_icon_too_large", f.Name, maxIcon>>20)
 	}
@@ -710,8 +782,11 @@ func (x *extraction) keep(from Source, f *zip.File, icon packed) error {
 		return err
 	}
 	x.version = cmp.Or(x.version, icon.version)
-	x.idx.Icons[icon.name] = entry{Category: icon.category}
+	x.idx.Icons[icon.name] = entry{Category: icon.category, Colour: ""}
 	x.sums[icon.name] = sha256.Sum256(b)
+	if x.k.brand != nil {
+		x.logos[icon.name] = logo{file: x.k.brand.fileOf(f.Name), title: svgTitle(b)}
+	}
 	return nil
 }
 
@@ -750,14 +825,15 @@ func zipMistake(from Source, err error) error {
 	return libraryAt(from.Name, 0, 0, "icons_bad_zip", err)
 }
 
-func readEntry(f *zip.File) ([]byte, error) {
+// readEntry reads f, of up to limit bytes.
+func readEntry(f *zip.File, limit int64) ([]byte, error) {
 	r, err := f.Open()
 	if err != nil {
 		return nil, err //nolint:wrapcheck // worded by the caller
 	}
 	defer r.Close() //nolint:errcheck // read only
 	// An entry may inflate far beyond its size in the zip.
-	return readAtMost(r, maxIcon)
+	return readAtMost(r, limit)
 }
 
 // keep writes the icon b to root, the directory dir, as name.svg.
@@ -868,44 +944,51 @@ func (k *kit) holdsMeant(word, name string) bool {
 	})
 }
 
-// Lookup returns the SVG of the icon of name, its set in front (aws/amazon-ec2). A name without a known set in
-// front is ErrNoSet, and one its set does not hold ErrNoIcon, for the caller to tell where it was written.
-func (s *Store) Lookup(name string) ([]byte, error) {
+// Icon is an icon Lookup found: its SVG, and the colour its set gives it (6 hexadecimal digits), "" for none.
+type Icon struct {
+	SVG    []byte
+	Colour string
+}
+
+// Lookup returns the icon of name, its set in front (aws/amazon-ec2). A name without a known set in front is
+// ErrNoSet, and one its set does not hold ErrNoIcon, for the caller to tell where it was written.
+func (s *Store) Lookup(name string) (Icon, error) {
 	set, rest, _ := strings.Cut(name, "/")
 	k := kitOf(set)
 	if k == nil {
-		return nil, ErrNoSet
+		return Icon{}, ErrNoSet
 	}
 	idx, err := s.loadIndex(k)
 	if err != nil {
-		return nil, err
+		return Icon{}, err
 	}
 	// Only a name in the index is read, and only inside the set's directory: an index or a link edited to lead
 	// out of it is refused by the system. Opened for each icon and closed: a Store a server keeps would else hold
 	// the directory open, and read on in the one a fetch --force replaced.
 	// LIMIT: a link to a file of the set by its absolute path is refused too (os.Root takes it as leading out); a
 	// fetch writes none, so make links relative, or resolve them in Lookup, if a set made by hand comes to need it.
-	if _, ok := idx.Icons[rest]; !ok {
-		return nil, ErrNoIcon
+	e, ok := idx.Icons[rest]
+	if !ok {
+		return Icon{}, ErrNoIcon
 	}
 	if k.builtin {
 		b, readErr := fs.ReadFile(builtinFS, k.name+"/"+rest+".svg")
 		if readErr != nil {
-			return nil, fmt.Errorf("read the built-in icon %s: %w", name, readErr)
+			return Icon{}, fmt.Errorf("read the built-in icon %s: %w", name, readErr)
 		}
-		return b, nil
+		return Icon{SVG: b, Colour: e.Colour}, nil
 	}
 	dir := s.dir(k)
 	root, err := files.OpenRoot(dir)
 	if err != nil {
-		return nil, s.cannotRead(dir, dir, err, k)
+		return Icon{}, s.cannotRead(dir, dir, err, k)
 	}
 	defer root.Close() //nolint:errcheck // read only
 	b, _, err := files.ReadIn(root, rest+".svg")
 	if err != nil {
 		// At the name as the index holds it, not cleaned to where it leads.
 		at := dirs.Join(dir, rest+".svg")
-		return nil, s.cannotRead(at, filepath.Dir(at), err, k)
+		return Icon{}, s.cannotRead(at, filepath.Dir(at), err, k)
 	}
-	return b, nil
+	return Icon{SVG: b, Colour: e.Colour}, nil
 }

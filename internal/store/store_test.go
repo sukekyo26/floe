@@ -817,7 +817,7 @@ func TestFailureBeforeNeedImages(t *testing.T) {
 
 type failing struct{}
 
-func (failing) Lookup(string) ([]byte, error) { return nil, errors.New("boom") } //nolint:err113 // the test's
+func (failing) Lookup(string) (icons.Icon, error) { return icons.Icon{}, errors.New("boom") } //nolint:err113 // the test's
 
 // A store that cannot be looked into is told at it.
 func TestStoreUnreadable(t *testing.T) {

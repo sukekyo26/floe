@@ -15,16 +15,16 @@ import (
 // someIcons are the icons of a set kept: aws/res/aws-lambda alone, or, with failed, a set that cannot be read.
 type someIcons struct{ failed error }
 
-func (s someIcons) Lookup(name string) ([]byte, error) {
+func (s someIcons) Lookup(name string) (icons.Icon, error) {
 	switch {
 	case s.failed != nil:
-		return nil, s.failed
+		return icons.Icon{}, s.failed
 	case name == "aws/res/aws-lambda":
-		return []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`), nil
+		return icons.Icon{SVG: []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`), Colour: ""}, nil
 	case strings.HasPrefix(name, "aws/"):
-		return nil, icons.ErrNoIcon
+		return icons.Icon{}, icons.ErrNoIcon
 	}
-	return nil, icons.ErrNoSet
+	return icons.Icon{}, icons.ErrNoSet
 }
 
 // diagramPage is a report of the diagrams given, each a spec in flow style, under lang.

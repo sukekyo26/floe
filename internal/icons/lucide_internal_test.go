@@ -135,7 +135,7 @@ func writeLucide(t *testing.T) {
 		if !ok || strings.Contains(name, "/") {
 			continue
 		}
-		b, readErr := readEntry(f)
+		b, readErr := readEntry(f, maxIcon)
 		if readErr != nil {
 			t.Fatal(readErr)
 		}

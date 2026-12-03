@@ -373,13 +373,13 @@ func TestWatchParallel(t *testing.T) {
 // meanwhile are icons whose lookup does what the test gives, once: as an editor would save while a page is drawn.
 type meanwhile struct{ then func() }
 
-func (m *meanwhile) Lookup(string) ([]byte, error) {
+func (m *meanwhile) Lookup(string) (icons.Icon, error) {
 	if m.then != nil {
 		then := m.then
 		m.then = nil
 		then()
 	}
-	return []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`), nil
+	return icons.Icon{SVG: []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`), Colour: ""}, nil
 }
 
 // A page's version is taken before its content: a data file saved while it is drawn leaves the tab a version that

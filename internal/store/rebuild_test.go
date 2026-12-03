@@ -14,6 +14,7 @@ import (
 	"floe/internal/drawhere"
 	"floe/internal/drawproc"
 	"floe/internal/i18n"
+	"floe/internal/icons"
 	floepublish "floe/internal/publish"
 	"floe/internal/store"
 	"floe/internal/testfs"
@@ -330,13 +331,13 @@ type meanwhile struct {
 	then func()
 }
 
-func (m *meanwhile) Lookup(string) ([]byte, error) {
+func (m *meanwhile) Lookup(string) (icons.Icon, error) {
 	if m.then != nil {
 		then := m.then
 		m.then = nil
 		then()
 	}
-	return []byte(`<svg xmlns="http://www.w3.org/2000/svg">` + m.svg + `</svg>`), nil
+	return icons.Icon{SVG: []byte(`<svg xmlns="http://www.w3.org/2000/svg">` + m.svg + `</svg>`), Colour: ""}, nil
 }
 
 const iconPage = "lang: en\ntemplate: pic\ntitle: T\nd: {width: 300, height: 100, title: i, parts: [{icon: {icon: aws/res/aws-lambda, x: 10, y: 10}}]}\n"

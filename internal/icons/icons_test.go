@@ -158,7 +158,7 @@ func TestFetchAndSearch(t *testing.T) {
 		"aws-lambda": "Arch_Compute/48", "res/client": "Res_Client_48_Light", "res/server": "Res_Server_48_Light",
 		"group/aws-cloud-logo": "AWS-Cloud-logo_32.svg", "res/night": "Res_Night_48_Dark",
 	} {
-		b, rerr := set.Lookup("aws/" + name)
+		b, rerr := lookupSVG(set, "aws/"+name)
 		if rerr != nil || !strings.Contains(string(b), want) {
 			t.Errorf("Lookup aws/%s = %s, %v, want the one of %s", name, b, rerr, want)
 		}
@@ -177,7 +177,7 @@ func TestLookup(t *testing.T) { //nolint:tparallel // the subtests check what th
 	fetch(t, set, local(writeZip(t, "Icon-package.zip", packageFiles)), false)
 	// A name its set does not hold, and one outside the set's directory, are not read.
 	for _, name := range []string{"aws/amazon-ec2", "aws/../../etc/passwd", "aws/"} {
-		if b, err := set.Lookup(name); !errors.Is(err, icons.ErrNoIcon) {
+		if b, err := lookupSVG(set, name); !errors.Is(err, icons.ErrNoIcon) {
 			t.Errorf("Lookup %s = %q, %v; want ErrNoIcon", name, b, err)
 		}
 	}
@@ -206,7 +206,7 @@ func TestLookup(t *testing.T) { //nolint:tparallel // the subtests check what th
 		t.Fatal(err)
 	}
 	testfs.Symlink(t, outside, svg)
-	if b, err := set.Lookup("aws/aws-lambda"); told(err) != svg+": cannot be read (path escapes from parent)"+again {
+	if b, err := lookupSVG(set, "aws/aws-lambda"); told(err) != svg+": cannot be read (path escapes from parent)"+again {
 		t.Errorf("Lookup of a link out = %q, %s", b, told(err))
 	}
 	if err := os.Remove(svg); err != nil {
@@ -216,7 +216,7 @@ func TestLookup(t *testing.T) { //nolint:tparallel // the subtests check what th
 	if err := os.Remove(filepath.Join(root, "aws", "index.json")); err != nil {
 		t.Fatal(err)
 	}
-	if b, err := set.Lookup("aws/res/client"); err != nil || len(b) == 0 {
+	if b, err := lookupSVG(set, "aws/res/client"); err != nil || len(b) == 0 {
 		t.Errorf("Lookup after the index is gone = %q, %v; want the icon", b, err)
 	}
 	// The set's directory gone, it is told at it, to fetch the set again.
@@ -602,7 +602,7 @@ func TestLookupStaysInside(t *testing.T) {
 	const again = `; run "floe icons fetch aws --force" to fetch the icons again`
 	// The name of the index is joined to the set's directory as it is written.
 	want := dir + string(filepath.Separator) + "../out.svg: cannot be read (path escapes from parent)" + again
-	if b, err := set.Lookup("aws/../out"); told(err) != want {
+	if b, err := lookupSVG(set, "aws/../out"); told(err) != want {
 		t.Errorf("Lookup of ../out = %q, %s", b, told(err))
 	}
 	// A link that stays in the set is read; one to a file of the set by its absolute path is not (LIMIT: in
@@ -610,10 +610,10 @@ func TestLookupStaysInside(t *testing.T) {
 	for link, to := range map[string]string{"link.svg": "in.svg", "abs.svg": filepath.Join(dir, "in.svg")} {
 		testfs.Symlink(t, to, filepath.Join(dir, link))
 	}
-	if b, err := set.Lookup("aws/link"); err != nil || !strings.Contains(string(b), `id="in"`) {
+	if b, err := lookupSVG(set, "aws/link"); err != nil || !strings.Contains(string(b), `id="in"`) {
 		t.Errorf("Lookup of a link inside = %q, %v", b, err)
 	}
-	if b, err := set.Lookup("aws/abs"); told(err) != filepath.Join(dir, "abs.svg")+": cannot be read (path escapes from parent)"+again {
+	if b, err := lookupSVG(set, "aws/abs"); told(err) != filepath.Join(dir, "abs.svg")+": cannot be read (path escapes from parent)"+again {
 		t.Errorf("Lookup of abs = %q, %s", b, told(err))
 	}
 	t.Run("FIFO", func(t *testing.T) {
@@ -622,7 +622,7 @@ func TestLookupStaysInside(t *testing.T) {
 		testfs.Mkfifo(t, filepath.Join(dir, "fifo.svg"))
 		want := filepath.Join(dir, "fifo.svg") + ": is neither a regular file nor a directory (a FIFO, a device or the like), " +
 			"which floe does not open" + again
-		if b, err := set.Lookup("aws/fifo"); told(err) != want {
+		if b, err := lookupSVG(set, "aws/fifo"); told(err) != want {
 			t.Errorf("Lookup of fifo = %q, %s; want %s", b, told(err), want)
 		}
 	})
@@ -675,7 +675,7 @@ func TestBuiltin(t *testing.T) {
 		"a root not there":    icons.New(filepath.Join(t.TempDir(), "none"), false, ""),
 		"a root under a file": icons.New(filepath.Join(file, "icons"), true, ""),
 	} {
-		b, err := s.Lookup("lucide/users")
+		b, err := lookupSVG(s, "lucide/users")
 		if err != nil || !bytes.Contains(b, []byte(`stroke="currentColor"`)) {
 			t.Errorf("%s: Lookup lucide/users = %.40q, %v", what, b, err)
 		}
@@ -726,4 +726,10 @@ func TestFetchBuiltin(t *testing.T) {
 	if err := icons.CheckFetch("nope", 0); !errors.As(err, &e) || e.Key != "icons_unknown_set" || strings.Contains(told(err), "lucide") {
 		t.Errorf("CheckFetch nope = %v, want icons_unknown_set without lucide", err)
 	}
+}
+
+// lookupSVG is the SVG of the icon of name in s.
+func lookupSVG(s *icons.Store, name string) ([]byte, error) {
+	icon, err := s.Lookup(name)
+	return icon.SVG, err
 }

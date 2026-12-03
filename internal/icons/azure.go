@@ -20,6 +20,7 @@ var azure = kit{
 	builtin:     false,
 	mono:        false,
 	categorized: false,
+	brand:       nil,
 	short: map[string][]string{
 		"acr":   {"container-registries"},
 		"afd":   {"front-door-and-cdn-profiles"},

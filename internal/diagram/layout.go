@@ -137,8 +137,8 @@ type layout struct {
 	areaEls, gridEls, edgeEls, boxEls, labelEls []elem
 	markers                                     []string // the marker kinds the edges use, in the order of first use
 	iconDefs                                    []iconDef
-	iconIDs                                     map[string]string // by name and size
-	stacks                                      map[string]stack  // the labels placed by each region of a Venn diagram
+	iconIDs                                     map[string]int   // the icon's iconDef, by name and size
+	stacks                                      map[string]stack // the labels placed by each region of a Venn diagram
 	// The canvas: its width and height as written, or for one left out, +Inf while the parts are added and then
 	// what is drawn reaches, so that each check and the drawing read the canvas they are told of.
 	w, h float64
@@ -243,7 +243,7 @@ func blankLayout(s *spec, opts Options) *layout {
 		boxes: nil, marks: nil, frames: nil, areas: nil, labels: nil, heads: nil, strokes: nil, paths: nil,
 		shares: nil, rules: nil, loose: nil, straightened: 0,
 		areaEls: nil, gridEls: nil, edgeEls: nil, boxEls: nil, labelEls: nil, markers: nil, iconDefs: nil,
-		iconIDs: map[string]string{}, stacks: nil, w: written(s.Width), h: written(s.Height), strays: nil, final: false,
+		iconIDs: map[string]int{}, stacks: nil, w: written(s.Width), h: written(s.Height), strays: nil, final: false,
 	}
 }
 
@@ -900,12 +900,22 @@ func iconToneAt(i *icon, at string) string {
 // iconDef is an icon at a size, defined once and placed with <use>: the official icons' ids collide between
 // icons, so an icon is an <image>, not inline <svg>. An <image> holds its own document, which no CSS or color of
 // the page reaches, so an icon of one colour (Mono) is a mask, of its alpha alone, that cuts a rectangle in
-// currentColor, the color of its <use>.
+// currentColor, the color of its <use>: its tone's, else its set's colour for it (Colour), else the text's.
 type iconDef struct {
-	ID   string
-	Href template.URL
-	Size float64
-	Mono bool
+	ID     string
+	Href   template.URL
+	Size   float64
+	Mono   bool
+	Colour string
+}
+
+// use places the icon d at x, y in tone, else in its colour when it has one.
+func use(d iconDef, x, y float64, tone string) elem {
+	el := elem{Kind: "use", Ref: d.ID, X: x, Y: y, Class: "icon", Tone: tone}
+	if tone == "" && d.Colour != "" {
+		el.Class, el.Brand = "icon brand", d.Colour
+	}
+	return el
 }
 
 // image places the icon of name. A name its set does not hold is a mistake of the spec; icons not fetched or
@@ -913,10 +923,10 @@ type iconDef struct {
 func (l *layout) image(at, name string, x, y, size float64, who, tone string) (elem, bool) {
 	// An icon placed again is looked up once.
 	key := name + " " + num(size)
-	if id, ok := l.iconIDs[key]; ok {
-		return elem{Kind: "use", Ref: id, X: x, Y: y, Class: "icon", Tone: tone}, true
+	if i, ok := l.iconIDs[key]; ok {
+		return use(l.iconDefs[i], x, y, tone), true
 	}
-	b, err := l.opts.Icons.Lookup(name)
+	icon, err := l.opts.Icons.Lookup(name)
 	switch {
 	case errors.Is(err, icons.ErrNoSet):
 		l.problem(at, "diagram_icon_set", who, name, strings.Join(icons.Sets(), ", "))
@@ -930,12 +940,17 @@ func (l *layout) image(at, name string, x, y, size float64, who, tone string) (e
 		}
 		return elem{}, false //nolint:exhaustruct // none
 	}
-	id := l.id + "_icon-" + strconv.Itoa(len(l.iconDefs))
-	l.iconIDs[key] = id
+	l.iconIDs[key] = len(l.iconDefs)
 	// A data URI of the SVG floe fetched itself (icons.Lookup reads only the set's own files).
-	href := template.URL("data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString(b)) //nolint:gosec // see above
-	l.iconDefs = append(l.iconDefs, iconDef{ID: id, Href: href, Size: size, Mono: icons.Mono(name)})
-	return elem{Kind: "use", Ref: id, X: x, Y: y, Class: "icon", Tone: tone}, true
+	svg := base64.StdEncoding.EncodeToString(icon.SVG)
+	href := template.URL("data:image/svg+xml;base64," + svg) //nolint:gosec // see above
+	// The colour is 6 hexadecimal digits: the index's reading refuses another (icons.isColour).
+	d := iconDef{
+		ID: l.id + "_icon-" + strconv.Itoa(len(l.iconDefs)), Href: href, Size: size, Mono: icons.Mono(name),
+		Colour: icon.Colour,
+	}
+	l.iconDefs = append(l.iconDefs, d)
+	return use(d, x, y, tone), true
 }
 
 // label places text at x, y: 18px tall, with 5px around it, on a box of the diagram's ground (label-bg) unless plain.
