@@ -14,8 +14,14 @@ import type { TaskOf } from '@/types/task';
 
 const kid: TaskOf = { project: 'p', name: '#2', state: 'doing', at: '', rev: 4, pages: [], archived: [], children: [] };
 
+// An answer the fake write gives, after release when held
+type Answer = Partial<TasksAnswer> & { held?: boolean };
+
+// The answer of a write that reaches no server
+const offline: Answer = { ok: false, status: 0, text: 'offline', stale: 'stale' };
+
 // slow: the reads of the list never end
-function made(answers: Partial<TasksAnswer>[], { deleted = 200, slow = false } = {}) {
+function made(answers: Answer[], { deleted = 200, slow = false } = {}) {
   testBoot();
   const log: string[] = [];
   const undos: Undo[] = [];
@@ -26,9 +32,8 @@ function made(answers: Partial<TasksAnswer>[], { deleted = 200, slow = false } =
   const writes = {
     writeTask: async (_project: string, name: string, body: TasksChange) => {
       log.push(`write ${name} ${JSON.stringify(body)}`);
-      const answer = answers.shift() ?? {};
-      if (answer.status === 0) await held;
-      if (answer.status === -1) throw new Error('offline');
+      const { held: holds, ...answer } = answers.shift() ?? {};
+      if (holds) await held;
       return { ok: true, status: 200, text: '', rev: 9, ...answer } as TasksAnswer;
     },
   } as unknown as TaskWrites;
@@ -77,7 +82,7 @@ describe(createTaskPageActs, () => {
     const { acts, log } = made([
       { ok: false, status: 409, text: 'changed' },
       { ok: false, status: 400, text: 'no' },
-      { status: -1 },
+      offline,
     ]);
     const answered = (rev: number | null) => log.push(`answered ${String(rev)}`);
     await acts.changeState('p', '#1', 5, 'done', answered);
@@ -115,7 +120,7 @@ describe(createTaskPageActs, () => {
 
   it('archives once: not on the second press of a double one, nor while one is sent', async () => {
     expect.assertions(1);
-    const { acts, log, release } = made([{ status: 0 }]);
+    const { acts, log, release } = made([{ held: true }]);
     await acts.archive(2, kid, true);
     const first = acts.archive(1, kid, true);
     await acts.archive(1, kid, true);
@@ -126,7 +131,7 @@ describe(createTaskPageActs, () => {
 
   it('takes a child off once, with the way back, and the part’s button once read with no focus on the card', async () => {
     expect.assertions(1);
-    const { acts, log, release } = made([{ status: 0, rev: 5 }]);
+    const { acts, log, release } = made([{ held: true, rev: 5 }]);
     const first = acts.unlink(kid, '#1', '#1', false);
     await acts.unlink(kid, '#1', '#1', false);
     release();
@@ -162,10 +167,13 @@ describe(createTaskPageActs, () => {
   });
 
   it('takes the parent back of the rev the write answered, and says a write that could not go', async () => {
-    expect.assertions(2);
-    const { acts, log, undos } = made([{ rev: 5 }, {}, { status: -1 }]);
+    expect.assertions(3);
+    const { acts, log, undos } = made([{ rev: 5 }, {}, { rev: 6 }, offline, offline]);
     await acts.unlink(kid, '#1', '#1', true);
     await undos[0]?.undo();
+    await acts.unlink(kid, '#1', '#1', true);
+    // A way back that could not go is told by its own words, not as stale
+    await expect(undos[1]?.undo()).resolves.toStrictEqual({ ok: false, text: 'offline' });
     await acts.unlink(kid, '#1', '#1', true);
     expect(log.filter((x) => x.startsWith('write'))[1]).toBe(
       'write #2 {"new":false,"rev":5,"parent":"#1","parentNew":false}',

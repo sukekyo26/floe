@@ -110,72 +110,52 @@ export function createTaskPageActs({
 
   return {
     changeState: async (project, name, rev, state, answered) => {
-      let why: string | null = null;
-      let again = true;
-      try {
-        const res = await writes.writeTask(project, name, { new: false, rev, state });
-        if (!res.ok) {
-          why = res.text;
-          again = res.status !== 409;
-        }
-        answered(res.ok ? res.rev : null);
-      } catch (err) {
-        why = err instanceof Error ? err.message : String(err);
-        answered(null);
-      }
+      const res = await writes.writeTask(project, name, { new: false, rev, state });
+      answered(res.ok ? res.rev : null);
       // Before the words: a read does not take the refusal away
-      if (again) await pages.load();
-      notice.say(why === null ? '' : t('ui_state_failed', why));
+      if (res.status !== 409) await pages.load();
+      notice.say(res.ok ? '' : t('ui_state_failed', res.text));
     },
     archive: async (detail, task, archived) => {
       if (detail > 1) return;
       const state = archived ? 'archived' : 'done';
-      try {
-        const res = await press(`archive task ${task.project}\n${task.name}`, state, () =>
-          writes.writeTask(task.project, task.name, {
-            new: false,
-            rev: pages.readRev(task.project, task.name),
-            state,
-          }),
-        );
-        if (!res) return;
-        if (!res.ok) {
-          if (res.status !== 409) await pages.load();
-          notice.say(t('ui_save_failed', res.text));
-          return;
-        }
-        toasts.toast(t(archived ? 'ui_task_arc_done' : 'ui_task_unarc_done', task.name));
-        await pages.load();
-      } catch (err) {
-        await pages.load();
-        notice.say(t('ui_save_failed', err instanceof Error ? err.message : String(err)));
+      const res = await press(`archive task ${task.project}\n${task.name}`, state, () =>
+        writes.writeTask(task.project, task.name, {
+          new: false,
+          rev: pages.readRev(task.project, task.name),
+          state,
+        }),
+      );
+      if (!res) return;
+      if (!res.ok) {
+        if (res.status !== 409) await pages.load();
+        notice.say(t('ui_save_failed', res.text));
+        return;
       }
+      toasts.toast(t(archived ? 'ui_task_arc_done' : 'ui_task_unarc_done', task.name));
+      await pages.load();
     },
     unlink: async (child, parent, page, fromKeys) => {
-      try {
-        const res = await press(`unlink ${child.project}\n${child.name}`, '', () =>
-          writes.writeTask(child.project, child.name, {
-            new: false,
-            rev: pages.readRev(child.project, child.name),
-            parent: '',
-          }),
-        );
-        if (!res) return;
-        if (!res.ok) {
-          notice.say(t('ui_save_failed', res.text));
-          return;
-        }
-        const up = child.name === page;
-        parentBack(
-          t('ui_task_unlinked', child.name, parent),
-          { project: child.project, name: child.name, parent, rev: res.rev, up },
-          fromKeys,
-        );
-        await pages.load();
-        if (!fromKeys && !places.inFamily()) places.part(up);
-      } catch (err) {
-        notice.say(t('ui_save_failed', err instanceof Error ? err.message : String(err)));
+      const res = await press(`unlink ${child.project}\n${child.name}`, '', () =>
+        writes.writeTask(child.project, child.name, {
+          new: false,
+          rev: pages.readRev(child.project, child.name),
+          parent: '',
+        }),
+      );
+      if (!res) return;
+      if (!res.ok) {
+        notice.say(t('ui_save_failed', res.text));
+        return;
       }
+      const up = child.name === page;
+      parentBack(
+        t('ui_task_unlinked', child.name, parent),
+        { project: child.project, name: child.name, parent, rev: res.rev, up },
+        fromKeys,
+      );
+      await pages.load();
+      if (!fromKeys && !places.inFamily()) places.part(up);
     },
     forget: async (project, name) => {
       try {

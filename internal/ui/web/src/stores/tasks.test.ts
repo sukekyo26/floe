@@ -16,13 +16,13 @@ const boot = (screen: Boot['screen']) =>
   }) as unknown as Boot;
 
 // The list's store as the writes reach it: what they call, in order
-function made(screen: Boot['screen'], answer: Response) {
+function made(screen: Boot['screen'], answer: Response | Error) {
   setBoot(boot(screen));
   const called: string[] = [];
   const sent: string[] = [];
   vi.stubGlobal('fetch', (_url: string, init?: RequestInit) => {
     sent.push(typeof init?.body === 'string' ? init.body : '');
-    return Promise.resolve(answer);
+    return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
   });
   const pages = {
     state: createStore<PagesState>({
@@ -78,5 +78,29 @@ describe(createTaskWrites, () => {
     const { writes, sent } = made('tasks', Response.json({ tasks: [], pages: [] }));
     await writes.putPageOn({ slug: 'memo' }, '#12', { new: false, rev: 7 }, '');
     expect(sent).toStrictEqual(['{"slugs":["memo"],"task":"#12","category":"","new":false,"rev":7}']);
+  });
+
+  it('answers a server not reached as a refusal of status 0, its words alone for a page', async () => {
+    expect.assertions(3);
+    const { writes, called } = made('tasks', new TypeError('Failed to fetch'));
+    await expect(writes.writeTask('p', 'x', { new: false, rev: 1 })).resolves.toMatchObject({
+      ok: false,
+      status: 0,
+      text: 'Failed to fetch',
+    });
+    await expect(writes.changePageTask('a', { pin: true })).resolves.toBe('Failed to fetch');
+    expect(called).toStrictEqual([]);
+  });
+
+  it('takes a write answered of JSON it cannot read as written, of nothing told', async () => {
+    expect.assertions(1);
+    const { writes } = made('tasks', new Response('x'));
+    await expect(writes.writeTask('p', 'x', { new: false, rev: 1 })).resolves.toMatchObject({
+      ok: true,
+      status: 200,
+      rev: null,
+      pages: [],
+      written: [],
+    });
   });
 });
