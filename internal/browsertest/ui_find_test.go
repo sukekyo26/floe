@@ -409,7 +409,7 @@ func TestUIFindToastEscape(t *testing.T) { //nolint:paralleltest // the browser 
 		t.Fatal(err)
 	}
 	gone()
-	out = append(out, b.eval("new Promise((go) => setTimeout(() => go("+state+"), 200))"))
+	out = append(out, b.eval(state))
 	b.pressKey(kb.Escape)
 	b.until("the search closed", "!document.getElementById('find').open")
 	// Taken off its task from the keys, the way back has the focus; Ctrl+K moves the toast into the search.
@@ -575,7 +575,7 @@ func TestUIBulkBar(t *testing.T) { //nolint:paralleltest // the browser tests sh
 		{ slug: 'a', title: 'A', description: '', createdAt: at(1), updatedAt: at(7) }]`)
 	b.navigate("/")
 	b.size(1440, 900, false)
-	out := make([]string, 0, 4)
+	out := make([]string, 0, 7)
 	out = append(out, bulkFits(b, 320, "a"), bulkFits(b, 320, "l", "k"), bulkFits(b, 500, "l", "k"))
 	// Words far too wide for it, in any font.
 	b.eval("window.wide = document.head.appendChild(document.createElement('style')); wide.textContent = '#bulk, #bulk button { letter-spacing: 0.5em }'")
