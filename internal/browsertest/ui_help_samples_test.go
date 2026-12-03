@@ -91,6 +91,10 @@ func TestUIHelpSamples(t *testing.T) { //nolint:paralleltest // the browser test
 	chooseValue(b, "help-icons-set", "simple-icons")
 	search("datadog", "document.querySelector('[data-testid=icons-found] [data-brand]')")
 	b.eval("document.querySelector('[data-testid=icons-found] [data-brand]').scrollIntoView({block: 'center'}), true")
+	// The mask hides the whole logo until its picture is read: wait until the browser has decoded the same SVG.
+	b.eval("(async () => { const i = new Image(); i.src = getComputedStyle(document.querySelector('[data-testid=icons-found] [data-brand]'))" +
+		".maskImage.slice(5, -2); await i.decode(); return true; })()")
+	b.still()
 	out = append(out, b.eval("(() => { const s = getComputedStyle(document.querySelector('[data-testid=icons-found] [data-brand]')); "+
 		"return [s.backgroundColor, s.maskImage.startsWith('url(\"data:image/svg+xml;base64,'), s.maskSize, s.maskRepeat, s.maskPosition].join(' '); })()"))
 	logo := func(when string, rgb [3]int) {
