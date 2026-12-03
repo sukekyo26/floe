@@ -6,6 +6,8 @@ floe の主要な変更を記録します。フォーマットは
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-03
+
 ### 追加
 
 - 追加：floe の部品それぞれに見本を付け、`floe part show <part> example.yaml` で写せるようにした。floe のテンプレートと部品のそれぞれには日本語の見本も付け、管理ページのヘルプが日本語のときは、テーマと同じく日本語で描く。自作の部品にも、テンプレートと同じく `example.yaml` と、それが使う画像の `assets/` を置ける。自作のテンプレートと部品には、`example.yaml` の隣に同じ形の `example.ja.yaml` も置け、ヘルプが日本語のときにそれを描く（無ければ英語の見本）。`floe part check`・`floe theme check`・`floe template check`・`floe repository check` は、これらを floe のテンプレートで描き、誤りをその場所で言う。`floe template show` と `floe part show` は日本語の見本を出さない（エージェントが写すのは英語の見本だけにするため）。
@@ -244,7 +246,8 @@ floe の主要な変更を記録します。フォーマットは
 - 追加：ページの CSP とサンドボックス。ページの script を floe のものだけにする。
 - 追加：`floe licenses`。floe と、floe に入っているもののライセンスを出す。
 
-[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/sukekyo26/floe/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/sukekyo26/floe/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/sukekyo26/floe/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/sukekyo26/floe/compare/v0.3.0...v0.3.1

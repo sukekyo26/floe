@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-03
+
 ### Added
 
 - Add an example to each of floe's parts, which `floe part show <part> example.yaml` prints to copy from, and a Japanese example to each of floe's templates and parts, which the management page's help in Japanese draws, as it does the themes'. A part of your own may have an example too, `example.yaml` with the images it names in `assets/`, as a template does, and a template or part of your own `example.ja.yaml` beside `example.yaml` with the same shape, which the help draws when it is in Japanese (the English one without it). `floe part check`, `floe theme check`, `floe template check` and `floe repository check` draw them with floe's templates and tell their mistakes at them. `floe template show` and `floe part show` do not print the Japanese ones, so that agents copy from the English examples alone.
@@ -244,7 +246,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - Add a page's CSP and sandbox, which keep its scripts to floe's own.
 - Add `floe licenses`, which prints the licenses of floe and of what is built into it.
 
-[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/sukekyo26/floe/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/sukekyo26/floe/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/sukekyo26/floe/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/sukekyo26/floe/compare/v0.3.0...v0.3.1
