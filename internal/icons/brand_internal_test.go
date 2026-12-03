@@ -121,10 +121,10 @@ func TestBrandDataRefused(t *testing.T) {
 		args []any
 	}{
 		{"no data", zipOfList(t, [][2]string{svg}), "icons_data_missing", []any{"data/simple-icons.json", "15.0.0"}},
-		{"a key twice", at(`[{"title": "Datadog", "hex": "632CA6", "hex": "000000"}]`), "icons_data_broken", []any{"data/simple-icons.json"}},
+		{"a key twice", at(`[{"title": "Datadog", "hex": "632CA6", "hex": "000000"}]`), "icons_data_broken", []any{"data/simple-icons.json", simpleIcons.page}},
 		{"no array", at(`{"title": "Datadog"}`), "icons_data_broken", nil},
 		{"no JSON", at(`[{`), "icons_data_broken", nil},
-		{"too large", at("[" + strings.Repeat(" ", int(maxData)) + "]"), "icons_data_too_large", []any{"data/simple-icons.json", maxData >> 20}},
+		{"too large", at("[" + strings.Repeat(" ", int(maxData)) + "]"), "icons_data_too_large", []any{"data/simple-icons.json", maxData >> 20, simpleIcons.page}},
 	} {
 		root := t.TempDir()
 		_, err := New(root, false, "").Fetch(context.Background(), "simple-icons", []Source{c.src}, false)

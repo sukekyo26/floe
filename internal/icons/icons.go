@@ -706,7 +706,7 @@ func (x *extraction) colour(from Source) error {
 	}
 	got, err := colours(x.data, x.logos)
 	if err != nil {
-		return libraryAt(from.Name, 0, 0, "icons_data_broken", err, b.name)
+		return libraryAt(from.Name, 0, 0, "icons_data_broken", err, b.name, x.k.page)
 	}
 	for name, c := range got {
 		e := x.idx.Icons[name]
@@ -723,7 +723,7 @@ func (x *extraction) keepData(from Source, f *zip.File) error {
 	}
 	b, err := readEntry(f, maxData)
 	if errors.Is(err, errTooLarge) {
-		return usererr.NewAt(from.Name, 0, 0, "icons_data_too_large", x.k.brand.name, maxData>>20)
+		return usererr.NewAt(from.Name, 0, 0, "icons_data_too_large", x.k.brand.name, maxData>>20, x.k.page)
 	}
 	if err != nil {
 		return zipMistake(from, err)

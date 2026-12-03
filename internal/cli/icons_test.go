@@ -273,7 +273,7 @@ func TestIconsFetchNoColour(t *testing.T) {
 	into := filepath.Join(store, "simple-icons")
 	for zipName, want := range map[string]string{
 		"all.zip":  "fetched 2 Simple Icons icons (9.9.9) into " + into + "\n",
-		"some.zip": "fetched 2 Simple Icons icons (9.9.9) into " + into + "; 1 of them have no colour in its data and draw in the text colour\n",
+		"some.zip": "fetched 2 Simple Icons icons (9.9.9) into " + into + "; 1 with no colour in the set's data, drawn in the text colour\n",
 	} {
 		if code, stdout, stderr := runIn(dir, env, "icons", "fetch", "simple-icons", zipName, "--force"); code != 0 || stdout != want || stderr != "" {
 			t.Errorf("floe icons fetch simple-icons %s = %d, %q, %q; want %q", zipName, code, stdout, stderr, want)
