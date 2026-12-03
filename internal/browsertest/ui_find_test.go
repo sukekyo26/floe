@@ -347,6 +347,96 @@ func TestUIFindActions(t *testing.T) { //nolint:paralleltest // the browser test
 	}, "|"))
 }
 
+// TestUIFindToastEscape presses Escape on the way back of a toast moved into a modal: the toast goes, the modal stays,
+// the focus on the search's field, held or not; Escape elsewhere in the search closes it (S403).
+func TestUIFindToastEscape(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
+	s := newSite(t)
+	b := s.b
+	for _, slug := range []string{"a", "b", "c", "p"} {
+		s.floe(t, "publish", s.page(t, slug+".yaml", "T "+slug, ""), "--slug", slug)
+	}
+	s.floe(t, "task", "--slug", "p", "--task", "#1", "--new")
+	b.size(1440, 900, false)
+	const (
+		undo  = "#toasts [data-testid=undo]"
+		state = "[document.getElementById('find').open, document.querySelectorAll('" + undo + "').length, document.activeElement.id].join(' ')"
+	)
+	// The toast holds while its way back has the focus: given it as the way back is seen, the toast's time runs only
+	// while a modal opens
+	undoFocused := func(in string) {
+		t.Helper()
+		b.until("the way back", "(() => { const u = document.querySelector('"+in+" "+undo+"'); u?.focus(); return u !== null && document.activeElement === u; })()")
+	}
+	gone := func() {
+		t.Helper()
+		b.until("the toast gone", "!document.querySelector('"+undo+"')")
+	}
+	escape := func(repeat bool) {
+		t.Helper()
+		if _, err := chromedp.Call(b.ctx, input.DispatchKeyEvent, input.DispatchKeyEventParams{Type: input.DispatchKeyEventTypeKeyDown, Key: "Escape", Code: "Escape", WindowsVirtualKeyCode: 27, NativeVirtualKeyCode: 27, AutoRepeat: &repeat}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	home := func() {
+		t.Helper()
+		b.navigate("/")
+		b.until("the rows", `document.querySelector('li[data-key="entry:p"] [data-testid=title]')`)
+	}
+	const footArchive = "document.querySelector('#find-actions [data-testid=archive]:not([data-menu-item])').click()"
+	out := make([]string, 0, 7)
+
+	// Archived from the search's foot, which leaves the focus on the field.
+	home()
+	keyDown(b, "key: 'k', ctrlKey: true")
+	keyDown(b, "key: 'ArrowDown'")
+	b.eval(footArchive)
+	undoFocused("#find")
+	b.pressKey(kb.Escape)
+	gone()
+	out = append(out, b.eval(state))
+	// Held: its repeats go nowhere. Pressed again, on the field, it closes the search. The row reached is the archived
+	// one, moved to the end: the one before it is not.
+	keyDown(b, "key: 'ArrowUp'")
+	b.eval(footArchive)
+	undoFocused("#find")
+	escape(false)
+	escape(true)
+	escape(true)
+	if _, err := chromedp.Call(b.ctx, input.DispatchKeyEvent, input.DispatchKeyEventParams{Type: input.DispatchKeyEventTypeKeyUp, Key: "Escape", Code: "Escape", WindowsVirtualKeyCode: 27, NativeVirtualKeyCode: 27}); err != nil {
+		t.Fatal(err)
+	}
+	gone()
+	out = append(out, b.eval("new Promise((go) => setTimeout(() => go("+state+"), 200))"))
+	b.pressKey(kb.Escape)
+	b.until("the search closed", "!document.getElementById('find').open")
+	// Taken off its task from the keys, the way back has the focus; Ctrl+K moves the toast into the search.
+	home()
+	b.eval(`(() => { const m = document.querySelector('li[data-key="entry:p"] [data-testid=more]'); m.querySelector('summary').click(); m.querySelector('[data-testid=task-out]').click(); })()`)
+	undoFocused("")
+	keyDown(b, "key: 'k', ctrlKey: true")
+	b.until("the toast in the search", "document.getElementById('find').open && document.getElementById('find').contains(document.getElementById('toasts'))")
+	undoFocused("#find")
+	b.pressKey(kb.Escape)
+	gone()
+	out = append(out, b.eval(state))
+	// Off the field and any toast, Escape closes the search.
+	b.eval("document.querySelector('#find-0 a').focus()")
+	b.pressKey(kb.Escape)
+	b.until("the search closed", "!document.getElementById('find').open")
+	out = append(out, b.eval(state))
+	// Archived from a row by the keys; the settings take the toast in, and stay open.
+	home()
+	b.eval(`[...document.querySelectorAll('li[data-key="entry:p"] [data-testid=archive]')].find((e) => !e.closest('[data-testid=menu]')).click()`)
+	undoFocused("")
+	b.eval("document.getElementById('settings-open').click()")
+	b.until("the toast in the settings", "document.getElementById('settings').open && document.getElementById('settings').contains(document.getElementById('toasts'))")
+	undoFocused("#settings")
+	b.pressKey(kb.Escape)
+	gone()
+	out = append(out, b.eval("String(document.getElementById('settings').open)"))
+	check(t, "toast escape", out, "true 0 find-q|true 0 find-q|true 0 find-q|false 0 |true")
+}
+
 // TestUIFindTouch leaves out the buttons where there is no mouse: a press on a row opens it, and they could act on the first alone.
 func TestUIFindTouch(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
