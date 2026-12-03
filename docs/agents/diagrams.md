@@ -8,7 +8,7 @@ A diagram is drawn from a spec: a canvas, and the parts placed on it. A page dra
 |---|---|---|
 | A picture where the arrangement in space matters, such as an architecture or a layout | Parts placed by hand: you decide where each goes, so you can keep flows straight, align related parts and place each label on its edge | *The spec*, *Placing parts by hand*, *The parts* |
 | A flow, a state machine, or a diagram that changes often or joins many things | A `graph`: you write what joins what, and floe decides where everything stands; adding to it takes no coordinates | *The spec*, *Graph* |
-| Services of AWS, Google Cloud or Azure, and things with an icon (users, a server, a database) | Icons, placed by hand or as nodes of a `graph` | *Icons* |
+| Services of AWS, Google Cloud or Azure, logos of companies and products (GitHub, Docker), and things with an icon (users, a server, a database) | Icons, placed by hand or as nodes of a `graph` | *Icons* |
 | What no part can draw | `raw` SVG, only then: floe neither lays it out nor checks where it stands or what it meets | *raw* |
 
 Work in small steps: write a diagram of a few parts, run `floe diagram inspect <file>` on its data file (or its spec), add a few parts, inspect again, and once it is whole, run `floe check` on the data file, draw it with `floe render`, and open the page. For a spec in a file of its own, draw it instead with `floe diagram render --page <file>` (with `--lang ja` for a page in Japanese), write what it prints to a `.html` file, and open that file.
@@ -82,8 +82,9 @@ Place each next part by the sizes `floe diagram inspect` prints (`box "api" 400,
 
 - Draw each service of AWS, Google Cloud or Azure as its cloud's icon, in an architecture, a flow or any other diagram.
 - Draw each other thing that has an icon (users, a browser, a smartphone, a server, a database, a file, a key, mail) with the cloud's set's icon where it holds the thing (`aws/res/users`), else as a `lucide` icon, not a box. A step, a check or a state stays a box, as does a thing no set has an icon of.
+- Draw a company's or a product's own thing (GitHub, GitLab, Docker, Kubernetes, Slack) as its logo of `simple-icons` where no cloud's set has its icon.
 - Do not draw a box around an icon (an Azure service is a box until its set is kept: step 1).
-- floe ships `lucide`, every icon of Lucide 1.72.0, built in. It ships no cloud's icons: it uses each cloud's official icon set, kept once on each machine.
+- floe ships `lucide`, every icon of Lucide 1.72.0, built in. It ships no cloud's icons and no logos: it uses each cloud's official icon set, and Simple Icons for logos, kept once on each machine.
 
 When the request says how to draw a thing (a box of two rows), draw it so.
 
@@ -92,17 +93,18 @@ When the request says how to draw a thing (a box of two rows), draw it so.
 | `aws` | `floe icons fetch aws` (about 14MB, from aws.amazon.com) | `aws/amazon-rds`, `aws/res/…` (resources), `aws/group/…` (the AWS group icons) |
 | `gcp` | `floe icons fetch gcp` (two zips, about 1MB, from services.google.com) | `gcp/cloud-run` (a core product), `gcp/category/networking` (a product category). Draw a product without an icon of its own with its category's icon, and its own name as the label (Google's guide) |
 | `azure` | `floe icons fetch azure <zip>`, with the zip the user downloads (step 1) | `azure/virtual-machine` |
+| `simple-icons` | `floe icons fetch simple-icons` (about 3MB, from github.com) | `simple-icons/github`, `simple-icons/docker`, `simple-icons/kubernetes` |
 | `lucide` | Built into floe: nothing to keep | `lucide/users`, `lucide/database`, `lucide/server` |
 
-1. Keep the set of the cloud you draw (`lucide` needs none): run `floe icons fetch aws` or `floe icons fetch gcp` yourself; only Azure's needs the user (below). Without it, `floe check`, `floe diagram render` and `floe diagram inspect` refuse a diagram that holds one of its icons (`inspect` prints where the parts went first): `floe: AWS icons are not in <dir>/aws; run "floe icons fetch aws"…`.
+1. Keep the set of the cloud you draw (`lucide` needs none): run `floe icons fetch aws`, `floe icons fetch gcp` or `floe icons fetch simple-icons` yourself; only Azure's needs the user (below). Without it, `floe check`, `floe diagram render` and `floe diagram inspect` refuse a diagram that holds one of its icons (`inspect` prints where the parts went first): `floe: AWS icons are not in <dir>/aws; run "floe icons fetch aws"…`.
    - Azure icons need the user's agreement to Microsoft's terms: ask the user to open `https://learn.microsoft.com/azure/architecture/icons/`, agree, download the zip, and tell you where it is, then run `floe icons fetch azure <zip>` with that path.
    - The zip may be anywhere, and may be removed afterwards (floe keeps the icons it holds in a directory of its own).
    - Until then, draw an Azure service as a box, publish, and tell the user; change it to its icon once the set is kept.
-2. Find the name with `floe icons search <set> <word>`, naming the set (`lucide`, or the cloud's you draw): it lists the names of the set's icons that hold the word, each with its group. A short name such as `alb`, `gke`, `vnet` or `db` works: `floe icons search aws alb` lists `aws/res/elastic-load-balancing-application-load-balancer`, `floe icons search gcp storage` lists `gcp/category/storage` and `gcp/cloud-storage`, and `floe icons search lucide user` lists `lucide/user` first, then the icons whose name holds `user`.
+2. Find the name with `floe icons search <set> <word>`, naming the set (`lucide`, `simple-icons` for a logo, or the cloud's you draw): it lists the names of the set's icons that hold the word, each with its group. A short name such as `alb`, `gke`, `vnet` or `db` works: `floe icons search aws alb` lists `aws/res/elastic-load-balancing-application-load-balancer`, `floe icons search gcp storage` lists `gcp/category/storage` and `gcp/cloud-storage`, and `floe icons search lucide user` lists `lucide/user` first, then the icons whose name holds `user`.
 3. Write the name as it is printed, with its set in front: an icon MUST be named with its set and be in the set (`amazon-ec2` is refused).
 4. Write the icon as an `icon` part with `x`, `y` and its name in `icon`, and join icons by edges that name their `name`s, or write it as an `icon` node of a `graph`, which floe places (`floe diagram example aws-graph` is one).
 5. A frame takes an `icon` of its own in its corner, which may be any icon of a set: `floe icons search aws group` lists the AWS group icons (`aws/group/region`, `aws/group/virtual-private-cloud-vpc`), a service's icon such as `aws/aws-step-functions` works too, and `azure/resource-groups` and `azure/virtual-networks` frame an Azure resource group and virtual network.
-6. A `lucide` icon draws its lines in the diagram's text colour, or in its `tone`'s colour. A cloud's icon keeps its own colours, and MUST NOT take a `tone`.
+6. A `lucide` or `simple-icons` icon draws in the diagram's text colour, or in its `tone`'s colour. A cloud's icon keeps its own colours, and MUST NOT take a `tone`.
 
 ```yaml
 - diagram:
@@ -182,7 +184,7 @@ An icon of an icon set (*Icons*).
 | `icon` | the set and the name in it, required | — | Like `aws/amazon-ec2` or `gcp/cloud-run` (`floe icons search` finds a name) |
 | `label` | text | none | Centred below the icon, 3 under it and 18 tall; an edge at the icon's bottom side ends under the label |
 | `size` | a size | 48 | The icon's width and height |
-| `tone` | a tone | none (the text colour) | The colour of a `lucide/…` icon's lines (*Icons*) |
+| `tone` | a tone | none (the text colour) | The colour of a `lucide/…` or `simple-icons/…` icon (*Icons*) |
 | `name` | a name | none | The name an edge can end at |
 
 ### edge

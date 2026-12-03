@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Add the icon set `simple-icons`, the logos of companies and products of [Simple Icons](https://simpleicons.org) (`simple-icons/github`, `simple-icons/docker`, `simple-icons/kubernetes`), for a diagram's `icon` parts: `floe icons fetch simple-icons` keeps the newest release (about 3MB, from github.com), or the release whose zip's URL is given, and `floe icons search simple-icons <word>` finds a logo. A logo draws in the diagram's text colour, or in the `tone` of its `icon` part, as a `lucide` icon does. floe does not ship the set: some logos carry a licence of their own, and each is its owner's trademark.
+
 ## [0.6.0] - 2026-12-03
 
 ### Added
