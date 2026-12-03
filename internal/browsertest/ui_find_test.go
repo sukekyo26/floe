@@ -383,7 +383,7 @@ func TestUIFindToastEscape(t *testing.T) { //nolint:paralleltest // the browser 
 		b.until("the rows", `document.querySelector('li[data-key="entry:p"] [data-testid=title]')`)
 	}
 	const footArchive = "document.querySelector('#find-actions [data-testid=archive]:not([data-menu-item])').click()"
-	out := make([]string, 0, 7)
+	out := make([]string, 0, 4)
 
 	// Archived from the search's foot, which leaves the focus on the field.
 	home()
@@ -393,7 +393,10 @@ func TestUIFindToastEscape(t *testing.T) { //nolint:paralleltest // the browser 
 	undoFocused("#find")
 	b.pressKey(kb.Escape)
 	gone()
-	out = append(out, b.eval(state))
+	// Each step goes on from this one: said here, as the rest would fail on what follows from it
+	if got := b.eval(state); got != "true 0 find-q" {
+		t.Fatalf("Escape on the way back in the search: %q", got)
+	}
 	// Held: its repeats go nowhere. Pressed again, on the field, it closes the search. The row reached is the archived
 	// one, moved to the end: the one before it is not.
 	keyDown(b, "key: 'ArrowUp'")
@@ -434,7 +437,7 @@ func TestUIFindToastEscape(t *testing.T) { //nolint:paralleltest // the browser 
 	b.pressKey(kb.Escape)
 	gone()
 	out = append(out, b.eval("String(document.getElementById('settings').open)"))
-	check(t, "toast escape", out, "true 0 find-q|true 0 find-q|true 0 find-q|false 0 |true")
+	check(t, "toast escape", out, "true 0 find-q|true 0 find-q|false 0 |true")
 }
 
 // TestUIFindTouch leaves out the buttons where there is no mouse: a press on a row opens it, and they could act on the first alone.
@@ -572,7 +575,7 @@ func TestUIBulkBar(t *testing.T) { //nolint:paralleltest // the browser tests sh
 		{ slug: 'a', title: 'A', description: '', createdAt: at(1), updatedAt: at(7) }]`)
 	b.navigate("/")
 	b.size(1440, 900, false)
-	out := make([]string, 0, 7)
+	out := make([]string, 0, 4)
 	out = append(out, bulkFits(b, 320, "a"), bulkFits(b, 320, "l", "k"), bulkFits(b, 500, "l", "k"))
 	// Words far too wide for it, in any font.
 	b.eval("window.wide = document.head.appendChild(document.createElement('style')); wide.textContent = '#bulk, #bulk button { letter-spacing: 0.5em }'")
