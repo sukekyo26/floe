@@ -1575,9 +1575,11 @@ func TestInspectOutline(t *testing.T) {
 		{"loop", top + "  - graph:\n      x: 20\n      y: 20\n      nodes:\n        - box: { name: a, rows: [Alpha] }\n" +
 			"      edges:\n        - { from: a, to: a }\n", "graph 20,20 104x29\nbox ", ""},
 		{"tree", top + tree, "tree 64,20 272x98\nbox ", ""},
-		// The graph of an icon alone first: its icon comes after the tree's boxes in what is laid out.
-		{"two", top + "  - graph:\n      x: 400\n      y: 20\n      nodes:\n        - icon: { name: f, icon: aws/aws-lambda }\n" + tree,
-			"graph 400,20 48x48\ntree 64,20 272x98\n", ""},
+		// A graph written before a tree, whose lines follow the parts' order.
+		{
+			"two", top + "  - graph:\n      x: 400\n      y: 20\n      nodes:\n        - icon: { name: f, icon: aws/aws-lambda }\n" + tree,
+			"graph 400,20 48x48\ntree 64,20 272x98\n", "",
+		},
 		{"no graph", top + "  - box: { name: a, x: 20, y: 20, rows: [Alpha] }\n", "box ", ""},
 		{"partly laid out", top + at("20", "zz"), "graph 20,20 188x100\nbox ", `no box, icon or group of this graph named "zz"`},
 	} {
