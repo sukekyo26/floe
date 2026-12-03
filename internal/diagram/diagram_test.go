@@ -1554,14 +1554,14 @@ func TestInspectOutline(t *testing.T) {
 	t.Parallel()
 
 	const (
-		graph = "  - graph:\n      x: X\n      y: 20\n      nodes:\n        - box: { name: a, rows: [Alpha] }\n" +
+		graph = "  - graph:\n      x: %s\n      y: 20\n      nodes:\n        - box: { name: a, rows: [Alpha] }\n" +
 			"        - box: { name: b, rows: [Beta] }\n        - box: { name: c, rows: [Gamma] }\n" +
-			"      edges:\n        - { from: a, to: b, label: HTTPS }\n        - { from: a, to: C }\n"
+			"      edges:\n        - { from: a, to: b, label: HTTPS }\n        - { from: a, to: %s }\n"
 		tree = "  - tree:\n      x: 200\n      y: 20\n      root:\n        rows: [Root]\n        children:\n" +
 			"          - rows: [Left child]\n          - rows: [Right child]\n"
 		top = "title: T\nparts:\n"
 	)
-	at := func(x, to string) string { return strings.NewReplacer("X", x, "C", to).Replace(graph) }
+	at := func(x, to string) string { return fmt.Sprintf(graph, x, to) }
 	lined := func(d *diagram.Drawer, v any) (string, error) {
 		got, err := d.Inspect(v, diagram.Options{Lang: "en", Icons: lambda, Seq: 1})
 		_, got, _ = strings.Cut(got, "\n")
