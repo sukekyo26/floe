@@ -132,7 +132,7 @@ export function createPageActions({
   async function archiveNow(a: Page, to: boolean, call: ArchiveCall) {
     const reason = await writes.patchPage(a.slug, { archived: to });
     if (reason) {
-      notice.say(t(to ? 'ui_archive_failed' : 'ui_unarchive_failed', titleOf(a), reason));
+      notice.say(t(to ? 'ui_archive_failed' : 'ui_unarchive_failed', reason));
       return;
     }
     let hadFocus = false;
@@ -201,7 +201,7 @@ export function createPageActions({
       const kind = removal(a);
       const reason = await writes.deletePage(a.slug);
       if (reason) {
-        notice.say(t(kind === 'unlink' ? 'ui_unlink_failed' : 'ui_delete_failed', titleOf(a), reason));
+        notice.say(t(kind === 'unlink' ? 'ui_unlink_failed' : 'ui_delete_failed', reason));
         return;
       }
       removed();
