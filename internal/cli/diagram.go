@@ -96,8 +96,9 @@ is not checked (its items of format html, its images, what its parts' functions 
 checks the whole page. A diagram a part of one's own draws with {{diagram}} is not among them. Any
 other file is a spec.
 
-Each diagram prints a line file:line:column: diagram "title" WIDTHxHEIGHT (file: for a spec), then,
-a line each: a part's area, a frame's heading, an edge's path and the ends it joins, a label's area
+Each diagram prints a line file:line:column: diagram "title" WIDTHxHEIGHT (file: for a spec), then
+a line for each graph and tree, in the order they are written: the area all it lays out takes, as
+graph X,Y WxH. Then, a line each: a part's area, a frame's heading, an edge's path and the ends it joins, a label's area
 and the circles it is in. It lets one check that edges meet the rows they mean and labels sit in
 their areas, without seeing the drawing.
 

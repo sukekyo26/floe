@@ -22,7 +22,7 @@ Work in small steps: write a diagram of a few parts, run `floe diagram inspect <
 - A spec in a file of its own holds what a `diagram:` item holds (the keys written under `- diagram:` in the example below): `title`, `parts` and so on at the top of the file, with no `diagram:` key, no `template` and no `lang`. `floe guide` tells how to write the data file that holds a `- diagram:` item.
 - `floe diagram render <file>` prints a spec on stdout as a page draws it: an HTML fragment with its style, its text in the language `--lang` names (`en` when left out; `floe diagram render --help`).
 - With `--page`, `floe diagram render` prints a page of its own to open as it is, with `<!doctype html>`, `<meta charset="utf-8">` and the `lang` of `--lang`; without it, paste the fragment into a page that has them (opened by itself, the fragment declares no encoding, and its zoom buttons are named in English).
-- `floe diagram inspect <file>` checks a spec, or the diagrams of a data file, and prints where each part went, without drawing, naming each part as *Names in inspect and mistakes* tells.
+- `floe diagram inspect <file>` checks a spec, or the diagrams of a data file, and prints where each part went, without drawing, naming each part as *Names in inspect and mistakes* tells. Right below the line of the diagram, it prints a line for each `graph` and `tree`, in the order they are written: the area all it lays out takes, by its top left and size (`graph 20,20 176x100`). A graph floe refuses to lay out (too many boxes) has no line, and one with a mistake has the area of what it got as far as.
 - floe checks a spec before the page is drawn, and tells a mistake at the data file's line and column.
 - A diagram wider than the page shrinks to fit, and its SVG zooms where it is drawn smaller than its actual size.
 
@@ -492,7 +492,7 @@ A `graph` specifies only how its boxes, icons and groups are joined, and floe pl
 ### Labels
 
 - A graph with labels is larger than one without (a label stands on its edge, cutting the line), so that its boxes and icons stand elsewhere.
-- After you add a label to a graph, run `floe diagram inspect` again and move the parts written by hand beside the graph: its boxes and icons have moved (*What floe refuses* says where an overlap is told).
+- After you add a label to a graph, run `floe diagram inspect` again and move the parts written by hand outside the graph's new area: its boxes and icons have moved (*What floe refuses* says where an overlap is told).
 - Do not draw a frame written by hand across the edge labels of a graph: floe does not check a label against it, and the label cuts the frame's line.
 
 ### Groups and lanes
@@ -577,7 +577,7 @@ A `graph` specifies only how its boxes, icons and groups are joined, and floe pl
         - edge: { from: cart, to: orders, label: direct, fromSide: top, toSide: top, via: [{ y: 20 }] }
   ```
 - A box or an icon of a graph, and a group's or a lane's frame, can be the end of an edge written by hand, which ends on a side as any edge written by hand does (*Sides of an end*).
-- Run `floe diagram inspect` on the graph alone first: it prints where each box stands and the path of each edge, from which you read the sides the graph's edges end at and where to place the parts written by hand.
+- Run `floe diagram inspect` on the graph alone first: right below the line of the diagram, it prints the area the graph takes, by its top left and size (`graph 20,20 176x100`; a `tree`, `tree 64,20 272x98`), then where each box stands and the path of each edge, from which you read the sides the graph's edges end at. Place a part written by hand outside that area: `graph 20,20 176x100` reaches x 196 (20 + 176) and y 120 (20 + 100), so a part at x 196 or more stands right of it, and one at y 120 or more below it. Its top left need not be the graph's `x` and `y` (a tree's `x` is the middle of its root).
 - When an edge written by hand ends at a box or icon of a graph, or at a node of a tree, write `fromSide` or `toSide` on a side no edge of the graph or tree ends at. Without it, the edge may run over their edges, which floe does not tell, or cross the loops of a graph's box or icon, which floe refuses.
 
 ### Limits
