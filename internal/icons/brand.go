@@ -41,18 +41,19 @@ func svgTitle(b []byte) string {
 }
 
 // colours ties each logo, by its icon's name, to its colour in data: an object with a slug to the logo of that file
-// name, the others to the one logo whose title is theirs, when no other object without a slug has it. data that is no
-// JSON array is encoding/json/v2's mistake; an object of another shape, or a colour that is not 6 hexadecimal digits,
-// leaves its logo without one.
-// LIMIT: Simple Icons makes a slug from a title by its own function (titleToSlug), which floe does not copy: a logo
-// whose title its data gives otherwise than its SVG, or that two objects without a slug share, has no colour. None of
-// 16.39.0 is; the fetch tells how many there are (Fetched.NoColour), as refusing would stop every fetch of the newest.
+// name, the others to the logo whose title is theirs, each where one object and one logo meet. data that is no JSON
+// array is encoding/json/v2's mistake.
+// LIMIT: Simple Icons makes a slug from a title by its own function (titleToSlug), which floe does not copy. So a
+// logo has no colour when its SVG and its object give its title otherwise, when two objects share its slug or its
+// title, or two logos the title, when its SVG has no title, or when its object is of another shape or its colour no 6
+// hexadecimal digits. None of 16.39.0 is; the fetch tells how many there are (Fetched.NoColour), as refusing would stop
+// every fetch of the newest.
 func colours(data []byte, logos map[string]logo) (map[string]string, error) {
 	var items []jsontext.Value
 	if err := jsonv2.Unmarshal(data, &items); err != nil {
 		return nil, err //nolint:wrapcheck // told in the library's words by the caller
 	}
-	bySlug := map[string]string{}
+	bySlug := map[string][]string{}
 	byTitle := map[string][]string{}
 	for _, item := range items {
 		var o map[string]jsontext.Value
@@ -62,25 +63,37 @@ func colours(data []byte, logos map[string]logo) (map[string]string, error) {
 		hex, _ := text(o["hex"])
 		if v, ok := o["slug"]; ok {
 			if slug, ok := text(v); ok {
-				bySlug[slug] = hex
+				bySlug[slug] = append(bySlug[slug], hex)
 			}
 			continue
 		}
-		if title, ok := text(o["title"]); ok {
+		if title, ok := text(o["title"]); ok && title != "" {
 			byTitle[title] = append(byTitle[title], hex)
 		}
 	}
 	got := map[string]string{}
+	// The logos a slug does not name, by their titles.
+	titled := map[string][]string{}
 	for name, l := range logos {
-		hex, ok := bySlug[l.file]
-		if !ok && len(byTitle[l.title]) == 1 {
-			hex = byTitle[l.title][0]
+		if hexes, ok := bySlug[l.file]; ok {
+			tie(got, name, hexes)
+		} else if l.title != "" {
+			titled[l.title] = append(titled[l.title], name)
 		}
-		if isColour(hex) {
-			got[name] = hex
+	}
+	for title, names := range titled {
+		if len(names) == 1 {
+			tie(got, names[0], byTitle[title])
 		}
 	}
 	return got, nil
+}
+
+// tie gives the logo name the colour of hexes when they are one, of 6 hexadecimal digits.
+func tie(got map[string]string, name string, hexes []string) {
+	if len(hexes) == 1 && isColour(hexes[0]) {
+		got[name] = hexes[0]
+	}
 }
 
 // text is the string v holds; false for a value of another kind or none.
