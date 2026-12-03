@@ -33,9 +33,9 @@ func (a *app) iconsFetchCmd() *cobra.Command {
          agreeing to its terms, so floe does not download it: pass the zip or its URL
   simple-icons
          Simple Icons, logos of companies and products (simple-icons/github), drawn in the
-         brand's colour, which the release's data gives (from 15.0.0), or a tone; the newest
-         release's zip, about 3MB, which a new release may drop a logo from: to hold one,
-         pass its URL
+         brand's colour, which the release's data gives, or a tone; the newest release's
+         zip, about 3MB, which a new release may drop a logo from: to hold one, pass its URL
+         (a release before 15.0.0 holds no colours and is refused)
          (https://github.com/simple-icons/simple-icons/archive/refs/tags/16.39.0.zip).
          Each logo is its owner's trademark: use it as the brand's guidelines say
 
