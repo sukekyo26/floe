@@ -16,9 +16,10 @@ export function findReached(shown: readonly { slug: string }[], reached: Reached
 }
 
 // What a key does in the search modal: the arrows move over the rows from anywhere in it, but not while a menu is open
-// in it, where Escape closes that menu alone; Enter on the field opens the row reached; Escape else closes the modal at
-// once, words typed or not (the browser would first clear a search field's words); nothing while a word is being
-// composed (an IME's Enter and arrows are its own)
+// in it, where Escape closes that menu alone; Enter on the field opens the row reached; Escape on the field closes the
+// modal at once, words typed or not (the browser would first clear a search field's words). Escape elsewhere goes on:
+// what it is on may take it (a toast's button), else the modal closes by the close request, as every modal does.
+// Nothing while a word is being composed (an IME's Enter and arrows are its own)
 export type FindKey = 'move' | 'open' | 'close' | 'closeMenu' | 'hold' | 'none';
 
 export function findKey(
@@ -28,7 +29,7 @@ export function findKey(
   if (composing(e)) return 'none';
   const arrow = e.key === 'ArrowDown' || e.key === 'ArrowUp';
   if (menuOpen) return e.key === 'Escape' ? 'closeMenu' : arrow ? 'hold' : 'none';
-  if (e.key === 'Escape') return 'close';
+  if (e.key === 'Escape') return onField ? 'close' : 'none';
   if (arrow) return 'move';
   if (e.key === 'Enter' && onField && reached >= 0) return 'open';
   return 'none';

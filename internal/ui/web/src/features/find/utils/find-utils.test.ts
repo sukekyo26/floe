@@ -63,7 +63,9 @@ describe(findKey, () => {
       findKey(key('ArrowDown', true), free),
       findKey(key('Escape'), free),
       findKey(key('Escape', true), free),
-    ]).toStrictEqual(['move', 'open', 'none', 'none', 'none', 'none', 'close', 'none']);
+      // Off the field Escape goes on: to what takes it (a toast's button), else to the close request
+      findKey(key('Escape'), { ...free, onField: false }),
+    ]).toStrictEqual(['move', 'open', 'none', 'none', 'none', 'none', 'close', 'none', 'none']);
     // A menu open holds the arrows, and Escape closes it alone
     const menu = { ...free, menuOpen: true };
     expect([findKey(key('ArrowUp'), menu), findKey(key('Escape'), menu), findKey(key('Enter'), menu)]).toStrictEqual([

@@ -4,6 +4,7 @@ import { Button } from '@/components/button';
 import { AlertIcon, DoneIcon } from '@/components/icons';
 import { TextLink } from '@/components/text-link';
 import { useStore } from '@/hooks/use-store';
+import { dropRest } from '@/lib/press-rest';
 import {
   pressToastButton,
   toasts as pageToasts,
@@ -14,7 +15,9 @@ import {
   type Toasts as ToastStore,
 } from '@/stores/toasts';
 
-// ToastAction is a toast's button: held while its press goes when it holds, Escape its own
+// ToastAction is a toast's button: held while its press goes when it holds, Escape its own: not the modal's it is moved
+// into, nor its repeats. Where its way off sends the focus under that modal, which takes none, the focus stays in the
+// modal, where it is given as it opens
 function ToastAction({ button }: { readonly button: ToastButton }) {
   const [going, setGoing] = useState(false);
   return (
@@ -22,8 +25,15 @@ function ToastAction({ button }: { readonly button: ToastButton }) {
       <Button
         onKeyDown={(e) => {
           if (e.key !== 'Escape' || !button.onEscape) return;
+          e.preventDefault();
           e.stopPropagation();
+          const self = e.currentTarget;
+          const modal = self.closest('dialog[open]');
           button.onEscape();
+          dropRest();
+          const now = document.activeElement;
+          if (modal && (now === self || !modal.contains(now)))
+            modal.querySelector<HTMLElement>('[data-autofocus]')?.focus();
         }}
         testid={button.undo ? 'undo' : undefined}
         slug={button.slug}
