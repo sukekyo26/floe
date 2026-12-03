@@ -33,8 +33,9 @@ func (a *app) iconsFetchCmd() *cobra.Command {
          agreeing to its terms, so floe does not download it: pass the zip or its URL
   simple-icons
          Simple Icons, logos of companies and products (simple-icons/github), drawn in the
-         text colour or a tone; the newest release's zip, about 3MB, which a new release
-         may drop a logo from: to hold one, pass its URL
+         brand's colour, which the release's data gives (from 15.0.0), or a tone; the newest
+         release's zip, about 3MB, which a new release may drop a logo from: to hold one,
+         pass its URL
          (https://github.com/simple-icons/simple-icons/archive/refs/tags/16.39.0.zip).
          Each logo is its owner's trademark: use it as the brand's guidelines say
 
@@ -68,11 +69,12 @@ $XDG_DATA_HOME/floe-icons, or ~/.local/share/floe-icons (~ is %USERPROFILE% on W
 			if err != nil {
 				return err //nolint:wrapcheck // already says what failed
 			}
-			if got.Already {
+			switch {
+			case got.Already:
 				a.print("%s", english.Msg("icons_already", got.Title, got.Version, got.Dir))
-			} else if got.NoColour > 0 {
+			case got.NoColour > 0:
 				a.print("%s", english.Msg("icons_fetched_no_colour", got.Count, got.Title, got.Version, got.Dir, got.NoColour))
-			} else {
+			default:
 				a.print("%s", english.Msg("icons_fetched", got.Count, got.Title, got.Version, got.Dir))
 			}
 			return nil
@@ -89,7 +91,8 @@ func (a *app) iconsSearchCmd() *cobra.Command {
 		Long: `List the icons of the set (lucide, aws, gcp, azure, simple-icons) whose name contains every word, one
 per line as the name to give an icon part (lucide/…, aws/…, gcp/…, azure/…, simple-icons/…) and its category,
 tab-separated (simple-icons has none: its lines end in the tab). lucide is built into floe: every icon of Lucide
-1.72.0, which needs no fetch. lucide's and simple-icons' icons are drawn in the text colour or a tone.
+1.72.0, which needs no fetch. lucide's icons are drawn in the text colour or a tone, simple-icons' in the brand's
+colour or a tone.
 An icon whose name, but for its folder, is a word (user for lucide/user) comes first, as does a common short name of a
 service in the set (alb, s3, gke, aks, vnet), or of a thing in lucide (db, person, browser), then the
 service's resources. A set not fetched is told with how to fetch it.

@@ -491,15 +491,19 @@ func (s *Store) Fetch(ctx context.Context, set string, from []Source, force bool
 	s.mu.Lock()
 	s.indexes[k.name] = idx
 	s.mu.Unlock()
-	got.Version, got.Count = idx.Version, len(idx.Icons)
-	if k.brand != nil {
-		for _, e := range idx.Icons {
-			if e.Colour == "" {
-				got.NoColour++
-			}
+	got.Version, got.Count, got.NoColour = idx.Version, len(idx.Icons), k.noColour(idx)
+	return got, nil
+}
+
+// noColour is how many icons of idx have no colour, of a set with colours (brand); 0 for another.
+func (k *kit) noColour(idx *index) int {
+	n := 0
+	for _, e := range idx.Icons {
+		if k.brand != nil && e.Colour == "" {
+			n++
 		}
 	}
-	return got, nil
+	return n
 }
 
 // checkFetchable refuses a set built in, which is never fetched, and one floe does not know, naming those it fetches.
@@ -778,7 +782,7 @@ func (x *extraction) keep(from Source, f *zip.File, icon packed) error {
 		return err
 	}
 	x.version = cmp.Or(x.version, icon.version)
-	x.idx.Icons[icon.name] = entry{Category: icon.category}
+	x.idx.Icons[icon.name] = entry{Category: icon.category, Colour: ""}
 	x.sums[icon.name] = sha256.Sum256(b)
 	if x.k.brand != nil {
 		x.logos[icon.name] = logo{file: x.k.brand.fileOf(f.Name), title: svgTitle(b)}

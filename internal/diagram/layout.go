@@ -942,9 +942,13 @@ func (l *layout) image(at, name string, x, y, size float64, who, tone string) (e
 	}
 	l.iconIDs[key] = len(l.iconDefs)
 	// A data URI of the SVG floe fetched itself (icons.Lookup reads only the set's own files).
-	href := template.URL("data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString(icon.SVG)) //nolint:gosec // see above
+	svg := base64.StdEncoding.EncodeToString(icon.SVG)
+	href := template.URL("data:image/svg+xml;base64," + svg) //nolint:gosec // see above
 	// The colour is 6 hexadecimal digits: the index's reading refuses another (icons.isColour).
-	d := iconDef{ID: l.id + "_icon-" + strconv.Itoa(len(l.iconDefs)), Href: href, Size: size, Mono: icons.Mono(name), Colour: icon.Colour}
+	d := iconDef{
+		ID: l.id + "_icon-" + strconv.Itoa(len(l.iconDefs)), Href: href, Size: size, Mono: icons.Mono(name),
+		Colour: icon.Colour,
+	}
 	l.iconDefs = append(l.iconDefs, d)
 	return use(d, x, y, tone), true
 }

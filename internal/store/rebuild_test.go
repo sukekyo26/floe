@@ -2,7 +2,6 @@ package store_test
 
 import (
 	"context"
-	"floe/internal/icons"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -15,6 +14,7 @@ import (
 	"floe/internal/drawhere"
 	"floe/internal/drawproc"
 	"floe/internal/i18n"
+	"floe/internal/icons"
 	floepublish "floe/internal/publish"
 	"floe/internal/store"
 	"floe/internal/testfs"

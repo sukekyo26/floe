@@ -158,7 +158,7 @@ func TestFetchAndSearch(t *testing.T) {
 		"aws-lambda": "Arch_Compute/48", "res/client": "Res_Client_48_Light", "res/server": "Res_Server_48_Light",
 		"group/aws-cloud-logo": "AWS-Cloud-logo_32.svg", "res/night": "Res_Night_48_Dark",
 	} {
-		b, rerr := lookupSVG(set, "aws/" + name)
+		b, rerr := lookupSVG(set, "aws/"+name)
 		if rerr != nil || !strings.Contains(string(b), want) {
 			t.Errorf("Lookup aws/%s = %s, %v, want the one of %s", name, b, rerr, want)
 		}

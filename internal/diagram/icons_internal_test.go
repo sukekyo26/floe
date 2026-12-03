@@ -1,7 +1,6 @@
 package diagram
 
 import (
-	"floe/internal/icons"
 	"cmp"
 	"fmt"
 	"maps"
@@ -11,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"floe/internal/icons"
 	"floe/internal/usererr"
 	"floe/internal/yamlpos"
 )
