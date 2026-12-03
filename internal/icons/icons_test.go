@@ -455,7 +455,7 @@ func TestFetchRefusals(t *testing.T) { //nolint:tparallel // the refusals are do
 
 	// A set floe cannot fetch is refused by name, and is not a name without a set.
 	_, err := set.Fetch(context.Background(), "nope", nil, false)
-	if want := `floe: unknown icon set "nope"; use aws, gcp, azure`; told(err) != want || errors.Is(err, icons.ErrNoSet) {
+	if want := `floe: unknown icon set "nope"; use aws, gcp, azure, simple-icons`; told(err) != want || errors.Is(err, icons.ErrNoSet) {
 		t.Errorf("Fetch nope = %s, want %s", told(err), want)
 	}
 }
@@ -701,7 +701,7 @@ func TestBuiltin(t *testing.T) {
 	if _, err := icons.Without(nil).Lookup("aws/aws-lambda"); err == nil || errors.As(err, new(*usererr.Error)) {
 		t.Errorf("Without(nil): Lookup aws/aws-lambda = %v, want floe's failure", err)
 	}
-	for name, want := range map[string]bool{"lucide/users": true, "lucide/nope": true, "aws/aws-lambda": false, "users": false, "nope/x": false} {
+	for name, want := range map[string]bool{"lucide/users": true, "lucide/nope": true, "simple-icons/github": true, "aws/aws-lambda": false, "users": false, "nope/x": false} {
 		if icons.Mono(name) != want {
 			t.Errorf("Mono(%s) = %t, want %t", name, !want, want)
 		}

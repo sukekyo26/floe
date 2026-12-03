@@ -96,6 +96,7 @@ func TestRealPaths(t *testing.T) {
 		{&gcp, "gcp-core.txt", 0, 19, []string{"cloud-run", "gke", "compute-engine", "cloud-storage"}},
 		{&gcp, "gcp-category.txt", 1, 26, []string{"category/networking", "category/ai-machine-learning", "category/web-mobile"}},
 		{&azure, "azure.txt", 0, 643, []string{"virtual-machine", "arc-postgresql", "service-group-relationships", "cloud-services-classic"}},
+		{&simpleIcons, "simple-icons.txt", 0, 3476, []string{"github", "gitlab", "docker", "kubernetes", "spring-creators"}},
 	} {
 		f, err := os.Open(filepath.Join("testdata", "paths", c.file))
 		if err != nil {
@@ -379,6 +380,32 @@ func TestPackageURLs(t *testing.T) {
 			t.Errorf("packageURLs = %v, %v; want %v", ats, err, c.want)
 		}
 	}
+	// The newest release's zip, which the page of tags links first, after its tar.gz; its links are absolute, as the
+	// page here is the test's (TestPackageURL resolves a relative one).
+	for _, c := range []struct{ page, want string }{
+		{
+			`<a href="https://github.com/simple-icons/simple-icons/archive/refs/tags/16.39.0.tar.gz">` +
+				`<a href="https://github.com/simple-icons/simple-icons/archive/refs/tags/16.39.0.zip">` +
+				`<a href="https://github.com/simple-icons/simple-icons/archive/refs/tags/16.38.1.zip">`,
+			"https://github.com/simple-icons/simple-icons/archive/refs/tags/16.39.0.zip",
+		},
+		{`<a href="https://github.com/other/simple-icons/archive/refs/tags/16.39.0.zip">`, ""},
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = w.Write([]byte(c.page)) //nolint:errcheck // the test reads what arrives
+		}))
+		k := simpleIcons
+		k.page = srv.URL + "/tags"
+		got, err := k.packageURLs(context.Background())
+		srv.Close()
+		if c.want == "" {
+			wantMistake(t, "a page without the release's zip", err, "icons_no_package_link", simpleIcons.zips(), simpleIcons.usage())
+			continue
+		}
+		if err != nil || len(got) != 1 || got[0].At != c.want {
+			t.Errorf("packageURLs of the tags = %v, %v; want %s", got, err, c.want)
+		}
+	}
 	// A page or zip that cannot be downloaded asks for the set's zips.
 	srv := httptest.NewServer(http.NotFoundHandler())
 	t.Cleanup(srv.Close)
@@ -398,11 +425,19 @@ func TestNewIconOfStaysInside(t *testing.T) {
 		"Unique Icons/../SVG/x.svg",
 		"Category Icons/../../SVG/x.svg",
 		"Azure_Public_Service_Icons/Icons/x/00001-icon-service-../../x.svg",
+		"simple-icons-1.0.0/icons/../x.svg",
+		"simple-icons-1.0.0/icons/a/b.svg",
 	} {
-		for _, k := range []*kit{&gcp, &azure} {
+		for _, k := range []*kit{&gcp, &azure, &simpleIcons} {
 			if icon, _, ok := k.iconOf(path); ok && !filepath.IsLocal(icon.name+".svg") {
 				t.Errorf("%s: %s keeps %s", k.name, path, icon.name)
 			}
+		}
+	}
+	// A logo is a file of icons/ itself, not of a folder in it.
+	for _, path := range []string{"simple-icons-1.0.0/icons/../x.svg", "simple-icons-1.0.0/icons/a/b.svg"} {
+		if icon, _, ok := simpleIcons.iconOf(path); ok {
+			t.Errorf("simple-icons: %s keeps %s", path, icon.name)
 		}
 	}
 }
@@ -476,7 +511,7 @@ func TestCheckSearch(t *testing.T) {
 			continue
 		}
 		wantMistake(t, fmt.Sprint("CheckSearch ", c.args), err, c.key)
-		if e := (*usererr.Error)(nil); c.key == "icons_search_words" && errors.As(err, &e) && !slices.Contains(e.Args, any("aws, gcp, azure, lucide")) {
+		if e := (*usererr.Error)(nil); c.key == "icons_search_words" && errors.As(err, &e) && !slices.Contains(e.Args, any("aws, gcp, azure, simple-icons, lucide")) {
 			t.Errorf("CheckSearch %v names the sets %v", c.args, e.Args)
 		}
 	}

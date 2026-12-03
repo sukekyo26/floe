@@ -1,6 +1,7 @@
 // Package icons keeps icon sets on the user's machine and finds their icons by name. floe ships only Lucide's
-// (ISC), built in; the clouds' it does not ship (that would redistribute them): each user fetches a set's official
-// package once. An icon is named by its set and its name in the set, like aws/amazon-ec2 or lucide/database.
+// (ISC), built in; the clouds' and Simple Icons' it does not ship (that would redistribute them, and some of Simple
+// Icons' logos carry a licence of their own): each user fetches a set's package once. An icon is named by its set and
+// its name in the set, like aws/amazon-ec2 or lucide/database.
 package icons
 
 import (
@@ -42,10 +43,10 @@ type kit struct {
 	packages   []pack              // the zips that hold the set, each needed
 	version    *regexp.Regexp      // the package's version in its URL; nil: the icons' hash is their version
 	short      map[string][]string // the icons a word means as a service's short name
-	// builtin: its icons are in floe (builtinFS), never fetched, and lines in currentColor, which a diagram paints
-	// in the text colour or a tone (Mono). Split it in two if a built-in set of colours or a fetched one of lines
-	// comes.
+	// builtin: its icons are in floe (builtinFS), never fetched.
 	builtin bool
+	// mono: its icons are of one colour, which a diagram paints in the text colour or a tone (Mono).
+	mono bool
 	// categorized: a product without an icon of its own is drawn with its category's icon (Google's guide), which a
 	// search finding nothing points to.
 	categorized bool
@@ -101,7 +102,7 @@ type packed struct {
 	dark                    bool
 }
 
-var kits = []*kit{&aws, &gcp, &azure, &lucide}
+var kits = []*kit{&aws, &gcp, &azure, &simpleIcons, &lucide}
 
 var (
 	// ErrNoSet is a name without a known set in front (aws/…).
@@ -149,11 +150,12 @@ func IsBuiltin(set string) bool {
 	return k != nil && k.builtin
 }
 
-// Mono reports whether the icon of name, its set in front, is of a set of lines in currentColor, which a diagram
-// paints in the text colour or a tone; false for a name of no set.
+// Mono reports whether the icon of name, its set in front, is of a set of one colour, which a diagram paints in the
+// text colour or a tone; false for a name of no set.
 func Mono(name string) bool {
 	set, _, _ := strings.Cut(name, "/")
-	return IsBuiltin(set)
+	k := kitOf(set)
+	return k != nil && k.mono
 }
 
 // CheckSearch refuses the arguments of a search, a set and the words to search it for: without both, that alone is
@@ -237,8 +239,7 @@ func (s *Store) readIndex(k *kit) (*index, error) {
 		return idx, nil
 	}
 	if k.builtin {
-		// LIMIT: lucide is the one set built in, and the one of lines (Mono reads the same mark); keep an index for
-		// each, and a mark of lines apart, if another comes.
+		// LIMIT: lucide is the one set built in; keep an index for each if another comes.
 		return lucideIndex()
 	}
 	if s.none != nil {

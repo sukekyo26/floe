@@ -26,6 +26,7 @@ var gcp = kit{
 	},
 	version:     nil,
 	builtin:     false,
+	mono:        false,
 	categorized: true,
 	short: map[string][]string{
 		"gce": {"compute-engine"},

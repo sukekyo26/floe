@@ -19,6 +19,7 @@ var aws = kit{
 	}},
 	version:     regexp.MustCompile(`Icon-package_(\d{8})`),
 	builtin:     false,
+	mono:        false,
 	categorized: false,
 	short: map[string][]string{
 		"acm":   {"aws-certificate-manager"},

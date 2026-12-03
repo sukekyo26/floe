@@ -320,6 +320,15 @@ func TestURLs(t *testing.T) {
 			t.Errorf("tells(%s) = %v", at, !want)
 		}
 	}
+	for at, want := range map[string]bool{
+		"https://github.com/simple-icons/simple-icons/archive/refs/tags/16.39.0.zip": true,
+		"https://github.com/simple-icons/simple-icons/archive/refs/tags/16.38.1.zip": false,
+		"https://github.com/simple-icons/simple-icons/archive/16.39.0.tar.gz":        false,
+	} {
+		if simpleIcons.tells(at, "16.39.0") != want {
+			t.Errorf("tells(%s) = %v", at, !want)
+		}
+	}
 }
 
 // A short name finds what it means first, then its resources and what holds the word, each by name; a word finds
