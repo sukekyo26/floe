@@ -1,4 +1,5 @@
 diagram "2 つのアベイラビリティゾーンで動く AWS の Web アプリ" 894x1139
+graph 16,16 858x1103
 frame "cloud" 16,127 858x992
 frame "vpc" 142,323 606x646
 frame "public" 154,357 300x172

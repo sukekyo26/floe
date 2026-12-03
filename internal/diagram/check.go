@@ -98,23 +98,13 @@ func (l *layout) checkOverlaps() {
 // itself, and the parts a tree or graph laid out as one, at the tree or graph (laidOutside).
 func (l *layout) checkOutside() {
 	canvas := shownRect(l.canvas())
-	var laid []*laidSpan
-	for _, r := range slices.Concat(l.boxes, l.marks, l.labels, l.frames, l.areas, l.strokes) {
-		at, kind, err := laidBy(r.at, r.graph)
-		if err != nil {
-			l.fail(err)
-			return
-		}
-		if at == "" {
-			l.tellOutside(r, canvas)
-			continue
-		}
-		i := slices.IndexFunc(laid, func(s *laidSpan) bool { return s.at == at })
-		if i < 0 {
-			laid = append(laid, &laidSpan{at: at, kind: kind, raw: r, shown: shownRect(r)})
-			continue
-		}
-		laid[i].add(r)
+	laid, hand, err := l.laid()
+	if err != nil {
+		l.fail(err)
+		return
+	}
+	for _, r := range hand {
+		l.tellOutside(r, canvas)
 	}
 	for _, s := range laid {
 		l.laidOutside(s, canvas)
@@ -122,6 +112,28 @@ func (l *layout) checkOutside() {
 	for _, r := range l.strays {
 		l.tellOutside(r, canvas)
 	}
+}
+
+// laid is where each tree or graph's parts reach, in the order their first part is met, and the parts written by hand;
+// the outside check and inspect's line of each tree or graph read it, so that both tell the same numbers.
+func (l *layout) laid() (spans []*laidSpan, hand []rect, err error) {
+	for _, r := range slices.Concat(l.boxes, l.marks, l.labels, l.frames, l.areas, l.strokes) {
+		at, kind, err := laidBy(r.at, r.graph)
+		if err != nil {
+			return nil, nil, err
+		}
+		if at == "" {
+			hand = append(hand, r)
+			continue
+		}
+		i := slices.IndexFunc(spans, func(s *laidSpan) bool { return s.at == at })
+		if i < 0 {
+			spans = append(spans, &laidSpan{at: at, kind: kind, raw: r, shown: shownRect(r)})
+			continue
+		}
+		spans[i].add(r)
+	}
+	return spans, hand, nil
 }
 
 // tellOutside tells r, a part written by hand, sticking out of canvas, on each axis it does: at the one point it

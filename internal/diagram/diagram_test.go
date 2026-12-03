@@ -87,10 +87,14 @@ func render(lang string) func(d *diagram.Drawer, v any) (string, error) {
 	}
 }
 
-// inspect is the lines of the parts Drawer.Inspect tells, without the line of the diagram.
+// inspect is the lines of the parts Drawer.Inspect tells, without the line of the diagram and the lines of the areas
+// of its trees and graphs right below it.
 func inspect(d *diagram.Drawer, v any) (string, error) {
 	got, err := d.Inspect(v, diagram.Options{Lang: "en", Icons: lambda, Seq: 1})
 	_, parts, _ := strings.Cut(got, "\n")
+	for strings.HasPrefix(parts, "graph ") || strings.HasPrefix(parts, "tree ") {
+		_, parts, _ = strings.Cut(parts, "\n")
+	}
 	return parts, err
 }
 
@@ -1540,6 +1544,75 @@ func TestInspect(t *testing.T) {
 	for _, want := range []string{`bar "back" 20,43 180x14`, `the label "back" of bar "back" 205,41 38.8x18`} {
 		if mistakes != "" || !strings.Contains(got, want) {
 			t.Errorf("inspect = %s %s, want %s", got, mistakes, want)
+		}
+	}
+}
+
+// Inspect tells the area all a tree or graph lays out takes, a line each right below the diagram's, in the order the
+// parts are written: what its boxes, icons, labels and edges reach, not the parts written by hand; with a mistake too.
+func TestInspectOutline(t *testing.T) {
+	t.Parallel()
+
+	const (
+		graph = "  - graph:\n      x: X\n      y: 20\n      nodes:\n        - box: { name: a, rows: [Alpha] }\n" +
+			"        - box: { name: b, rows: [Beta] }\n        - box: { name: c, rows: [Gamma] }\n" +
+			"      edges:\n        - { from: a, to: b, label: HTTPS }\n        - { from: a, to: C }\n"
+		tree = "  - tree:\n      x: 200\n      y: 20\n      root:\n        rows: [Root]\n        children:\n" +
+			"          - rows: [Left child]\n          - rows: [Right child]\n"
+		top = "title: T\nparts:\n"
+	)
+	at := func(x, to string) string { return strings.NewReplacer("X", x, "C", to).Replace(graph) }
+	lined := func(d *diagram.Drawer, v any) (string, error) {
+		got, err := d.Inspect(v, diagram.Options{Lang: "en", Icons: lambda, Seq: 1})
+		_, got, _ = strings.Cut(got, "\n")
+		return got, err
+	}
+	for _, c := range []struct{ name, src, want, told string }{
+		{"graph", top + at("20", "c") + "  - box: { name: note, x: 300, y: 20, rows: [Note] }\n", "graph 20,20 176x100\nbox ", ""},
+		{"icon label", top + "  - graph:\n      x: 20\n      y: 20\n      nodes:\n        - box: { name: a, rows: [Alpha] }\n" +
+			"        - icon: { name: srv, icon: aws/aws-lambda, label: 'A long label under the icon' }\n" +
+			"      edges:\n        - { from: a, to: srv }\n", "graph 20,20 204.4x155\nbox ", ""},
+		{"loop", top + "  - graph:\n      x: 20\n      y: 20\n      nodes:\n        - box: { name: a, rows: [Alpha] }\n" +
+			"      edges:\n        - { from: a, to: a }\n", "graph 20,20 104x29\nbox ", ""},
+		{"tree", top + tree, "tree 64,20 272x98\nbox ", ""},
+		// The graph of an icon alone first: its icon comes after the tree's boxes in what is laid out.
+		{"two", top + "  - graph:\n      x: 400\n      y: 20\n      nodes:\n        - icon: { name: f, icon: aws/aws-lambda }\n" + tree,
+			"graph 400,20 48x48\ntree 64,20 272x98\n", ""},
+		{"no graph", top + "  - box: { name: a, x: 20, y: 20, rows: [Alpha] }\n", "box ", ""},
+		{"partly laid out", top + at("20", "zz"), "graph 20,20 188x100\nbox ", `no box, icon or group of this graph named "zz"`},
+	} {
+		var got string
+		_, told := draw(t, c.src, func(d *diagram.Drawer, v any) (string, error) {
+			var err error
+			got, err = lined(d, v)
+			return got, err
+		})
+		if !strings.HasPrefix(got, c.want) || (c.told == "") != (told == "") || !strings.Contains(told, c.told) {
+			t.Errorf("%s: inspect = %q %q, want it to begin %q, told %q", c.name, got, told, c.want, c.told)
+		}
+	}
+}
+
+// A part written right of a graph's area, at its x plus its width, stands clear of it; a hundredth less overlaps, told
+// at the same numbers.
+func TestInspectOutlineBeside(t *testing.T) {
+	t.Parallel()
+
+	src, err := os.ReadFile("examples/state.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lined := func(d *diagram.Drawer, v any) (string, error) {
+		return d.Inspect(v, diagram.Options{Lang: "en", Icons: lambda, Seq: 1})
+	}
+	got, mistakes := draw(t, string(src), lined)
+	if want := "\ngraph 20,26 1185.74x168\n"; mistakes != "" || !strings.Contains(got, want) {
+		t.Fatalf("inspect = %q %s, want %q", got, mistakes, want)
+	}
+	for x, want := range map[string]string{"1205.74": "", "1205.73": "spanning 1029.74 to 1205.74 and 1205.73 to 1277.73"} {
+		_, mistakes = draw(t, string(src)+"  - box: { name: note, x: "+x+", y: 56, rows: [Note] }\n", lined)
+		if (want == "") != (mistakes == "") || !strings.Contains(mistakes, want) {
+			t.Errorf("a box at x %s: told %q, want %q", x, mistakes, want)
 		}
 	}
 }
