@@ -62,7 +62,7 @@ decisions:
         cons: ['Memory grows with the rows: all 50,000 at once']
   - question: 'How to read the orders page by page'
     options:
-      - title: 'After the last order number read'
+      - title: 'After the last `order_no` read'
         pick: Recommended
         text: 'Each page asks for the orders after the last one read; the last page is as fast as the first.'
       - title: '`OFFSET`'

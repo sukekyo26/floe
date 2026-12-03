@@ -50,6 +50,7 @@ floe の主要な変更を記録します。フォーマットは
 - 修正：引数を取らず、下にコマンドも持たないコマンド（`floe part check`・`floe version` など）に引数を付けると、`unknown command "quote" for "floe part check"` と言い、下のコマンドの名前違いに読めた。`floe part check takes no arguments, and was given "quote"` と、付いた引数を全部挙げて言うようにした（終了コードは前と同じ 2）。下にコマンドを持つコマンドが、どれでもない語に `unknown command` と言うのと、ほかの引数の数の誤り（`accepts 1 arg(s), received 2`）は前のまま。
 - 修正：`floe icons search` で何も見つからないときの `(floe icons search lucide lucide lists every one)` が書き損じに読めた。`(every name begins with "lucide/", so floe icons search lucide lucide lists every one)` と、わけを言うようにした。管理ページのヘルプのアイコンの検索も同じ（日本語は「名前はどれも「lucide/」で始まるので、…で全部出ます」）。
 - 修正：テンプレートの schema が `lang`・`template`・`theme`・`title` を求めているときの誤りの文が `require other items` で終わり、その鍵を必須にできないように読めた。`remove it from what the schema requires; to require it, write a check in checks.yaml` で終わるようにし、`properties` に書いたときの文と揃えた。管理ページの日本語も同じ（「schema で求めるのをやめ、必須にするなら checks.yaml の check で書いてください」）。
+- 修正：部品 `options` の案の題（`title`）に書いた Markdown が、記号のまま出ていた（`` `io.Copy` `` や `**streamed**` が、バッククォートやアスタリスクごと出る）。案のカードと、tech-spec の結論の選んだ案の題で。題を、案の本文・利点・欠点と同じく 1 行の Markdown として描くようにした。
 
 ## [0.5.0] - 2026-11-28
 
