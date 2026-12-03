@@ -96,7 +96,7 @@ When the request says how to draw a thing (a box of two rows), draw it so.
 | `simple-icons` | `floe icons fetch simple-icons` (about 3MB, from github.com) | `simple-icons/github`, `simple-icons/docker`, `simple-icons/kubernetes` |
 | `lucide` | Built into floe: nothing to keep | `lucide/users`, `lucide/database`, `lucide/server` |
 
-1. Keep the set of the cloud you draw (`lucide` needs none): run `floe icons fetch aws`, `floe icons fetch gcp` or `floe icons fetch simple-icons` yourself; only Azure's needs the user (below). Without it, `floe check`, `floe diagram render` and `floe diagram inspect` refuse a diagram that holds one of its icons (`inspect` prints where the parts went first): `floe: AWS icons are not in <dir>/aws; run "floe icons fetch aws"…`.
+1. Keep the set of the icons you draw, a cloud's or `simple-icons` (`lucide` needs none): run `floe icons fetch aws`, `floe icons fetch gcp` or `floe icons fetch simple-icons` yourself; only Azure's needs the user (below). Without it, `floe check`, `floe diagram render` and `floe diagram inspect` refuse a diagram that holds one of its icons (`inspect` prints where the parts went first): `floe: AWS icons are not in <dir>/aws; run "floe icons fetch aws"…`.
    - Azure icons need the user's agreement to Microsoft's terms: ask the user to open `https://learn.microsoft.com/azure/architecture/icons/`, agree, download the zip, and tell you where it is, then run `floe icons fetch azure <zip>` with that path.
    - The zip may be anywhere, and may be removed afterwards (floe keeps the icons it holds in a directory of its own).
    - Until then, draw an Azure service as a box, publish, and tell the user; change it to its icon once the set is kept.
