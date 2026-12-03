@@ -434,8 +434,11 @@ func TestNewIconOfStaysInside(t *testing.T) {
 			}
 		}
 	}
-	// A logo is a file of icons/ itself, not of a folder in it.
-	for _, path := range []string{"simple-icons-1.0.0/icons/../x.svg", "simple-icons-1.0.0/icons/a/b.svg"} {
+	// A logo is a file of icons/ itself, of a release: not of a folder in it, nor another SVG of the zip.
+	for _, path := range []string{
+		"simple-icons-1.0.0/icons/../x.svg", "simple-icons-1.0.0/icons/a/b.svg", "simple-icons-1.0.0/x.svg",
+		"simple-icons-1.0.0/assets/icons/x.svg", "simple-icons-develop/icons/x.svg",
+	} {
 		if icon, _, ok := simpleIcons.iconOf(path); ok {
 			t.Errorf("simple-icons: %s keeps %s", path, icon.name)
 		}
