@@ -2282,6 +2282,8 @@ func TestGraphWith(t *testing.T) {
 	t.Run("what is refused", func(t *testing.T) {
 		t.Parallel()
 		const rank = "with stands its two ends in one rank, where a graph's edge cannot run; drop with, or write the edge by hand beside the graph"
+		const leveled = "with stands its two ends in one rank, where a graph's edge cannot run; to draw the edge within the rank, " +
+			"write level: true on it, or drop with, or write the edge by hand beside the graph"
 		group := "        - group: { name: g, label: G, nodes: [ { box: { name: b, rows: [B] } } ] }\n"
 		for _, c := range []struct{ name, src, want string }{
 			{"a name of nothing", spec(b("a", "nobody"), ""), `s.yaml:7:33: with: no box or icon of this graph named "nobody"`},
@@ -2290,11 +2292,11 @@ func TestGraphWith(t *testing.T) {
 				`s.yaml:8:33: with: no box or icon of this graph named "nobody"`,
 			},
 			{"a group", spec(b("a", "g")+group, ""), `s.yaml:7:33: with: no box or icon of this graph named "g"`},
-			{"an edge within one rank", spec(b("a", "b")+b("b", ""), e("a", "b")), "s.yaml:10:11: edge \"a\"→\"b\": " + rank},
+			{"an edge within one rank", spec(b("a", "b")+b("b", ""), e("a", "b")), "s.yaml:10:11: edge \"a\"→\"b\": " + leveled},
 			{
 				"an edge within one rank, across groups", spec(
 					"        - group: { name: h, label: H, nodes: [ { box: { name: a, with: b, rows: [A] } } ] }\n"+group, e("a", "b")),
-				"s.yaml:10:11: edge \"a\"→\"b\": " + rank,
+				"s.yaml:10:11: edge \"a\"→\"b\": " + leveled,
 			},
 			{"an edge into one rank by level and with", spec(b("a", "")+b("b", "c")+b("c", ""),
 				"        - { from: a, to: b, level: true }\n"+e("a", "c")), "s.yaml:12:11: edge \"a\"→\"c\": " + rank},
@@ -2304,10 +2306,10 @@ func TestGraphWith(t *testing.T) {
 				"s.yaml:11:11: edge \"a\"→\"b\": \"a\" and \"b\" stand in one rank by level edges, so this edge cannot run from one rank to another; end it elsewhere, or drop level from the edges joining them",
 			},
 			{"an edge that falls in one rank", spec(b("y", "")+b("alb", "")+b("nat", "alb")+b("x", ""),
-				"        - { from: nat, to: x, level: true }\n"+e("y", "nat")), "s.yaml:13:11: edge \"y\"→\"nat\": " + rank},
-			{"a with of itself", spec(b("a", "")+b("b", "b"), e("a", "b")), "s.yaml:10:11: edge \"a\"→\"b\": " + rank},
-			{"a ring of with", spec(b("x", "")+b("a", "b")+b("b", "a"), e("x", "a")), "s.yaml:11:11: edge \"x\"→\"a\": " + rank},
-			{"a ring holding the edge", spec(b("a", "b")+b("b", "c")+b("c", "a"), e("a", "c")), "s.yaml:11:11: edge \"a\"→\"c\": " + rank},
+				"        - { from: nat, to: x, level: true }\n"+e("y", "nat")), "s.yaml:13:11: edge \"y\"→\"nat\": " + leveled},
+			{"a with of itself", spec(b("a", "")+b("b", "b"), e("a", "b")), "s.yaml:10:11: edge \"a\"→\"b\": " + leveled},
+			{"a ring of with", spec(b("x", "")+b("a", "b")+b("b", "a"), e("x", "a")), "s.yaml:11:11: edge \"x\"→\"a\": " + leveled},
+			{"a ring holding the edge", spec(b("a", "b")+b("b", "c")+b("c", "a"), e("a", "c")), "s.yaml:11:11: edge \"a\"→\"c\": " + leveled},
 			{
 				"a box a with stands among a group of ranks",
 				spec(b("nat", "alb")+
@@ -2333,6 +2335,50 @@ parts:
 				`s.yaml:12:36: edge "p"→"q": box "m" stands between its boxes or icons in their rank; drop level, or move it out of the way`,
 			},
 			{
+				"two edges with stands in one rank, between which level stands a box",
+				spec(b("a", "")+b("b", "a")+b("c", "a"), e("a", "b")+e("a", "c")),
+				"s.yaml:11:11: edge \"a\"→\"b\": " + rank + "\ns.yaml:12:11: edge \"a\"→\"c\": " + rank,
+			},
+			{
+				"two edges with stands in one rank, both level laid out", spec(b("a", "")+b("b", "a"), e("a", "b")+e("b", "a")),
+				"s.yaml:10:11: edge \"a\"→\"b\": " + leveled + "\ns.yaml:11:11: edge \"b\"→\"a\": " + leveled,
+			},
+			{
+				"an edge with stands in one rank, level standing a box in the way of a level edge",
+				spec(b("a", "")+b("b", "a")+b("c", ""), "        - { from: a, to: c, level: true }\n"+e("a", "b")),
+				"s.yaml:12:11: edge \"a\"→\"b\": " + rank,
+			},
+			{
+				"an edge with stands in one rank, level running through a group's heading",
+				"title: T\nparts:\n  - graph:\n      x: 20\n      y: 20\n      direction: right\n      nodes:\n" + b("a", "") +
+					"        - group: { name: g, label: \"A rather long heading of the group\", nodes: [ { box: { name: b, with: a, rows: [B] } } ] }\n" +
+					"      edges:\n" + e("a", "b"),
+				"s.yaml:11:11: edge \"a\"→\"b\": " + rank,
+			},
+			{
+				"an edge with stands in one rank across lanes", "title: T\nparts:\n  - graph:\n      x: 20\n      y: 20\n      lanes:\n" +
+					"        - { name: l1, label: L1, nodes: [ { box: { name: a, rows: [A] } } ] }\n" +
+					"        - { name: l2, label: L2, nodes: [ { box: { name: b, with: a, rows: [B] } } ] }\n" +
+					"      edges:\n" + e("a", "b"),
+				"s.yaml:10:11: edge \"a\"→\"b\": " + leveled,
+			},
+			{
+				"an edge with stands in one rank across lanes, level standing a box between",
+				"title: T\nparts:\n  - graph:\n      x: 20\n      y: 20\n      lanes:\n" +
+					"        - { name: l1, label: L1, nodes: [ { box: { name: a, rows: [A] } } ] }\n" +
+					"        - { name: l2, label: L2, nodes: [ { box: { name: m, with: a, rows: [M] } } ] }\n" +
+					"        - { name: l3, label: L3, nodes: [ { box: { name: b, with: a, rows: [B] } } ] }\n" +
+					"      edges:\n" + e("a", "b"),
+				"s.yaml:11:11: edge \"a\"→\"b\": " + rank,
+			},
+			{
+				"two graphs, each told by its own", spec(b("a", "")+b("b", "a"), e("a", "b")) +
+					"  - graph:\n      x: 20\n      y: 200\n      nodes:\n" + b("p", "") + b("q", "p") + b("r", "p") +
+					"      edges:\n" + e("p", "q") + e("p", "r"),
+				"s.yaml:10:11: edge \"a\"→\"b\": " + leveled + "\ns.yaml:19:11: edge \"p\"→\"q\": " + rank +
+					"\ns.yaml:20:11: edge \"p\"→\"r\": " + rank,
+			},
+			{
 				"a box a with stands among a group", spec(b("e", "a")+
 					"        - group: { name: g, label: G, nodes: [ { box: { name: a, rows: [A] } } ] }\n", e("e", "g")),
 				`s.yaml:10:19: edge "e"→"g": "e" can stand neither above group "g" nor below it, as "a" stands no lower than it and "a" no higher; end the edge at a box or an icon in "g"`,
@@ -2340,6 +2386,21 @@ parts:
 		} {
 			if _, told := draw(t, c.src, inspect); told != c.want {
 				t.Errorf("%s: told\n%swant\n%s", c.name, told, c.want)
+			}
+			if !strings.Contains(c.want, leveled) {
+				continue
+			}
+			// Written level where the words say so, the graph tells nothing of its own.
+			lines := strings.Split(c.src, "\n")
+			for _, m := range regexp.MustCompile(`s\.yaml:(\d+):\d+: [^\n]*`+regexp.QuoteMeta(leveled)).FindAllStringSubmatch(c.want, -1) {
+				n, err := strconv.Atoi(m[1])
+				if err != nil {
+					t.Fatal(err)
+				}
+				lines[n-1] = strings.TrimSuffix(lines[n-1], " }") + ", level: true }"
+			}
+			if _, told := draw(t, strings.Join(lines, "\n"), inspect); strings.Contains(told, leveled) || strings.Contains(told, rank) && !strings.Contains(c.want, rank) {
+				t.Errorf("%s, level as told: told\n%s", c.name, told)
 			}
 		}
 		// Written by hand beside the graph, as the words say, each is drawn.

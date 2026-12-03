@@ -25,11 +25,15 @@ func (l *layout) check() {
 }
 
 // checked checks l (see check), but a layout that failed, and returns floe's failure in laying it out or checking
-// it (two things of one graph that meet), the mistakes left in l.problems.
+// it (two things of one graph that meet), the mistakes left in l.problems, the edges a graph's with stands in one rank
+// told to be level where that lays out (leveled).
 func (l *layout) checked() error {
 	if l.failure == nil {
 		l.final = true
 		l.check()
+	}
+	if l.failure == nil {
+		l.leveled()
 	}
 	return l.failure
 }

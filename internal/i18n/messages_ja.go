@@ -342,6 +342,7 @@ var messagesJA = map[string]string{
 	"diagram_name_unknown":              "edge: 「%s」という名前の部品も行も節もありません",
 	"diagram_graph_with_unknown":        "with: この graph に「%s」という名前の箱もアイコンもありません",
 	"diagram_graph_with_rank":           "edge %s→%s: with で両端が同じ段に立つので、graph の線は引けません。with を外すか、線を graph の横に手で書いてください",
+	"diagram_graph_with_rank_level":     "edge %s→%s: with で両端が同じ段に立つので、graph の線は引けません。段の中に線を引くなら、この線に level: true を書いてください。そうでなければ with を外すか、線を graph の横に手で書いてください",
 	"diagram_graph_unknown":             "edge: この graph に「%s」という名前の箱もアイコンもまとまりもありません",
 	"diagram_graph_lane":                "edge %s→%s: %s は graph の端から端までの帯です。帯の中の箱・アイコン・まとまりで終えてください",
 	"diagram_graph_many":                "graph: 箱・アイコン・まとまり・帯が %d 個あり、%d を超えています。graph を分けてください",

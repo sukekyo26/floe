@@ -474,7 +474,7 @@ A `graph` specifies only how its boxes, icons and groups are joined, and floe pl
 
 - `with` MUST name a box or icon of the same graph.
 - `with` takes only one kind of edge out of the ranks: an edge from a box or an icon into the one that has `with`, which runs up or down as the ranks fall.
-- An edge not written `level` MUST NOT join two boxes or icons that stand in one rank as laid out, which `with` and level edges bring about: `c → b`, with `with: a` on `b`, is refused when `a` and `c` stand in one rank (as when no edge enters either). Drop `with`, or write the edge by hand beside the graph (*With parts written by hand*).
+- An edge not written `level` MUST NOT join two boxes or icons that stand in one rank as laid out, which `with` and level edges bring about: `c → b`, with `with: a` on `b`, is refused when `a` and `c` stand in one rank (as when no edge enters either). Write `level: true` on the edge (*Level edges*), drop `with`, or write the edge by hand beside the graph (*With parts written by hand*).
 - Other edges still decide ranks, and move the box or icon `with` names too: an edge from a group, an edge into the other end of a `level` edge, and an edge out of the one that has `with`.
 - When such edges make a cycle, one edge of it is drawn back up, the way it is written. The order the boxes and icons are written in decides which, so write them in another order for another.
 - `with` joins boxes or icons that no edge joins, and they are laid out together in one rank; boxes and icons joined by edges keep their order.
