@@ -438,9 +438,11 @@ func (d *drawing) take(i int, side string) {
 
 // leveled tells the edges each graph's with stands in one rank with no level (diagram_graph_with_rank) in the words
 // that say to write level: true on them, where the graph with all of them level lays out with no mistake of its own
-// but those it had besides (laysLevel); else in their own.
+// but those it had besides (laysLevel); else in their own. A diagram whose graphs are too long to lay out
+// (diagram_graph_long) is not tried, so that the time stays that of the graphs laid out.
 func (l *layout) leveled() {
-	if l.s == nil {
+	long := func(e *usererr.Error) bool { return e.Key == "diagram_graph_long" }
+	if l.s == nil || slices.ContainsFunc(l.problems, long) {
 		return
 	}
 	for i, p := range l.s.Parts {
@@ -470,8 +472,8 @@ func (l *layout) leveled() {
 // l told of g besides its edges' diagram_graph_with_rank: laid out once, all of them at once, on a copy apart from l,
 // whose ends are settled by a way of its own, so that nothing of it counts in l's layout (layoutWay).
 // LIMIT: only the graph's own mistakes are compared. Level edges that move the graph's parts onto a part written by
-// hand, or bring the graphs past maxPassed, are told to be written all the same. Lay out the whole diagram again if
-// writers come to meet that.
+// hand, or bring the graphs, within maxPassed as written, past it, are told to be written all the same. Lay out the
+// whole diagram again if writers come to meet that.
 // LIMIT: all the edges are tried at once, so edges each of which lays out level alone, but not together, are told in
 // their own words. Try them a few at a time if writers come to miss it.
 // LIMIT: a mistake that says where things stand (a group's heading, say) and that level edges move is new to this

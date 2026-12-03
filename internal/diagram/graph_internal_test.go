@@ -16,6 +16,7 @@ import (
 
 	"floe/internal/i18n"
 	"floe/internal/icons"
+	"floe/internal/usererr"
 	"floe/internal/yamlpos"
 )
 
@@ -3580,5 +3581,33 @@ func TestLeveledLaysOut(t *testing.T) {
 	}
 	if told == 0 || kept == 0 {
 		t.Errorf("of the graphs tried, %d were told level and %d edges not: want some of each", told, kept)
+	}
+}
+
+// A diagram told diagram_graph_long tells its with in its own words, a graph that would lay out level among them.
+func TestLeveledNotLong(t *testing.T) {
+	t.Parallel()
+	with := func() *graph {
+		g := graphOf([]string{"a", "b"}, "a>b")
+		g.Nodes[1].Box.With = "a"
+		g.X = 2000
+		return g
+	}
+	over := chainGraph(42, 100)
+	over.Edges = append(over.Edges, graphOf(nil, "c39>c41").Edges...)
+	for _, parts := range [][]part{{{Graph: with()}}, {{Graph: over}, {Graph: with()}}} { //nolint:exhaustruct_v5 // one kind of part
+		s := graphSpec(nil)
+		s.Parts = parts
+		l := newLayout(s, Options{Lang: "en", Icons: anyIcon{}, Seq: 1})
+		if err := l.checked(); err != nil {
+			t.Fatal(err)
+		}
+		want := "diagram_graph_with_rank_level"
+		if len(parts) > 1 {
+			want = "diagram_graph_with_rank"
+		}
+		if !slices.ContainsFunc(l.problems, func(e *usererr.Error) bool { return e.Key == want }) {
+			t.Errorf("%d graphs: told %v; want %s", len(parts), l.problems, want)
+		}
 	}
 }
