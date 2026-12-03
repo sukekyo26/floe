@@ -1,8 +1,10 @@
 # Changelog
 
 All notable changes to floe are documented here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and the project
-adheres to [Semantic Versioning](https://semver.org/).
+[Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Versions are
+MAJOR.MINOR.PATCH but do not follow [Semantic Versioning](https://semver.org/): a
+release raises PATCH whatever it holds (an entry that breaks says **BREAKING**), and
+MINOR rises only at a milestone.
 
 ## [Unreleased]
 
