@@ -9,7 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Add a line for each `graph` and `tree` to `floe diagram inspect`, right below the line of the diagram: the area all it lays out takes, by its top left and size (`graph 20,20 176x100`), at the numbers the checks compare. A part written by hand at x 196 or more, or at y 120 or more, stands clear of that graph.
-- Add the icon set `simple-icons`, the logos of companies and products of [Simple Icons](https://simpleicons.org) (`simple-icons/github`, `simple-icons/docker`, `simple-icons/kubernetes`), for a diagram's `icon` parts: `floe icons fetch simple-icons` keeps the newest release (about 3MB, from github.com), or the release whose zip's URL is given, and `floe icons search simple-icons <word>` finds a logo. A logo draws in the diagram's text colour, or in the `tone` of its `icon` part, as a `lucide` icon does. floe does not ship the set: some logos carry a licence of their own, and each is its owner's trademark.
+- Add the icon set `simple-icons`, the logos of companies and products of [Simple Icons](https://simpleicons.org) (`simple-icons/github`, `simple-icons/docker`, `simple-icons/kubernetes`), for a diagram's `icon` parts: `floe icons fetch simple-icons` keeps the newest release (about 3MB, from github.com), or the release whose zip's URL is given, and `floe icons search simple-icons <word>` finds a logo. A logo draws in its brand's colour, kept by the fetch, or in the `tone` of its `icon` part; give a logo close to the ground's colour a `tone`. floe does not ship the set: some logos carry a licence of their own, and each is its owner's trademark.
 
 ### Changed
 

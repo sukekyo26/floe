@@ -175,7 +175,7 @@
         "x": { "$ref": "#/$defs/coord" }, "y": { "$ref": "#/$defs/coord" },
         "label": { "$ref": "#/$defs/nonEmptyText" },
         "size": { "$ref": "#/$defs/size" },
-        "tone": { "$ref": "#/$defs/tone", "description": "The colour of an icon of one colour (lucide/…, simple-icons/…), drawn in the text colour without one; an icon of a cloud's set draws in its own colours and takes none" }
+        "tone": { "$ref": "#/$defs/tone", "description": "The colour of an icon of one colour (lucide/…, simple-icons/…), drawn without one in the text colour (lucide) or its brand's colour (simple-icons; give a logo close to the ground's colour a tone); an icon of a cloud's set draws in its own colours and takes none" }
       }
     },
     "edge": {

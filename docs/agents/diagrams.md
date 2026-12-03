@@ -104,7 +104,7 @@ When the request says how to draw a thing (a box of two rows), draw it so.
 3. Write the name as it is printed, with its set in front: an icon MUST be named with its set and be in the set (`amazon-ec2` is refused).
 4. Write the icon as an `icon` part with `x`, `y` and its name in `icon`, and join icons by edges that name their `name`s, or write it as an `icon` node of a `graph`, which floe places (`floe diagram example aws-graph` is one).
 5. A frame takes an `icon` of its own in its corner, which may be any icon of a set: `floe icons search aws group` lists the AWS group icons (`aws/group/region`, `aws/group/virtual-private-cloud-vpc`), a service's icon such as `aws/aws-step-functions` works too, and `azure/resource-groups` and `azure/virtual-networks` frame an Azure resource group and virtual network.
-6. A `lucide` or `simple-icons` icon draws in the diagram's text colour, or in its `tone`'s colour. A cloud's icon keeps its own colours, and MUST NOT take a `tone`.
+6. A `lucide` icon draws in the diagram's text colour, a `simple-icons` logo in its brand's colour, and either in its `tone`'s colour when it has one. Give a logo close to the ground's colour a `tone`. A cloud's icon keeps its own colours, and MUST NOT take a `tone`.
 
 ```yaml
 - diagram:
@@ -184,7 +184,7 @@ An icon of an icon set (*Icons*).
 | `icon` | the set and the name in it, required | — | Like `aws/amazon-ec2` or `gcp/cloud-run` (`floe icons search` finds a name) |
 | `label` | text | none | Centred below the icon, 3 under it and 18 tall; an edge at the icon's bottom side ends under the label |
 | `size` | a size | 48 | The icon's width and height |
-| `tone` | a tone | none (the text colour) | The colour of a `lucide/…` or `simple-icons/…` icon (*Icons*) |
+| `tone` | a tone | none (the text colour; a `simple-icons/…` logo's brand colour) | The colour of a `lucide/…` or `simple-icons/…` icon (*Icons*) |
 | `name` | a name | none | The name an edge can end at |
 
 ### edge
@@ -425,7 +425,7 @@ SVG that no part can draw, of SVG's elements alone, not laid out or checked.
 - Do not take the faces, sizes or shadows that palette.css holds (`fill="var(--font)"` is drawn black, as a font is not a colour), nor a variable that a theme alone sets (`--accent-fill` and the other `--*-fill`, which palette.css does not define: drawn black).
 - For a tone, write `data-floe-tone` on the element, or on a `<g>` around it within the raw SVG, and read `var(--tone)`, `var(--tone-soft)` and, for a fill, `var(--tone-fill)`: the diagram's root clears any tone from outside it.
 - Give text a colour and a size, as the parts' text is 12 to 13: `<text fill="currentColor" font-size="12">` (`currentColor` is `--fg`).
-- Do not write a part's classes, `data-floe-look` or `data-floe-part` on an element: floe's own styles reach it (`class="edge"` draws no fill and a grey line, and a `<use class="icon">` is drawn in the text colour (or its tone's), whatever `color` it is given).
+- Do not write a part's classes, `data-floe-look` or `data-floe-part` on an element: floe's own styles reach it (`class="edge"` draws no fill and a grey line, and a `<use class="icon">` is drawn in the text colour (or its tone's, or its brand's), whatever `color` it is given).
 - floe does not tell these, and draws them black: a variable that is not there, a tone that is not there (`var(--tone)` with no tone), and text without `fill` (at the page's size).
 
 ## Graph

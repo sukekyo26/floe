@@ -9,7 +9,7 @@ floe の主要な変更を記録します。フォーマットは
 ### 追加
 
 - 追加：`floe diagram inspect` が、図の行のすぐ下に、`graph` と `tree` ごとに、それが並べたもの全部が占める範囲を左上と大きさで 1 行ずつ出す（`graph 20,20 176x100`）。数は検査が比べるのと同じで、手で書く部品を x 196 以上か y 120 以上に置けば、その graph と重ならない。
-- 追加：アイコンのセット `simple-icons` を追加しました。[Simple Icons](https://simpleicons.org) の会社や製品のロゴ（`simple-icons/github`・`simple-icons/docker`・`simple-icons/kubernetes`）を、図の `icon` の部品で使えます。`floe icons fetch simple-icons` で最新の版（約 3MB、github.com から）を、版の入った zip の URL を渡せばその版を取り込み、`floe icons search simple-icons <語>` でロゴを探します。ロゴは、`lucide` のアイコンと同じく、図の字の色か、`icon` の部品の `tone` の色で描きます。一部のロゴには別のライセンスが付き、ロゴはそれぞれの会社の商標なので、floe には同梱しません。
+- 追加：アイコンのセット `simple-icons`。[Simple Icons](https://simpleicons.org) の会社や製品のロゴ（`simple-icons/github`・`simple-icons/docker`・`simple-icons/kubernetes`）を、図の `icon` の部品で使える。`floe icons fetch simple-icons` は最新の版（約 3MB、github.com から）を、版の入った zip の URL を渡せばその版を取り込み、`floe icons search simple-icons <語>` がロゴを探す。ロゴは、取り込みが覚えたブランドの色か、`icon` の部品の `tone` の色で描く。地の色と近いロゴには `tone` を書く。一部のロゴには別のライセンスが付き、ロゴはそれぞれの会社の商標なので、floe には同梱しない。
 
 ### 変更
 
