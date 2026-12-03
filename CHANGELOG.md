@@ -8,6 +8,8 @@ entry that breaks says **BREAKING**.
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-04
+
 ### Added
 
 - Add a line for each `graph` and `tree` to `floe diagram inspect`, right below the line of the diagram: the area all it lays out takes, by its top left and size (`graph 20,20 176x100`), at the numbers the checks compare. A part written by hand at x 196 or more, or at y 120 or more, stands clear of that graph.
@@ -262,7 +264,8 @@ entry that breaks says **BREAKING**.
 - Add a page's CSP and sandbox, which keep its scripts to floe's own.
 - Add `floe licenses`, which prints the licenses of floe and of what is built into it.
 
-[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/sukekyo26/floe/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/sukekyo26/floe/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/sukekyo26/floe/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/sukekyo26/floe/compare/v0.3.1...v0.4.0

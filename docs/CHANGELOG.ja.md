@@ -7,6 +7,8 @@ floe の主要な変更を記録します。フォーマットは
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-04
+
 ### 追加
 
 - 追加：`floe diagram inspect` が、図の行のすぐ下に、`graph` と `tree` ごとに、それが並べたもの全部が占める範囲を左上と大きさで 1 行ずつ出す（`graph 20,20 176x100`）。数は検査が比べるのと同じで、手で書く部品を x 196 以上か y 120 以上に置けば、その graph と重ならない。
@@ -261,7 +263,8 @@ floe の主要な変更を記録します。フォーマットは
 - 追加：ページの CSP とサンドボックス。ページの script を floe のものだけにする。
 - 追加：`floe licenses`。floe と、floe に入っているもののライセンスを出す。
 
-[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/sukekyo26/floe/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/sukekyo26/floe/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/sukekyo26/floe/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/sukekyo26/floe/compare/v0.3.1...v0.4.0
