@@ -228,7 +228,7 @@ describe(createPageActions, () => {
     await actions.setArchived(page, true, { prepare: prepared([]), restoreFocus: () => undefined });
     now.refuse = 'no';
     await buttonOf(toasts.shown.get()[0])?.onPress();
-    expect(notice.said.get().message).toBe('ui_unarchive_failed:A');
+    expect(notice.said.get().message).toBe('ui_unarchive_failed:no');
     expect(texts(toasts)).toStrictEqual(['ui_archive_done:A']);
   });
 
