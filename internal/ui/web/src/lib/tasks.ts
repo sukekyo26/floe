@@ -55,23 +55,40 @@ export interface TasksAnswer {
 }
 
 // changeTasks sends the one write of pages and their tasks. A write that says the task is there but of no rev read is
-// not sent, as JSON would drop it and the store write it unchecked. It reads nothing again: stores/tasks does
+// not sent, as JSON would drop it and the store write it unchecked. It never throws: a server not reached is a refusal of
+// status 0, and an answer written whose JSON is unreadable is written, of nothing told (as sendPage). It reads nothing
+// again: stores/tasks does
 export async function changeTasks(client: Client, body: TasksChange): Promise<TasksAnswer> {
   if (body.new === false && !Number.isInteger(body.rev)) {
     return { ok: false, status: 0, text: t('ui_task_no_rev'), rev: null, stale: '', pages: [], written: [] };
   }
-  const res = await client.api(TASKS_API, {
-    method: 'PATCH',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  const text = res.ok ? '' : await res.text();
+  let res: Response;
+  let text: string;
+  try {
+    res = await client.api(TASKS_API, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    text = res.ok ? '' : await res.text();
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return {
+      ok: false,
+      status: 0,
+      text: message,
+      rev: null,
+      stale: t('ui_task_stale', message),
+      pages: [],
+      written: [],
+    };
+  }
   let written: TaskWritten[] = [];
   let pages: PageWritten[] = [];
   if (res.ok) {
-    const answer = (await res.json()) as { tasks: TaskWritten[]; pages: PageWritten[] };
-    written = answer.tasks;
-    pages = answer.pages;
+    const answer = (await res.json().catch(() => null)) as { tasks: TaskWritten[]; pages: PageWritten[] } | null;
+    written = answer?.tasks ?? [];
+    pages = answer?.pages ?? [];
   }
   const rev = written[0]?.row.rev ?? null;
   return { ok: res.ok, status: res.status, text, rev, stale: t('ui_task_stale', text), pages, written };

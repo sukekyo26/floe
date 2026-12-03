@@ -172,13 +172,7 @@ function AddPageBody({
       }
       const done = { put: false };
       await hold.whileHeld(async () => {
-        let res;
-        try {
-          res = await writes.putPageOn(a, to.name, { new: false, rev: to.rev }, to.category);
-        } catch (err) {
-          setError(t('ui_save_failed', err instanceof Error ? err.message : String(err)));
-          return;
-        }
+        const res = await writes.putPageOn(a, to.name, { new: false, rev: to.rev }, to.category);
         // Refused as stale, the rev is the one read again
         if (!res.ok) {
           if (res.status === 409) setTo({ ...to, rev: pages.readRev(to.project, to.name) });

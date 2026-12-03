@@ -52,13 +52,7 @@ export function createTaskSetActs({
   actions?: Pick<PageActions, 'takeOff'>;
 } = {}): TaskSetActs {
   return {
-    takeOff: async (page, prepare) => {
-      try {
-        return await actions.takeOff(page, prepare, { focus: false });
-      } catch (err) {
-        return { reason: err instanceof Error ? err.message : String(err) };
-      }
-    },
+    takeOff: (page, prepare) => actions.takeOff(page, prepare, { focus: false }),
     put: async (page, name, { shown, title, category, opened }) => {
       const res = await writes.putPageOn(page, name, setBody(shown, title), category.trim());
       if (!res.ok) return res;

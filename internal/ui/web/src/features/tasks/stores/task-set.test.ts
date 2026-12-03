@@ -7,11 +7,11 @@ const page: Page = { slug: 'a', description: '', createdAt: '', updatedAt: '', t
 const prepare = () => ({ done: () => undefined, away: () => undefined });
 
 describe(createTaskSetActs, () => {
-  it('tells a way off that could not be sent as a reason, for the modal to say, and passes the rest on', async () => {
+  it('passes the way off on, its reason for the modal to say or its toast', async () => {
     expect.assertions(2);
     const down = createTaskSetActs({
       actions: {
-        takeOff: () => Promise.reject(new Error('Failed to fetch')),
+        takeOff: () => Promise.resolve({ reason: 'Failed to fetch' }),
       },
     });
     await expect(down.takeOff(page, prepare)).resolves.toStrictEqual({ reason: 'Failed to fetch' });
