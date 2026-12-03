@@ -1,8 +1,9 @@
 # Changelog
 
 floe の主要な変更を記録します。フォーマットは
-[Keep a Changelog](https://keepachangelog.com/ja/1.0.0/) に準拠し、
-バージョニングは [Semantic Versioning](https://semver.org/lang/ja/) に従います。
+[Keep a Changelog](https://keepachangelog.com/ja/1.0.0/) に準拠します。
+版は MAJOR.MINOR.PATCH の形ですが、[Semantic Versioning](https://semver.org/lang/ja/) には従いません。
+ふだんのリリースは PATCH を上げ、大きな機能が入ったときに MINOR を上げます。壊す変更は項目に **BREAKING** と書きます。
 
 ## [Unreleased]
 
