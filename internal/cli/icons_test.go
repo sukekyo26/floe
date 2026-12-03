@@ -150,7 +150,7 @@ func TestIconsFetchAndSearch(t *testing.T) {
 		{[]string{"icons", "fetch", "aws", "page.html"}, 1, "", "page.html: is not a zip file; pass the Icon package zip from https://aws.amazon.com/architecture/icons/: floe icons fetch aws <path-or-url>\n"},
 		// Every mistake of the command line is told at once.
 		{[]string{"icons", "fetch", "nope", ""}, 1, "", "floe: argument 2 is an empty path; give a zip file of the icons, " +
-			"or a URL, and check that a variable written for it is set\n" + `floe: unknown icon set "nope"; use aws, gcp, azure` + "\n"},
+			"or a URL, and check that a variable written for it is set\n" + `floe: unknown icon set "nope"; use aws, gcp, azure, simple-icons` + "\n"},
 	} {
 		code, stdout, stderr := runIn(dir, env, c.args...)
 		if code != c.code || stdout != c.stdout || stderr != c.stderr {

@@ -27,6 +27,7 @@ var lucide = kit{
 	size:        "",
 	terms:       false,
 	builtin:     true,
+	mono:        true,
 	categorized: false,
 	packages: []pack{{
 		what:   "the lucide-icons zip",

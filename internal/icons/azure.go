@@ -18,6 +18,7 @@ var azure = kit{
 	}},
 	version:     nil,
 	builtin:     false,
+	mono:        false,
 	categorized: false,
 	short: map[string][]string{
 		"acr":   {"container-registries"},

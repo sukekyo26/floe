@@ -6,6 +6,10 @@ floe の主要な変更を記録します。フォーマットは
 
 ## [Unreleased]
 
+### 追加
+
+- 追加：アイコンのセット `simple-icons` を追加しました。[Simple Icons](https://simpleicons.org) の会社や製品のロゴ（`simple-icons/github`・`simple-icons/docker`・`simple-icons/kubernetes`）を、図の `icon` の部品で使えます。`floe icons fetch simple-icons` で最新の版（約 3MB、github.com から）を、版の入った zip の URL を渡せばその版を取り込み、`floe icons search simple-icons <語>` でロゴを探します。ロゴは、`lucide` のアイコンと同じく、図の字の色か、`icon` の部品の `tone` の色で描きます。一部のロゴには別のライセンスが付き、ロゴはそれぞれの会社の商標なので、floe には同梱しません。
+
 ### 変更
 
 - 変更：管理ページで 1 件のページの削除・登録解除・アーカイブ・一覧に戻す・タグの変更が失敗したときの文から、ページの題を外した。「「メモ」のアーカイブに失敗しました：Failed to fetch」が「アーカイブに失敗しました：Failed to fetch」になる。できたときのトーストと、何件ものページの操作が失敗したときの文は今までどおり。

@@ -45,14 +45,14 @@ func TestKept(t *testing.T) {
 			if !k.Builtin || k.Count != len(index.Icons) || k.Version != index.Version || k.Err != nil {
 				t.Errorf("lucide: %+v, its index %d icons of %s", k, len(index.Icons), index.Version)
 			}
-		case "aws", "gcp", "azure":
+		case "aws", "gcp", "azure", "simple-icons":
 			// gcp's index is broken, the others are not fetched
 			if k.Builtin || k.Count != 0 || k.Err == nil || k.Absent == (k.Set == "gcp") || k.Title == "" || k.Title == k.Set {
 				t.Errorf("%s: %+v", k.Set, k)
 			}
 		}
 	}
-	if want := []string{"lucide", "aws", "gcp", "azure"}; !slices.Equal(sets, want) {
+	if want := []string{"lucide", "aws", "gcp", "azure", "simple-icons"}; !slices.Equal(sets, want) {
 		t.Errorf("sets %v, want %v", sets, want)
 	}
 

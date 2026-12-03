@@ -116,7 +116,7 @@ The documents in <documents> are drawn by floe. To change one, run `floe reposit
 
 ### Icons
 
-- A page drawn with AWS, Google Cloud or Azure icons needs them fetched in CI too, before the check. `floe icons fetch aws` and `floe icons fetch gcp` take the newest set, which may change the pages: give `aws` its zip's URL, which holds its date, the same in CI and on each machine; keep the zips of `gcp`, whose URLs hold none, and give both zips. `floe icons fetch azure` takes the zip the user downloads after agreeing to its terms.
+- A page drawn with AWS, Google Cloud, Azure or Simple Icons icons needs them fetched in CI too, before the check. `floe icons fetch aws` and `floe icons fetch gcp` take the newest set, which may change the pages: give `aws` its zip's URL, which holds its date, the same in CI and on each machine; keep the zips of `gcp`, whose URLs hold none, and give both zips. `floe icons fetch azure` takes the zip the user downloads after agreeing to its terms. `floe icons fetch simple-icons` takes the newest release: give it the release's zip URL, which holds its version (`https://github.com/simple-icons/simple-icons/archive/refs/tags/16.39.0.zip`).
 
 ## When the check fails
 

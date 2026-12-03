@@ -153,7 +153,7 @@ func TestAPIHelp(t *testing.T) {
 			}
 		}
 	}
-	if want := []string{"lucide", "aws", "gcp", "azure"}; !slices.Equal(sets, want) {
+	if want := []string{"lucide", "aws", "gcp", "azure", "simple-icons"}; !slices.Equal(sets, want) {
 		t.Errorf("icon sets %v, want %v", sets, want)
 	}
 	for _, p := range helpOf(t, e, "en").Parts {

@@ -2084,10 +2084,10 @@ func TestGraphIconMistakes(t *testing.T) {
 	for _, c := range []struct{ parts, want string }{
 		{node + "icon: { name: a, icon: aws/nope, label: A }" + tail, `s.yaml:3:37: icon "a": no icon "aws/nope" (search with: floe icons search aws <word>)`},
 		{node + "icon: { name: a, icon: gcp/nope, label: A }" + tail, `s.yaml:3:37: icon "a": no icon "gcp/nope" (search with: floe icons search gcp <word>)`},
-		{node + "icon: { name: a, icon: nope, label: A }" + tail, `s.yaml:3:37: icon "a": "nope" needs its icon set in front (aws, gcp, azure, lucide), like aws/amazon-ec2 (search with: floe icons search <set> <word>)`},
+		{node + "icon: { name: a, icon: nope, label: A }" + tail, `s.yaml:3:37: icon "a": "nope" needs its icon set in front (aws, gcp, azure, simple-icons, lucide), like aws/amazon-ec2 (search with: floe icons search <set> <word>)`},
 		// A tone is told at its value, and only for an icon of colours; a name of no set is told for its set alone.
-		{node + "icon: { name: a, icon: aws/aws-lambda, tone: warn }" + tail, `s.yaml:3:82: icon "a": aws/aws-lambda draws in its own colours and takes no tone; remove tone (only lucide icons take one)`},
-		{node + "icon: { name: a, icon: lucid/server, tone: warn }" + tail, `s.yaml:3:37: icon "a": "lucid/server" needs its icon set in front (aws, gcp, azure, lucide), like aws/amazon-ec2 (search with: floe icons search <set> <word>)`},
+		{node + "icon: { name: a, icon: aws/aws-lambda, tone: warn }" + tail, `s.yaml:3:82: icon "a": aws/aws-lambda draws in its own colours and takes no tone; remove tone (only lucide and simple-icons icons take one)`},
+		{node + "icon: { name: a, icon: lucid/server, tone: warn }" + tail, `s.yaml:3:37: icon "a": "lucid/server" needs its icon set in front (aws, gcp, azure, simple-icons, lucide), like aws/amazon-ec2 (search with: floe icons search <set> <word>)`},
 		{node + "icon: { icon: aws/aws-lambda }" + tail, "s.yaml:3:37: missing property 'name'"},
 		{node + `icon: { name: a, icon: "" }` + tail, "s.yaml:3:60: minLength: got 0, want 1"},
 		{node + "group: { name: g, icon: aws/nope, nodes: [ { box: { name: a, rows: [A] } } ] }" + tail, `s.yaml:3:37: the icon of frame "g": no icon "aws/nope" (search with: floe icons search aws <word>)`},
@@ -2453,19 +2453,23 @@ parts:
 	})
 }
 
-// An icon of lines (lucide) is a mask over currentColor, coloured by its <use>; an icon of colours is an <image>, and
-// a tone on it is told at the tone, wherever it is written and however often the icon is placed. Drawn with a real
-// store, a set of colours fetched into it.
+// An icon of one colour (lucide's lines, simple-icons' shapes) is a mask over currentColor, coloured by its <use>; an
+// icon of colours is an <image>, and a tone on it is told at the tone, wherever it is written and however often the
+// icon is placed. Drawn with a real store, a set of colours and one of one colour fetched into it.
 func TestIconTones(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, "aws"), 0o700); err != nil {
-		t.Fatal(err)
+	for _, set := range []string{"aws", "simple-icons"} {
+		if err := os.MkdirAll(filepath.Join(dir, set), 0o700); err != nil {
+			t.Fatal(err)
+		}
 	}
 	for name, b := range map[string]string{
-		"aws/index.json":     `{"version": "1", "sources": [], "icons": {"aws-lambda": {"category": "Compute"}}}`,
-		"aws/aws-lambda.svg": `<svg xmlns="http://www.w3.org/2000/svg"/>`,
+		"aws/index.json":          `{"version": "1", "sources": [], "icons": {"aws-lambda": {"category": "Compute"}}}`,
+		"aws/aws-lambda.svg":      `<svg xmlns="http://www.w3.org/2000/svg"/>`,
+		"simple-icons/index.json": `{"version": "16.39.0", "sources": [], "icons": {"github": {"category": ""}}}`,
+		"simple-icons/github.svg": `<svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M0 0h24v24H0z"/></svg>`,
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(b), 0o600); err != nil {
 			t.Fatal(err)
@@ -2476,28 +2480,31 @@ func TestIconTones(t *testing.T) {
 	out, mistakes := draw(t, head+`  - icon: { name: a, x: 0, y: 0, icon: lucide/database, tone: bad }
   - icon: { name: b, x: 100, y: 0, icon: lucide/database }
   - icon: { name: c, x: 200, y: 0, icon: aws/aws-lambda }
+  - icon: { name: d, x: 300, y: 0, icon: simple-icons/github, tone: good }
 `, drawWith("en", store))
 	if mistakes != "" {
 		t.Fatalf("told %s", mistakes)
 	}
 	for _, want := range []string{
 		`mask-type="alpha"`, `fill="currentColor" mask="url(#`, `x="0" y="0" class="icon" data-floe-tone="bad"/>`,
-		`x="100" y="0" class="icon"/>`, `<image id="`,
+		`x="100" y="0" class="icon"/>`, `<image id="`, `x="300" y="0" class="icon" data-floe-tone="good"/>`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the drawing lacks %s:\n%s", want, out)
 		}
 	}
-	if n := strings.Count(out, "<mask "); n != 1 {
-		t.Errorf("%d masks, want 1, of the lucide icon placed twice", n)
+	if n := strings.Count(out, "<mask "); n != 2 {
+		t.Errorf("%d masks, want 2: of the lucide icon placed twice, and of the simple-icons one", n)
 	}
-	// A frame's corner icon of lines lies on the diagram's ground, which hides the frame's corner under it; one of
-	// colours paints its own.
+	// A frame's corner icon of one colour (lucide, simple-icons) lies on the diagram's ground, which hides the frame's
+	// corner under it; one of colours paints its own.
 	out, mistakes = draw(t, head+`  - frame: { x: 10, y: 10, w: 200, h: 100, icon: lucide/cloud }
   - frame: { x: 300, y: 10, w: 200, h: 100, icon: aws/aws-lambda }
+  - frame: { x: 10, y: 200, w: 200, h: 100, icon: simple-icons/github }
 `, drawWith("en", store))
-	if mistakes != "" || strings.Count(out, `class="icon-ground"`) != 1 || !strings.Contains(out, `<rect x="9" y="9" width="32" height="32" class="icon-ground"/>`) {
-		t.Errorf("frames' corner icons: told %q, drew\n%s\nwant one ground, under the lucide icon", mistakes, out)
+	if mistakes != "" || strings.Count(out, `class="icon-ground"`) != 2 || !strings.Contains(out, `<rect x="9" y="9" width="32" height="32" class="icon-ground"/>`) ||
+		!strings.Contains(out, `<rect x="9" y="199" width="32" height="32" class="icon-ground"/>`) {
+		t.Errorf("frames' corner icons: told %q, drew\n%s\nwant grounds under the lucide and the simple-icons icons", mistakes, out)
 	}
 	for _, c := range []struct{ parts, want string }{
 		{

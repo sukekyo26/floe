@@ -854,8 +854,8 @@ func (l *layout) addFrame(f *frame, at string) {
 		}
 		l.boxes = append(l.boxes, ir)
 		if use, ok := l.image(at, f.Icon, f.X-1, f.Y-1, 32, "the icon of "+who, ""); ok {
-			// The groups' icons of the clouds paint their own ground over the frame's corner; one of lines is laid on
-			// the diagram's ground, so that the corner does not show through it.
+			// The groups' icons of the clouds paint their own ground over the frame's corner; one of one colour is laid
+			// on the diagram's ground, so that the corner does not show through it.
 			if icons.Mono(f.Icon) {
 				kids = append(kids, elem{Kind: "rect", X: f.X - 1, Y: f.Y - 1, W: 32, H: 32, Class: "icon-ground"})
 			}
@@ -899,8 +899,8 @@ func iconToneAt(i *icon, at string) string {
 
 // iconDef is an icon at a size, defined once and placed with <use>: the official icons' ids collide between
 // icons, so an icon is an <image>, not inline <svg>. An <image> holds its own document, which no CSS or color of
-// the page reaches, so an icon of lines in currentColor (Mono) is a mask that cuts a rectangle in currentColor, the
-// color of its <use>.
+// the page reaches, so an icon of one colour (Mono) is a mask, of its alpha alone, that cuts a rectangle in
+// currentColor, the color of its <use>.
 type iconDef struct {
 	ID   string
 	Href template.URL
