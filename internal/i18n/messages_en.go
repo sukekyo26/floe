@@ -354,6 +354,7 @@ var messagesEN = map[string]string{
 	"diagram_name_unknown":              `edge: no part, row or node named "%s"`,
 	"diagram_graph_with_unknown":        `with: no box or icon of this graph named "%s"`,
 	"diagram_graph_with_rank":           "edge %s→%s: with stands its two ends in one rank, where a graph's edge cannot run; drop with, or write the edge by hand beside the graph",
+	"diagram_graph_with_rank_level":     "edge %s→%s: with stands its two ends in one rank, where a graph's edge cannot run; to draw the edge within the rank, write level: true on it, or drop with, or write the edge by hand beside the graph",
 	"diagram_graph_unknown":             `edge: no box, icon or group of this graph named "%s"`,
 	"diagram_graph_lane":                `edge %s→%s: %s is a lane, from end to end of the graph; end the edge at a box, an icon or a group in it`,
 	"diagram_graph_many":                "graph: %d boxes, icons, groups and lanes, past %d; split it into graphs",
