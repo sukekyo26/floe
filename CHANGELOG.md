@@ -10,6 +10,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 - Add the icon set `simple-icons`, the logos of companies and products of [Simple Icons](https://simpleicons.org) (`simple-icons/github`, `simple-icons/docker`, `simple-icons/kubernetes`), for a diagram's `icon` parts: `floe icons fetch simple-icons` keeps the newest release (about 3MB, from github.com), or the release whose zip's URL is given, and `floe icons search simple-icons <word>` finds a logo. A logo draws in the diagram's text colour, or in the `tone` of its `icon` part, as a `lucide` icon does. floe does not ship the set: some logos carry a licence of their own, and each is its owner's trademark.
 
+### Changed
+
+- Change the management page's words of a failed delete, unregister, archive, restore or change of tags of one page to leave out the page's title: `Failed to archive: Failed to fetch`, where it said `Failed to archive “Notes”: Failed to fetch`. The toasts of what was done, and the words of those failing for many pages, are as they were.
+
 ### Fixed
 
 - Fix pinning a page, taking a pin off and taking a page off its task on the management page saying nothing when the server is not reached (stopped): they now say `Failed to save: Failed to fetch` on the error line, as archiving and starring do, in the list, a task's page, the search and a page's own bar. The way back of a page taken off its task, and of a task taken off its parent, says it too and goes, as it does when refused; it stayed, saying nothing.
