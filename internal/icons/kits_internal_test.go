@@ -82,21 +82,23 @@ var (
 	}
 )
 
-// Every SVG of the packages of 2026-11 is read, by the pack its zip is; nothing else of them is.
+// Every SVG of the packages of 2026-11 is read, by the pack its zip is, with the version its path holds; nothing else
+// of them is.
 func TestRealPaths(t *testing.T) {
 	t.Parallel()
 
 	for _, c := range []struct {
-		k     *kit
-		file  string
-		pack  int
-		count int // icons, a name kept once
-		names []string
+		k       *kit
+		file    string
+		pack    int
+		count   int // icons, a name kept once
+		version string
+		names   []string
 	}{
-		{&gcp, "gcp-core.txt", 0, 19, []string{"cloud-run", "gke", "compute-engine", "cloud-storage"}},
-		{&gcp, "gcp-category.txt", 1, 26, []string{"category/networking", "category/ai-machine-learning", "category/web-mobile"}},
-		{&azure, "azure.txt", 0, 643, []string{"virtual-machine", "arc-postgresql", "service-group-relationships", "cloud-services-classic"}},
-		{&simpleIcons, "simple-icons.txt", 0, 3476, []string{"github", "gitlab", "docker", "kubernetes", "spring-creators"}},
+		{&gcp, "gcp-core.txt", 0, 19, "", []string{"cloud-run", "gke", "compute-engine", "cloud-storage"}},
+		{&gcp, "gcp-category.txt", 1, 26, "", []string{"category/networking", "category/ai-machine-learning", "category/web-mobile"}},
+		{&azure, "azure.txt", 0, 643, "", []string{"virtual-machine", "arc-postgresql", "service-group-relationships", "cloud-services-classic"}},
+		{&simpleIcons, "simple-icons.txt", 0, 3476, "16.39.0", []string{"github", "gitlab", "docker", "kubernetes", "spring-creators"}},
 	} {
 		f, err := os.Open(filepath.Join("testdata", "paths", c.file))
 		if err != nil {
@@ -112,6 +114,9 @@ func TestRealPaths(t *testing.T) {
 			}
 			if ok && p != c.pack {
 				t.Errorf("%s: %s read as of pack %d, want %d", c.file, path, p, c.pack)
+			}
+			if ok && icon.version != c.version {
+				t.Errorf("%s: %s read as of version %q, want %q", c.file, path, icon.version, c.version)
 			}
 			if ok {
 				names[icon.name] = true

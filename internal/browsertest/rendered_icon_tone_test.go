@@ -83,7 +83,7 @@ func TestRenderedIconTone(t *testing.T) { //nolint:paralleltest // the browser t
 				t.Errorf("%s: the icon of tone %q at %.0f,%.0f paints no line in its color %v", when, ink.Tone, ink.X, ink.Y, ink.RGB)
 			}
 		}
-		if colours["bad"] == colours[""] || colours["good"] == colours[""] {
+		if colours["bad"] == colours[""] || colours["good"] == colours[""] || colours["warn"] == colours[""] {
 			t.Errorf("%s: a tone draws in the text's colour: %v", when, colours)
 		}
 	}

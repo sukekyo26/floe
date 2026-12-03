@@ -2496,8 +2496,8 @@ func TestIconTones(t *testing.T) {
 	if n := strings.Count(out, "<mask "); n != 2 {
 		t.Errorf("%d masks, want 2: of the lucide icon placed twice, and of the simple-icons one", n)
 	}
-	// A frame's corner icon of lines lies on the diagram's ground, which hides the frame's corner under it; one of
-	// colours paints its own.
+	// A frame's corner icon of one colour (lucide, simple-icons) lies on the diagram's ground, which hides the frame's
+	// corner under it; one of colours paints its own.
 	out, mistakes = draw(t, head+`  - frame: { x: 10, y: 10, w: 200, h: 100, icon: lucide/cloud }
   - frame: { x: 300, y: 10, w: 200, h: 100, icon: aws/aws-lambda }
   - frame: { x: 10, y: 200, w: 200, h: 100, icon: simple-icons/github }

@@ -7,6 +7,8 @@ import "regexp"
 // does not ship it: each user fetches the zip of a release, which the page of tags links, the newest first.
 // LIMIT: the first zip of the page is taken as the newest; a tag put later on an older version would be taken (Simple
 // Icons mends no old version). Read the versions if that comes.
+// LIMIT: a name is of a-z, 0-9 and _, as every slug of 16.39.0; a logo of another slug in a later release is passed
+// over unseen. Widen simpleIconRe if Simple Icons comes to use one.
 var simpleIcons = kit{
 	name:  "simple-icons",
 	title: "Simple Icons",
