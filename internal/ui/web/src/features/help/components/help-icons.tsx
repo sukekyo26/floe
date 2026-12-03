@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 
 import { Button } from '@/components/button';
 import { TEXT } from '@/components/fields';
@@ -10,6 +10,7 @@ import { useStore } from '@/hooks/use-store';
 import { client } from '@/lib/api-client';
 import { t } from '@/lib/t';
 import type { MessageKey } from '@/types/messages.gen';
+import type { CssVars } from '@/utils/css-vars';
 
 const H4 = 'mt-1 mb-0 text-small font-semibold text-muted';
 const PILL = 'rounded-full px-1.75 py-px text-label font-semibold';
@@ -166,7 +167,11 @@ export function IconsGot({ got }: { readonly got: Search }) {
                 data-name={icon.name}
                 className="grid content-start justify-items-center gap-1.5 rounded-small border border-line bg-frame-bg p-2"
               >
-                <img src={icon.svg} alt="" className="size-10 object-contain" />
+                {icon.colour === undefined ? (
+                  <img src={icon.svg} alt="" className="size-10 object-contain" />
+                ) : (
+                  <Logo svg={icon.svg} colour={icon.colour} />
+                )}
                 <code className="font-mono text-label wrap-anywhere text-muted select-all">{icon.name}</code>
               </li>
             ))}
@@ -175,4 +180,19 @@ export function IconsGot({ got }: { readonly got: Search }) {
       );
     }
   }
+}
+
+// LIMIT: a logo of a colour near the white ground is not seen, and in print, which drops grounds, no logo is.
+// Logo is a logo of a set of one colour, painted in its brand's colour as a diagram draws it: the SVG, a base64 data
+// URI the server makes, is its mask. Forced colours would paint its ground over, so it takes the text's colour there.
+function Logo({ svg, colour }: { svg: string; colour: string }) {
+  const vars: CssVars = { '--brand': `#${colour}`, '--mask': `url("${svg}")` };
+  return (
+    <span
+      aria-hidden="true"
+      data-brand
+      style={vars as CSSProperties}
+      className="block size-10 bg-(--brand) mask-(--mask) mask-contain mask-center mask-no-repeat forced-colors:bg-[CanvasText]"
+    />
+  );
 }
