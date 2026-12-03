@@ -24,6 +24,27 @@ describe(Toasts, () => {
     ]);
   });
 
+  it('marks a failure with the warning triangle in red, and a toast done with the check in green as before', () => {
+    expect.assertions(1);
+    vi.useFakeTimers();
+    const store = createToasts();
+    store.toast('broke', { tone: 'mistake' });
+    store.toast('done');
+    const html = renderToString(<Toasts store={store} />);
+    vi.useRealTimers();
+    const marks = [...html.matchAll(/data-testid="toast"[^>]*class="([^"]*)"><svg[^>]*>(<path d="[^"]*")/g)].map(
+      (m) => [
+        String(m[1]).includes('svg]:text-danger'),
+        String(m[1]).includes('svg]:text-good'),
+        String(m[2]).includes('M10.3 4.2'),
+      ],
+    );
+    expect(marks).toStrictEqual([
+      [true, false, true],
+      [false, true, false],
+    ]);
+  });
+
   it('draws a link in place of a button as the link the tests know, the toast taking no pointer', () => {
     expect.assertions(2);
     vi.useFakeTimers();

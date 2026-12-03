@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strconv"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -137,7 +139,6 @@ func newRoot(env Env, out io.Writer) (*cobra.Command, *app) {
 Agents: run floe guide first: how to write, check and publish a page. floe skill install <agent> makes a skill
 that points your agent to it (floe skill install --help lists the agents).`,
 		Version:       version.String(),
-		Args:          cobra.NoArgs,
 		SilenceErrors: true,
 		SilenceUsage:  true,
 	}
@@ -148,7 +149,6 @@ that points your agent to it (floe skill install --help lists the agents).`,
 	root.AddCommand(&cobra.Command{
 		Use:   "version",
 		Short: "Print the floe version",
-		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			_, err := fmt.Fprintf(cmd.OutOrStdout(), "floe %s\n", version.String())
 			return err //nolint:wrapcheck // a stdout write error needs no extra context
@@ -156,13 +156,14 @@ that points your agent to it (floe skill install --help lists the agents).`,
 	}, &cobra.Command{
 		Use:   "licenses",
 		Short: "Print the license notices of floe and of the code built into it",
-		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			_, err := cmd.OutOrStdout().Write(licenses.Notices)
 			return err //nolint:wrapcheck // a stdout write error needs no extra context
 		},
 	})
-	a := &app{env: env, out: out, warnings: nil, told: nil, guard: nil, stopCode: 0, drawer: nil, repo: nil}
+	a := &app{
+		env: env, out: out, warnings: nil, told: nil, guard: nil, stopCode: 0, untimed: false, drawer: nil, repo: nil,
+	}
 	root.AddCommand(
 		a.archiveCmd(), a.checkCmd(), a.diagramCmd(), a.drawChildCmd(),
 		a.guideCmd(),
@@ -180,14 +181,29 @@ that points your agent to it (floe skill install --help lists the agents).`,
 		}
 	}
 	root.InitDefaultCompletionCmd()
+	// cobra's shell commands take no arguments: wrap words that as floe's own.
+	for _, c := range root.Commands() {
+		if c.Name() == "completion" {
+			for _, shell := range c.Commands() {
+				shell.Args = nil
+			}
+		}
+	}
 	// Every command's arguments are the user's to fix: cobra's completion command's too. Its --help (and root's
 	// --version) are there before readable finds a command: cobra adds them as it runs the one it found, and
 	// finds the command past a flag it has not, as one taking the next word (floe --help render).
 	var wrap func(c *cobra.Command)
 	wrap = func(c *cobra.Command) {
-		if c.Args != nil {
-			c.Args = usage(c.Args)
+		// A command that takes no arguments leaves Args unset: one with commands below it refuses a word as a
+		// command it does not have, and one without says it takes none, as cobra's unknown command reads as a
+		// misspelt one.
+		if c.Args == nil {
+			c.Args = noArgs
+			if c.HasSubCommands() {
+				c.Args = cobra.NoArgs
+			}
 		}
+		c.Args = usage(c.Args)
 		// LIMIT: a command's own PreRunE and PreRun are replaced (cobra runs PreRun only without a PreRunE); chain
 		// them after flagGroups when one needs them.
 		c.PreRunE = flagGroups
@@ -231,6 +247,18 @@ func readable(env Env, args []string) error {
 		return nil
 	}
 	return given(cmd, cmd.Flags().Args())
+}
+
+// noArgs refuses args given to cmd, a command that takes none and has no commands below it.
+func noArgs(cmd *cobra.Command, args []string) error {
+	if len(args) == 0 {
+		return nil
+	}
+	quoted := make([]string, len(args))
+	for i, arg := range args {
+		quoted[i] = strconv.Quote(arg)
+	}
+	return usererr.New("cli_no_args", cmd.CommandPath(), strings.Join(quoted, " "))
 }
 
 // topic refuses args, the words the help command was given, that name no command of root.

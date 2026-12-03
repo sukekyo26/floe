@@ -37,18 +37,18 @@ edge "main"→"standby" M444.2,882 H604
 edge "web-a"→"queue" M428.2,707 V725 H544 V761 H812 V858
 edge "web-c"→"queue" M660,707 V749 H828 V858
 edge "queue"→"worker" M820,927 V1026
-label "Users" 265,67 46x18
-label "Route 53" 182.2,251 67.6x18
-label "CloudFront" 336,251 82x18
-label "S3" 59.8,481 24.4x18
-label "ALB" 369.2,481 31.6x18
-label "ECS (zone a)" 372,689 96.4x18
-label "ECS (zone c)" 603.8,689 96.4x18
-label "RDS プライマリ" 370.8,909 98.8x18
-label "RDS スタンバイ" 578.6,909 98.8x18
-label "SQS" 804.2,909 31.6x18
-label "Lambda" 793.4,1077 53.2x18
-label "DNS" 200.2,132 31.6x18
-label "HTTPS" 273,129 46x18
-label "SQL" 396.4,763 31.6x18
-label "sync" 500.6,873 38.8x18
+the label "Users" of icon "users" 265,67 46x18
+the label "Route 53" of icon "dns" 182.2,251 67.6x18
+the label "CloudFront" of icon "cdn" 336,251 82x18
+the label "S3" of icon "files" 59.8,481 24.4x18
+the label "ALB" of icon "alb" 369.2,481 31.6x18
+the label "ECS (zone a)" of icon "web-a" 372,689 96.4x18
+the label "ECS (zone c)" of icon "web-c" 603.8,689 96.4x18
+the label "RDS プライマリ" of icon "main" 370.8,909 98.8x18
+the label "RDS スタンバイ" of icon "standby" 578.6,909 98.8x18
+the label "SQS" of icon "queue" 804.2,909 31.6x18
+the label "Lambda" of icon "worker" 793.4,1077 53.2x18
+the label "DNS" of edge "users"→"dns" 200.2,132 31.6x18
+the label "HTTPS" of edge "users"→"cdn" 273,129 46x18
+the label "SQL" of edge "web-a"→"main" 396.4,763 31.6x18
+the label "sync" of edge "main"→"standby" 500.6,873 38.8x18

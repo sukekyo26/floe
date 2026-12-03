@@ -1,0 +1,18 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - asks:
+          - question: '一括でコピーするか'
+            options: ['一括', 'スペースごと（`sync --space` を使う）']
+            recommend: '一括'
+            why: '読み取り専用の期間が 2 日で済むため'
+            by: 'プラットフォームチーム'
+          - question: '旧ホストを残すか'
+            options: ['1 か月', '恒久的に']
+            decided: '1 か月'
+          - question: '告知文は誰が書くか'
+          - question: '実施日はいつにするか'
+            recommend: '土曜日'
+            decided: '日曜日'

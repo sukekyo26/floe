@@ -356,7 +356,7 @@ func TestDrawExamples(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, theme := range themes {
-			if _, _, err := tmpl.Draw(k, name+".yaml", tpl.Example(), tmpl.Options{Theme: theme, Untitled: "", Images: exampleImages(t, name), ImagesDir: ""}); err != nil {
+			if _, _, err := tmpl.Draw(k, name+".yaml", englishExample(tpl), tmpl.Options{Theme: theme, Untitled: "", Images: exampleImages(t, name), ImagesDir: ""}); err != nil {
 				t.Errorf("%s in %s: %s", name, theme, told(err))
 			}
 		}
@@ -374,7 +374,7 @@ func TestDrawTwiceSame(t *testing.T) {
 		t.Fatal(err)
 	}
 	o := tmpl.Options{Theme: "", Untitled: "", Images: nil, ImagesDir: ""}
-	for name, data := range map[string][]byte{"report's example": tpl.Example(), "drawnTwice": []byte(drawnTwice)} {
+	for name, data := range map[string][]byte{"report's example": englishExample(tpl), "drawnTwice": []byte(drawnTwice)} {
 		first, _, err := tmpl.Draw(k, "report.yaml", data, o)
 		if err != nil {
 			t.Fatal(told(err))
@@ -413,3 +413,22 @@ sections:
           js: |
             function (el, data) { el.textContent = data.pages + ' pages'; }
 `
+
+// A page whose data names no title takes Untitled, the slug, as its title, and a title written wins over it.
+func TestUntitledTakesSlug(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct{ title, want string }{
+		{"", "<title>notes</title>"},
+		{"title: Plan\n", "<title>Plan</title>"},
+	} {
+		page, _, err := tmpl.Draw(floeKit(t), "notes.yaml", []byte("template: report\nlang: en\n"+tt.title),
+			tmpl.Options{Theme: "", Untitled: "notes", Images: nil, ImagesDir: ""})
+		if err != nil {
+			t.Fatal(told(err))
+		}
+		if !strings.Contains(string(page), tt.want) {
+			t.Errorf("%q: the page holds no %s", tt.title, tt.want)
+		}
+	}
+}

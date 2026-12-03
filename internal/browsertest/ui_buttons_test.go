@@ -14,15 +14,16 @@ import (
 // onto another where they do not fit; #tag-new alone, of words a person typed, goes over lines. One on the screen has an icon,
 // and one in a modal, the bar of the selected or a toast has none.
 
-// notButtons are not buttons of words by the rule (.claude/rules/ui.md): the shelf's rows and the add buttons under them, in a
+// notButtons are not buttons of words by the rule: the shelf's rows and the add buttons under them, in a
 // modal too on a narrow screen; the settings' rows and their way back; the "…" menu's items. Nor are the links of a row or a mark
 // (the brand, a row's title in the list and the search, a row's task and tags, a task's parent and children, the diff's contents,
 // the bar's count of the unread, a link of words: the user's choice, S422-P8), nor tabs (role=tab: the help's switches), nor the bar's links to
 // the screens (#screens a, links of a nav in a switch, the screen shown on its thumb: the user's choice) and a page whole's way back to a
-// task's page, a plain link (the user's choice, S422-P10)
+// task's page, a plain link (the user's choice, S422-P10), nor the link of words to a sample larger (the help's cards and
+// the theme cards')
 const notButtons = "#shelf *, #filter-dialog #shelf-more *, [data-testid=settings-item], #settings-back, [data-testid=menu] *, " +
 	"[data-testid=brand], #list li [data-testid=title], #find-list li [data-testid=title], [data-testid=task-tag], #list li [data-testid=tagpill], [data-testid=kin-row], #diff-toc button, [role=tab], #news, " +
-	"#screens a, #back"
+	"#screens a, #back, [data-testid=sample-larger]"
 
 func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
@@ -85,7 +86,7 @@ func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests sh
 			if (r.left < c.left - 0.5 || r.right > c.right + 0.5 || r.top < c.top - 0.5 || r.bottom > c.bottom + 0.5) why.push('out of its box');
 			return why.length ? [name(e) + ': ' + why.join(', ')] : [];
 		});
-		const keys = ['#keys [data-help=about]', '#keys [data-help=keys]', '#keys [data-close]'].filter((sel) => shown.includes(document.querySelector(sel))).length;
+		const keys = ['#keys [data-help=pages]', '#keys [data-help=keys]', '#keys [data-close]'].filter((sel) => shown.includes(document.querySelector(sel))).length;
 		// A small corner of no value would be met by none: said apart from the buttons
 		const dialogs = [...document.querySelectorAll('dialog')].map((d) => d.id);
 		return JSON.stringify({ n: shown.length, bad: (small === '' ? ['no small corner; '] : []).concat(bad).join('; '), keys, dialogs });
@@ -132,13 +133,13 @@ func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	menu := func(slug, item string) func() {
 		return func() { pressMenuItem(b, "#list li[data-slug="+slug+"]", item) }
 	}
-	// Help's three buttons of words, on either part: they are among those measured
+	// Help's sections, a list and the folders of one's own among them: its close button alone is among those measured
 	help := func(scene string) {
 		t.Helper()
 		modal("keys", press("#keys-open"))
 		b.eval("document.getElementById('keys-open').click()")
-		b.until("the help", "document.getElementById('keys').open && "+helpOn+"(document.querySelector('#keys [data-help=about]'))")
-		for _, part := range []string{"about", "keys"} {
+		b.until("the help", "document.getElementById('keys').open")
+		for _, part := range []string{"pages", "templates", "own", "keys"} {
 			b.eval("document.querySelector('#keys [data-help=" + part + "]').click()")
 			b.until("the part "+part, helpOn+"(document.querySelector('#keys [data-help="+part+"]'))")
 			// Its switches are tabs: its close button alone

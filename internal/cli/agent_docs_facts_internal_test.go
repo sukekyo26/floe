@@ -120,6 +120,8 @@ func TestAgentDocQuotes(t *testing.T) {
 		{repositoryJaDocPath, unknown, 1},
 		{guidePath, "cut to " + strconv.Itoa(files.MaxSlugLen) + " characters", 1},
 		{guidePath, "MUST be 1 to " + strconv.Itoa(files.MaxSlugLen) + " lower case", 1},
+		{templateDocPath, english.Msg("cli_checked_templates", "<directory>", english.Msg("cli_checked_some", 1, "memo"),
+			english.Msg("cli_checked_some", 2, "memo, memo ja"), english.Msg("cli_checked_some", 1, "quote")), 1},
 	}
 	docHolds(t, quotes)
 	t.Run("the places", func(t *testing.T) {

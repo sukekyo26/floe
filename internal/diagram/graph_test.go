@@ -255,19 +255,19 @@ func TestGraphBlame(t *testing.T) {
 	for _, c := range []struct {
 		name, graph, part, want string
 	}{
-		{"a box over a box of the graph", g1, "  - box: { name: note, x: 100, y: 0, rows: [N] }\n", `box "write" overlaps box "note"`},
+		{"a box over a box of the graph", g1, "  - box: { name: note, x: 100, y: 0, rows: [N] }\n", `box "write" overlaps box "note" on y, spanning 20 to 49 and 0 to 29`},
 		{"a frame a box of the graph straddles", g1, "  - frame: { name: f, x: 0, y: 0, w: 100, h: 40 }\n", `box "write" straddles the edge of frame "f" at x 100, spanning 26 to 178` + "\n@: " + `box "write" straddles the edge of frame "f" at y 40, spanning 20 to 49`},
-		{"a label in the graph's channel", g1, "  - label: { text: L, x: 68, y: 61, anchor: middle }\n", `edge "write"→"check" runs through label "L"; move one of them, or go round it by via`},
-		{"a box over a label of the graph", g2, "  - box: { name: note, x: 106, y: 125, rows: [N] }\n", `box "note" overlaps label "yes"`},
-		{"an edge by hand through a label of the graph", g2, "  - edge: { from: [110, 141], to: [160, 141] }\n", `edge [110,141]→[160,141] runs through label "yes"; move one of them, or go round it by via`},
+		{"a label in the graph's channel", g1, "  - label: { text: L, x: 68, y: 61, anchor: middle }\n", `edge "write"→"check" runs through label "L"; move one of them, or, if the edge running through is written by hand, go round it by via`},
+		{"a box over a label of the graph", g2, "  - box: { name: note, x: 106, y: 125, rows: [N] }\n", `box "note" overlaps the label "yes" of edge "check"→"show" on x, spanning 106 to 154 and 88.2 to 119.8`},
+		{"an edge by hand through a label of the graph", g2, "  - edge: { from: [110, 141], to: [160, 141] }\n", `edge [110,141]→[160,141] runs through the label "yes" of edge "check"→"show"; move one of them, or, if the edge running through is written by hand, go round it by via`},
 		{
 			"a box in the graph's channel", k33, "  - box: { name: note, x: 24, y: 78, rows: [N] }\n",
-			`edge "a"→"x" runs through box "note"; move one of them, or go round it by via` + "\n@: " + `edge "a"→"y" runs through box "note"; move one of them, or go round it by via` + "\n@: " + `edge "b"→"x" runs through box "note"; move one of them, or go round it by via`,
+			`edge "a"→"x" runs through box "note"; move one of them, or, if the edge running through is written by hand, go round it by via` + "\n@: " + `edge "a"→"y" runs through box "note"; move one of them, or, if the edge running through is written by hand, go round it by via` + "\n@: " + `edge "b"→"x" runs through box "note"; move one of them, or, if the edge running through is written by hand, go round it by via`,
 		},
 		{
 			"an edge by hand across the graph's edges", g1, "  - edge: { from: [0, 62], to: [400, 62] }\n",
-			"edge \"check\"→\"write\" crosses edge [0,62]→[400,62] at 140,62; move one of them, or add crossing: true to one if it cannot be avoided\n" +
-				"@: edge \"write\"→\"check\" crosses edge [0,62]→[400,62] at 68,62; move one of them, or add crossing: true to one if it cannot be avoided",
+			"edge \"check\"→\"write\" crosses edge [0,62]→[400,62] at 140,62; move one of them, or add crossing: true to one written by hand if it cannot be avoided\n" +
+				"@: edge \"write\"→\"check\" crosses edge [0,62]→[400,62] at 68,62; move one of them, or add crossing: true to one written by hand if it cannot be avoided",
 		},
 	} {
 		lines := strings.Count(c.graph, "\n") + 1
@@ -284,28 +284,26 @@ func TestGraphBlame(t *testing.T) {
 		}
 	}
 
-	// An icon's label across the frame of another graph is told at its graph, once for each edge crossed.
+	// An icon's label across the frame of another graph is told at the graph written last, once for each edge crossed.
 	const across = "title: T\nparts:\n  - graph:\n      x: 20\n      y: 20\n      nodes:\n        - group: { name: g1, label: g1, nodes: [{ box: { name: a, rows: [A] } }] }\n" +
 		"  - graph:\n      x: 30\n      y: 34\n      nodes:\n        - icon: { name: l, icon: aws/aws-lambda, label: A long Lambda function name that is wide }\n"
-	if _, got := draw(t, across, inspect); got != `s.yaml:8:5: label "A long Lambda function name that is wide" straddles the edge of frame "g1" of another graph at x 92, spanning 30 to 328; move one of the graphs by its x and y`+"\n"+
-		`s.yaml:8:5: label "A long Lambda function name that is wide" straddles the edge of frame "g1" of another graph at y 91, spanning 85 to 103; move one of the graphs by its x and y` {
+	if _, got := draw(t, across, inspect); got != `s.yaml:8:5: the label "A long Lambda function name that is wide" of icon "l" straddles the edge of frame "g1" at x 92, spanning 30 to 328; move the tree or graph that laid out one of them, by its x and y`+"\n"+
+		`s.yaml:8:5: the label "A long Lambda function name that is wide" of icon "l" straddles the edge of frame "g1" at y 91, spanning 85 to 103; move the tree or graph that laid out one of them, by its x and y` {
 		t.Errorf("an icon's label across another graph's frame:\n  told %q", got)
 	}
 
-	// A box of one graph over a label of another and an edge through a box of another are told at the graph of the first
-	// box, to move a graph.
+	// A box of one graph over a label of another and an edge through a box of another are told at the graph written
+	// last, to move one.
 	second := strings.NewReplacer("x: 20", "x: 100", "y: 20", "y: 125", "write", "write2", "check", "check2", "show", "show2").
 		Replace(strings.TrimPrefix(g2, "title: T\nparts:\n"))
-	if _, got := draw(t, g2+second, inspect); got != `s.yaml:14:5: box "write2" overlaps label "yes" of another graph; move one of the graphs by its x and y`+"\n"+
-		`s.yaml:14:5: edge "write2"→"check2" runs through box "show" of another graph; move one of the graphs by its x and y` {
+	if _, got := draw(t, g2+second, inspect); got != `s.yaml:14:5: box "write2" overlaps the label "yes" of edge "check"→"show" on x, spanning 106 to 258 and 88.2 to 119.8; move the tree or graph that laid out one of them, by its x and y`+"\n"+
+		`s.yaml:14:5: edge "write2"→"check2" runs through box "show"; move the tree or graph that laid out one of them, by its x and y` {
 		t.Errorf("two graphs: told %q", got)
 	}
 
-	// Off the canvas, what a graph laid out is told at the graph, to move it.
-	_, got := draw(t, "width: 100\n"+g1, inspect)
-	told := strings.Split(got, "\n")
-	if !slices.Contains(told, `s.yaml:4:5: box "write" sticks out of the 100x175 canvas; move its graph by its x and y, or widen the canvas by its width and height (or leave them out)`) ||
-		slices.ContainsFunc(told, func(s string) bool { return !strings.HasPrefix(s, "s.yaml:4:5: ") }) {
+	// Off the canvas, what a graph laid out is told at the graph, as one, to move it or widen the canvas.
+	if _, got := draw(t, "width: 100\n"+g1, inspect); got != `s.yaml:4:5: the graph sticks out of the 100x175 canvas on x, spanning 20 to 188, `+
+		`168 long, too long for the canvas's 100: widen the canvas's width to 208 (or leave the width out), and set the graph's x to 20, 20 off each end` {
 		t.Errorf("off the canvas: told %q", got)
 	}
 }
@@ -378,9 +376,9 @@ edge "b"→"a" M200,123.5 H80
 edge "a"→"b" M80,147.5 H200
 edge "b"→"d" M224,156 V168 H320 V192
 edge "d"→"ok" M296,212.5 H88
-label "ask" 130.2,114.5 31.6x18
-label "answer" 131.4,138.5 53.2x18
-label "ask" 176.2,203.5 31.6x18
+the label "ask" of edge "b"→"a" 130.2,114.5 31.6x18
+the label "answer" of edge "a"→"b" 131.4,138.5 53.2x18
+the label "ask" of edge "d"→"ok" 176.2,203.5 31.6x18
 `},
 		{"lanes, right", strings.Replace(level3, "      lanes:\n", "      direction: right\n      lanes:\n", 1), `frame "u" 20,20 302x54
 frame "v" 20,98 302x96
@@ -399,9 +397,9 @@ edge "b"→"a" M152,134 V61
 edge "a"→"b" M200,61 V134
 edge "b"→"d" M218,158 H230 V254 H258
 edge "d"→"ok" M288,230 V61
-label "ask" 136.2,100.5 31.6x18
-label "answer" 173.4,100.5 53.2x18
-label "ask" 272.2,136.5 31.6x18
+the label "ask" of edge "b"→"a" 136.2,100.5 31.6x18
+the label "answer" of edge "a"→"b" 173.4,100.5 53.2x18
+the label "ask" of edge "d"→"ok" 272.2,136.5 31.6x18
 `},
 		{"a row through a group, the order written winning over the block", `title: T
 parts:
@@ -1204,7 +1202,7 @@ func TestGraphHeadRoomByHand(t *testing.T) {
 	const src = "width: 500\nheight: 300\ntitle: T\nparts:\n  - graph:\n      x: 20\n      y: 60\n      nodes:\n" +
 		"        - group: { name: g, label: A long heading of the frame here, nodes: [{ box: { name: a, rows: [a] } }] }\n" +
 		"  - edge: { from: [300, 0], to: a%s }\n"
-	want := `s.yaml:10:5: edge [300,0]→"a" runs through the heading of frame "g"; move one of them, or go round it by via`
+	want := `s.yaml:10:5: edge [300,0]→"a" runs through the heading of frame "g"; move one of them, or, if the edge running through is written by hand, go round it by via`
 	if _, told := draw(t, fmt.Sprintf(src, ""), inspect); told != want {
 		t.Errorf("told %q, want %q", told, want)
 	}

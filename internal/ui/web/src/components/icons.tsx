@@ -193,6 +193,14 @@ export const InfoIcon = () => (
     <path d="M12 7.6v.01" />
   </Line>
 );
+// AlertIcon is a mistake's mark: a triangle, not InfoIcon's circle, so that the two tell apart without their colour
+export const AlertIcon = () => (
+  <Line width={2}>
+    <path d="M10.3 4.2 2.6 17.6A2 2 0 0 0 4.3 20.6h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0Z" />
+    <path d="M12 9.5v4" />
+    <path d="M12 17v.01" />
+  </Line>
+);
 export const ChevronIcon = () => (
   <Line width={2}>
     <path d="m9 6 6 6-6 6" />

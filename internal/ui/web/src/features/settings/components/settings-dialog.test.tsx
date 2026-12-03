@@ -55,11 +55,44 @@ describe(SettingsDialog, () => {
     expect(radios(html)).toStrictEqual(['default:false', 'mine:true']);
   });
 
+  it('says one’s own mistakes once, in a box in the cards’ place, and the themes’ failure in a box of its own', () => {
+    expect.assertions(4);
+    const page = { slug: 'a', title: 'A', theme: 'mine' } as Page;
+    const broken = draw(
+      { read: { ...read, drawing: { mistakes: [{ file: 'p.html', line: 3, column: 2, text: 'bad' }] } } },
+      page,
+    );
+    expect(broken).toMatch(/data-testid="own-mistakes"[^>]*>.*M10\.3 4\.2.*ui_theme_own_broken.*p\.html:3:2: bad/s);
+    expect(broken.match(/ui_theme_own_broken/g)).toHaveLength(1);
+    expect(attrs(broken, '<div id="theme-grid"')).toContain('hidden=""');
+    expect(draw({ read: null, failed: 'ui_theme_load_failed:down' }, page)).toMatch(
+      /id="theme-now"[^>]*hidden="".*M10\.3 4\.2.*ui_theme_load_failed:down/s,
+    );
+  });
+
   it('opens a page’s themes alone, wide, the page’s theme checked and no card that takes it off', () => {
     expect.assertions(2);
     const html = draw({}, { slug: 'a', title: 'A', theme: 'mine' } as Page);
     expect(attrs(html, '<dialog')).toMatch(/data-panel="theme"[^>]*w-\[min\(64rem/);
     expect(radios(html)).toStrictEqual(['default:false', 'mine:true']);
+  });
+
+  it('gives each theme card a link to its sample larger, outside the label, so that it picks nothing', () => {
+    expect.assertions(3);
+    const html = draw({}, { slug: 'a', title: 'A', theme: 'mine' } as Page);
+    const labels = [...html.matchAll(/<label[^>]*>(.*?)<\/label>(<span[^>]*><a [^>]*>)?/gs)].filter((m) =>
+      m[1]?.includes('type="radio"'),
+    );
+    expect(labels.map((m) => String(m[1]?.includes('<a '))).join(' ')).toBe('false false');
+    expect(labels.map((m) => String(/href="([^"]*)" target="_blank"/.exec(String(m[2]))?.[1]))).toStrictEqual([
+      '/api/themes/default/sample',
+      '/api/themes/mine/sample',
+    ]);
+    // Each link named by its theme, as a dozen of them stand in one list
+    expect(labels.map((m) => String(/aria-label="([^"]*)"/.exec(String(m[2]))?.[1]))).toStrictEqual([
+      'ui_help_larger_of:default',
+      'ui_help_larger_of:mine',
+    ]);
   });
 
   it('draws a page’s themes from its opening: no way back to take the focus', () => {

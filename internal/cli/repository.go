@@ -301,7 +301,6 @@ The repository is the directory at or above the working directory that holds .fl
 FLOE_TEMPLATES_DIR, FLOE_PARTS_DIR, FLOE_THEMES_DIR, the store nor the server: they read and write files
 under the repository alone, but the icon sets of floe icons. floe repository guide prints how to keep
 documents in a repository.`,
-		Args: cobra.NoArgs,
 		PersistentPreRunE: func(_ *cobra.Command, _ []string) error {
 			r, err := a.openRepository()
 			a.repo = r
@@ -344,16 +343,16 @@ with a mistake in any data file, no page is written, and every mistake is printe
 	}, &cobra.Command{
 		Use:   "check [data.yaml]...",
 		Short: "Check the repository's templates, parts and themes and its documents and their pages, writing nothing",
-		Long: `Check the repository's templates, parts and themes, drawing each template's example.yaml, as
-floe repository template check does, then each data file under the documents' directories, or each one
-given, and its page, as floe render --check does: every mistake is printed, and, once the documents have
-none, each page missing or not what its data file draws. A directory of documents that is not there is
-told, and the documents are checked once it is there. A data file given is a path from the working
-directory; the documents found are named from the root. The exit code is 1 when there is one. An HTML file
-with no data file is left alone.`,
+		Long: `Check the repository's templates, parts and themes, drawing the example.yaml and example.ja.yaml of
+each template and part, as floe repository template check does, then each data file under the documents'
+directories, or each one given, and its page, as floe render --check does: every mistake is printed, and,
+once the documents have none, each page missing or not what its data file draws. A directory of documents
+that is not there is told, and the documents are checked once it is there. A data file given is a path
+from the working directory; the documents found are named from the root. The exit code is 1 when there is
+one. An HTML file with no data file is left alone.`,
 		Args: cobra.ArbitraryArgs,
 		RunE: func(_ *cobra.Command, args []string) error {
-			own := a.checkTemplates()
+			_, own := a.checkTemplates()
 			given, err := a.repositoryGiven(args)
 			if err == nil {
 				err = a.renderPages(given, arg{name: "", abs: "", err: nil}, true)

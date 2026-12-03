@@ -1,0 +1,20 @@
+template: report
+lang: en
+title: 'Moving the wiki'
+sections:
+  - parts:
+      - steps:
+          - title: 'Freeze edits on the old wiki'
+            text: |
+              On **Friday evening**.
+
+              | Day | Pages |
+              | --- | --- |
+              | Friday | 1,840 |
+
+              Nothing is edited after.
+            state: done
+            tags: ['[PR #428](/a/428/)', { pill: merged, tone: good }]
+          - { title: 'Copy the pages and check the links', text: '> Broken links first: [the report](/a/report/).', state: doing, tags: ['[PR #431](/a/431/)', 'after #428', '`linkcheck`', { pill: waiting }] }
+          - { title: 'Point the team''s bookmarks at the new host', state: todo }
+          - title: 'Close the old server'

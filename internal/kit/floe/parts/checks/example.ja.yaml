@@ -1,0 +1,16 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - checks:
+          - title: '日本語のページ名を扱えるか'
+            result: 'ok'
+            actual: 'UTF-8 で保存され、検索でも見つかった。'
+            how: '`curl` で追加と検索を実行'
+          - title: 'パスワードを 5 回間違えるとロックされるか'
+            result: 'ng'
+            actual: '4 回でロックされた。`>` とすべき所が `>=` になっている。'
+          - title: 'プロキシ経由で接続できるか'
+            result: 'unchecked'
+            actual: 'この環境からは確認できない。ネットワークチームに依頼済み。'

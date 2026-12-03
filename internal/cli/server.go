@@ -122,9 +122,6 @@ func (a *app) drawing() (store.Drawing, error) {
 	return store.Drawing{Kit: k, Icons: a.iconStore(), Draw: a.drawer, Err: nil}, nil
 }
 
-// drawTime is how long the server lets one page be drawn: drawproc.Limit, shorter in a test.
-var drawTime = drawproc.Limit
-
 // drawChildren is the Drawer of the server of build: floe __draw, the binary exe, with the settings the server has.
 // LIMIT: floe __draw reads one's own parts, themes and templates itself, as the server does each second: one changed
 // in between is drawn with as it is now, a second's difference, as the server's own drawing had.
@@ -148,7 +145,7 @@ func (a *app) client(ctx context.Context, anyDirs bool) (client, error) {
 	if err != nil {
 		return client{}, err //nolint:wrapcheck // already says what failed
 	}
-	stopped, err := daemon.Ensure(ctx, daemon.Server{
+	stopped, started, err := daemon.Ensure(ctx, daemon.Server{
 		Port: cfg.Port, Root: cfg.Store.Root(), Build: build, Templates: cfg.Templates, Parts: cfg.Parts,
 		Themes: cfg.Themes, Icons: cfg.Icons, AnyDirs: anyDirs, Env: a.serverEnv(),
 	})
@@ -158,6 +155,10 @@ func (a *app) client(ctx context.Context, anyDirs bool) (client, error) {
 	}
 	if err != nil {
 		return client{}, err //nolint:wrapcheck // the message is for the user as is
+	}
+	// Told only of a server that serves: one this command started that then failed is told by the mistake.
+	if started {
+		a.warn("cli_started_server", cfg.Port, cfg.Templates, cfg.Parts, cfg.Themes, cfg.Icons)
 	}
 	return client{base: daemon.Base(cfg.Port)}, nil
 }
@@ -181,7 +182,6 @@ func (a *app) serveCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "serve",
 		Short: "Run the server in the foreground",
-		Args:  usage(cobra.NoArgs),
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return a.serve(cmd.Context())
 		},
@@ -273,7 +273,6 @@ func (a *app) stopCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "stop",
 		Short: "Stop the background server",
-		Args:  usage(cobra.NoArgs),
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			port, err := a.port()
 			if err != nil {

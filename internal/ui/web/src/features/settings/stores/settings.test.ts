@@ -91,30 +91,37 @@ describe(createThemeWrites, () => {
     const saved = () => log.push('saved');
     return { writes, log, toasts, whileHeld, saved };
   }
-  const texts = (toasts: ReturnType<typeof createToasts>) => toasts.shown.get().map((x) => x.text);
+  // texts are the toasts said, each after its tone
+  const texts = (toasts: ReturnType<typeof createToasts>) => toasts.shown.get().map((x) => `${x.tone} ${x.text}`);
 
   it('says a page’s theme and reads the list, both held, before the modal closes (S427)', async () => {
     expect.assertions(2);
     const { writes, log, toasts, whileHeld, saved } = made();
     const got = await writes.chooseTheme({ page, theme: 'mine', whileHeld, saved });
     expect(log).toStrictEqual(['hold', 'put a mine', 'load after 1 toasts', 'let go']);
-    expect([texts(toasts), got]).toStrictEqual([['ui_theme_page_set:mine'], { ran: true, why: '' }]);
+    expect([texts(toasts), got]).toStrictEqual([['done ui_theme_page_set:mine'], { ran: true, why: '' }]);
   });
 
   it('tells the default written to the settings and says it, reading nothing; a refusal is said and saved nothing', async () => {
-    expect.assertions(3);
+    expect.assertions(4);
     const ok = made();
     await ok.writes.chooseTheme({ page: null, theme: 'mine', whileHeld: ok.whileHeld, saved: ok.saved });
     expect([ok.log, texts(ok.toasts)]).toStrictEqual([
       ['hold', 'put settings {"theme":"mine"}', 'let go', 'saved'],
-      ['ui_theme_set:mine'],
+      ['done ui_theme_set:mine'],
     ]);
     const refused = made('no');
     await refused.writes.chooseTheme({ page, theme: '', whileHeld: refused.whileHeld, saved: refused.saved });
-    expect(texts(refused.toasts)).toStrictEqual(['ui_theme_page_failed:no']);
+    expect(texts(refused.toasts)).toStrictEqual(['mistake ui_theme_page_failed:no']);
+    const unset = made('no');
+    await unset.writes.chooseTheme({ page: null, theme: 'mine', whileHeld: unset.whileHeld, saved: unset.saved });
+    expect([unset.log.includes('saved'), texts(unset.toasts)]).toStrictEqual([
+      false,
+      ['mistake ui_theme_set_failed:no'],
+    ]);
     const mode = made('no');
     await mode.writes.saveTaskMode({ on: true, whileHeld: mode.whileHeld, saved: mode.saved });
-    expect([mode.log.includes('saved'), texts(mode.toasts)]).toStrictEqual([false, ['ui_task_mode_failed:no']]);
+    expect([mode.log.includes('saved'), texts(mode.toasts)]).toStrictEqual([false, ['mistake ui_task_mode_failed:no']]);
   });
 
   it('writes, tells and says nothing for a second press while held', async () => {

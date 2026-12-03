@@ -5,7 +5,6 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"floe/internal/diagram"
 	"floe/internal/icons"
 	"floe/internal/usererr"
 )
@@ -14,7 +13,6 @@ func (a *app) iconsCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "icons",
 		Short: "Keep icon sets for the icon parts of diagrams, and search them",
-		Args:  cobra.NoArgs,
 	}
 	cmd.AddCommand(a.iconsFetchCmd(), a.iconsSearchCmd())
 	return cmd
@@ -138,7 +136,7 @@ func iconsIn(p dataPlace) *icons.Store {
 // iconStore returns the icons the diagrams of one command show: those of iconsDir, or, without a directory for
 // them, those built in, a diagram with another icon told why. Made once for the command: a Store keeps the indexes
 // it read.
-func (a *app) iconStore() diagram.Icons {
+func (a *app) iconStore() *icons.Store {
 	at, err := a.iconsDir()
 	if err != nil {
 		return icons.Without(err)

@@ -1,0 +1,8 @@
+template: report
+lang: en
+title: 'Moving the wiki'
+sections:
+  - parts:
+      - checklist:
+          - { text: 'Freeze edits', done: true }
+          - text: 'Copy the **attachments**'

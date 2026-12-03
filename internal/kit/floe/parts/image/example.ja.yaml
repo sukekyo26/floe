@@ -1,0 +1,9 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - image:
+          file: 'assets/screen.svg'
+          alt: '新しい Wiki の画面。上部のバー、スペースの一覧と 2 つのページ'
+          caption: '図 1：新しい Wiki'

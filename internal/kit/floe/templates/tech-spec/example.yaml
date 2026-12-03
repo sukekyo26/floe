@@ -3,108 +3,119 @@
 # The other sections are drawn only when written; sections of your own, each a heading over parts, go in more.
 template: tech-spec
 lang: en
-title: 'Send notifications through a queue'
+title: 'CSV export of orders'
 status: 'In review'
-owner: 'Platform team'
-reviewers: ['Security team', 'Operations']
+owner: 'Back-office systems team'
+reviewers: ['Daichi Ito', 'Aya Sato']
 date: 2030-05-14
-summary: 'Notifications leave the web request and go out from a queue, so that a slow mail server never slows a page.'
+summary: 'The server reads the orders of a period 1,000 rows at a time and writes the CSV as it reads, so memory stays small even at 50,000 rows.'
 related:
-  - { title: 'Requirements: notifications that never slow a page', url: 'docs/notifications-prd.html', text: 'What this meets' }
-  - { title: 'Outage report of March', url: '/a/outage-march/', text: 'Saves failed for 20 minutes' }
+  - { title: 'Requirements: export the order list to CSV', url: '/a/order-csv-prd/', text: 'What this meets' }
+  - { title: 'ADR-0008: the encoding of CSV files', url: '/a/adr-0008/', text: 'UTF-8 with BOM, CRLF' }
 background: |
-  Today a notification is sent **inside the web request** that causes it: saving a comment sends its email before the
-  page answers. When the mail provider is slow, so is the page, and a provider outage turns into failed saves.
+  Today the order list can only be **read on screen**. Sales operations copy its orders into a spreadsheet by hand
+  for the monthly reports, about 3 hours a month for each of the six people.
 
-  Last month 2% of comment saves took over five seconds, all of them waiting on the mail provider.
+  The requirements ask for a file of the orders of a period, up to 50,000 rows, downloaded from the order list. The
+  order desk takes about 4,000 orders a month, so a usual year, the longest period, is about 48,000 rows; a busy
+  year can go over 50,000, and is then exported in two halves.
 goals:
-  - 'A page answers without waiting for any notification'
-  - 'A notification that fails is tried again, and none is lost'
-  - 'Email, push and chat go out the same way'
+  - 'A file of up to 50,000 rows downloads while the server holds only a small part of it'
+  - 'The same orders always give the same bytes'
+  - 'Every export is logged: who, when, the period, the rows and the seconds it took'
 non_goals:
-  - 'Changing what the notifications say'
-  - 'A user''s settings of which notifications they get'
+  - 'Choosing which columns go in the file'
+  - 'Exports that run in the background and are sent later'
 solution: |
-  The web app writes each notification to a table `notifications` in the same transaction as what causes it, and
-  answers at once. Two worker processes poll the table, send what is due and mark it sent, trying a failed one again
-  with a growing delay. Email, push and chat are three senders behind one interface.
+  A new endpoint `GET /orders/export.csv` takes the period and the status filter of the list. It checks the role,
+  then one query counts the orders that match; over 50,000 it answers with an error and writes no file. Otherwise it
+  reads the orders 1,000 rows at a time, ordered by order number, and writes each page to the response as soon as it
+  is read, so the server never holds more than one page. After the last row it writes a line to the export log.
+  The period dialog calls `GET /orders/export/count` with the same period and filter, so it says "too many" before
+  **Download** is pressed.
 diagram:
-  title: 'The web app writes each notification to a table, and workers send it from there'
+  title: 'The web app reads the orders page by page and writes the CSV as it reads'
   parts:
     - graph:
         x: 20
         y: 20
         direction: right
         nodes:
+          - icon: { name: db, icon: lucide/database, label: 'orders database' }
           - box: { name: web, rows: ['Web app'] }
-          - box: { name: db, rows: ['Database', 'notifications'] }
-          - box: { name: workers, rows: ['Workers'] }
-          - box: { name: out, rows: ['Mail, push, chat'] }
+          - icon: { name: browser, icon: lucide/app-window, label: 'Browser' }
+          - icon: { name: log, icon: lucide/file-text, label: 'Export log' }
         edges:
-          - { from: web, to: db, label: 'write' }
-          - { from: db, to: workers, label: 'poll' }
-          - { from: workers, to: out, label: 'send' }
+          - { from: db, to: web, label: '1,000 rows' }
+          - { from: web, to: browser, label: 'CSV' }
+          - { from: web, to: log, label: 'one line' }
 decisions:
-  - question: 'Which queue'
-    why: 'It needs no new service to run, and the load is well within what the database takes'
+  - question: 'How to build the file'
+    why: 'Memory stays small at 50,000 rows, and the download starts at once'
     options:
-      - title: 'A table in the database we have'
+      - title: 'Write each page to the response as it is read'
         pick: Recommended
-        pros: ['No new service to run or watch', 'Written in the same transaction as the comment']
-        cons: ['Polling adds load to the database']
-      - title: 'A message broker'
-        pros: ['Made for this, and scales further']
-        cons: ['A new service to run, watch and back up']
-  - question: 'How to try a failed `send` again'
+        pros: ['The server holds one page of 1,000 rows', 'The download starts at once']
+        cons: ['A failure part way cuts the download; the user exports again']
+      - title: 'Build the whole file in memory, then send it'
+        pros: ['A failure is told before any byte is sent']
+        cons: ['Memory grows with the rows: all 50,000 at once']
+  - question: 'How to read the orders page by page'
     options:
-      - title: 'Back off exponentially'
-        text: '1 minute, then 2, 4 and on, up to a day.'
-      - title: 'A fixed delay'
-        text: 'Every 5 minutes, up to 50 times.'
+      - title: 'After the last `order_no` read'
+        pick: Recommended
+        text: 'Each page asks for the orders after the last one read; the last page is as fast as the first.'
+      - title: '`OFFSET`'
+        text: 'Simpler, but each page skips every row before it, so the pages get slower.'
 decided:
-  - 'A notification is written to the queue in the same transaction as what causes it'
-  - 'Workers take at most `20` notifications at a time'
-  - 'A notification still failing after a day is kept, marked **dead**, for a person to look at'
+  - 'The file is UTF-8 with BOM, and lines end with CRLF (ADR-0008)'
+  - 'Orders are read `1000` at a time'
+  - 'Over **50,000** rows the export is refused before any row is written'
 data:
   - table:
-      columns: [Column, Type, Meaning]
+      columns: [Column, From, Example]
       rows:
-        - ['`id`', 'bigint', 'The notification']
-        - ['`channel`', 'text', '`email`, `push` or `chat`']
-        - ['`due_at`', 'timestamp', 'When to try it next']
-        - ['`state`', 'text', '`waiting`, `sent` or `dead`']
+        - ['Order number', '`orders.order_no`', 'ORD-30412']
+        - ['Order date', '`orders.ordered_on`', '2030-04-30']
+        - ['Customer name', '`customers.name`', 'Kita Foods']
+        - ['Product count', 'Line items of the order (rows in `order_items`), as in the list''s Products column', '3']
+        - ['Total', '`orders.total`, yen, no comma', '12800']
+        - ['Status', '`orders.status`', 'Shipped']
 interfaces:
   - code:
       lang: go
       text: |
-        type Sender interface {
-        	Send(ctx context.Context, n Notification) error
+        type OrderQuery struct {
+        	From, To time.Time
+        	Status   string
         }
+
+        func ExportCSV(ctx context.Context, w io.Writer, q OrderQuery) (rows int, err error)
 impact:
-  - { what: 'Web app', text: 'Writes to the queue instead of sending; answers faster' }
-  - { what: Database, text: 'A new table `notifications`, polled by the workers' }
-  - { what: Operations, text: 'Two worker processes to deploy and watch' }
+  - { what: 'Web app', text: 'Two new endpoints, the **Export CSV** button on the order list, and a page in the admin screens listing the export log' }
+  - { what: Database, text: 'A new table `export_log`; the orders are only read' }
+  - { what: Operations, text: 'No new process to run; each export and its seconds are in the export log' }
 security:
-  - 'A notification holds no password or token: the link in it is made when it is sent'
-  - 'Rows older than 30 days are deleted'
+  - 'Only staff with the sales or admin role may call the endpoints; others get `403`'
+  - 'The export log holds who, when, the period, the number of rows and the seconds it took, not the orders'
 testing:
-  - 'A worker stopped mid-send sends the notification once more, never twice to a person'
-  - 'A load test of 10 times last month''s peak'
+  - 'A fixture of 3 orders is exported and compared byte for byte: the BOM, CRLF, and a customer name with a comma and a double quote, quoted as RFC 4180 says'
+  - 'An export of 50,000 rows on staging: about 4 seconds, measured with a prototype on 2030-05-13'
 rollout:
-  - { title: 'Write to the queue and send in the request', text: 'Both ways for a week, comparing what goes out.' }
-  - { title: 'Send from the workers only', text: 'Turning the flag off goes back to sending in the request.' }
-  - { title: 'Remove the sending from the web app' }
+  - { title: 'Turn it on with a feature flag for sales operations only, on staging', text: 'They export the April orders and compare the file with their own report.' }
+  - { title: 'Turn it on in production for every sales and admin user', text: 'In the June release on 2030-06-28.' }
+  - { title: 'Remove the flag' }
 monitoring:
-  - 'The oldest waiting notification: someone is told past 10 minutes'
-  - 'Notifications marked **dead** in a day: someone is told past 5'
+  - 'Time of an export, from the export log: an alert when an export takes more than **10** seconds'
+  - 'Exports a day, from the export log'
 risks:
-  - { risk: 'Polling slows the database at peak', mitigation: 'An index on `due_at`, and workers that wait longer when nothing is due' }
-  - { risk: 'A provider takes the same mail twice' }
+  - { risk: 'A failure part way cuts the export', mitigation: 'When the server stops part way, it closes the connection without ending the response, and the browser saves no file (checked in Chrome: a complete download saved `orders-2030-04-01-2030-04-30.csv`, one cut part way saved nothing); the user exports again' }
+  - { risk: 'Orders saved during an export make the count and the rows differ', mitigation: 'The count and the reads run in one `REPEATABLE READ` transaction, so they see the same orders' }
 open:
-  - { question: 'Do chat notifications need their own rate limit?', by: 'Operations' }
+  - { question: 'How long is the export log kept?', by: 'Daichi Ito' }
 more:
   - heading: Glossary
     parts:
       - facts:
-          - { name: 'Dead', value: 'A notification still failing after a day, kept for a person to look at' }
-          - { name: 'Due', value: 'A notification whose next try has come' }
+          - { name: 'Page', value: 'The 1,000 orders read by one query' }
+          - { name: 'BOM', value: 'Three bytes at the start of the file (`EF BB BF`) that mark it as UTF-8' }

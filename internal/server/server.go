@@ -76,6 +76,8 @@ type Server struct {
 
 	// diffs is the last pair of versions compared, which /diff and the page of the diff both ask of one diff.
 	diffs lastDiff
+	// samples are the samples drawn, kept (samples.go).
+	samples samples
 }
 
 // lastDiff is the comparison of the last pair of versions asked, by the page's slug, the pair's key (store.PairKey,
@@ -144,7 +146,7 @@ func New(cfg Config) *Server {
 		diffs: lastDiff{Mutex: sync.Mutex{}, key: "", diffAnswer: diffAnswer{key: "", page: nil, result: pagediff.Result{
 			Counts: pagediff.Counts{Changed: 0, Added: 0, Removed: 0, Same: 0}, Sections: nil, Places: nil,
 		}}},
-		fresh: false,
+		fresh: false, samples: newSamples(),
 	}
 	s.stopping, s.halt = context.WithCancel(context.Background())
 	// Requests under another name are refused against DNS rebinding.
@@ -228,9 +230,14 @@ func (s *Server) now() (store.Drawing, int) {
 // LIMIT: the wait for a running look does not see the request's context end, so that a request gone waits behind
 // the watch's read; watch the context too if cfg.Drawing comes to be slow.
 func (s *Server) latest() store.Drawing {
-	s.look()
-	d, _ := s.now()
+	d, _ := s.latestAt()
 	return d
+}
+
+// latestAt is latest with its generation, both of the one read.
+func (s *Server) latestAt() (store.Drawing, int) {
+	s.look()
+	return s.now()
 }
 
 // Handler returns the routes behind the request checks, and under recovered, which answers a request that panics:
@@ -254,7 +261,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/pages/{slug}/theme", s.pickTheme)
 	mux.HandleFunc("PUT /api/settings", s.putSettings)
 	mux.HandleFunc("GET /api/themes", s.themes)
+	mux.HandleFunc("GET /api/help", s.help)
 	mux.HandleFunc("GET /api/themes/{name}/sample", s.themeSample)
+	mux.HandleFunc("GET /api/templates/{name}/sample", s.templateSample)
+	mux.HandleFunc("GET /api/parts/{name}/sample", s.partSample)
+	mux.HandleFunc("GET /api/icons", s.searchIcons)
 	mux.HandleFunc("POST /api/stop", s.stop)
 	mux.HandleFunc("GET /api/pages/{slug}/download", s.download)
 	mux.HandleFunc("GET /api/pages/{slug}/files", s.files)

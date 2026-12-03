@@ -1,30 +1,30 @@
 template: meeting
 lang: en
-title: 'Weekly sync: the member site redesign'
-date: '2030-05-14 10:00-11:00'
+title: 'Weekly sync: exporting the order list to CSV'
+date: '2030-05-20 10:00-11:00'
 place: 'Room B and a video call'
-attendees: ['Sam (chair)', 'Alex', 'Jordan', 'Taylor (notes)']
-absent: ['Morgan']
+attendees: ['Aya Sato (chair)', 'Ken Kimura', 'Yui Tanaka', 'Mika Mori (sales operations lead, notes)']
+absent: ['Daichi Ito']
 decided:
-  - 'The launch stays on **June 3**'
-  - 'The home screen goes ahead with option B, the news at the top'
-  - 'The old contact form stays for a month after the launch, then goes'
+  - 'The period stays at **one year** at most'
+  - 'Over 50,000 rows, nothing downloads and the period dialog says to narrow the period'
+  - 'The release stays in the June release, on 2030-06-28'
 actions:
-  - { what: 'Redraw option B of the home screen at a phone''s width', owner: 'Jordan', due: '2030-05-17' }
-  - { what: 'Write the notice shown on the old contact form for its last month', owner: 'Alex', due: '2030-05-21' }
-  - { what: 'Measure the slow pages and list the five slowest', owner: 'Taylor', due: '2030-05-21', done: true }
-  - { what: 'Tell Morgan what was decided and ask whether the launch date suits them', owner: 'Sam', due: '2030-05-15' }
+  - { what: 'Finish writing the file as the orders are read, and the test with three orders', owner: 'Yui Tanaka', due: '2030-05-27' }
+  - { what: 'Check the screens on a 360px phone with sales operations', owner: 'Ken Kimura', due: '2030-05-27' }
+  - { what: 'List the columns sales needs in the monthly report (from last week)', owner: 'Mika Mori', due: '2030-05-13', done: true }
+  - { what: 'Tell Daichi Ito what was decided and ask about the export log', owner: 'Aya Sato', due: '2030-05-21' }
 topics:
   - title: 'Last week''s actions'
-    text: 'Three of the four are done. Replacing the images moves to next week, as the photos have not arrived.'
-  - title: 'Two options for the home screen'
+    text: 'The one carried over is done: sales need the six columns in the PRD, in that order.'
+  - title: 'Where the work stands'
     text: |
-      We compared option A (a large photo at the top) with option B (the news at the top).
+      The design is done; the server side is about half done.
 
-      - Most questions to support come from people who missed a notice, so B should bring them down
-      - A looks better, but the photos take work to prepare
+      - The screens are drawn: the button, the period dialog with its two errors, and the list without the button
+      - The server reads orders by period and writes the file as it reads; the row count check is next
 
-      We chose option B.
-  - title: 'The launch date'
-    text: 'Moving it later came up, but the campaign''s date is fixed, so the launch stays on June 3. If it slips, rebuilding the contact form waits until after the launch.'
-next: 'Tuesday 2030-05-21, 10:00, the same room'
+      Nothing is late for the June release.
+  - title: 'The one-year limit'
+    text: 'The PRD asked the sales operations lead whether a year is enough for the yearly report. Mika Mori confirmed that a usual year, about 48,000 rows, fits one export, and a busy year that goes over 50,000, like 2029-05 to 2030-04 with its spring campaign, takes two. The limit stays.'
+next: 'Monday 2030-05-27, 10:00, the same room'

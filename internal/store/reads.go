@@ -142,7 +142,7 @@ func (m *Meta) LastNumber() int {
 
 // taken is the number of the version of the page whose meta.json is m the reader takes as read: the one on record (0
 // for one marked unread), else, of a page from before since, the last made by then; 0 for none.
-// LIMIT: a record that is of none of m's versions is no record (one dropped past keepVersions, or a last one that could
+// LIMIT: a record that is of none of m's versions is no record (one dropped past KeepVersions, or a last one that could
 // not be read, which nextVersion drops), so that a page whose version read was dropped is new again. Keep the number
 // alone if that comes to matter.
 func (r *reader) taken(m *Meta) int {

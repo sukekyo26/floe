@@ -218,7 +218,7 @@ func (s *sharing) layRest(items []item) {
 		case !moves:
 			rest.add(it.at, it.p)
 		case e.Label != nil && e.At != nil:
-			s.own[e] = rest.label(it.at, e.Label, e.At[0], e.At[1], "middle", false, false)
+			s.own[e] = rest.label(it.at, "", e.Label, e.At[0], e.At[1], "middle", false, false)
 		}
 	}
 	s.rest = rest
@@ -484,7 +484,7 @@ func (s *sharing) line(e *edge, segs []seg) path {
 	}
 	return path{
 		segs: segs, what: "", at: "", own: own, crossing: e.Crossing, graph: e.graph,
-		ends: [2]string{e.From.Name, e.To.Name},
+		ends: [2]string{e.From.Name, e.To.Name}, rides: false,
 	}
 }
 

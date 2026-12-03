@@ -16,6 +16,7 @@ import (
 
 	"floe/internal/i18n"
 	"floe/internal/icons"
+	"floe/internal/usererr"
 	"floe/internal/yamlpos"
 )
 
@@ -1813,13 +1814,15 @@ func TestCrossPairs(t *testing.T) {
 	}
 }
 
-// A mistake that only things graphs laid out make is told at the first's graph, to move it: two graphs' boxes
-// overlapping, an edge of one through a box of another, crossing an edge of another, and a box off the canvas. With
-// a thing written by hand, it is told at that.
+// A mistake that only things trees and graphs laid out make is told at the tree or graph written last, to move one:
+// two graphs' boxes overlapping, an edge of one through a box of another, crossing an edge of another, a box across
+// another's frame, and the same of two trees and of a tree and a graph, whichever is given first. With a thing written
+// by hand, it is told at that; of one tree alone, at its node, as by hand.
 func TestGraphTold(t *testing.T) {
 	t.Parallel()
 
 	const ga, gb = "#/parts/0/graph", "#/parts/1/graph"
+	const ta, tb, tc = "#/parts/0/tree", "#/parts/1/tree", "#/parts/2/tree"
 	box := func(x float64, graph string) rect {
 		return rect{x: x, y: 0, w: 40, h: 40, what: "box at " + num(x), at: graph + "/nodes/0/box", form: outline{hex: 0, radius: 0}, graph: graph}
 	}
@@ -1832,25 +1835,50 @@ func TestGraphTold(t *testing.T) {
 	hand.at, hand.graph, hand.what = "#/parts/1", "", "edge [50,-10]→[50,100]"
 	handBox := box(20, "")
 	handBox.at = "#/parts/1"
+	node := func(x float64, at string) rect { // a node a tree laid out, at its pointer
+		r := box(x, "")
+		r.at = at
+		return r
+	}
+	treeEdge := func(p path, at string) path {
+		p.at, p.graph = at, ""
+		return p
+	}
 	for _, c := range []struct {
 		name    string
 		l       *layout
 		key, at string
 	}{
-		{"two graphs' boxes", &layout{boxes: []rect{box(0, ga), box(20, gb)}, w: 500, h: 500}, "diagram_graph_overlap", ga},                                      //nolint:exhaustruct_v5 // what it checks
-		{"a graph's box and one by hand", &layout{boxes: []rect{box(0, ga), handBox}, w: 500, h: 500}, "diagram_overlap", "#/parts/1"},                           //nolint:exhaustruct_v5 // what it checks
-		{"an edge through another graph's box", &layout{boxes: []rect{box(30, gb)}, paths: []path{across}, w: 500, h: 500}, "diagram_graph_through", ga},         //nolint:exhaustruct_v5 // what it checks
-		{"two graphs' edges", &layout{paths: []path{across, down}, w: 500, h: 500}, "diagram_graph_crossing", ga},                                                //nolint:exhaustruct_v5 // what it checks
-		{"the other first", &layout{paths: []path{down, across}, w: 500, h: 500}, "diagram_graph_crossing", gb},                                                  //nolint:exhaustruct_v5 // what it checks
-		{"a graph's edge and one by hand", &layout{paths: []path{across, hand}, w: 500, h: 500}, "diagram_crossing", "#/parts/1"},                                //nolint:exhaustruct_v5 // what it checks
-		{"a graph's box off the canvas", &layout{boxes: []rect{box(480, ga)}, w: 500, h: 500}, "diagram_graph_outside", ga},                                      //nolint:exhaustruct_v5 // what it checks
-		{"a graph's frame and a box by hand", &layout{boxes: []rect{handBox}, frames: []rect{frame(40, ga)}, w: 500, h: 500}, "diagram_straddle", "#/parts/1"},   //nolint:exhaustruct_v5 // what it checks
-		{"a graph's frame and another's box", &layout{boxes: []rect{box(120, gb)}, frames: []rect{frame(40, ga)}, w: 500, h: 500}, "diagram_graph_straddle", gb}, //nolint:exhaustruct_v5 // what it checks
+		{"two graphs' boxes", &layout{boxes: []rect{box(0, ga), box(20, gb)}, w: 500, h: 500}, "diagram_laid_overlap", gb},                                      //nolint:exhaustruct_v5 // what it checks
+		{"a graph's box and one by hand", &layout{boxes: []rect{box(0, ga), handBox}, w: 500, h: 500}, "diagram_overlap", "#/parts/1"},                          //nolint:exhaustruct_v5 // what it checks
+		{"an edge through another graph's box", &layout{boxes: []rect{box(30, gb)}, paths: []path{across}, w: 500, h: 500}, "diagram_laid_through", gb},         //nolint:exhaustruct_v5 // what it checks
+		{"two graphs' edges", &layout{paths: []path{across, down}, w: 500, h: 500}, "diagram_laid_crossing", gb},                                                //nolint:exhaustruct_v5 // what it checks
+		{"the other first", &layout{paths: []path{down, across}, w: 500, h: 500}, "diagram_laid_crossing", gb},                                                  //nolint:exhaustruct_v5 // what it checks
+		{"a graph's edge and one by hand", &layout{paths: []path{across, hand}, w: 500, h: 500}, "diagram_crossing", "#/parts/1"},                               //nolint:exhaustruct_v5 // what it checks
+		{"a graph's frame and a box by hand", &layout{boxes: []rect{handBox}, frames: []rect{frame(40, ga)}, w: 500, h: 500}, "diagram_straddle", "#/parts/1"},  //nolint:exhaustruct_v5 // what it checks
+		{"a graph's frame and another's box", &layout{boxes: []rect{box(120, gb)}, frames: []rect{frame(40, ga)}, w: 500, h: 500}, "diagram_laid_straddle", gb}, //nolint:exhaustruct_v5 // what it checks
+		{"two trees' nodes", &layout{boxes: []rect{node(0, ta+"/root"), node(20, tb+"/root")}, w: 500, h: 500}, "diagram_laid_overlap", tb},                     //nolint:exhaustruct_v5 // what it checks
+		{"two trees' nodes, the later first", &layout{boxes: []rect{node(0, tb+"/root"), node(20, ta+"/root")}, w: 500, h: 500}, "diagram_laid_overlap", tb},    //nolint:exhaustruct_v5 // what it checks
+		{"a later tree's node and a graph's box", &layout{boxes: []rect{node(0, tc+"/root"), box(20, ga)}, w: 500, h: 500}, "diagram_laid_overlap", tc},         //nolint:exhaustruct_v5 // what it checks
+		{"a graph's box and an earlier tree's node", &layout{boxes: []rect{box(0, gb), node(20, ta+"/root")}, w: 500, h: 500}, "diagram_laid_overlap", gb},
+		{"a tree's node and a later graph's box", &layout{boxes: []rect{node(0, ta+"/root"), box(20, gb)}, w: 500, h: 500}, "diagram_laid_overlap", gb},                                  //nolint:exhaustruct_v5 // what it checks
+		{"a tree's edge through a graph's box", &layout{boxes: []rect{box(30, ga)}, paths: []path{treeEdge(across, tc+"/root/children/0")}, w: 500, h: 500}, "diagram_laid_through", tc}, //nolint:exhaustruct_v5 // what it checks
+		{"a graph's edge through a tree's node", &layout{boxes: []rect{node(30, tc+"/root")}, paths: []path{across}, w: 500, h: 500}, "diagram_laid_through", tc},                        //nolint:exhaustruct_v5 // what it checks
+		{"two trees' edges", &layout{paths: []path{treeEdge(across, ta+"/root/children/0"), treeEdge(down, tb+"/root/children/0")}, w: 500, h: 500}, "diagram_laid_crossing", tb},        //nolint:exhaustruct_v5 // what it checks
+		{"a tree's node across a graph's frame", &layout{boxes: []rect{node(20, tc+"/root")}, frames: []rect{frame(40, ga)}, w: 500, h: 500}, "diagram_laid_straddle", tc},               //nolint:exhaustruct_v5 // what it checks
+		{"a tree's node and one by hand", &layout{boxes: []rect{node(0, tc+"/root"), handBox}, w: 500, h: 500}, "diagram_overlap", "#/parts/1"},                                          //nolint:exhaustruct_v5 // what it checks
+		{"one tree's nodes", &layout{boxes: []rect{node(0, ta+"/root"), node(20, ta+"/root/children/0")}, w: 500, h: 500}, "diagram_overlap", ta + "/root"},                              //nolint:exhaustruct_v5 // what it checks
 	} {
 		c.l.check()
 		if len(c.l.problems) != 1 || c.l.problems[0].Key != c.key || c.l.problems[0].At() != c.at {
 			t.Errorf("%s: %v, want %s at %s", c.name, c.l.problems, c.key, c.at)
 		}
+	}
+	// A key with no words for things graphs laid out is floe's failure, not a mistake of no words.
+	l := &layout{w: 500, h: 500} //nolint:exhaustruct_v5 // what tell reads
+	l.tell("diagram_unknown", []placed{{ga + "/nodes/0", ga}, {gb + "/nodes/0", gb}}, "x")
+	if l.failure == nil || len(l.problems) != 0 {
+		t.Errorf("a key of no words: failure %v, mistakes %v", l.failure, l.problems)
 	}
 	// Things of one graph meet only by a fault of its layout: floe's failure, not a mistake to move a graph, which
 	// checked returns as Drawer reads it.
@@ -3202,7 +3230,7 @@ func TestGraphBoxIconStays(t *testing.T) {
 	want := `box "a" 20,20 152x29
 icon "b" 68,106 48x48
 edge "a"→"b" M92,49 V106
-label "wwwwwwww" 58.2,157 67.6x18
+the label "wwwwwwww" of icon "b" 58.2,157 67.6x18
 `
 	if got := laid(g).inspect(); got != want {
 		t.Errorf("got\n%swant\n%s", got, want)
@@ -3480,6 +3508,106 @@ func TestDetourWallEnds(t *testing.T) {
 		}
 		if way, found, done := g.search(sh, c.s, c.t, c.start, c.end); found || !done {
 			t.Errorf("%s: way %v, found %v, done %v; want none found", c.name, way, found, done)
+		}
+	}
+}
+
+// TestLeveledLaysOut tries random graphs with withs: telling the edges with stands in one rank to be level moves
+// nothing and tells nothing else, and writing level on all the edges told so lays the graph out with no mistake of its
+// own but those it had besides. The graph written stays as it was.
+func TestLeveledLaysOut(t *testing.T) {
+	t.Parallel()
+	rnd := rand.New(rand.NewPCG(5, 84))  //nolint:gosec // G404: graphs to try, no secret
+	more := rand.New(rand.NewPCG(5, 85)) //nolint:gosec // G404: graphs to try, no secret
+	told, kept := 0, 0
+	for i := range tries(300) {
+		g := randomGraph(rnd, []string{"", "right"}[i%2])
+		if i%3 == 0 {
+			addGroups(more, g)
+		}
+		if i%2 == 0 {
+			addLevels(more, g)
+		}
+		addWiths(rnd, g)
+		opts := Options{Lang: "en", Icons: anyIcon{}, Seq: 1}
+		was := newLayout(graphSpec(g), opts)
+		was.check()
+		written := fmt.Sprint(g.Edges)
+		l := newLayout(graphSpec(g), opts)
+		if err := l.checked(); fmt.Sprint(err) != fmt.Sprint(was.failure) {
+			t.Fatalf("graph %d: failed %v, %v before", i, err, was.failure)
+		}
+		if l.inspect() != was.inspect() || len(l.problems) != len(was.problems) {
+			t.Fatalf("graph %d: laid out\n%s\n%v\nbefore\n%s\n%v", i, l.inspect(), l.problems, was.inspect(), was.problems)
+		}
+		if fmt.Sprint(g.Edges) != written {
+			t.Fatalf("graph %d: edges written %s, %s before", i, fmt.Sprint(g.Edges), written)
+		}
+		c := *g
+		c.Edges = slices.Clone(g.Edges)
+		leveled := false
+		for j, e := range l.problems {
+			w := was.problems[j]
+			if e.Key == "diagram_graph_with_rank_level" && w.Key == "diagram_graph_with_rank" && e.At() == w.At() {
+				k, err := strconv.Atoi(strings.TrimPrefix(e.At(), "#/parts/0/graph/edges/"))
+				if err != nil {
+					t.Fatal(err)
+				}
+				c.Edges[k].Level, leveled = true, true
+				continue
+			}
+			if e.Key != w.Key || e.At() != w.At() || fmt.Sprint(e.Args...) != fmt.Sprint(w.Args...) {
+				t.Fatalf("graph %d: told %s %s, %s %s before", i, e.Key, e.At(), w.Key, w.At())
+			}
+			if e.Key == "diagram_graph_with_rank" {
+				kept++
+			}
+		}
+		if !leveled {
+			continue
+		}
+		told++
+		var besides []string
+		for _, e := range was.problems {
+			if e.Key != "diagram_graph_with_rank" {
+				besides = append(besides, e.Key+" "+e.At())
+			}
+		}
+		for _, e := range laid(&c).problems {
+			if !slices.Contains(besides, e.Key+" "+e.At()) {
+				t.Fatalf("graph %d: level as told, told %s at %s", i, e.Key, e.At())
+			}
+		}
+	}
+	if told == 0 || kept == 0 {
+		t.Errorf("of the graphs tried, %d were told level and %d edges not: want some of each", told, kept)
+	}
+}
+
+// A diagram told diagram_graph_long tells its with in its own words, a graph that would lay out level among them.
+func TestLeveledNotLong(t *testing.T) {
+	t.Parallel()
+	with := func() *graph {
+		g := graphOf([]string{"a", "b"}, "a>b")
+		g.Nodes[1].Box.With = "a"
+		g.X = 2000
+		return g
+	}
+	over := chainGraph(42, 100)
+	over.Edges = append(over.Edges, graphOf(nil, "c39>c41").Edges...)
+	for _, parts := range [][]part{{{Graph: with()}}, {{Graph: over}, {Graph: with()}}} { //nolint:exhaustruct_v5 // one kind of part
+		s := graphSpec(nil)
+		s.Parts = parts
+		l := newLayout(s, Options{Lang: "en", Icons: anyIcon{}, Seq: 1})
+		if err := l.checked(); err != nil {
+			t.Fatal(err)
+		}
+		want := "diagram_graph_with_rank_level"
+		if len(parts) > 1 {
+			want = "diagram_graph_with_rank"
+		}
+		if !slices.ContainsFunc(l.problems, func(e *usererr.Error) bool { return e.Key == want }) {
+			t.Errorf("%d graphs: told %v; want %s", len(parts), l.problems, want)
 		}
 	}
 }

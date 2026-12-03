@@ -1,0 +1,17 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - details:
+          title: '凍結中に編集できますか？'
+          open: true
+          parts:
+            - text: |
+                できません。編集した内容は失われます。
+
+                | 編集 | 保持 |
+                | --- | --- |
+                | ページ | されない |
+
+                新しいホストの公開を待ってください。

@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"math"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -126,7 +127,7 @@ func TestExamples(t *testing.T) {
 		t.Errorf("%d examples, want 16", len(examples))
 	}
 	store := iconsOf{}
-	for _, name := range []string{"aws/aws-lambda", "aws/amazon-bedrock", "aws/group/aws-cloud-logo", "aws/group/region", "aws/res/client", "aws/res/users", "aws/amazon-route-53", "aws/amazon-cloudfront", "aws/amazon-simple-storage-service", "aws/group/virtual-private-cloud-vpc", "aws/group/public-subnet", "aws/group/private-subnet", "aws/res/elastic-load-balancing-application-load-balancer", "aws/amazon-elastic-container-service", "aws/amazon-rds", "aws/amazon-simple-queue-service"} {
+	for _, name := range []string{"aws/aws-lambda", "aws/amazon-bedrock", "aws/group/aws-cloud-logo", "aws/group/region", "aws/res/client", "aws/res/users", "aws/amazon-route-53", "aws/amazon-cloudfront", "aws/amazon-simple-storage-service", "aws/group/virtual-private-cloud-vpc", "aws/group/public-subnet", "aws/group/private-subnet", "aws/res/elastic-load-balancing-application-load-balancer", "aws/amazon-elastic-container-service", "aws/amazon-rds", "aws/amazon-simple-queue-service", "lucide/server", "lucide/app-window"} {
 		store[name] = []byte(`<svg xmlns="http://www.w3.org/2000/svg"><title>` + name + `</title></svg>`)
 	}
 	for _, e := range examples {
@@ -218,7 +219,7 @@ func TestLayoutMistakes(t *testing.T) {
 	}{
 		{
 			"  - box: { x: 20, y: 20, rows: [{ en: A, ja: あ }] }\n  - box: { name: b, x: 30, y: 30, rows: [{ en: B, ja: い }] }",
-			`s.yaml:6:5: box "あ" overlaps box "b"`,
+			`s.yaml:6:5: box "あ" overlaps box "b" on y, spanning 20 to 49 and 30 to 59`,
 		},
 		{"  - box: { name: a, x: 20, y: 20, rows: [A] }\n  - box: { name: a, x: 200, y: 20, rows: [B] }", `s.yaml:6:5: the name "a" is given before: give each part, row and node its own name`},
 		{"  - edge: { from: chek, to: [10, 10] }", `s.yaml:5:5: edge: no part, row or node named "chek"`},
@@ -236,16 +237,16 @@ func TestLayoutMistakes(t *testing.T) {
 		},
 		{
 			"  - edge: { from: [10, 100], to: [390, 100] }\n  - edge: { from: [200, 10], to: [200, 190] }",
-			"s.yaml:6:5: edge [10,100]→[390,100] crosses edge [200,10]→[200,190] at 200,100; move one of them, or add crossing: true to one if it cannot be avoided",
+			"s.yaml:6:5: edge [10,100]→[390,100] crosses edge [200,10]→[200,190] at 200,100; move one of them, or add crossing: true to one written by hand if it cannot be avoided",
 		},
-		{"  - label: { text: hi, x: 500, y: 20 }", `s.yaml:5:5: label "hi" sticks out of the 400x200 canvas`},
+		{"  - label: { text: hi, x: 500, y: 20 }", `s.yaml:5:5: label "hi" sticks out of the 400x200 canvas on x, spanning 487.8 to 512.2`},
 		{
 			"  - circle: { name: a, cx: 100, cy: 100, r: 60 }\n  - label: { text: a long label here, x: 100, y: 100, in: [a] }",
 			`s.yaml:6:5: label "a long label here" is not all inside a and outside the other circles: move it, or leave out x and y for floe to place it`,
 		},
 		{
 			"  - circle: { name: a, cx: 100, cy: 100, r: 20 }\n  - label: { text: a label far too wide for it, in: [a] }",
-			`s.yaml:6:5: label "a label far too wide for it" finds no room inside a and outside the other circles: make that area larger, or the text shorter`,
+			`s.yaml:6:5: label "a label far too wide for it" finds no room inside a and outside the other circles for 204.4x18: labels up to 35.72 wide fit there, or they fit as they are once each of its circles is 82.6 larger in r and everything is moved 82.6 right and 82.6 down, on a canvas 400 by 365.2 or larger`,
 		},
 		{"  - raw: { svg: '<rect/></svg><p>x</p>' }", "s.yaml:5:17: raw SVG holds <p>, " + rawWords},
 		{"  - raw: { svg: '<foreignObject><div/></foreignObject>' }", "s.yaml:5:17: raw SVG holds <foreignObject>, " + rawWords},
@@ -274,37 +275,111 @@ func TestLayoutMistakes(t *testing.T) {
 		{
 			"  - dot: { cx: 110, cy: 100 }\n  - label: { text: Dark mode, x: 122, y: 100, anchor: start }\n" +
 				"  - dot: { cx: 110, cy: 112 }\n  - label: { text: Share a note, x: 122, y: 112, anchor: start }",
-			"s.yaml:7:5: dot 103,93 14x14 overlaps dot 103,105 14x14\ns.yaml:8:5: label \"Dark mode\" overlaps label \"Share a note\"",
+			"s.yaml:7:5: dot 103,93 14x14 overlaps dot 103,105 14x14 on y, spanning 93 to 107 and 105 to 119\ns.yaml:8:5: label \"Dark mode\" overlaps label \"Share a note\" on y, spanning 91 to 109 and 103 to 121",
 		},
-		{"  - label: { text: a note, x: 150, y: 100 }\n  - box: { name: a, x: 120, y: 80, w: 80, h: 40, rows: [a] }", `s.yaml:6:5: box "a" overlaps label "a note"`},
-		{"  - box: { name: a, x: 120, y: 80, w: 80, h: 40, rows: [a] }\n  - edge: { from: [20, 100], to: [300, 100] }", `s.yaml:6:5: edge [20,100]→[300,100] runs through box "a"; move one of them, or go round it by via`},
-		{"  - edge: { from: [20, 100], to: [300, 100] }\n  - box: { name: a, x: 120, y: 80, w: 80, h: 40, rows: [a] }", `s.yaml:6:5: edge [20,100]→[300,100] runs through box "a"; move one of them, or go round it by via`},
+		{"  - label: { text: a note, x: 150, y: 100 }\n  - box: { name: a, x: 120, y: 80, w: 80, h: 40, rows: [a] }", `s.yaml:6:5: box "a" overlaps label "a note" on y, spanning 80 to 120 and 91 to 109`},
+		{"  - box: { name: a, x: 120, y: 80, w: 80, h: 40, rows: [a] }\n  - edge: { from: [20, 100], to: [300, 100] }", `s.yaml:6:5: edge [20,100]→[300,100] runs through box "a"; move one of them, or, if the edge running through is written by hand, go round it by via`},
+		{"  - edge: { from: [20, 100], to: [300, 100] }\n  - box: { name: a, x: 120, y: 80, w: 80, h: 40, rows: [a] }", `s.yaml:6:5: edge [20,100]→[300,100] runs through box "a"; move one of them, or, if the edge running through is written by hand, go round it by via`},
 		{"  - frame: { x: 10, y: 10, w: 200, h: 180, label: F }\n  - box: { name: a, x: 180, y: 80, w: 80, h: 40, rows: [a] }", `s.yaml:6:5: box "a" straddles the edge of frame "F" at x 210, spanning 180 to 260`},
 		{"  - box: { name: a, x: 180, y: 80, w: 80, h: 40, rows: [a] }\n  - frame: { x: 10, y: 10, w: 200, h: 180, label: F }", `s.yaml:6:5: box "a" straddles the edge of frame "F" at x 210, spanning 180 to 260`},
 		{
 			"  - box: { name: a, x: 20, y: 20, w: 100, h: 40, rows: [a] }\n  - box: { name: b, x: 200, y: 20, w: 100, h: 40, rows: [b] }\n" +
 				"  - box: { name: c, x: 60, y: 30, w: 200, h: 30, rows: [c] }",
-			"s.yaml:7:5: box \"a\" overlaps box \"c\"\ns.yaml:7:5: box \"b\" overlaps box \"c\"",
+			"s.yaml:7:5: box \"a\" overlaps box \"c\" on y, spanning 20 to 60 and 30 to 60\ns.yaml:7:5: box \"b\" overlaps box \"c\" on y, spanning 20 to 60 and 30 to 60",
 		},
 		{
 			"  - box: { name: a, x: 120, y: 60, w: 80, h: 40, rows: [a] }\n  - edge: { from: [20, 106], to: [300, 106], label: a long edge label here }",
-			`s.yaml:6:5: box "a" overlaps label "a long edge label here"`,
+			`s.yaml:6:5: box "a" overlaps the label "a long edge label here" of edge [20,106]→[300,106] on y, spanning 60 to 100 and 97 to 115`,
 		},
+		// A label in the middle of its edge over what the edge ends at moves with it: told once, at the one written last,
+		// with the run's length that keeps it off them on an edge of one run across or down, either way.
+		{
+			"  - box: { name: a, x: 20, y: 47, w: 100, h: 44, rows: [A] }\n  - box: { name: b, x: 150, y: 47, w: 100, h: 44, rows: [B] }\n" +
+				"  - edge: { from: a, to: b, label: HTTPS request }",
+			`s.yaml:7:5: the label "HTTPS request" of edge "a"→"b" overlaps what its edge ends at; it stands in the middle of the edge's run ` +
+				`from x 120 to 150, 30 long: make the run 123.6 long or more, write the label's at, or shorten the text`,
+		},
+		{
+			"  - edge: { from: a, to: b, label: HTTPS request }\n  - box: { name: a, x: 20, y: 47, w: 100, h: 44, rows: [A] }\n" +
+				"  - box: { name: b, x: 150, y: 47, w: 100, h: 44, rows: [B] }",
+			`s.yaml:7:5: the label "HTTPS request" of edge "a"→"b" overlaps what its edge ends at; it stands in the middle of the edge's run ` +
+				`from x 120 to 150, 30 long: make the run 123.6 long or more, write the label's at, or shorten the text`,
+		},
+		{
+			"  - box: { name: a, x: 20, y: 20, w: 80, h: 40, rows: [A] }\n  - box: { name: b, x: 20, y: 70, w: 80, h: 40, rows: [B] }\n" +
+				"  - edge: { from: b, to: a, label: down }",
+			`s.yaml:7:5: the label "down" of edge "b"→"a" overlaps what its edge ends at; it stands in the middle of the edge's run ` +
+				`from y 60 to 70, 10 long: make the run 38 long or more, write the label's at, or shorten the text`,
+		},
+		// No length where lengthening may move the label elsewhere: an edge that bends, runs aslant, or is one run only
+		// at inspect's numbers, or ends at a point.
+		{
+			"  - box: { name: a, x: 20, y: 20, w: 80, h: 40, rows: [A] }\n  - box: { name: b, x: 130, y: 50, w: 80, h: 40, rows: [B] }\n" +
+				"  - edge: { from: a, to: b, fromSide: right, toSide: left, label: a long label }",
+			`s.yaml:7:5: the label "a long label" of edge "a"→"b" overlaps what its edge ends at; it stands in the middle of the edge's ` +
+				`longest run, from 115,40 to 115,70, and moves with the edge: write the label's at, or shorten the text`,
+		},
+		{
+			"  - box: { name: a, x: 20, y: 47, w: 100, h: 44, rows: [A] }\n  - box: { name: b, x: 150, y: 47.001, w: 100, h: 44, rows: [B] }\n" +
+				"  - edge: { from: a, to: b, label: HTTPS request }",
+			`s.yaml:7:5: the label "HTTPS request" of edge "a"→"b" overlaps what its edge ends at; it stands in the middle of the edge's ` +
+				`longest run, from 120,69 to 135,69, and moves with the edge: write the label's at, or shorten the text`,
+		},
+		{
+			"  - box: { name: a, x: 20, y: 20, w: 100, h: 44, rows: [A] }\n  - box: { name: b, x: 150, y: 80, w: 100, h: 44, rows: [B] }\n" +
+				"  - edge: { from: a, to: b, label: HTTPS request, straight: true }",
+			`s.yaml:7:5: the label "HTTPS request" of edge "a"→"b" overlaps what its edge ends at; it stands in the middle of the edge's ` +
+				`longest run, from 120,42 to 150,102, and moves with the edge: write the label's at, or shorten the text`,
+		},
+		{
+			"  - box: { name: a, x: 20, y: 47, w: 100, h: 44, rows: [A] }\n  - edge: { from: a, to: [150, 69], label: HTTPS request }",
+			`s.yaml:6:5: the label "HTTPS request" of edge "a"→[150,69] overlaps what its edge ends at; it stands in the middle of the edge's ` +
+				`longest run, from 120,69 to 150,69, and moves with the edge: write the label's at, or shorten the text`,
+		},
+		// In the usual words: a label on a run between points of via, which its ends do not move; one written at a place;
+		// a third part; the label of an icon the edge ends at.
+		{
+			"  - box: { name: a, x: 20, y: 46, w: 80, h: 40, rows: [A] }\n  - box: { name: b, x: 300, y: 46, w: 80, h: 40, rows: [B] }\n" +
+				"  - edge: { from: a, to: b, via: [[60, 66], [260, 66]], label: a rather long label for this run here }",
+			"s.yaml:7:5: box \"a\" overlaps the label \"a rather long label for this run here\" of edge \"a\"→\"b\" on y, spanning 46 to 86 and 57 to 75\n" +
+				`s.yaml:7:5: edge "a"→"b" runs through box "a"; move one of them, or, if the edge running through is written by hand, go round it by via`,
+		},
+		{
+			"  - box: { name: a, x: 20, y: 47, w: 100, h: 44, rows: [A] }\n  - box: { name: b, x: 150, y: 47, w: 100, h: 44, rows: [B] }\n" +
+				"  - edge: { from: a, to: b, label: HTTPS request, at: [135, 69] }",
+			"s.yaml:7:5: box \"a\" overlaps the label \"HTTPS request\" of edge \"a\"→\"b\" on y, spanning 47 to 91 and 60 to 78\n" +
+				`s.yaml:7:5: box "b" overlaps the label "HTTPS request" of edge "a"→"b" on y, spanning 47 to 91 and 60 to 78`,
+		},
+		{
+			"  - box: { name: a, x: 20, y: 47, w: 100, h: 44, rows: [A] }\n  - box: { name: b, x: 250, y: 47, w: 100, h: 44, rows: [B] }\n" +
+				"  - box: { name: c, x: 150, y: 60, w: 60, h: 30, rows: [C] }\n  - edge: { from: a, to: b, label: HTTPS request }",
+			"s.yaml:8:5: box \"c\" overlaps the label \"HTTPS request\" of edge \"a\"→\"b\" on y, spanning 60 to 90 and 60 to 78\n" +
+				`s.yaml:8:5: edge "a"→"b" runs through box "c"; move one of them, or, if the edge running through is written by hand, go round it by via`,
+		},
+		{
+			"  - icon: { name: u, x: 36, y: 20, icon: aws/aws-lambda, label: Users }\n  - box: { name: b, x: 20, y: 90, w: 80, h: 40, rows: [B] }\n" +
+				"  - edge: { from: u, to: b, label: down }",
+			`s.yaml:7:5: the label "down" of edge "u"→"b" overlaps what its edge ends at; it stands in the middle of the edge's run ` +
+				"from y 89 to 90, 1 long: make the run 38 long or more, write the label's at, or shorten the text\n" +
+				`s.yaml:7:5: the label "Users" of icon "u" overlaps the label "down" of edge "u"→"b" on y, spanning 71 to 89 and 80.5 to 98.5`,
+		},
+		// A part across the canvas's edge at one point.
+		{"  - edge: { from: [420, 20], to: [420, 100] }", `s.yaml:5:5: edge [420,20]→[420,100] sticks out of the 400x200 canvas on x, at 420`},
 		// Two parts named in the same words, told at one place, are told once (LIMIT in tell).
 		{
 			"  - box: { x: 20, y: 20, w: 60, h: 40, rows: [S] }\n  - box: { x: 90, y: 20, w: 60, h: 40, rows: [S] }\n  - label: { text: across both, x: 85, y: 40 }",
-			`s.yaml:7:5: box "S" overlaps label "across both"`,
+			`s.yaml:7:5: box "S" overlaps label "across both" on y, spanning 20 to 60 and 31 to 49`,
 		},
 		// A part with no name is named by its text in the language it is laid out as wide as (by code's widths in a code
 		// row), else by where it stands.
 		{
 			"  - label: { text: { en: Decide what to build, ja: \"作るものと作らないものを、使う人と話して決める\" }, x: 16, y: 44, anchor: start }\n" +
 				"  - bar: { x1: 200, x2: 280, y: 44 }",
-			`s.yaml:6:5: bar 200,37 80x14 overlaps label "作るものと作らないものを、使う人と話して決める"`,
+			`s.yaml:6:5: bar 200,37 80x14 overlaps label "作るものと作らないものを、使う人と話して決める" on y, spanning 37 to 51 and 35 to 53`,
 		},
 		{
 			"  - frame: { x: 10, y: 10, w: 250, h: 150 }\n  - frame: { x: 300, y: 100, w: 150, h: 40 }\n  - box: { x: 0, y: 140, w: 80, h: 40, rows: [A] }",
-			"s.yaml:6:5: frame 300,100 150x40 sticks out of the 400x200 canvas\ns.yaml:7:5: box \"A\" straddles the edge of frame 10,10 250x150 at x 10, spanning 0 to 80\ns.yaml:7:5: box \"A\" straddles the edge of frame 10,10 250x150 at y 160, spanning 140 to 180",
+			"s.yaml:6:5: frame 300,100 150x40 sticks out of the 400x200 canvas on x, spanning 300 to 450\ns.yaml:7:5: box \"A\" straddles the edge of frame 10,10 250x150 at x 10, spanning 0 to 80\ns.yaml:7:5: box \"A\" straddles the edge of frame 10,10 250x150 at y 160, spanning 140 to 180",
 		},
 		// A label's text is empty in no language, wherever a key takes one; rows and a table's title may be.
 		{"  - box: { name: a, x: 10, y: 30, w: 60, h: 30, rows: [a] }\n  - edge: { from: a, to: [200, 45], label: \"\" }", "s.yaml:6:44: minLength: got 0, want 1"},
@@ -320,30 +395,30 @@ func TestLayoutMistakes(t *testing.T) {
 		{"  - box: { x: 10, y: 30, rows: [\"\"] }\n  - box: { x: 100, y: 30, rows: [[\"\", sub]] }\n  - table: { x: 200, y: 10, title: \"\", rows: [[\"\", \"\"]] }", ""},
 		// Accepted, as the LIMITs of label and addAxis say: text of spaces, and a tick empty in one language, named by the other.
 		{"  - edge: { from: [10, 45], to: [200, 45], label: \" \" }", ""},
-		{"  - axis: { x1: 20, x2: 300, y: 100, ticks: [[160, { en: \"\", ja: 月 }]] }\n  - box: { name: b, x: 150, y: 100, w: 60, h: 30, rows: [b] }", `s.yaml:6:5: box "b" overlaps label "月"`},
+		{"  - axis: { x1: 20, x2: 300, y: 100, ticks: [[160, { en: \"\", ja: 月 }]] }\n  - box: { name: b, x: 150, y: 100, w: 60, h: 30, rows: [b] }", `s.yaml:6:5: box "b" overlaps label "月" on x, spanning 150 to 210 and 149 to 171`},
 		// A tick of no text in any language is a mark alone: nothing overlaps it or sticks out (an edge through it: f13).
 		{"  - axis: { x1: 20, x2: 300, y: 100, ticks: [[20, \"\"], [160, \"\"]] }\n  - box: { name: a, x: 150, y: 100, w: 60, h: 30, rows: [a] }", ""},
 		{"  - axis: { x1: 20, x2: 300, y: 100, ticks: [[20, { en: \"\", ja: \"\" }], [160, { en: \"\", ja: \"\" }]] }\n  - box: { name: a, x: 150, y: 100, w: 60, h: 30, rows: [a] }", ""},
 		{"  - axis: { x1: 10, x2: 396, y: 100, ticks: [[10, \"\"], [396, \"\"]] }", ""},
 		// A tick's text between ticks is checked as at one.
-		{"  - axis: { x1: 20, x2: 380, y: 100, ticks: [[20, Mon], [140, \"\"]], labels: between }\n  - box: { name: a, x: 60, y: 105, w: 40, h: 30, rows: [[a, sub]] }", `s.yaml:6:5: box "a" overlaps label "Mon"`},
-		{"  - box: { x: 20, y: 20, rows: [[{ en: \"あいう\", ja: \"abcde\" }, main code]] }\n  - box: { name: b, x: 30, y: 30, w: 80, h: 30, rows: [b] }", `s.yaml:6:5: box "abcde" overlaps box "b"`},
+		{"  - axis: { x1: 20, x2: 380, y: 100, ticks: [[20, Mon], [140, \"\"]], labels: between }\n  - box: { name: a, x: 60, y: 105, w: 40, h: 30, rows: [[a, sub]] }", `s.yaml:6:5: box "a" overlaps label "Mon" on y, spanning 105 to 135 and 108 to 126`},
+		{"  - box: { x: 20, y: 20, rows: [[{ en: \"あいう\", ja: \"abcde\" }, main code]] }\n  - box: { name: b, x: 30, y: 30, w: 80, h: 30, rows: [b] }", `s.yaml:6:5: box "abcde" overlaps box "b" on y, spanning 20 to 49 and 30 to 60`},
 		{
 			"  - circle: { name: A, cx: 150, cy: 100, r: 20 }\n  - label: { text: a much longer label than fits, in: [A] }",
-			"s.yaml:6:5: label \"a much longer label than fits\" finds no room inside A and outside the other circles: make that area larger, or the text shorter",
+			"s.yaml:6:5: label \"a much longer label than fits\" finds no room inside A and outside the other circles for 218.8x18: labels up to 35.72 wide fit there, or they fit as they are once each of its circles is 89.77 larger in r and everything is moved 0 right and 89.77 down, on a canvas 400 by 379.54 or larger",
 		},
-		{"  - circle: { cx: 390, cy: 100, r: 20 }", "s.yaml:5:5: circle 370,80 40x40 sticks out of the 400x200 canvas"},
-		// A label at x and y whose corner is on the circle's edge is in, wherever the circle stands; one 0.001 out is not.
+		{"  - circle: { cx: 390, cy: 100, r: 20 }", "s.yaml:5:5: circle 370,80 40x40 sticks out of the 400x200 canvas on x, spanning 370 to 410"},
+		// A label at x and y whose corner is on the circle's edge is in, wherever the circle stands; one 0.01 out is not.
 		{"  - circle: { name: A, cx: 100.3, cy: 100, r: 50 }\n  - label: { text: Mon, in: [A], x: 114.5, y: 131, plain: true }", ""},
 		{"  - circle: { name: A, cx: 117.3, cy: 100, r: 50 }\n  - label: { text: Mon, in: [A], x: 131.5, y: 131, plain: true }", ""},
 		{
-			"  - circle: { name: A, cx: 100.3, cy: 100, r: 50 }\n  - label: { text: Mon, in: [A], x: 114.5, y: 131.00125, plain: true }",
+			"  - circle: { name: A, cx: 100.3, cy: 100, r: 50 }\n  - label: { text: Mon, in: [A], x: 114.5, y: 131.01, plain: true }",
 			"s.yaml:6:5: label \"Mon\" is not all inside A and outside the other circles: move it, or leave out x and y for floe to place it",
 		},
-		{"  - dot: { name: d, cx: 50, cy: 50 }\n  - box: { name: b, x: 40, y: 40, w: 60, h: 30, rows: [b] }", `s.yaml:6:5: box "b" overlaps dot "d"`},
+		{"  - dot: { name: d, cx: 50, cy: 50 }\n  - box: { name: b, x: 40, y: 40, w: 60, h: 30, rows: [b] }", `s.yaml:6:5: box "b" overlaps dot "d" on x, spanning 40 to 100 and 43 to 57`},
 		// Each check of the placement on its own.
 		{"  - frame: { x: 10, y: 10, w: 100, h: 100, label: F }\n  - box: { x: 80, y: 40, w: 60, h: 40, rows: [A] }", `s.yaml:6:5: box "A" straddles the edge of frame "F" at x 110, spanning 80 to 140`},
-		{"  - box: { name: b, x: 150, y: 80, w: 60, h: 40, rows: [B] }\n  - edge: { from: [100, 100], to: [300, 100] }", `s.yaml:6:5: edge [100,100]→[300,100] runs through box "b"; move one of them, or go round it by via`},
+		{"  - box: { name: b, x: 150, y: 80, w: 60, h: 40, rows: [B] }\n  - edge: { from: [100, 100], to: [300, 100] }", `s.yaml:6:5: edge [100,100]→[300,100] runs through box "b"; move one of them, or, if the edge running through is written by hand, go round it by via`},
 		// A label part written at an x and y straddles a frame as a box does, by its box; inside or outside one, or
 		// across frames that cross, as a box would.
 		{"  - frame: { x: 10, y: 10, w: 100, h: 100, label: F }\n  - label: { text: across, x: 100, y: 50 }", `s.yaml:6:5: label "across" straddles the edge of frame "F" at x 110, spanning 73.4 to 126.6`},
@@ -364,23 +439,23 @@ func TestLayoutMistakes(t *testing.T) {
 		// An edge's label written at an x and y, as a label part.
 		{
 			"  - frame: { x: 10, y: 10, w: 100, h: 100, label: F }\n  - edge: { from: [20, 150], to: [200, 150], label: a long note, at: [100, 50] }",
-			`s.yaml:6:5: label "a long note" straddles the edge of frame "F" at x 110, spanning 55.4 to 144.6`,
+			`s.yaml:6:5: the label "a long note" of edge [20,150]→[200,150] straddles the edge of frame "F" at x 110, spanning 55.4 to 144.6`,
 		},
 		// Of a part that may not straddle a frame itself, as a box: an icon's, by hand or in a graph, and a bar's; told at
 		// the last written, the frame after the part at the frame's line.
 		{
 			"  - frame: { name: f, x: 20, y: 20, w: 120, h: 90 }\n  - icon: { name: a, x: 56, y: 50, icon: aws/aws-lambda, label: Lambda function }",
-			`s.yaml:6:5: label "Lambda function" straddles the edge of frame "f" at y 110, spanning 101 to 119`,
+			`s.yaml:6:5: the label "Lambda function" of icon "a" straddles the edge of frame "f" at y 110, spanning 101 to 119`,
 		},
 		{
 			"  - icon: { name: a, x: 56, y: 50, icon: aws/aws-lambda, label: Lambda function }\n  - frame: { name: f, x: 20, y: 20, w: 120, h: 90 }",
-			`s.yaml:6:5: label "Lambda function" straddles the edge of frame "f" at y 110, spanning 101 to 119`,
+			`s.yaml:6:5: the label "Lambda function" of icon "a" straddles the edge of frame "f" at y 110, spanning 101 to 119`,
 		},
 		{"  - frame: { name: f, x: 20, y: 20, w: 120, h: 90 }\n  - icon: { name: a, x: 56, y: 41, icon: aws/aws-lambda, label: Lambda function }", ""},
 		{"  - frame: { name: f, x: 20, y: 20, w: 120, h: 90 }\n  - icon: { name: a, x: 200, y: 50, icon: aws/aws-lambda, label: Lambda function }", ""},
 		{
 			"  - frame: { name: f, x: 0, y: 0, w: 300, h: 80 }\n  - graph:\n      x: 20\n      y: 20\n      nodes:\n        - icon: { name: l, icon: aws/aws-lambda, label: Lambda function name }",
-			`s.yaml:5:5: label "Lambda function name" straddles the edge of frame "f" at y 80, spanning 71 to 89`,
+			`s.yaml:5:5: the label "Lambda function name" of icon "l" straddles the edge of frame "f" at y 80, spanning 71 to 89`,
 		},
 		{
 			"  - graph:\n      x: 20\n      y: 20\n      nodes:\n        - group: { name: g, label: G, nodes: [{ icon: { name: l, icon: aws/aws-lambda, label: A very long Lambda function name } }] }",
@@ -388,7 +463,7 @@ func TestLayoutMistakes(t *testing.T) {
 		},
 		{
 			"  - frame: { x: 10, y: 10, w: 100, h: 100, label: F }\n  - bar: { x1: 20, x2: 80, y: 50, label: a long bar label }",
-			`s.yaml:6:5: label "a long bar label" straddles the edge of frame "F" at x 110, spanning 85 to 210.2`,
+			`s.yaml:6:5: the label "a long bar label" of bar "a long bar label" straddles the edge of frame "F" at x 110, spanning 85 to 210.2`,
 		},
 		{"  - frame: { x: 10, y: 10, w: 100, h: 100, label: F }\n  - bar: { x1: 20, x2: 40, y: 50, label: ok }", ""},
 		// Once for each edge crossed: a corner, a box wider than the frame; one that only touches an edge is not told.
@@ -422,10 +497,10 @@ func TestLayoutMistakes(t *testing.T) {
 				"      edges:\n        - { from: a, to: b, label: a graph label }\n  - frame: { x: 120, y: 5, w: 200, h: 150, label: F }",
 			"",
 		},
-		{"  - label: { text: L, x: 200, y: 100 }\n  - edge: { from: [100, 100], to: [300, 100] }", `s.yaml:6:5: edge [100,100]→[300,100] runs through label "L"; move one of them, or go round it by via`},
+		{"  - label: { text: L, x: 200, y: 100 }\n  - edge: { from: [100, 100], to: [300, 100] }", `s.yaml:6:5: edge [100,100]→[300,100] runs through label "L"; move one of them, or, if the edge running through is written by hand, go round it by via`},
 		{"  - box: { x: 20, y: 20, w: 80, h: 20, rows: [A, B] }", `s.yaml:5:5: box "A": its text needs a height of 46px or more; the box has 20px`},
-		{"  - box: { x: 20, y: -5, w: 60, h: 40, rows: [A] }", `s.yaml:5:5: box "A" sticks out of the 400x200 canvas`},
-		{"  - box: { x: 20, y: 180, w: 60, h: 40, rows: [A] }", `s.yaml:5:5: box "A" sticks out of the 400x200 canvas`},
+		{"  - box: { x: 20, y: -5, w: 60, h: 40, rows: [A] }", `s.yaml:5:5: box "A" sticks out of the 400x200 canvas on y, spanning -5 to 35`},
+		{"  - box: { x: 20, y: 180, w: 60, h: 40, rows: [A] }", `s.yaml:5:5: box "A" sticks out of the 400x200 canvas on y, spanning 180 to 220`},
 		{"  - edge: { from: [10, 10], to: [10, 10] }", "s.yaml:5:5: edge [10,10]→[10,10] starts where it ends: end it at another part or point"},
 		{
 			"  - box: { name: a, x: 100, y: 20, w: 80, h: 29, rows: [a] }\n  - edge: { from: a, fromSide: left, to: a, toSide: left }",
@@ -462,7 +537,7 @@ func TestLayoutMistakes(t *testing.T) {
 		},
 		{
 			"  - circle: { name: b, cx: 150, cy: 150, r: 60 }\n  - label: { text: a fairly long label for the ring, in: [a] }",
-			`s.yaml:7:5: label "a fairly long label for the ring" finds no room inside a and outside the other circles: make that area larger, or the text shorter`,
+			`s.yaml:7:5: label "a fairly long label for the ring" finds no room inside a and outside the other circles for 240.4x18: labels up to 228.37 wide fit there, or they fit as they are once each of its circles is 4.95 larger in r`,
 		},
 		{"  - circle: { name: b, cx: 150, cy: 200, r: 8 }\n" + at, ""},
 		{"  - circle: { name: b, cx: 150, cy: 168, r: 9 }\n" + at, ""},
@@ -593,15 +668,15 @@ func TestEdgesPastShapes(t *testing.T) {
 		"to: [102, 382]", "to: [106, 386]", "to: [101.3, 464.3]", "to: [103, 466]", "to: [405, 30]", "to: [415, 60]",
 		"from: [130, 21], to: [270, 21]", "from: [60, 46], to: [340, 46]").Replace(shapes)
 	want := strings.Join([]string{
-		`s.yaml:6:5: edge [95,15]→[112,32] runs through box "h"; move one of them, or go round it by via`,
-		`s.yaml:7:5: edge [310,10]→[290,34] runs through box "h"; move one of them, or go round it by via`,
-		`s.yaml:9:5: edge [60,105]→[110,121] runs through box "s"; move one of them, or go round it by via`,
-		`s.yaml:11:5: edge [60,215]→[110,231] runs through box "p"; move one of them, or go round it by via`,
-		`s.yaml:13:5: edge [90,290]→[106,306] runs through box "r"; move one of them, or go round it by via`,
-		`s.yaml:15:5: edge [90,370]→[106,386] runs through table "t"; move one of them, or go round it by via`,
-		`s.yaml:17:5: edge [90,455]→[103,466] runs through bar "b"; move one of them, or go round it by via`,
-		`s.yaml:19:5: edge [390,15]→[415,60] runs through box "tall"; move one of them, or go round it by via`,
-		`s.yaml:20:5: edge [60,46]→[340,46] runs through box "h"; move one of them, or go round it by via`,
+		`s.yaml:6:5: edge [95,15]→[112,32] runs through box "h"; move one of them, or, if the edge running through is written by hand, go round it by via`,
+		`s.yaml:7:5: edge [310,10]→[290,34] runs through box "h"; move one of them, or, if the edge running through is written by hand, go round it by via`,
+		`s.yaml:9:5: edge [60,105]→[110,121] runs through box "s"; move one of them, or, if the edge running through is written by hand, go round it by via`,
+		`s.yaml:11:5: edge [60,215]→[110,231] runs through box "p"; move one of them, or, if the edge running through is written by hand, go round it by via`,
+		`s.yaml:13:5: edge [90,290]→[106,306] runs through box "r"; move one of them, or, if the edge running through is written by hand, go round it by via`,
+		`s.yaml:15:5: edge [90,370]→[106,386] runs through table "t"; move one of them, or, if the edge running through is written by hand, go round it by via`,
+		`s.yaml:17:5: edge [90,455]→[103,466] runs through bar "b"; move one of them, or, if the edge running through is written by hand, go round it by via`,
+		`s.yaml:19:5: edge [390,15]→[415,60] runs through box "tall"; move one of them, or, if the edge running through is written by hand, go round it by via`,
+		`s.yaml:20:5: edge [60,46]→[340,46] runs through box "h"; move one of them, or, if the edge running through is written by hand, go round it by via`,
 	}, "\n")
 	if _, got := draw(t, inward, inspect); got != want {
 		t.Errorf("edges 4 in = %q, want %q", got, want)
@@ -643,12 +718,12 @@ func TestEdgesIconLabel(t *testing.T) {
 		{
 			name:    "another edge at the label",
 			parts:   a + "  - box: { name: c, x: 20, y: 70, w: 44, h: 30, rows: [c] }\n  - box: { name: d, x: 180, y: 70, w: 44, h: 30, rows: [d] }\n  - edge: { from: c, to: d }",
-			refused: `edge "c"→"d" runs through label "a"; move one of them, or go round it by via`,
+			refused: `edge "c"→"d" runs through the label "a" of icon "a"; move one of them, or, if the edge running through is written by hand, go round it by via`,
 		},
 		{
 			name:    "a via between the icon and its label",
 			parts:   a + "  - box: { name: b, x: 220, y: 100, w: 48, h: 30, rows: [b] }\n  - edge: { from: a, to: b, fromSide: bottom, toSide: left, via: [[124, 70], [190, 70], [190, 115]] }",
-			refused: `edge "a"→"b" runs through label "a"; move one of them, or go round it by via`,
+			refused: `edge "a"→"b" runs through the label "a" of icon "a"; move one of them, or, if the edge running through is written by hand, go round it by via`,
 		},
 		{
 			name:  "no side, the other's centre as far across as down from the icon with its label",
@@ -663,12 +738,12 @@ func TestEdgesIconLabel(t *testing.T) {
 		{
 			name:    "no side, further down, the other's top beside the label",
 			parts:   a + "  - box: { name: b, x: 160, y: 71, w: 60, h: 100, rows: [b] }\n  - edge: { from: a, to: b }",
-			refused: `edge "a"→"b" runs through label "a"; move one of them, or go round it by via`,
+			refused: `edge "a"→"b" runs through the label "a" of icon "a"; move one of them, or, if the edge running through is written by hand, go round it by via`,
 		},
 		{
 			name:    "the same, a side floe chooses moved by the label's place",
 			parts:   a + "  - box: { name: b, x: 160, y: 72, w: 60, h: 100, rows: [b] }\n  - edge: { from: a, to: b }",
-			refused: `edge "a"→"b" runs through box "b"; move one of them, or go round it by via`,
+			refused: `edge "a"→"b" runs through box "b"; move one of them, or, if the edge running through is written by hand, go round it by via`,
 		},
 		{
 			name:  "the same, further off, the bottom side",
@@ -693,12 +768,12 @@ func TestEdgesIconLabel(t *testing.T) {
 		{
 			name:    "the sides written, the other's side above the label's bottom",
 			parts:   a + "  - box: { name: b, x: 300, y: 55, w: 60, h: 30, rows: [b] }\n  - edge: { from: a, fromSide: bottom, to: b, toSide: left }",
-			refused: `edge "a"→"b" runs through label "a"; move one of them, or go round it by via`,
+			refused: `edge "a"→"b" runs through the label "a" of icon "a"; move one of them, or, if the edge running through is written by hand, go round it by via`,
 		},
 		{
 			name:    "the same, the other way",
 			parts:   a + "  - box: { name: b, x: 300, y: 55, w: 60, h: 30, rows: [b] }\n  - edge: { from: b, fromSide: left, to: a, toSide: bottom }",
-			refused: `edge "b"→"a" runs through label "a"; move one of them, or go round it by via`,
+			refused: `edge "b"→"a" runs through the label "a" of icon "a"; move one of them, or, if the edge running through is written by hand, go round it by via`,
 		},
 		{
 			name:  "the other's top 2 above the label's bottom, the run in its edge",
@@ -843,12 +918,12 @@ func TestEdgesHandSides(t *testing.T) {
 		// a's bottom, where a→d leaves, is not left though c→a ends at its top: the level edge's side kept, and told.
 		{
 			"width: 400\nheight: 320\ntitle: T\nparts:\n  - graph:\n      x: 20\n      y: 20\n      nodes:\n        - box: { name: c, rows: [c] }\n        - box: { name: a, rows: [a] }\n        - box: { name: b, rows: [b] }\n        - box: { name: d, rows: [d] }\n      edges:\n        - { from: c, to: a }\n        - { from: a, to: d }\n        - { from: a, to: b, level: true }\n  - edge: { from: [200, 140], via: [[80, 140]], to: a }\n",
-			"s.yaml:17:5: edge \"a\"→\"b\" crosses edge [200,140]→\"a\" at 80,94; move one of them, or add crossing: true to one if it cannot be avoided",
+			"s.yaml:17:5: edge \"a\"→\"b\" crosses edge [200,140]→\"a\" at 80,94; move one of them, or add crossing: true to one written by hand if it cannot be avoided",
 		},
 		// No side left with the via outside it: the side kept, crossing the loop, is told.
 		{
 			"width: 260\nheight: 200\ntitle: T\nparts:\n  - graph:\n      x: 20\n      y: 20\n      nodes:\n        - box: { name: a, rows: [a] }\n        - box: { name: b, rows: [b] }\n      edges:\n        - { from: a, to: b }\n        - { from: b, to: b }\n  - edge: { from: [200, 0], via: [[200, 100]], to: b }\n",
-			"s.yaml:14:5: edge \"b\"→\"b\" crosses edge [200,0]→\"b\" at 92,88; move one of them, or add crossing: true to one if it cannot be avoided",
+			"s.yaml:14:5: edge \"b\"→\"b\" crosses edge [200,0]→\"b\" at 92,88; move one of them, or add crossing: true to one written by hand if it cannot be avoided",
 		},
 	} {
 		got, mistakes := draw(t, c.spec, render("en"))
@@ -932,9 +1007,9 @@ func TestEdgeViaAxis(t *testing.T) {
 	for _, c := range []struct {
 		parts, want string
 	}{
-		{"  - edge: { from: a, to: b, fromSide: top, toSide: left, via: [{ x: 150 }] }", `s.yaml:8:5: edge "a"→"b" runs through box "a"; move one of them, or go round it by via`},
-		{"  - edge: { from: a, to: b, fromSide: right, toSide: top, via: [{ y: 150 }] }", `s.yaml:8:5: edge "a"→"b" runs through box "a"; move one of them, or go round it by via`},
-		{"  - edge: { from: a, to: b, via: [{ x: 50 }] }", "s.yaml:8:5: edge \"a\"→\"b\" runs through box \"a\"; move one of them, or go round it by via\ns.yaml:8:5: edge \"a\"→\"b\" runs through box \"c\"; move one of them, or go round it by via"},
+		{"  - edge: { from: a, to: b, fromSide: top, toSide: left, via: [{ x: 150 }] }", `s.yaml:8:5: edge "a"→"b" runs through box "a"; move one of them, or, if the edge running through is written by hand, go round it by via`},
+		{"  - edge: { from: a, to: b, fromSide: right, toSide: top, via: [{ y: 150 }] }", `s.yaml:8:5: edge "a"→"b" runs through box "a"; move one of them, or, if the edge running through is written by hand, go round it by via`},
+		{"  - edge: { from: a, to: b, via: [{ x: 50 }] }", "s.yaml:8:5: edge \"a\"→\"b\" runs through box \"a\"; move one of them, or, if the edge running through is written by hand, go round it by via\ns.yaml:8:5: edge \"a\"→\"b\" runs through box \"c\"; move one of them, or, if the edge running through is written by hand, go round it by via"},
 		{"  - edge: { from: nobody, to: b, via: [{ x: 50 }] }", `s.yaml:8:5: edge: no part, row or node named "nobody"`},
 	} {
 		if _, got := draw(t, head+c.parts+"\n", inspect); got != c.want {
@@ -1076,19 +1151,19 @@ func TestEdgesVia(t *testing.T) {
 		{
 			"  - frame: { name: f, x: 200, y: 40, w: 280, h: 200, label: F }\n  - box: { name: a, x: 260, y: 120, w: 100, h: 40, rows: [a] }\n" +
 				"  - edge: { from: a, via: [[420, 140], [420, 200]], to: f }",
-			`s.yaml:7:5: edge "a"→"f" runs through box "a"; move one of them, or go round it by via`,
+			`s.yaml:7:5: edge "a"→"f" runs through box "a"; move one of them, or, if the edge running through is written by hand, go round it by via`,
 		},
 		{
 			"  - box: { name: b, x: 300, y: 100, w: 100, h: 40, rows: [b] }\n  - edge: { from: [450, 300], via: [[500, 300]], to: b, toSide: top }",
-			`s.yaml:6:5: edge [450,300]→"b" runs through box "b"; move one of them, or go round it by via`,
+			`s.yaml:6:5: edge [450,300]→"b" runs through box "b"; move one of them, or, if the edge running through is written by hand, go round it by via`,
 		},
 		{
 			"  - box: { name: a, x: 40, y: 140, w: 100, h: 40, rows: [a] }\n  - edge: { from: a, via: [[200, 220]], to: [210, 0] }",
-			`s.yaml:6:5: edge "a"→[210,0] runs through box "a"; move one of them, or go round it by via`,
+			`s.yaml:6:5: edge "a"→[210,0] runs through box "a"; move one of them, or, if the edge running through is written by hand, go round it by via`,
 		},
 		{
 			"  - box: { name: k, x: 180, y: 30, w: 40, h: 40, rows: [[k, sub]] }\n  - edge: { from: [0, 0], via: [[200, 0]], to: [100, 100] }",
-			`s.yaml:6:5: edge [0,0]→[100,100] runs through box "k"; move one of them, or go round it by via`,
+			`s.yaml:6:5: edge [0,0]→[100,100] runs through box "k"; move one of them, or, if the edge running through is written by hand, go round it by via`,
 		},
 		{
 			"  - edge: { from: nope1, via: [[30, 200]], to: nope2 }",
@@ -1161,16 +1236,25 @@ func TestVennBounded(t *testing.T) {
 	if got, mistakes := draw(t, far, inspect); mistakes != "" || !strings.Contains(got, `label "x" 998991.4,141`) {
 		t.Errorf("a region far from 0 = %s %s, want the label placed", got, mistakes)
 	}
-	// A region that only touches the canvas has no room in it and sticks out; one with some of the canvas looks for
-	// room there.
+	// A region that only touches the canvas has no room in it and sticks out, spanning where its circles all are;
+	// one with some of the canvas looks for room there.
 	for _, tt := range []struct{ circle, want string }{
-		{"cx: -100.5, cy: 100, r: 100.5", `s.yaml:6:5: label "x" sticks out of the 400x200 canvas`},
+		{"cx: -100.5, cy: 100, r: 100.5", `s.yaml:6:5: label "x" sticks out of the 400x200 canvas on x, spanning -201 to 0`},
 		{"cx: 0.5, cy: 100, r: 1.5", `s.yaml:6:5: label "x" finds no room inside c`},
+		// In the canvas by 0.004, which inspect shows as none.
+		{"cx: -4.998, cy: 100, r: 5.002", `s.yaml:6:5: label "x" sticks out of the 400x200 canvas on x, spanning -10 to 0`},
 	} {
 		src := head + "  - circle: { name: c, " + tt.circle + " }\n  - label: { text: x, in: [c] }\n"
 		if _, got := draw(t, src, render("en")); !strings.Contains(got, tt.want) {
 			t.Errorf("a circle of %s = %q, want %q", tt.circle, got, tt.want)
 		}
+	}
+	// Where the circles all are is compared at the numbers inspect shows: an overlap of 0.004 left of the canvas is
+	// none, and its label finds no room, not sticking out on no axis.
+	thin := head + "  - circle: { name: a, cx: -50, cy: 100, r: 50 }\n  - circle: { name: b, cx: 49.996, cy: 100, r: 50 }\n" +
+		"  - label: { text: x, in: [a, b] }\n"
+	if _, got := draw(t, thin, render("en")); !strings.Contains(got, `label "x" finds no room inside a, b`) {
+		t.Errorf("circles overlapping by 0.004 left of the canvas = %q, want no room", got)
 	}
 }
 
@@ -1235,11 +1319,16 @@ func TestCanvasLeftOut(t *testing.T) {
 	}
 
 	for _, c := range []struct{ parts, want string }{
-		{"  - box: { x: -10, y: 20, rows: [Write] }\n", `s.yaml:3:5: box "Write" sticks out of the 90x69 canvas`},
-		{"  - box: { x: -200, y: -100, rows: [Write] }\n", `s.yaml:3:5: box "Write" sticks out of the 20x20 canvas`},
+		{"  - box: { x: -10, y: 20, rows: [Write] }\n", `s.yaml:3:5: box "Write" sticks out of the 90x69 canvas on x, spanning -10 to 70`},
+		{
+			"  - box: { x: -200, y: -100, rows: [Write] }\n",
+			"s.yaml:3:5: box \"Write\" sticks out of the 20x20 canvas on x, spanning -200 to -120\n" +
+				"s.yaml:3:5: box \"Write\" sticks out of the 20x20 canvas on y, spanning -100 to -71",
+		},
 		{
 			"  - circle: { name: a, cx: -200, cy: 50, r: 50 }\n  - label: { text: x, in: [a] }\n",
-			"s.yaml:3:5: circle \"a\" sticks out of the 20x120 canvas\ns.yaml:4:5: label \"x\" sticks out of the 20x120 canvas",
+			"s.yaml:3:5: circle \"a\" sticks out of the 20x120 canvas on x, spanning -250 to -150\n" +
+				"s.yaml:4:5: label \"x\" sticks out of the 20x120 canvas on x, spanning -250 to -150",
 		},
 		// Coordinates and sizes stand within a million either way, the schema refusing past it; at a million, the
 		// layout checks the part as any other.
@@ -1250,7 +1339,8 @@ func TestCanvasLeftOut(t *testing.T) {
 		},
 		{
 			"  - box: { x: 20, y: 20, w: 100, h: 40, rows: [A] }\n  - circle: { name: c, cx: -1000000, cy: 50, r: 1000000 }\n",
-			`s.yaml:4:5: circle "c" sticks out of the 140x1000070 canvas`,
+			"s.yaml:4:5: circle \"c\" sticks out of the 140x1000070 canvas on x, spanning -2000000 to 0\n" +
+				"s.yaml:4:5: circle \"c\" sticks out of the 140x1000070 canvas on y, spanning -999950 to 1000050",
 		},
 	} {
 		_, got := draw(t, "title: T\nparts:\n"+c.parts, render("en"))
@@ -1447,7 +1537,7 @@ func TestInspect(t *testing.T) {
 	}
 	// A bar is drawn from the smaller of its x, its label right of it, whichever is written first.
 	got, mistakes = draw(t, head+"  - bar: { x1: 200, x2: 20, y: 50, label: back }\n", inspect)
-	for _, want := range []string{`bar "back" 20,43 180x14`, `label "back" 205,41 38.8x18`} {
+	for _, want := range []string{`bar "back" 20,43 180x14`, `the label "back" of bar "back" 205,41 38.8x18`} {
 		if mistakes != "" || !strings.Contains(got, want) {
 			t.Errorf("inspect = %s %s, want %s", got, mistakes, want)
 		}
@@ -1505,7 +1595,7 @@ func TestEdgesAtDots(t *testing.T) {
 		{"a point at the centre", d + "  - edge: { from: [20, 20], via: [[300, 20]], to: [300, 100] }", `d="M20,20 H300 V100"`},
 		{
 			"checked as routed", d + "  - edge: { from: [100, 103], to: [340, 103] }\n  - edge: { from: [300, 150], to: d }",
-			"s.yaml:7:5: edge [100,103]→[340,103] crosses edge [300,150]→\"d\" at 300,103; move one of them, or add crossing: true to one if it cannot be avoided",
+			"s.yaml:7:5: edge [100,103]→[340,103] crosses edge [300,150]→\"d\" at 300,103; move one of them, or add crossing: true to one written by hand if it cannot be avoided",
 		},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -1520,7 +1610,7 @@ func TestEdgesAtDots(t *testing.T) {
 	// The label stands where it would at the centre.
 	got, mistakes := draw(t, "width: 360\nheight: 200\ntitle: T\nparts:\n  - dot: { name: u, cx: 150, cy: 155 }\n"+
 		"  - edge: { from: [50, 50], to: u, label: go }\n", inspect)
-	if want := `label "go" 137.8,93.5 24.4x18`; mistakes != "" || !strings.Contains(got, want) {
+	if want := `the label "go" of edge [50,50]→"u" 137.8,93.5 24.4x18`; mistakes != "" || !strings.Contains(got, want) {
 		t.Errorf("inspect = %s %s, want %s", got, mistakes, want)
 	}
 }
@@ -1907,12 +1997,12 @@ func TestFaces(t *testing.T) {
 		{
 			"the room of a frame's heading",
 			"  - frame: { x: 10, y: 10, w: 300, h: 150, label: Developer machine here }\n  - box: { x: 182, y: 16, w: 100, rows: [x] }\n",
-			`s.yaml:6:5: box "x" overlaps the heading of frame "Developer machine here"`,
+			`s.yaml:6:5: box "x" overlaps the heading of frame "Developer machine here" on x, spanning 182 to 282 and 22 to 190.96`,
 		},
 		{
 			"the room of the heading of a frame with an icon",
 			"  - frame: { x: 10, y: 10, w: 340, h: 150, icon: aws/aws-lambda, label: Developer machine here }\n  - box: { x: 226, y: 16, w: 100, rows: [x] }\n",
-			`s.yaml:6:5: box "x" overlaps the heading of frame "Developer machine here"`,
+			`s.yaml:6:5: box "x" overlaps the heading of frame "Developer machine here" on x, spanning 226 to 326 and 50 to 233.04`,
 		},
 		{"a frame's heading", "  - frame: { x: 10, y: 10, w: 60, h: 60, label: ABCDEFGHIJ }\n", `s.yaml:5:5: frame "ABCDEFGHIJ": "ABCDEFGHIJ" needs w: 101 or more`},
 		{"the heading of a frame with an icon", "  - frame: { x: 10, y: 10, w: 60, h: 60, icon: aws/aws-lambda, label: ABCDEFGHIJ }\n", `s.yaml:5:5: frame "ABCDEFGHIJ": "ABCDEFGHIJ" needs w: 136 or more`},
@@ -1976,7 +2066,7 @@ func TestFacesNamed(t *testing.T) {
 	}
 	// A bold label in that finds no room is named as it is measured too.
 	const small = "  - circle: { name: A, cx: 150, cy: 150, r: 10 }\n  - label: { text: " + text + ", in: [A], strong: true }\n"
-	want := `s.yaml:6:5: label "The page" finds no room inside A and outside the other circles: make that area larger, or the text shorter`
+	want := `s.yaml:6:5: label "The page" finds no room inside A and outside the other circles for 76.56x18: no labels 18 high fit there, but they fit once each of its circles is 29.33 larger in r`
 	if _, told := draw(t, head+small, inspect); told != want {
 		t.Errorf("no room:\n  told %q\n  want %q", told, want)
 	}
@@ -2192,6 +2282,8 @@ func TestGraphWith(t *testing.T) {
 	t.Run("what is refused", func(t *testing.T) {
 		t.Parallel()
 		const rank = "with stands its two ends in one rank, where a graph's edge cannot run; drop with, or write the edge by hand beside the graph"
+		const leveled = "with stands its two ends in one rank, where a graph's edge cannot run; to draw the edge within the rank, " +
+			"write level: true on it, or drop with, or write the edge by hand beside the graph"
 		group := "        - group: { name: g, label: G, nodes: [ { box: { name: b, rows: [B] } } ] }\n"
 		for _, c := range []struct{ name, src, want string }{
 			{"a name of nothing", spec(b("a", "nobody"), ""), `s.yaml:7:33: with: no box or icon of this graph named "nobody"`},
@@ -2200,11 +2292,11 @@ func TestGraphWith(t *testing.T) {
 				`s.yaml:8:33: with: no box or icon of this graph named "nobody"`,
 			},
 			{"a group", spec(b("a", "g")+group, ""), `s.yaml:7:33: with: no box or icon of this graph named "g"`},
-			{"an edge within one rank", spec(b("a", "b")+b("b", ""), e("a", "b")), "s.yaml:10:11: edge \"a\"→\"b\": " + rank},
+			{"an edge within one rank", spec(b("a", "b")+b("b", ""), e("a", "b")), "s.yaml:10:11: edge \"a\"→\"b\": " + leveled},
 			{
 				"an edge within one rank, across groups", spec(
 					"        - group: { name: h, label: H, nodes: [ { box: { name: a, with: b, rows: [A] } } ] }\n"+group, e("a", "b")),
-				"s.yaml:10:11: edge \"a\"→\"b\": " + rank,
+				"s.yaml:10:11: edge \"a\"→\"b\": " + leveled,
 			},
 			{"an edge into one rank by level and with", spec(b("a", "")+b("b", "c")+b("c", ""),
 				"        - { from: a, to: b, level: true }\n"+e("a", "c")), "s.yaml:12:11: edge \"a\"→\"c\": " + rank},
@@ -2214,10 +2306,10 @@ func TestGraphWith(t *testing.T) {
 				"s.yaml:11:11: edge \"a\"→\"b\": \"a\" and \"b\" stand in one rank by level edges, so this edge cannot run from one rank to another; end it elsewhere, or drop level from the edges joining them",
 			},
 			{"an edge that falls in one rank", spec(b("y", "")+b("alb", "")+b("nat", "alb")+b("x", ""),
-				"        - { from: nat, to: x, level: true }\n"+e("y", "nat")), "s.yaml:13:11: edge \"y\"→\"nat\": " + rank},
-			{"a with of itself", spec(b("a", "")+b("b", "b"), e("a", "b")), "s.yaml:10:11: edge \"a\"→\"b\": " + rank},
-			{"a ring of with", spec(b("x", "")+b("a", "b")+b("b", "a"), e("x", "a")), "s.yaml:11:11: edge \"x\"→\"a\": " + rank},
-			{"a ring holding the edge", spec(b("a", "b")+b("b", "c")+b("c", "a"), e("a", "c")), "s.yaml:11:11: edge \"a\"→\"c\": " + rank},
+				"        - { from: nat, to: x, level: true }\n"+e("y", "nat")), "s.yaml:13:11: edge \"y\"→\"nat\": " + leveled},
+			{"a with of itself", spec(b("a", "")+b("b", "b"), e("a", "b")), "s.yaml:10:11: edge \"a\"→\"b\": " + leveled},
+			{"a ring of with", spec(b("x", "")+b("a", "b")+b("b", "a"), e("x", "a")), "s.yaml:11:11: edge \"x\"→\"a\": " + leveled},
+			{"a ring holding the edge", spec(b("a", "b")+b("b", "c")+b("c", "a"), e("a", "c")), "s.yaml:11:11: edge \"a\"→\"c\": " + leveled},
 			{
 				"a box a with stands among a group of ranks",
 				spec(b("nat", "alb")+
@@ -2243,6 +2335,50 @@ parts:
 				`s.yaml:12:36: edge "p"→"q": box "m" stands between its boxes or icons in their rank; drop level, or move it out of the way`,
 			},
 			{
+				"two edges with stands in one rank, between which level stands a box",
+				spec(b("a", "")+b("b", "a")+b("c", "a"), e("a", "b")+e("a", "c")),
+				"s.yaml:11:11: edge \"a\"→\"b\": " + rank + "\ns.yaml:12:11: edge \"a\"→\"c\": " + rank,
+			},
+			{
+				"two edges with stands in one rank, both level laid out", spec(b("a", "")+b("b", "a"), e("a", "b")+e("b", "a")),
+				"s.yaml:10:11: edge \"a\"→\"b\": " + leveled + "\ns.yaml:11:11: edge \"b\"→\"a\": " + leveled,
+			},
+			{
+				"an edge with stands in one rank, level standing a box in the way of a level edge",
+				spec(b("a", "")+b("b", "a")+b("c", ""), "        - { from: a, to: c, level: true }\n"+e("a", "b")),
+				"s.yaml:12:11: edge \"a\"→\"b\": " + rank,
+			},
+			{
+				"an edge with stands in one rank, level running through a group's heading",
+				"title: T\nparts:\n  - graph:\n      x: 20\n      y: 20\n      direction: right\n      nodes:\n" + b("a", "") +
+					"        - group: { name: g, label: \"A rather long heading of the group\", nodes: [ { box: { name: b, with: a, rows: [B] } } ] }\n" +
+					"      edges:\n" + e("a", "b"),
+				"s.yaml:11:11: edge \"a\"→\"b\": " + rank,
+			},
+			{
+				"an edge with stands in one rank across lanes", "title: T\nparts:\n  - graph:\n      x: 20\n      y: 20\n      lanes:\n" +
+					"        - { name: l1, label: L1, nodes: [ { box: { name: a, rows: [A] } } ] }\n" +
+					"        - { name: l2, label: L2, nodes: [ { box: { name: b, with: a, rows: [B] } } ] }\n" +
+					"      edges:\n" + e("a", "b"),
+				"s.yaml:10:11: edge \"a\"→\"b\": " + leveled,
+			},
+			{
+				"an edge with stands in one rank across lanes, level standing a box between",
+				"title: T\nparts:\n  - graph:\n      x: 20\n      y: 20\n      lanes:\n" +
+					"        - { name: l1, label: L1, nodes: [ { box: { name: a, rows: [A] } } ] }\n" +
+					"        - { name: l2, label: L2, nodes: [ { box: { name: m, with: a, rows: [M] } } ] }\n" +
+					"        - { name: l3, label: L3, nodes: [ { box: { name: b, with: a, rows: [B] } } ] }\n" +
+					"      edges:\n" + e("a", "b"),
+				"s.yaml:11:11: edge \"a\"→\"b\": " + rank,
+			},
+			{
+				"two graphs, each told by its own", spec(b("a", "")+b("b", "a"), e("a", "b")) +
+					"  - graph:\n      x: 20\n      y: 200\n      nodes:\n" + b("p", "") + b("q", "p") + b("r", "p") +
+					"      edges:\n" + e("p", "q") + e("p", "r"),
+				"s.yaml:10:11: edge \"a\"→\"b\": " + leveled + "\ns.yaml:19:11: edge \"p\"→\"q\": " + rank +
+					"\ns.yaml:20:11: edge \"p\"→\"r\": " + rank,
+			},
+			{
 				"a box a with stands among a group", spec(b("e", "a")+
 					"        - group: { name: g, label: G, nodes: [ { box: { name: a, rows: [A] } } ] }\n", e("e", "g")),
 				`s.yaml:10:19: edge "e"→"g": "e" can stand neither above group "g" nor below it, as "a" stands no lower than it and "a" no higher; end the edge at a box or an icon in "g"`,
@@ -2250,6 +2386,21 @@ parts:
 		} {
 			if _, told := draw(t, c.src, inspect); told != c.want {
 				t.Errorf("%s: told\n%swant\n%s", c.name, told, c.want)
+			}
+			if !strings.Contains(c.want, leveled) {
+				continue
+			}
+			// Written level where the words say so, the graph tells nothing of its own.
+			lines := strings.Split(c.src, "\n")
+			for _, m := range regexp.MustCompile(`s\.yaml:(\d+):\d+: [^\n]*`+regexp.QuoteMeta(leveled)).FindAllStringSubmatch(c.want, -1) {
+				n, err := strconv.Atoi(m[1])
+				if err != nil {
+					t.Fatal(err)
+				}
+				lines[n-1] = strings.TrimSuffix(lines[n-1], " }") + ", level: true }"
+			}
+			if _, told := draw(t, strings.Join(lines, "\n"), inspect); strings.Contains(told, leveled) || strings.Contains(told, rank) && !strings.Contains(c.want, rank) {
+				t.Errorf("%s, level as told: told\n%s", c.name, told)
 			}
 		}
 		// Written by hand beside the graph, as the words say, each is drawn.
@@ -2367,5 +2518,424 @@ func TestIconTones(t *testing.T) {
 		if _, got := draw(t, head+c.parts, drawWith("en", store)); !strings.HasPrefix(got, c.want+":") || !strings.Contains(got, "aws/aws-lambda") || !strings.Contains(got, "tone") {
 			t.Errorf("%s\n  told %q\n  want it at %q", c.parts, got, c.want)
 		}
+	}
+}
+
+// The label of an edge, an icon or a bar is named by its words and what it labels, in inspect and in a mistake, so
+// that two edges of the same ends tell their labels apart; the part label and an axis's tick keep label and words.
+func TestLabelOwners(t *testing.T) {
+	t.Parallel()
+
+	got, mistakes := draw(t, "width: 600\nheight: 400\ntitle: T\nparts:\n"+
+		"  - box: { name: a, x: 20, y: 20, rows: [A] }\n  - box: { name: b, x: 220, y: 20, rows: [B] }\n"+
+		"  - edge: { from: a, to: b, label: one, at: [120, 25] }\n  - edge: { from: a, to: b, label: two, at: [180, 45] }\n"+
+		"  - icon: { icon: aws/aws-lambda, x: 400, y: 20, label: User }\n  - bar: { x1: 20, x2: 120, y: 200, label: Build }\n"+
+		"  - label: { x: 300, y: 300, text: Note }\n"+
+		"  - graph:\n      x: 300\n      y: 120\n      nodes: [{ box: { name: g1, rows: [G1] } }, { box: { name: g2, rows: [G2] } }]\n"+
+		"      edges: [{ from: g1, to: g2, label: HTTPS }]\n", inspect)
+	for _, want := range []string{
+		`the label "one" of edge "a"→"b" `, `the label "two" of edge "a"→"b" `, `the label "User" of icon "aws/aws-lambda" `,
+		`the label "Build" of bar "Build" `, `the label "HTTPS" of edge "g1"→"g2" `, "\nlabel \"Note\" ",
+	} {
+		if mistakes != "" || !strings.Contains(got, want) {
+			t.Errorf("inspect = %s %q, want %q in it", got, mistakes, want)
+		}
+	}
+	_, told := draw(t, "width: 400\nheight: 200\ntitle: T\nparts:\n"+
+		"  - box: { name: a, x: 20, y: 20, rows: [A] }\n  - box: { name: b, x: 220, y: 20, rows: [B] }\n"+
+		"  - edge: { from: a, to: b, label: one, at: [140, 60] }\n  - box: { name: c, x: 110, y: 50, rows: [C] }\n", inspect)
+	if want := `box "c" overlaps the label "one" of edge "a"→"b"`; !strings.Contains(told, want) {
+		t.Errorf("told %q, want %q in it", told, want)
+	}
+}
+
+// A label that finds no room in its area is told its size and what makes room: the widest labels that fit there as
+// they are stacked, and by how much more r every circle of the area, grown alike, makes room inside the canvas; at
+// whatever circles: covering it, or off the canvas. One of circles two of which do not overlap, at the numbers inspect
+// shows, is told so instead, with its size.
+func TestVennShort(t *testing.T) {
+	t.Parallel()
+
+	const canvas = "width: 400\nheight: 300\ntitle: T\nparts:\n"
+	tri := "  - circle: { name: fast, cx: 150, cy: 120, r: 80 }\n  - circle: { name: cheap, cx: 250, cy: 120, r: 80 }\n" +
+		"  - circle: { name: good, cx: 200, cy: 200, r: 80 }\n"
+	for _, tt := range []struct {
+		name, parts, want string
+		bound             bool // the canvas bounds how far the circles grow: left out, it grows with them
+	}{
+		{
+			"a lens", tri + "  - label: { text: Fragile, in: [fast, cheap] }\n",
+			`s.yaml:8:5: label "Fragile" finds no room inside fast, cheap and outside the other circles for 60.4x18: ` +
+				`labels up to 54.38 wide fit there, or they fit as they are once each of its circles is 2.91 larger in r`, false,
+		},
+		{
+			"a lens, in written the other way", tri + "  - label: { text: Fragile, in: [cheap, fast] }\n",
+			`s.yaml:8:5: label "Fragile" finds no room inside cheap, fast and outside the other circles for 60.4x18: ` +
+				`labels up to 54.38 wide fit there, or they fit as they are once each of its circles is 2.91 larger in r`, false,
+		},
+		{
+			"a circle covering it",
+			"  - circle: { name: a, cx: 150, cy: 150, r: 40 }\n  - circle: { cx: 150, cy: 150, r: 60 }\n  - label: { text: only a, in: [a] }\n",
+			`s.yaml:7:5: label "only a" finds no room inside a and outside the other circles for 53.2x18: ` +
+				`no labels 18 high fit there, but they fit once each of its circles is 45.26 larger in r`, false,
+		},
+		{
+			"two labels of one area, stacked",
+			"  - circle: { name: a, cx: 100, cy: 100, r: 15 }\n  - label: { text: one, in: [a] }\n  - label: { text: two, in: [a] }\n",
+			`s.yaml:6:5: label "one" finds no room inside a and outside the other circles for 31.6x36: ` +
+				`no labels 36 high fit there, but they fit once each of its circles is 8.96 larger in r` + "\n" +
+				`s.yaml:7:5: label "two" finds no room inside a and outside the other circles for 31.6x36: ` +
+				`no labels 36 high fit there, but they fit once each of its circles is 8.96 larger in r`, false,
+		},
+		{
+			// Grown alike, good stands below the canvas: a canvas 340 high holds it with the room cheap keeps above, 9.86,
+			// below it too; the width as written.
+			"three in the middle, held by the canvas",
+			"  - circle: { name: cheap, cx: 150, cy: 130, r: 80 }\n  - circle: { name: fast, cx: 250, cy: 130, r: 80 }\n" +
+				"  - circle: { name: good, cx: 200, cy: 210, r: 80 }\n  - label: { text: Everything at once, in: [fast, cheap, good] }\n",
+			`s.yaml:8:5: label "Everything at once" finds no room inside fast, cheap, good and outside the other circles for 139.6x18: ` +
+				`labels up to 51.98 wide fit there, or they fit as they are once each of its circles is 40.14 larger in r and ` +
+				`everything is moved 0 right and 0 down, on a canvas 400 by 340 or larger`, true,
+		},
+		{
+			// Grown alike, a stands left of the canvas: everything moved right as much as a grows, so that it keeps its
+			// room from the edge, on the canvas as written.
+			"three stacked at the canvas's edge",
+			"  - circle: { name: a, cx: 30, cy: 150, r: 25 }\n  - label: { text: one, in: [a] }\n  - label: { text: two, in: [a] }\n" +
+				"  - label: { text: three, in: [a] }\n",
+			`s.yaml:6:5: label "one" finds no room inside a and outside the other circles for 46x54: ` +
+				`no labels 54 high fit there, but they fit once each of its circles is 10.47 larger in r and everything is moved ` +
+				`10.47 right and 0 down`, false,
+		},
+		{
+			// Off the canvas, the circles find room once moved alone: grown by none.
+			"a lens left of the canvas",
+			"  - circle: { name: a, cx: -58, cy: 100, r: 60 }\n  - circle: { name: b, cx: -10, cy: 100, r: 60 }\n  - label: { text: x, in: [a, b] }\n",
+			`s.yaml:7:5: label "x" finds no room inside a, b and outside the other circles for 17.2x18: no labels 18 high ` +
+				`fit there, but they fit once each of its circles is 0 larger in r and everything is moved 118 right and 0 down`,
+			false,
+		},
+		{
+			"circles apart",
+			"  - circle: { name: b, cx: 60, cy: 100, r: 40 }\n  - circle: { name: a, cx: 300, cy: 100, r: 40 }\n  - label: { text: x, in: [b, a] }\n",
+			`s.yaml:7:5: label "x" finds no room inside b, a for 17.2x18: circle "a" and circle "b" do not overlap`, false,
+		},
+		{
+			"circles whose boxes overlap",
+			"  - circle: { name: a, cx: 100, cy: 100, r: 50 }\n  - circle: { name: b, cx: 180, cy: 180, r: 50 }\n  - label: { text: x, in: [a, b] }\n",
+			`s.yaml:7:5: label "x" finds no room inside a, b for 17.2x18: circle "a" and circle "b" do not overlap`, false,
+		},
+		{
+			"circles touching",
+			"  - circle: { name: a, cx: 100, cy: 100, r: 50 }\n  - circle: { name: b, cx: 200, cy: 100, r: 50 }\n  - label: { text: x, in: [a, b] }\n",
+			`s.yaml:7:5: label "x" finds no room inside a, b for 17.2x18: circle "a" and circle "b" do not overlap`, false,
+		},
+		{
+			// At the numbers inspect shows, -50 and 50 of radius 50: touching.
+			"circles touching as shown, left of the canvas",
+			"  - circle: { name: a, cx: -50.001, cy: 100, r: 50 }\n  - circle: { name: b, cx: 49.996, cy: 100, r: 50 }\n  - label: { text: x, in: [a, b] }\n",
+			`s.yaml:7:5: label "x" finds no room inside a, b for 17.2x18: circle "a" and circle "b" do not overlap`, false,
+		},
+		{
+			"circles apart right of the canvas",
+			"  - circle: { name: a, cx: 500, cy: 100, r: 40 }\n  - circle: { name: b, cx: 700, cy: 100, r: 40 }\n  - label: { text: x, in: [a, b] }\n",
+			`s.yaml:7:5: label "x" finds no room inside a, b for 17.2x18: circle "a" and circle "b" do not overlap`, false,
+		},
+		{
+			"two of three circles apart",
+			"  - circle: { name: a, cx: 100, cy: 100, r: 60 }\n  - circle: { name: b, cx: 160, cy: 100, r: 60 }\n" +
+				"  - circle: { name: c, cx: 330, cy: 100, r: 50 }\n  - label: { text: abc, in: [a, b, c] }\n",
+			`s.yaml:8:5: label "abc" finds no room inside a, b, c for 31.6x18: circle "a" and circle "c" do not overlap`, false,
+		},
+	} {
+		if _, told := draw(t, canvas+tt.parts, inspect); !strings.Contains(told, tt.want) {
+			t.Errorf("%s: told\n%s\nwant in it\n%s", tt.name, told, tt.want)
+		}
+		// The canvas left out, which grows as the parts are added, gives the same words, but where it bounds the growth.
+		if tt.bound {
+			continue
+		}
+		first, _, _ := strings.Cut(tt.want, "\n")
+		_, words, _ := strings.Cut(first, ": label")
+		if _, left := draw(t, "title: T\nparts:\n"+tt.parts, inspect); !strings.Contains(left, words) {
+			t.Errorf("%s, the canvas left out: told\n%s\nwant in it\n%s", tt.name, left, words)
+		}
+	}
+
+	// One circle, grown by what is told, holds the label.
+	one := func(r string) string {
+		return canvas + "  - circle: { name: a, cx: 200, cy: 150, r: " + r + " }\n  - label: { text: a label far too wide for it, in: [a] }\n"
+	}
+	if _, told := draw(t, one("30"), inspect); !strings.Contains(told, `labels up to 57.23 wide fit there, or they fit as they are once each of its circles is 72.6 larger in r`) {
+		t.Errorf("one circle of r 30: told %s", told)
+	}
+	if _, told := draw(t, one("102.6"), inspect); told != "" {
+		t.Errorf("one circle of r 30 + 72.6: told %s, want the label placed", told)
+	}
+}
+
+var toldShortRe = regexp.MustCompile(`s\.yaml:(\d+):5: label "[^"]*" finds no room inside ([^ ].*?) and outside the other circles ` +
+	`for [\d.]+x[\d.]+: (?:labels up to ([\d.]+) wide fit there|no labels [\d.]+ high fit there)` +
+	`(?:, (?:or they fit as they are|but they fit) once each of its circles is ([\d.]+) larger in r` +
+	`(?: and everything is moved ([\d.]+) right and ([\d.]+) down(?:, on a canvas ([\d.]+) by ([\d.]+) or larger)?)?)?`)
+
+// A label told no room in its area, mended as told, finds room: every label of the area made as wide as told (or
+// less) in every language, or every circle of the area grown by what is told, everything moved and the canvas made
+// as large as told, written as a writer types it, which then stays on the canvas. Random Venn diagrams of one to three
+// circles, some outside the area, and one to three labels of one area, some bold, some in two languages, on a canvas
+// written, left out, or written on one side; each way of telling it is seen, but floe finding no growth, which needs
+// a growth past what a grid 4 apart covers.
+func TestVennShortMended(t *testing.T) {
+	t.Parallel()
+
+	rnd := rand.New(rand.NewPCG(57, 70)) //nolint:gosec // G404: diagrams to try, no secret
+	names := []string{"a", "b", "c"}
+	ways := map[string]int{}
+	type lab struct {
+		en, ja string
+		strong bool
+	}
+	num := func(s string) float64 {
+		v, err := strconv.ParseFloat(s, 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	for i := range diagram.Tries(600) {
+		w, h := float64(120+rnd.IntN(500)), float64(120+rnd.IntN(400))
+		sides := rnd.IntN(4) // both written, none, the width alone, the height alone
+		n := 1 + rnd.IntN(3)
+		cs := make([][3]float64, n)
+		for j := range n {
+			r := math.Round((15+rnd.Float64()*90)*100) / 100
+			cs[j] = [3]float64{math.Ceil(r + rnd.Float64()*(w-2*r-1)), math.Ceil(r + rnd.Float64()*(h-2*r-1)), r}
+		}
+		in := names[:1+rnd.IntN(n)]
+		labels := make([]lab, 1+rnd.IntN(3))
+		for j := range labels {
+			labels[j].en = strings.TrimSpace(strings.Repeat("word ", 8)[:2+rnd.IntN(30)])
+			if rnd.IntN(3) == 0 {
+				labels[j].ja = strings.Repeat("語", 1+rnd.IntN(10))
+			}
+			labels[j].strong = rnd.IntN(3) == 0
+		}
+		type mend struct{ grow, dx, dy, w, h, narrow float64 }
+		spec := func(m mend) string {
+			var b strings.Builder
+			cw, ch := max(w, m.w), max(h, m.h)
+			if sides == 0 || sides == 2 {
+				fmt.Fprintf(&b, "width: %s\n", strconv.FormatFloat(cw, 'f', 2, 64))
+			}
+			if sides == 0 || sides == 3 {
+				fmt.Fprintf(&b, "height: %s\n", strconv.FormatFloat(ch, 'f', 2, 64))
+			}
+			b.WriteString("title: T\nparts:\n")
+			f := func(v float64) string { return strconv.FormatFloat(v, 'f', 2, 64) }
+			for j, c := range cs {
+				r := c[2]
+				if slices.Contains(in, names[j]) {
+					r += m.grow
+				}
+				fmt.Fprintf(&b, "  - circle: { name: %s, cx: %s, cy: %s, r: %s }\n", names[j], f(c[0]+m.dx), f(c[1]+m.dy), f(r))
+			}
+			for _, lb := range labels {
+				text := fmt.Sprintf("%q", lb.en)
+				switch {
+				case m.narrow > 0:
+					x := "x"
+					for diagram.WidthOfLabel(x+"x", lb.strong) <= m.narrow {
+						x += "x"
+					}
+					text = x
+				case lb.ja != "":
+					text = fmt.Sprintf("{ en: %q, ja: %s }", lb.en, lb.ja)
+				}
+				fmt.Fprintf(&b, "  - label: { text: %s, in: [%s], strong: %v }\n", text, strings.Join(in, ", "), lb.strong)
+			}
+			return b.String()
+		}
+		_, words := draw(t, spec(mend{}), inspect)
+		m := toldShortRe.FindStringSubmatch(words)
+		if m == nil || strings.Count(words, "\n")+1 != len(labels) {
+			continue // placed, or told something else too
+		}
+		way := map[bool]string{true: "a width", false: "no width"}[m[3] != ""]
+		switch {
+		case m[7] != "":
+			way += ", moved on a canvas"
+		case m[5] != "":
+			way += ", moved"
+		case m[4] != "":
+			way += ", grown"
+		default:
+			way += ", none"
+		}
+		ways[way]++
+		if m[3] != "" {
+			most := num(m[3])
+			for _, lb := range labels {
+				if diagram.WidthOfLabel("x", lb.strong) > most {
+					t.Errorf("diagram %d: told %v wide, narrower than a label of one letter", i, most)
+				}
+			}
+			if _, again := draw(t, spec(mend{narrow: most}), inspect); strings.Contains(again, "finds no room") {
+				t.Errorf("diagram %d, its labels made %v wide: told\n%s\nfrom\n%s", i, most, again, words)
+			}
+		}
+		if m[4] != "" {
+			fix := mend{grow: num(m[4])}
+			if m[5] != "" {
+				fix.dx, fix.dy = num(m[5]), num(m[6])
+				// An axis moved along keeps a circle of the area that was on the canvas as far from the edge as it was.
+				for j, c := range cs {
+					if !slices.Contains(in, names[j]) {
+						continue
+					}
+					if fix.dx > 0 && c[0]-c[2] >= 0 && c[0]+fix.dx-c[2]-fix.grow < c[0]-c[2]-0.005 ||
+						fix.dy > 0 && c[1]-c[2] >= 0 && c[1]+fix.dy-c[2]-fix.grow < c[1]-c[2]-0.005 {
+						t.Errorf("diagram %d, mended %+v: circle %s comes nearer the edge than it was", i, fix, names[j])
+					}
+				}
+			}
+			if m[7] != "" {
+				fix.w, fix.h = num(m[7]), num(m[8])
+				// The canvas told leaves the circles as much room at its right and bottom as at its left and top.
+				left, top, right, bottom := math.Inf(1), math.Inf(1), math.Inf(-1), math.Inf(-1)
+				for j, c := range cs {
+					r := c[2]
+					if slices.Contains(in, names[j]) {
+						r += fix.grow
+					}
+					left, top = min(left, c[0]+fix.dx-r), min(top, c[1]+fix.dy-r)
+					right, bottom = max(right, c[0]+fix.dx+r), max(bottom, c[1]+fix.dy+r)
+				}
+				if fix.w < right+max(0, left)-0.01 || fix.h < bottom+max(0, top)-0.01 {
+					t.Errorf("diagram %d, mended %+v: the canvas leaves less room at its far edges than %v,%v", i, fix, left, top)
+				}
+			}
+			if _, again := draw(t, spec(fix), inspect); strings.Contains(again, "finds no room") ||
+				strings.Contains(again, "sticks out") {
+				t.Errorf("diagram %d, mended %+v: told\n%s\nfrom\n%s", i, fix, again, words)
+			}
+		}
+	}
+	// Each way of telling it, at a fifth under the race detector too.
+	for _, way := range []string{
+		"a width, grown", "a width, moved", "a width, moved on a canvas", "no width, grown", "no width, moved",
+		"no width, moved on a canvas",
+	} {
+		if ways[way] == 0 {
+			t.Errorf("told %s no time of %v: draw more that are short so", way, ways)
+		}
+	}
+}
+
+var toldRunRe = regexp.MustCompile(`s\.yaml:\d+:5: the label "[^"]*" of edge "[ab]"→"[ab]" overlaps what its edge ends at; ` +
+	`it stands in the middle of the edge's run from [xy] -?[\d.]+ to -?[\d.]+, ([\d.]+) long: make the run ([\d.]+) long or more`)
+
+// A label in the middle of an edge of one run across or down, told to lengthen the run, is off both its ends once
+// either end is moved as far as told, and not once moved 20.01 less, the end it was short at moved; it is never told
+// as an overlap of the two alone. Random pairs of boxes of each shape and dots, one after the other across or down,
+// the edge either way, with labels of random length.
+func TestLabelRunMended(t *testing.T) {
+	t.Parallel()
+
+	rnd := rand.New(rand.NewPCG(31, 41)) //nolint:gosec // G404: diagrams to try, no secret
+	shapes := []string{"rect", "pill", "hex", "state", "dot"}
+	f := func(v float64) string { return strconv.FormatFloat(v, 'f', 2, 64) }
+	hits := 0
+	for i := range diagram.Tries(500) {
+		down, back := rnd.IntN(2) == 0, rnd.IntN(2) == 0
+		var kind [2]string
+		var along, across [2]float64
+		for k := range 2 {
+			kind[k] = shapes[rnd.IntN(len(shapes))]
+			along[k], across[k] = float64(20+rnd.IntN(100)), float64(30+rnd.IntN(40))
+			if kind[k] == "dot" {
+				along[k] = float64(2 * (3 + rnd.IntN(12)))
+				across[k] = along[k]
+			}
+		}
+		gap := math.Round(rnd.Float64()*12000) / 100
+		text := strings.TrimSpace(strings.Repeat("word ", 12)[:2+rnd.IntN(50)])
+		// spec draws the two parts, the one of moved (0 or 1) moved by by away from the other.
+		spec := func(moved int, by float64) string {
+			at := [2]float64{400, 400 + along[0] + gap}
+			at[moved] += []float64{-by, by}[moved]
+			var b strings.Builder
+			b.WriteString("title: T\nparts:\n")
+			for k, name := range []string{"a", "b"} {
+				x, y := at[k], 400-across[k]/2
+				w, h := along[k], across[k]
+				if down {
+					x, y, w, h = y, x, h, w
+				}
+				if kind[k] == "dot" {
+					fmt.Fprintf(&b, "  - dot: { name: %s, cx: %s, cy: %s, r: %s }\n", name, f(x+w/2), f(y+h/2), f(w/2))
+					continue
+				}
+				fmt.Fprintf(&b, "  - box: { name: %s, x: %s, y: %s, w: %s, h: %s, shape: %s, rows: [%s] }\n",
+					name, f(x), f(y), f(w), f(h), kind[k], strings.ToUpper(name))
+			}
+			from, to := "a", "b"
+			if back {
+				from, to = to, from
+			}
+			fmt.Fprintf(&b, "  - edge: { from: %s, to: %s, label: %q }\n", from, to, text)
+			return b.String()
+		}
+		_, words := draw(t, spec(0, 0), inspect)
+		for _, old := range []string{`"a" overlaps the label`, `"b" overlaps the label`} {
+			if strings.Contains(words, old) {
+				t.Errorf("diagram %d: an end told as an overlap:\n%s\n%s", i, words, spec(0, 0))
+			}
+		}
+		m := toldRunRe.FindStringSubmatch(words)
+		if m == nil {
+			continue
+		}
+		hits++
+		long, need := num(t, m[1]), num(t, m[2])
+		// Told 20 longer than the least that keeps it off, for 10 of the line each side.
+		short := 0
+		for moved := range 2 {
+			if _, again := draw(t, spec(moved, hundredths(need-long)), inspect); strings.Contains(again, "label") {
+				t.Errorf("diagram %d, part %d moved %v: told\n%s\nfrom\n%s\n%s", i, moved, need-long, again, words, spec(0, 0))
+			}
+			if _, again := draw(t, spec(moved, hundredths(need-long-20.01)), inspect); strings.Contains(again, "label") {
+				short++
+			}
+		}
+		if need-long >= 20.01 && short == 0 {
+			t.Errorf("diagram %d: told %v, but 20.01 less keeps the label off its ends:\n%s", i, need, spec(0, 0))
+		}
+	}
+	if hits < diagram.Tries(500)/10 {
+		t.Errorf("told the run's length %d times: draw more labels too long for their run", hits)
+	}
+}
+
+func num(t *testing.T, s string) float64 {
+	t.Helper()
+	v, err := strconv.ParseFloat(s, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return v
+}
+
+func hundredths(v float64) float64 { return math.Round(v*100) / 100 }
+
+// The Japanese words of a label over its edge's ends name it as the English do.
+func TestLabelRunJapanese(t *testing.T) {
+	t.Parallel()
+
+	got := toldInJapanese(t, head+"  - box: { name: a, x: 20, y: 47, w: 100, h: 44, rows: [A] }\n"+
+		"  - box: { name: b, x: 150, y: 47, w: 100, h: 44, rows: [B] }\n  - edge: { from: a, to: b, label: HTTPS request }\n")
+	want := `s.yaml:7:5: the label "HTTPS request" of edge "a"→"b"が、その線の端の部品と重なっています。` +
+		"ラベルは線の x 120 から 150 までの部分（長さ 30）の真ん中に立ちます。その長さを 123.6 以上にするか、ラベルの at を書くか、文を短くしてください"
+	if !strings.Contains(got, want) {
+		t.Errorf("told\n%s\nwant it to hold\n%s", got, want)
 	}
 }

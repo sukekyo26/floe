@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"floe/internal/guard"
 	"floe/internal/usererr"
 	"floe/internal/yamlpos"
 )
@@ -23,8 +24,9 @@ const Stopped = 3
 // TimedOut is the exit code of floe __draw that drew one page past ChildLimit, its server gone or late to end it.
 const TimedOut = 4
 
-// ChildLimit is how long floe __draw draws one page before it ends itself: past Limit, by when its server ends it.
-const ChildLimit = Limit + 10*time.Second
+// ChildLimit is how long floe __draw draws one page before it ends itself: past guard.Time, by when its server ends
+// it.
+const ChildLimit = guard.Time + 10*time.Second
 
 // Children is how many floe __draw the server runs at once, and so twice the memory one may hold, at most.
 const Children = 2
@@ -35,6 +37,12 @@ const (
 	answerLimit = 128 << 20
 	stderrTail  = 4 << 10
 )
+
+// ready is what floe __draw writes before it draws a request of its build: the server times a page from it, not from
+// the process's start (its Build and its reading of the kit, slow on a busy Windows). A request of another build is
+// answered draw_build at once, with no mark, as a floe before the mark does: a server and a floe installed again since,
+// of either age, tell draw_build.
+const ready = "ready"
 
 // request is a job as the server hands it to floe __draw, with the build of the server, which a floe installed
 // again since the server started does not draw for.
@@ -120,6 +128,9 @@ func Serve(
 		}
 		res := failed(usererr.NewWhole("draw_build"))
 		if req.Build == build {
+			if err := jsonv2.MarshalEncode(enc, ready); err != nil {
+				return fmt.Errorf("write that it is ready: %w", err)
+			}
 			timer := time.AfterFunc(limit, func() { exit(TimedOut) })
 			res = draw(req.Job)
 			timer.Stop()
@@ -131,16 +142,18 @@ func Serve(
 }
 
 // Child is the Drawer of the server: each session runs floe __draw, command, one more after one that stopped, and
-// ends it when it takes longer than Limit for a page; Children sessions at once.
+// ends it when it takes longer than its limit for a page; Children sessions at once.
 // LIMIT: a session holds its slot until it is closed: a rebuild holds one until it ends or its command is stopped, and
-// two pages that never end hold both for Limit, every other drawing (a theme's sample too) waiting. Give a rebuild a
-// slot a page if that comes to matter.
+// two pages that never end hold both for that limit, every other drawing (a theme's sample too) waiting. Give a
+// rebuild a slot a page if that comes to matter.
 type Child struct {
 	build   string
 	command func(ctx context.Context) *exec.Cmd
 	slots   chan struct{}
 	limit   time.Duration
-	after   func(d time.Duration, f func()) stopper // time.AfterFunc, another in a test
+	// how long a child may take to take a request (to start, a new one): guard.Time whatever the limit, another in a test
+	start time.Duration
+	after func(d time.Duration, f func()) stopper // time.AfterFunc, another in a test
 }
 
 // stopper is a timer, which Stop stops before it goes off (true) or after (false).
@@ -154,9 +167,12 @@ func afterFunc(d time.Duration, f func()) stopper {
 }
 
 // NewChild is the Child of the server of build, which runs floe __draw by command, the process ended with ctx, and
-// ends it when it draws one page longer than limit (Limit).
+// ends it when it draws one page longer than limit (guard.Time).
 func NewChild(build string, limit time.Duration, command func(ctx context.Context) *exec.Cmd) *Child {
-	return &Child{build: build, command: command, slots: make(chan struct{}, Children), limit: limit, after: afterFunc}
+	return &Child{
+		build: build, command: command, slots: make(chan struct{}, Children), limit: limit, start: guard.Time,
+		after: afterFunc,
+	}
 }
 
 // Start waits for one of the Children slots, or for ctx to end.
@@ -186,6 +202,7 @@ type proc struct {
 	out      *capped
 	stderr   *tail
 	timedOut atomic.Bool
+	late     atomic.Bool // not ready within the limit
 }
 
 func (s *session) Draw(job Job) Result {
@@ -201,25 +218,51 @@ func (s *session) Draw(job Job) Result {
 	}
 	p := s.proc
 	p.out.left = answerLimit
+	// Until the child takes the request (its start, for a new one), the start's time; then the page's
+	late := s.c.after(s.c.start, func() {
+		p.late.Store(true)
+		p.cancel()
+	})
+	err := jsonv2.MarshalEncode(p.enc, request{Build: s.c.build, Job: job})
+	var first jsontext.Value
+	if err == nil {
+		first, err = p.dec.ReadValue()
+	}
+	if !late.Stop() && err == nil {
+		err = errNotReady
+	}
+	if err != nil {
+		s.proc = nil
+		return failed(p.end(s.ctx, job.File, s.c, err))
+	}
+	var a answer
+	if first.Kind() != '"' {
+		// No mark: the answer of a request it does not draw (draw_build)
+		if err = jsonv2.Unmarshal(first, &a); err != nil {
+			s.proc = nil
+			return failed(p.end(s.ctx, job.File, s.c, err))
+		}
+		return a.result()
+	}
+	if mark := string(first); mark != `"`+ready+`"` {
+		s.proc = nil
+		return failed(p.end(s.ctx, job.File, s.c, fmt.Errorf("%w: it wrote %s", errNotReady, mark)))
+	}
 	timer := s.c.after(s.c.limit, func() {
 		p.timedOut.Store(true)
 		p.cancel()
 	})
-	err := jsonv2.MarshalEncode(p.enc, request{Build: s.c.build, Job: job})
-	var a answer
-	if err == nil {
-		err = jsonv2.UnmarshalDecode(p.dec, &a)
-	}
+	err = jsonv2.UnmarshalDecode(p.dec, &a)
 	if timer.Stop() && err == nil {
 		return a.result()
 	}
 	s.proc = nil
 	if err == nil {
 		// The time ran out as the answer came: the answer stands, and the child, ended or being ended, goes.
-		p.end(s.ctx, job.File, s.c.limit, nil) //nolint:errcheck // the page was drawn
+		p.end(s.ctx, job.File, s.c, nil) //nolint:errcheck // the page was drawn
 		return a.result()
 	}
-	return failed(p.end(s.ctx, job.File, s.c.limit, err))
+	return failed(p.end(s.ctx, job.File, s.c, err))
 }
 
 func (s *session) Close() {
@@ -257,20 +300,22 @@ func (c *Child) run(ctx context.Context) (*proc, error) {
 	out := &capped{r: stdout, left: answerLimit}
 	return &proc{
 		cmd: cmd, cancel: cancel, in: in, enc: jsontext.NewEncoder(in), dec: jsontext.NewDecoder(out), out: out,
-		stderr: stderr, timedOut: atomic.Bool{},
+		stderr: stderr, timedOut: atomic.Bool{}, late: atomic.Bool{},
 	}, nil
 }
 
-// end ends p, which failed with err as it drew file, and says why: past Limit or its memory, the user's mistake at
-// file; else floe's failure, with the end of what it wrote on stderr.
-func (p *proc) end(ctx context.Context, file string, limit time.Duration, err error) error {
+// end ends p, which failed with err as it drew file for c, and says why: past c's limit or its memory, the user's
+// mistake at file; else floe's failure, with the end of what it wrote on stderr.
+func (p *proc) end(ctx context.Context, file string, c *Child, err error) error {
 	p.cancel()
 	_ = p.in.Close() //nolint:errcheck // ended
 	waited := p.cmd.Wait()
 	var exited *exec.ExitError
 	switch {
+	case p.late.Load():
+		return fmt.Errorf("draw %s: %w within %d seconds: %s", file, errNotReady, int(c.start/time.Second), p.stderr.String())
 	case p.timedOut.Load(), errors.As(waited, &exited) && exited.ExitCode() == TimedOut:
-		return usererr.NewAt(file, 0, 0, "draw_time", int(limit/time.Second))
+		return usererr.NewAt(file, 0, 0, "draw_time", int(c.limit/time.Second))
 	case errors.As(waited, &exited) && exited.ExitCode() == Stopped:
 		return usererr.NewAt(file, 0, 0, "draw_memory", fmt.Sprintf("%d MiB", memoryLimit>>20))
 	case ctx.Err() != nil:
@@ -283,6 +328,9 @@ func (p *proc) end(ctx context.Context, file string, limit time.Duration, err er
 	}
 	return fmt.Errorf("draw %s: floe __draw ended (%w): %w: %s", file, waited, err, p.stderr.String())
 }
+
+// errNotReady is the failure of a floe __draw that did not write that it is ready.
+var errNotReady = errors.New("floe __draw was not ready")
 
 // errTooLarge is the failure of an answer past answerLimit.
 var errTooLarge = fmt.Errorf("the page drawn is over %d MiB", answerLimit>>20)

@@ -3,75 +3,74 @@
 # when written; sections of your own go in more.
 template: design
 lang: en
-title: 'Password reset screens'
+title: 'CSV export screens'
 status: 'In review'
-owner: 'Design team'
-date: 2030-05-22
-summary: 'Three screens: enter the email, learn that it was sent, choose a new password. Never in doubt, and never telling whether an email is registered.'
+owner: 'Ken Kimura'
+date: 2030-05-15
+summary: 'One button on the order list and one dialog to choose the period. The browser downloads the file, or the dialog says why it cannot.'
 related:
-  - { title: 'Design file: password reset', url: 'design/password-reset.fig', text: 'Where the screens are drawn' }
-  - { title: 'Requirements: password reset', url: 'docs/password-reset-prd.html' }
-  - { title: 'Tech spec: reset links and tokens', url: '/a/password-reset-spec/' }
+  - { title: 'Design file: CSV export', url: 'design/order-csv.fig', text: 'Where the screens are drawn' }
+  - { title: 'Requirements: export the order list to CSV', url: '/a/order-csv-prd/' }
+  - { title: 'Tech spec: CSV export of orders', url: '/a/order-csv-spec/' }
 goal: |
-  A member who forgot their password signs back in **within a minute, on a phone too**. Every screen shows one thing to
-  do next.
+  Sales operations get the orders of a month into a file **in three steps, on a phone too**: press the button, check
+  the period, download. Every screen shows one thing to do next.
 users:
-  - { who: 'Member', need: 'Cannot sign in and is in a hurry: short words and a large button, straight to the next step' }
-  - { who: 'Support agent', need: 'Points a member to "this button on this screen", and checks how a reset went' }
+  - { who: 'Sales operations staff', need: 'Make the monthly report: the orders of last month, often filtered by status' }
+  - { who: 'Administrator', need: 'Export now and then, and show colleagues where the button is on the order list' }
 flow:
-  - { from: 'Enter the email', action: 'Press **Send the link**', to: 'Learn it was sent' }
-  - { from: 'Learn it was sent', action: 'Open the link in the email', to: 'Choose a new password' }
+  - { from: 'Order list', action: 'Press **Export CSV**', to: 'Choose the period' }
+  - { from: 'Choose the period', action: 'Press **Download**', to: 'The browser saves the file' }
 screens:
-  - name: 'Enter the email'
-    pc: assets/forgot-pc.svg
-    phone: assets/forgot.svg
-    text: 'Reached by **Forgot your password?** on the sign-in screen'
+  - name: 'Order list'
+    pc: assets/list-pc.svg
+    phone: assets/list.svg
+    text: 'The list sales already use; **Export CSV** sits on the line of the status filter'
     notes:
-      - 'One field only. The button works before anything is entered (empty, it shows a mistake under the field)'
-      - '**Back to sign in** is a text link, never beside the button'
-  - name: 'Learn it was sent'
-    phone: assets/sent.svg
-    text: 'Shown every time, whether the email is registered or not'
-    notes:
-      - 'The email address is not shown, so that no one learns whether it is registered'
-      - '**No email?** points to the spam folder and to sending again'
-  - name: 'Choose a new password'
-    phone: assets/new.svg
-    text: 'Opened by the link in the email'
+      - 'The button is shown only to staff with the sales or admin role'
+      - 'The status chosen in the filter goes into the file too, and the dialog says so'
+  - name: 'Choose the period'
+    phone: assets/period.svg
+    text: 'Opened by **Export CSV**; on a phone it fills the screen'
     states:
-      - { name: 'The two differ', image: assets/mismatch.svg, text: 'The second field turns red, with how to fix it under it' }
-      - { name: 'The link has ended', image: assets/expired.svg, text: 'After 30 minutes or once used: only a button to send another' }
+      - { name: 'Too many orders', image: assets/too-many.svg, text: 'Over 50,000 orders, as in a busy year with every status; **Download** cannot be pressed and the dialog says to narrow the period' }
+      - { name: 'The end date is before the start date', image: assets/bad-period.svg, text: 'The error is under the To field; **Download** cannot be pressed' }
     notes:
-      - 'The strength bar grows with each letter. The button works before it reads good, and shows a mistake if pressed'
-  - name: 'Password resets (support)'
-    pc: assets/history.svg
-    text: 'Support''s console on a computer: find a member by email and see how each reset went'
+      - 'The period opens on last month, by order date. It can be at most 1 year'
+  - name: 'Order list without the role'
+    phone: assets/no-button.svg
+    text: 'Staff without the sales or admin role see the same list with no **Export CSV** button'
     notes:
-      - 'Each result is a coloured tag, written in words as well as colour'
-      - 'Device and place are shown only when the link was used'
+      - 'An export asked for directly is refused by the server too'
+  - name: 'Choose the period (computer)'
+    pc: assets/period-pc.svg
+    text: 'On a computer the same dialog opens over the list, the two dates side by side'
+    notes:
+      - '**Cancel** is a text link, never the same look as **Download**'
+      - 'Esc closes the dialog, as Cancel does'
 colors:
   - { name: 'Accent', value: '#1d6670', use: 'Buttons and links' }
-  - { name: 'Good', value: '#1d7542', use: 'The strength bar at good' }
-  - { name: 'Warning', value: '#8a5a10', use: 'The mark of an ended link' }
-  - { name: 'Mistake', value: '#b3261e', use: 'A field in a mistake' }
-  - { name: 'Ground', value: '#f4f3f0', use: 'The screens'' ground' }
+  - { name: 'Success', value: '#1d7542', use: 'The Shipped tag' }
+  - { name: 'Disabled', value: '#e2e0db', use: 'A button that cannot be pressed' }
+  - { name: 'Error', value: '#b3261e', use: 'The errors in the period dialog' }
+  - { name: 'Background', value: '#f4f3f0', use: 'The screens'' background' }
 type:
   - { name: 'Screen title', size: '24px', weight: 700, use: 'One on each screen' }
   - { name: 'Body', size: '16px' }
-  - { name: 'Field label and mistake', size: '13px' }
+  - { name: 'Field label and error', size: '13px' }
 components:
-  - { name: 'Field', text: 'Its label over it, a mistake under it; red frame in a mistake' }
-  - { name: 'Main button', text: 'One on a screen, 52px tall' }
-  - { name: 'Strength bar', text: 'Three steps: weak, fair, good' }
+  - { name: 'Date field', text: 'Its label over it, an error under it; opens the date picker of the device' }
+  - { name: 'Primary button', text: 'One on a screen, 52px tall' }
+  - { name: 'Status tag', text: 'A rounded tag on each order, coloured by its status' }
 copy:
-  - { where: 'Enter the email: title', text: 'Forgot your password?' }
-  - { where: 'Enter the email: button', text: 'Send the link' }
-  - { where: 'Learn it was sent: title', text: 'Check your email' }
-  - { where: 'Learn it was sent: body', text: 'We sent a link to choose a new password to your registered email. Open it within 30 minutes.' }
-  - { where: 'The link has ended: title', text: 'This link has ended' }
+  - { where: 'Order list: button', text: 'Export CSV' }
+  - { where: 'Choose the period: title', text: 'Choose the period' }
+  - { where: 'Choose the period: button', text: 'Download' }
+  - { where: 'Too many orders: error', text: 'More than 50,000 orders in this period. Narrow the period.' }
+  - { where: 'The end date is before the start date: error', text: 'The end date is before the start date.' }
 accessibility:
-  - 'Text on buttons and fields is 4.5:1 or more against its ground'
-  - 'A mistake is told in words as well as colour, tied to its field by `aria-describedby`'
-  - 'Password fields can be filled by a password manager (`autocomplete="new-password"`)'
+  - 'Text on buttons and fields is 4.5:1 or more against its background'
+  - 'An error is told in words as well as colour, tied to its field by `aria-describedby`'
+  - 'An error in the dialog is read out when it appears (`role="alert"`)'
 open:
-  - { question: 'What sets the steps of the strength bar: the length or how hard it is to guess?', by: 'Tech spec team' }
+  - { question: 'Should the dialog show how many orders the period holds even under 50,000?', by: 'Yui Tanaka' }

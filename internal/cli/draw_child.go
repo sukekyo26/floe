@@ -19,7 +19,6 @@ func (a *app) drawChildCmd() *cobra.Command {
 		Use:    "__draw",
 		Short:  "Draw pages for the server, as it asks on stdin",
 		Hidden: true,
-		Args:   cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
 			return a.drawChild()
 		},
@@ -27,7 +26,8 @@ func (a *app) drawChildCmd() *cobra.Command {
 }
 
 // drawChild draws the pages the server asks for on stdin, with one's own parts, themes and templates over floe's and
-// the icons, as the server reads them, its memory watched: past the limit, it ends with drawproc.Stopped.
+// the icons, as the server reads them, its memory watched: past the limit, it ends with drawproc.Stopped. Its time is
+// its server's to watch.
 func (a *app) drawChild() error {
 	if a.env.Stdin == nil {
 		return errNoStdin
@@ -37,6 +37,7 @@ func (a *app) drawChild() error {
 		return err //nolint:wrapcheck // already says what failed
 	}
 	a.stopCode = drawproc.Stopped
+	a.untimed = true
 	k, kitErr := a.kit(true)
 	icons := a.iconStore()
 	exit := a.env.Exit

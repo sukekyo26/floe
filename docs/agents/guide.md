@@ -1,13 +1,14 @@
 # Using floe
 
-floe draws a page from a YAML data file you write, checks it, and serves it at the URL `floe publish` prints or keeps it in a repository as HTML. To show the user a page, start at *Writing a page*; to write or change a document a repository keeps, at *Documents in a repository*. `floe <command> --help` and the `list` and `show` commands say the rest.
+floe draws a page from a YAML data file you write, checks it, and serves it at the URL `floe publish` prints or keeps it in a repository as HTML. `floe <command> --help` and the `list` and `show` commands say the rest.
 
-## Guides to read first
+## What to read
 
-| Before you | Run, and follow |
+| To | Read, and follow |
 |---|---|
-| write or change a document a repository keeps (*Documents in a repository*) | `floe repository guide` |
-| set a repository up to keep a project's documents, or to check them in CI, when the user asks | `floe repository guide` |
+| write or change a document a repository keeps (before any other row, when *Documents in a repository* says it keeps it), or set a repository up to keep or check its documents when the user asks | `floe repository guide` |
+| show the user a page | *Writing a page*, then *Publishing* |
+| show a page again after changing its data file | *Publishing a file again* |
 | write a diagram | `floe diagram guide`; it tells of the icons too (`lucide`, built in, for users, servers, databases and other common things, and those of AWS, Google Cloud and Azure) |
 | put a page on a task, or read or change the user's tasks, when the user asks | `floe task guide` |
 | make or change a template of your own | `floe template guide` (its commands: `floe template --help`) |
@@ -16,9 +17,9 @@ floe draws a page from a YAML data file you write, checks it, and serves it at t
 
 ## Writing a page
 
-1. Pick a template from `floe template list`: the one made for the page's purpose if there is one (`prd` for what to build and how it is known to be done, `tech-spec` for how it is built, `design` for how the screens look, `meeting` for minutes, `handoff`, `runbook`, …), else `report`. Read its example and schema before writing: `floe template show <template> example.yaml` and `floe template show <template> schema.json`. The example shows the file's structure, not a fixed set of parts.
+1. Pick a template from `floe template list`: the one made for the page's purpose if there is one (`prd` for what to build and how it is known to be done, `tech-spec` for how it is built, `design` for how the screens look, `meeting` for minutes, `handoff`, `runbook`, …), else `report`. Read its example and schema before writing (`floe template show <template> example.yaml`, `floe template show <template> schema.json`): the example shows the file's structure, not a fixed set of parts.
 2. Name the file for the page, as `db-choice.yaml` (*The data file*).
-3. Choose parts from `floe part list` that the template's schema allows where you put them (*Picking parts*). A part MUST NOT hold a key its schema does not list: look up the keys of each part the example does not show, in `floe part list` or, where it lists none (`chart`, `stats`, `diagram`, …), in `floe part show <part> schema.json`.
+3. Choose parts for each place, and look up the keys of each part the example does not show (*Picking parts*). A part MUST NOT hold a key its schema does not list.
 4. Run `floe check db-choice.yaml`, fix every mistake, and run it again until none is left (*Reading mistakes*). `warning:` lines are advice: a file with only those is done.
 5. Run `floe publish db-choice.yaml` from the repository the page is about, and give the user the URL it prints (*Publishing*). You need not fetch the page.
 
@@ -39,8 +40,8 @@ sections:
 |---|---|---|
 | `template` | a name `floe template list` prints, required | The template that draws the page |
 | `lang` | a BCP 47 tag such as `en` or `ja`, required | The page's language: the words floe draws and the diagrams' text |
-| `title` | text | The page's name |
-| `theme` | a name `floe theme list` prints | The theme the page is drawn with; leave it out (*Themes*) |
+| `title` | text | The page's name; left out, the slug |
+| `theme` | a name `floe theme list` prints | The theme the page is drawn with (*Themes*) |
 
 - The other top keys are the template's: its `schema.json` lists them (a `report`'s `lead` sums the page up under the title).
 - The file's name without `.yaml` becomes the page's slug in its URL, in lower case, with each run of characters other than ASCII letters and digits made a `-`, cut to 64 characters, with no `-` at either end. A name with no ASCII letter or digit (`設計.yaml`) gives no slug: give `floe publish --slug <slug>`.
@@ -48,19 +49,20 @@ sections:
 
 ## Documents in a repository
 
-A document a repository keeps is a YAML file with `template` and `lang` at its top, in a repository that draws its pages: it has `.floe/repository.yaml` at its root, its AGENTS.md, CLAUDE.md, README, CI or scripts speak of floe, or it has a page committed beside the file. Run `floe repository guide` first, and follow it. Do not edit the `.html` there, and do not publish such a file.
+A document a repository keeps is a YAML file with `template` and `lang` at its top, in a repository that draws its pages: it has `.floe/repository.yaml` at its root, its AGENTS.md, CLAUDE.md, README, CI or scripts speak of floe, or it has a page committed beside the file. Follow `floe repository guide` for it, and do not edit the `.html` there nor publish such a file.
 
 ## Publishing
 
-`floe publish db-choice.yaml` serves the page and prints its URL. To have the page as an HTML file instead, without publishing it, `floe render db-choice.yaml` writes `db-choice.html` beside it (a document a repository keeps is drawn with `floe repository render`, which draws with the repository's templates, as `floe repository guide` says).
+To have the page as an HTML file instead of publishing it, `floe render db-choice.yaml` writes `db-choice.html` beside it (a document a repository keeps is drawn with `floe repository render`, which draws with the repository's templates, as `floe repository guide` says).
 
 ### The page's project
 
-- A project groups pages on the management page and the task list. A new page's project has the name of the git repository `floe publish` runs in: the last part of its `origin`'s URL without `.git`, else its root directory's name (in a worktree, the main checkout's); outside a repository, the directory's name. Where the data file is does not matter (`cd ~/work/app && floe publish ~/notes/db-choice.yaml`).
+- A new page's project has the name of the git repository `floe publish` runs in: the last part of its `origin`'s URL without `.git`, else its root directory's name (in a worktree, the main checkout's); outside a repository, the directory's name. Where the data file is does not matter: `floe publish ~/notes/db-choice.yaml` run in `~/work/app` puts the page in the project `app`.
 - When a page is new or its project changes (it had none, it replaced another file's page, or `--move-project` moved it), `floe publish` prints the project on stderr after the URL (`page in project app`). If it is not the name of the repository the page is about, move to that repository and publish again with `--move-project` (not for a `--link` page: *Linked files*).
 - `--move-project` takes the page off its task, as a task is of its project, and says so (`page in project app, off task #9`); the task stays in the old project without the page. Tell the user, who decides whether to put the page on a task.
-- A page in the wrong project, of any kind, can have its project changed on the management page. Tell the user how: the page's `…` menu (on its row in the list, or over the page when it is open), Edit, open Slug and project, which is folded, type the project's name in Project, and Save. The screen is in the browser's language: in Japanese these are 編集, URL 名とプロジェクト, プロジェクト and 保存.
-- `floe info <slug>` prints a page's project, task, data file and the rest floe keeps of it, a name, a tab and a value a line, an empty value for none, and changes nothing: run it to check the project of a page you did not just publish.
+- A page in the wrong project, of any kind, can have its project changed on the management page (no flag of `floe publish` names a project). Tell the user how: the page's `…` menu (on its row in the list, or over the page when it is open), Edit, open Slug and project, which is folded, type the project's name in Project, and Save.
+  - The screen is in the browser's language: in Japanese these are 編集, URL 名とプロジェクト, プロジェクト and 保存.
+- `floe info <slug>` prints a page's project, task, data file and the rest floe keeps of it, and writes nothing (it starts the server when none runs): run it to check the project of a page you did not just publish.
 
 ### Publishing a file again
 
@@ -73,14 +75,16 @@ A document a repository keeps is a YAML file with `template` and `lang` at its t
 `floe publish --link file.html` shows an HTML file, or a folder, of your own as it is.
 
 - Its page is in the project of the linked file's directory (for a folder, the folder itself), not of where `floe publish` runs: link a file inside the repository the page is about.
-- Linking it again keeps that project, `--move-project` does not go with `--link`, and only the management page changes it (*The page's project*).
-- On Windows, the file or folder MUST be on a local drive (*Limits*) and, in addition, MUST NOT be in `AppData`, `%TEMP%` included: write it in the repository the page is about.
+- Linking it again keeps that project, and `--move-project` does not go with `--link`: only the management page changes it (*The page's project*).
+- On Windows, the file or folder MUST NOT be in `AppData` (the default `%TEMP%` is in it), besides being on a local drive (*Limits*): write it in the repository the page is about.
+- To link files of yours from a page (a `links` item's `url`, as `spec.txt`), draw the page with `floe render` and publish the HTML with `--link`: its relative links reach the files under its directory, but those of a name starting with `.`.
+- A page drawn from a data file, published or linked, serves no file beside it, and no page serves a folder's URL (`logs/`): link each file.
 
 ### Limits
 
 - Drawing a page, and the page drawn, MUST stay within these limits: past any, floe refuses the page at its data file.
   - 512 MiB of memory to draw it (`drawing it needed more than 512 MiB of memory`)
-  - 30 seconds to draw it on the server (`drawing it took more than 30 seconds`)
+  - 30 seconds to draw it (`drawing it took more than 30 seconds`)
   - 80 MiB of HTML drawn (`the page drawn is … MiB, over the 80 MiB a page may be`)
 - Do not repeat a long text for each item of a list, in an expression or in `page.html` (`floe template guide`).
 - On Windows, what floe reads and writes MUST be on a local drive: the data file, a file or folder to link, the repository, the store, and the directories of your own templates, parts and themes. Any local folder will do; a network share or a network drive will not, nor a symlink or junction that leads to one.
@@ -91,15 +95,13 @@ When the user asks you to put a page on a task, or to read or change their tasks
 
 ### Ask after publishing
 
-The user keeps a task list, and wants each new page put on a task, under one of its categories.
-
 #### How to ask
 
 - When `floe publish` prints the page's project (`page in project app`, or `page in no project`), after `--move-project` too (`page in project app, off task #9`), ask which task to put the page on, then, if it goes on one, which of its categories.
 - Below, `<project>` is the name after `page in project`, up to a comma if any, or `""` for no project.
 - Ask in a dialog of choices if you have one (Claude Code's `AskUserQuestion`), not in your reply's text: the user does not see your reply while the dialog is open. With no such dialog, ask in a reply that holds nothing but the question, its choices listed last.
 - Either way, write in the question all the user needs, the page's title and URL first, and offer four choices at most.
-- When the user picks `A new task` or `A new category` without typing its ID and title or its name, ask for them in a reply that holds nothing but the question, the page's title and URL first: a dialog needs two choices or more.
+- When the user picks `A new task` or `A new category` without typing its ID and title or its name, ask for them without a dialog, as above (a dialog needs two choices or more).
 - When the user says not to use tasks, do not ask again in the conversation; when the user says not to use categories, ask for the task alone.
 - When your instructions (a CLAUDE.md, a skill) name the task a page goes on, put it there without asking for the task, and ask for the category unless they name it too.
 
@@ -126,12 +128,13 @@ The user keeps a task list, and wants each new page put on a task, under one of 
 
 ## Themes
 
-- Do not write `theme` unless the user names a theme for the page: the user picks themes on the management page, at the root of the page's URL. A `theme` (or `--theme`) changes a stored page's theme only when it names another than the last publish did.
-- When you give the user a URL, run `floe theme default`. If it prints a name, say nothing of themes. If it prints nothing, tell the user once in the conversation that the default theme for new pages can be chosen in the management page's settings (the gear in the page list's bar).
+- Do not write `theme` unless the user names for the page a theme that `floe theme list` prints: the user picks themes on the management page, at the root of the page's URL. A `theme` (or `--theme`) changes a stored page's theme only when it names another than the last publish did.
+- For a look the user asks for in words (dark, the team's), write no `theme`: show the user the names and descriptions `floe theme list` prints, and write the one the user picks.
+- When you give the user a URL, run `floe theme default`: if it prints a name, say nothing of themes. If it prints nothing, tell the user once in the conversation that the default theme for new pages can be chosen in the management page's settings (the gear in the page list's bar).
 
 ## Picking parts
 
-Each item of `parts` is one key naming the part. `floe part list` says what each part is for and gives most parts' keys, `floe part show <part> schema.json` a part's keys, types and details. The template's `schema.json` says which parts each section or field takes.
+Each item of `parts` is one key naming the part. `floe part list` says what each part is for and gives most parts' keys, `floe part show <part> example.yaml` a data file that draws the part, to copy from, and `floe part show <part> schema.json` a part's keys, types and details; the template's `schema.json` says which parts each section or field takes.
 
 | Content | Part |
 |---|---|
@@ -145,9 +148,10 @@ Each item of `parts` is one key naming the part. `floe part list` says what each
 | Events at dates | `timeline`; stages without dates are `steps` |
 | Short values compared in rows and columns; before-and-after values in separate columns (the first column's heading empty) | `table` |
 | Independent blocks side by side, each with its own parts, such as before-and-after screens or code | `columns` |
-| A few key values at the top | `facts` |
+| A few key values at the top, such as owner, due and state | `facts` |
+| Numbers to stand out large, with how they changed | `stats` |
 | Numbers over time, or compared | `chart` |
-| Structure or flow: boxes and arrows | `diagram` (*Guides to read first*) |
+| Structure or flow: boxes and arrows | `diagram` (*What to read*) |
 | Code; commands with what they printed | `code`; `terminal` (write no `$ `) |
 
 - Do not draw a table or a diagram with characters in `text` or `code`: use `table` or `diagram`.
@@ -179,9 +183,9 @@ Each item of `parts` is one key naming the part. `floe part list` says what each
 Write so:
 
 - Write a text value in `'…'`, or over several lines as a `|` block, without judging whether it needs quotes: `heading: 'Step 1: plan'`, ``text: '`algorithms` fixes the methods.'``.
-- In `'…'`, all on one line, write a `'` as `''`; YAML reads nothing else there specially, not a `\` nor a `"` (Markdown does, as below). In a `|` block, write the text as it is, its first line indented as the lines after it, with spaces only.
+- In `'…'`, all on one line, write a `'` as `''`; YAML reads nothing else there specially, not a `\` nor a `"` (Markdown does, as below). In a `|` block, write the text as it is, indented with spaces only.
 - Leave bare only a number, `true` or `false` that is not meant as text, and a word that starts with an ASCII letter or digit, holds only ASCII letters, digits, `_`, `.`, `/` and `-`, and does not read as a number or `null` (`template: report`, `tone: warn`; not `1.10` or `08`, as below).
-- Write a comment on a line of its own, before the key it is about, not on a value's line; one on a `|` block goes on its `|` line (`text: | # note`), also where `|` blocks follow each other. A comment MUST NOT follow a bare text on its line, in `{ }` or `[ ]` too, nor come right after a `|` or `>` block, at any depth.
+- Write a comment on a line of its own, before the key it is about; one on a `|` block goes on its `|` line (`text: | # note`), also where `|` blocks follow each other.
 - To change a data file from a program, write it with a YAML library set to write no anchors or aliases, to keep non-ASCII text as it is, and to keep the keys' order.
 
 These pass `floe check` and change what you wrote:
@@ -199,7 +203,8 @@ These pass `floe check` and change what you wrote:
 floe refuses these (*Reading mistakes*):
 
 - A text MUST NOT be left bare where YAML reads it as something else: with a `: ` (a key) or a ` #` (a comment) in it, starting with a backtick or `%`, or reading as a number, `null` or `~` where only text goes (`'42'` in a table's cell, `'0x1F'`, `'null'`, `'-'`): put it in `'…'`.
-- A file MUST be one document (no `---`), with no anchors, aliases, merge keys (`<<`) or tags, and each key written once in its keys and values.
+- A comment MUST NOT follow a bare text on its line, in `{ }` or `[ ]` too, nor come right after a `|` or `>` block, at any depth.
+- A file MUST be one document (no second document after a `---`; one `---` at the top is fine), with no anchors, aliases, merge keys (`<<`) or tags, and each key written once in its keys and values.
 
 ## Reading mistakes
 

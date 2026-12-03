@@ -131,9 +131,14 @@ func TestLatestRebuild(t *testing.T) {
 	want := filepath.Join("<tmp>", "dir", "mine", "page.html") +
 		`:2:75: executing "page.html" at <.Data.nope.x>: map has no entry for key "nope"` + "\n" +
 		filepath.Join("<tmp>", "store", "m", "<source>", "data.yaml") +
-		": " + i18n.EnglishCatalog().Msg("store_rebuild_kept", "m")
+		": " + i18n.EnglishCatalog().Msg("store_rebuild_kept_placed", "m", "m.yaml", "p")
 	if got != want {
 		t.Errorf("rebuild told\n%s\nwant\n%s", got, want)
+	}
+	// Beside its mistakes, what the pages came to
+	var came store.Rebuilt
+	if err := json.Unmarshal(w.Body.Bytes(), &came); err != nil || len(came.Changed) != 0 || came.Same != 0 || came.Kept != 1 {
+		t.Errorf("rebuild came to %+v, %v; want the page kept", came, err)
 	}
 }
 
@@ -157,7 +162,7 @@ func TestLatestRebuildUnknownField(t *testing.T) {
 	if got := s.cfg.Store.ReadMeta("m").Source; got != before {
 		t.Errorf("rebuild {x} drew the page again: %s, was %s", got, before)
 	}
-	if w := api(t.Context(), t, h, http.MethodPost, "/api/rebuild", "{}"); w.Code != http.StatusNoContent {
+	if w := api(t.Context(), t, h, http.MethodPost, "/api/rebuild", "{}"); w.Code != http.StatusOK {
 		t.Fatalf("rebuild = %d %s", w.Code, w.Body)
 	}
 	if s.cfg.Store.ReadMeta("m").Source == before {

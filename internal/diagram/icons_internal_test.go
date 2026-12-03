@@ -274,7 +274,7 @@ func labelsOn(g *graph, l *layout) string {
 			continue
 		}
 		if !slices.ContainsFunc(l.labels, func(r rect) bool {
-			return (r.what == `label "`+e.Label["en"]+`"` || r.what == `label "`+e.Label["ja"]+`"`) &&
+			return r.what == labelWho(l.paths[k].what, e.Label, labelClass(false)) &&
 				slices.ContainsFunc(l.paths[k].segs, func(s seg) bool { return onRun(r, s) })
 		}) {
 			return "the label of " + l.paths[k].what + " is not on a run of it"

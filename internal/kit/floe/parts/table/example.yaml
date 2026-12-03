@@ -1,0 +1,17 @@
+template: report
+lang: en
+title: 'Moving the wiki'
+sections:
+  - parts:
+      - table:
+          columns:
+            - Risk
+            - Likelihood
+            - { title: Pages, num: true }
+            - 'What we do ([a check](/a/linkcheck/), `linkcheck`)'
+            - State
+          rows:
+            - ['Broken links', High, '120', 'A link check after the copy', { pill: watching, tone: warn }]
+            - ['Lost attachments', Low, '8', 'Keep the old host for **a month**', { pill: covered, tone: good }]
+            - ['Slow search', Unknown, '-', 'Rebuild the index on `Sunday`', { pill: open }]
+            - ['New host', Low, '0', Nothing, { pill: ready, tone: accent }]

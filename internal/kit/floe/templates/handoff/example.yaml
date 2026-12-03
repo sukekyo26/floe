@@ -3,49 +3,49 @@
 # go in more.
 template: handoff
 lang: en
-title: 'Checkout redesign'
-date: '2030-05-14 18:00'
-from: Mina
-to: Kenji
-summary: 'The card form is done; the address form waits on one decision, and the tax rules (`tax_rules`) on the finance team.'
+title: 'Upgrading the order desk''s database to PostgreSQL 16'
+date: '2030-05-17 18:00'
+from: 'Yui Tanaka'
+to: 'Daichi Ito'
+summary: 'Staging runs on PostgreSQL 16; production waits on two decisions, and the slow-query check is 12 of 20 done.'
 asks:
-  - question: 'Ask for a phone number at checkout?'
-    options: [Always, 'Only for delivery', Never]
-    recommend: 'Only for delivery'
-    why: 'Couriers call when they cannot find the door; nobody else uses it'
-    by: Product
-  - question: 'Ship the new checkout behind a flag, or to everyone at once?'
-    by: 'Engineering lead'
-  - question: 'Keep the old card form for a release?'
-    options: ['One release', 'Remove it now']
-    decided: 'Remove it now'
+  - question: 'When to stop production for the upgrade, about 30 minutes?'
+    options: ['Saturday night', 'A weekday night']
+    recommend: 'Saturday night'
+    why: 'Sales operations do not enter orders on Saturday nights'
+    by: 'Aya Sato'
+  - question: 'How long to keep the backup taken just before the production upgrade?'
+    by: 'Daichi Ito'
+  - question: 'Go from 14 straight to 16, or through 15?'
+    options: ['Straight to 16', 'Through 15']
+    decided: 'Straight to 16'
 done:
-  - { what: 'Card form validation, with the error under each field', ref: '#412' }
-  - { what: 'Saved cards shown first', ref: '#415' }
-  - { what: 'A test for every **declined** card code' }
+  - { what: 'Staging upgraded to PostgreSQL 16 with pg_upgrade on 2030-05-09', ref: '#231' }
+  - { what: 'The app''s tests pass on 16', ref: '#234' }
+  - { what: 'A **full** backup of staging taken before its upgrade' }
 doing:
-  - who: Mina
-    what: 'Address form'
-    where: 'Half the fields; the postcode lookup is next'
+  - who: 'Daichi Ito (from Yui Tanaka)'
+    what: 'Checking the slow-query list against 16 on staging'
+    where: '12 of 20 queries checked; the order list''s queries are next'
     state: doing
-  - who: Sam
-    what: 'Tax rules for the new regions'
-    where: 'Waiting on the finance team''s table'
+  - who: 'Aya Sato'
+    what: 'The night production stops'
+    where: 'Waiting on sales operations to agree on the night'
     state: waiting
-  - who: Kenji
-    what: 'Payment errors in the staging environment'
-    where: 'The test card provider is down since noon'
+  - who: 'Daichi Ito (from Yui Tanaka)'
+    what: 'Timing the upgrade on a copy of production'
+    where: 'The spare server for the copy is not ready yet'
     state: blocked
 next:
-  - 'Finish the address form and its postcode lookup'
-  - 'Put the tax table in once finance sends it'
-  - 'Run the whole checkout on staging when the provider is back'
+  - 'Check the other 8 slow queries on staging'
+  - 'Write the steps for the production night, the backup first'
+  - 'Tell sales operations when the order desk stops, once the night is decided'
 notes:
-  - 'Staging uses the **test** card provider: real cards are refused there'
-  - 'The design for the address form changed on Monday; use the newest file'
+  - 'pg_upgrade goes from 14 to 16 in **one step**; there is no stop at 15'
+  - 'The database is stopped while pg_upgrade runs, so the order desk is down for that time'
 more:
   - heading: Links
     parts:
       - links:
-          - { title: 'Checkout designs', url: docs/checkout-designs.html, text: 'The newest screens' }
-          - { title: 'Release checklist', url: docs/release-checklist.html, text: 'What to check before shipping' }
+          - { title: 'Upgrade plan', url: docs/postgres-16-plan.html, text: 'The steps and who does each' }
+          - { title: 'Slow-query list', url: docs/slow-queries.html, text: 'The 20 queries and what each showed' }

@@ -61,7 +61,7 @@ export function ListRoute() {
         search={<SearchBox />}
         onFind={openFind}
         onHelp={() => {
-          openHelp('about');
+          openHelp('start');
         }}
         onSettings={openSettings}
       />

@@ -101,53 +101,76 @@ func TestUIDialogCloseWords(t *testing.T) { //nolint:paralleltest // the browser
 	})
 }
 
-// The help tells of each of the two screens in a part of its own, under a tab of its name: a sentence on the screen, then its words, the
-// project among them (the last on the page list, where it narrows the pages, the first on the task list, which is of one project), each
-// with its explanation. A word does not move to the other screen's part, and the project is explained as the screen uses it. Read as the
-// help opens on the list and on a task's page, in each language.
+// The help's section of each screen, under the screen's name: a sentence on the screen, then one table of what the screen does
+// that is not seen on it and of its words, the project among them (the last on the page list but tags, where it narrows the pages,
+// the first of the words on the task list, which is of one project), each with its explanation, the project explained as the
+// screen uses it. Read from the list and from a task's page, in each
+// language.
 func TestUIHelpSections(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	inEveryLanguage(t, func(t *testing.T, lang i18n.Lang, msg func(string, ...any) string) {
 		t.Helper()
 
 		s, screens := wordsSite(t, lang)
+		wants := map[string]struct {
+			said    []string
+			project string
+			tab     string
+		}{
+			screens[0]: {
+				said: []string{
+					"¶ " + msg("ui_help_pages_text"), msg("ui_help_bulk"), msg("ui_add_link_short"),
+					msg("ui_view_new"), msg("ui_view_favorites"), msg("ui_state_archived"), msg("ui_project"), msg("ui_tags"),
+				},
+				project: msg("ui_help_project_pages_text"), tab: msg("ui_screen_pages"),
+			},
+			screens[1]: {
+				said: []string{
+					"¶ " + msg("ui_help_tasks_text"), msg("ui_help_task_page"),
+					msg("ui_project"), msg("ui_help_task"), msg("ui_help_task_urls"), msg("ui_help_state"), msg("ui_task_category"), msg("ui_pins"), msg("ui_help_children"),
+				},
+				project: msg("ui_help_project_tasks_text"), tab: msg("ui_screen_tasks"),
+			},
+		}
 		for _, path := range screens[:2] {
 			openScreen(s.b, path)
 			s.b.eval("document.getElementById('keys-open').click()")
 			s.b.until("the help", "document.getElementById('keys').open")
+			section := map[string]string{screens[0]: "pages", screens[1]: "tasks"}[path]
+			s.b.eval("document.querySelector('#keys [data-help=" + section + "]').click()")
+			s.b.until("the section", "document.getElementById('help-"+section+"').offsetParent !== null")
 			var got struct {
-				Said, Projects, Tabs []string
-				Empty                int
+				Said, Projects []string
+				Tab            string
+				Empty          int
 			}
 			if err := json.Unmarshal([]byte(s.b.eval(`(() => {
 				const said = [], projects = [];
 				let empty = 0;
-				for (const e of document.querySelectorAll('#help-about p, #help-about dt, #help-about dd')) {
+				const panel = document.querySelector('#keys [role=tabpanel]:not([hidden])');
+				for (const e of panel.querySelectorAll('p, dt, dd')) {
 					const words = e.textContent.trim();
 					if (e.tagName === 'P') said.push('¶ ' + words);
 					else if (e.tagName === 'DT') said.push(words);
 					else if (!words) empty++;
 					else if (said.at(-1) === `+js(msg("ui_project"))+`) projects.push(words);
 				}
-				const tabs = [...document.querySelectorAll('#keys [data-help=about] span')].map((s) => s.textContent.trim());
-				return JSON.stringify({ said, projects, tabs, empty });
+				const tab = document.querySelector('#keys [role=tab][aria-selected=true]').textContent.trim();
+				return JSON.stringify({ said, projects, tab, empty });
 			})()`)), &got); err != nil {
 				t.Fatal(err)
 			}
-			want := []string{
-				"¶ " + msg("ui_help_pages_text"), msg("ui_view_new"), msg("ui_view_favorites"), msg("ui_state_archived"), msg("ui_project"),
-				"¶ " + msg("ui_help_tasks_text"), msg("ui_project"), msg("ui_help_task"), msg("ui_help_state"), msg("ui_task_category"), msg("ui_pins"),
-			}
-			if !slices.Equal(got.Said, want) {
-				t.Errorf("%s: the help says %q, want %q", path, got.Said, want)
+			want := wants[path]
+			if !slices.Equal(got.Said, want.said) {
+				t.Errorf("%s: the help says %q, want %q", path, got.Said, want.said)
 			}
 			if got.Empty > 0 {
 				t.Errorf("%s: %d words of the help have no explanation", path, got.Empty)
 			}
-			if want := []string{msg("ui_help_project_pages_text"), msg("ui_help_project_tasks_text")}; !slices.Equal(got.Projects, want) {
-				t.Errorf("%s: the project is explained as %q, want %q", path, got.Projects, want)
+			if !slices.Equal(got.Projects, []string{want.project}) {
+				t.Errorf("%s: the project is explained as %q, want %q", path, got.Projects, want.project)
 			}
-			if want := []string{msg("ui_help_about_pages"), msg("ui_help_about_tasks")}; !slices.Equal(got.Tabs, want) {
-				t.Errorf("%s: the help's tab is named %q, want %q", path, got.Tabs, want)
+			if got.Tab != want.tab {
+				t.Errorf("%s: the help's section is named %q, want %q", path, got.Tab, want.tab)
 			}
 		}
 	})

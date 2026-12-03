@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"floe/internal/bom"
+	"floe/internal/i18n"
 	"floe/internal/rules"
 	"floe/internal/schema"
 	"floe/internal/usererr"
@@ -18,20 +19,32 @@ import (
 
 // Part is a part read: what draws an item of its schema.
 type Part struct {
-	name    string
-	dir     string // as its mistakes name it
-	looks   []taken
-	marks   taken // part.yaml's marks:, its name none for none
-	css     []byte
-	hasCSS  bool
-	checks  *rules.Checks // nil for none
-	words   words
-	pages   pages // nil without a part.html
-	pageSrc []byte
-	unread  []string         // the files of its directory it does not read, for the check of what it holds
-	schema  *schema.Compiled // its schema as a root
-	files   []Source         // the files of partFiles it read, for floe part show
+	name     string
+	dir      string // as its mistakes name it
+	looks    []taken
+	marks    taken // part.yaml's marks:, its name none for none
+	css      []byte
+	hasCSS   bool
+	checks   *rules.Checks // nil for none
+	words    words
+	pages    pages // nil without a part.html
+	pageSrc  []byte
+	unread   []string         // the files of its directory it does not read, for the check of what it holds
+	schema   *schema.Compiled // its schema as a root
+	examples examples
+	assets   assets
+	files    []Source // the files of partFiles it read, for floe part show
 }
+
+// Examples returns the examples of p, English first, each with the file its mistakes name.
+func (p *Part) Examples() []Example { return p.examples.all() }
+
+// ExampleIn returns the example of p in lang, else its English one; false for neither.
+func (p *Part) ExampleIn(lang i18n.Lang) (Example, bool) { return p.examples.in(lang) }
+
+// Images returns the files of the assets/ of p by their path from p's directory (assets/…), as its example names
+// them (assets.images).
+func (p *Part) Images() (map[string][]byte, error) { return p.assets.images() }
 
 // taken is a name a part.yaml writes, a look it takes or its marks:, and where it writes it.
 type taken struct {
@@ -281,7 +294,10 @@ func (k *Kit) readShared(d Dir, name string) error {
 
 // The files a part and a look read, in the order floe part show prints them: what a data file may hold first.
 var (
-	partFiles = []string{"schema.json", "checks.yaml", "part.yaml", "part.html", "part.css", "words.yaml"}
+	partFiles = slices.Concat(
+		[]string{"schema.json", "checks.yaml"}, exampleFiles(),
+		[]string{"part.yaml", "part.html", "part.css", "words.yaml", "assets/"},
+	)
 	lookFiles = []string{"part.yaml", "part.css"}
 )
 
@@ -331,6 +347,14 @@ func (k *Kit) readPart(d Dir, name string) error {
 	if failed := found.Add(err); failed != nil {
 		return failed
 	}
+	read, err := readExamples(d, name, func(file string) string { return under(dir, file) })
+	if err != nil {
+		return err
+	}
+	a, err := readAssets(d, name)
+	if failed := found.Add(err); failed != nil {
+		return failed
+	}
 	if found != nil {
 		return found.Sorted().Err()
 	}
@@ -341,7 +365,7 @@ func (k *Kit) readPart(d Dir, name string) error {
 	}
 	k.parts[name] = &Part{
 		name: name, dir: dir, looks: looks, marks: marks, css: css, hasCSS: hasCSS, checks: checks, words: w, pages: ps,
-		pageSrc: pageSrc, unread: unread, schema: nil,
+		pageSrc: pageSrc, unread: unread, schema: nil, examples: read, assets: a,
 		files: inOrder(partFiles, d),
 	}
 	return nil

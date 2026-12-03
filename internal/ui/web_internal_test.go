@@ -126,6 +126,35 @@ func TestLinksOfAShape(t *testing.T) {
 	}
 }
 
+// TestMistakesInNoteBox keeps a mistake said in components/note-box.tsx, the mistake's box with its mark: a red ground,
+// red words or a role="alert" written elsewhere is one said another way. The others: a field's refusal under it, red
+// words alone (a box there would say it twice over a field's own checks), and what is no mistake: a dangerous action's
+// red (a button, an icon button armed to delete), the server's unreached mark, and the settings' theme gone, a word in
+// the line of the theme now.
+// LIMIT: the texts alone are looked for, by file: red words of a mistake added to a file listed here pass, and so does a
+// colour's variable written as it is (bg-[var(--color-danger-soft)]). Read the classes' tree if one comes to be written.
+func TestMistakesInNoteBox(t *testing.T) {
+	t.Parallel()
+
+	sources := webSources(t)
+	for _, tt := range []struct {
+		text string
+		want []string
+	}{
+		{"bg-danger-soft", []string{"components/icon-button.tsx", "components/note-box.tsx"}},
+		{"text-danger", []string{
+			"components/button.tsx", "components/fields.ts", "components/icon-button.tsx", "components/note-box.tsx",
+			"components/server-state.tsx", "components/toasts.tsx", "features/settings/components/settings-dialog.tsx",
+		}},
+		{`role="alert"`, nil},
+		{"'alert'", []string{"components/note-box.tsx"}},
+	} {
+		if got := namedIn(sources, tt.text); !slices.Equal(got, tt.want) {
+			t.Errorf("%s is written in %v, want %v: a mistake is a NoteBox of tone mistake", tt.text, got, tt.want)
+		}
+	}
+}
+
 var gallery = flag.String("gallery", "", "write web/gallery/boot.json, the gallery's boot values, in this language (ja, en)")
 
 // TestGalleryBoot is no test: with -gallery it writes the boot values the gallery is served with (just web-gallery), a

@@ -1,0 +1,18 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - diagram:
+          title: '旧サーバーから新しいホストへのページの移行'
+          parts:
+            - graph:
+                x: 20
+                y: 20
+                nodes:
+                  - icon: { name: old, icon: lucide/server, label: '旧サーバー（読み取り専用）' }
+                  - box: { name: copy, tone: accent, rows: ['ページをコピー'] }
+                  - icon: { name: new, icon: lucide/server, tone: good, label: '新しいホスト' }
+                edges:
+                  - { from: old, to: copy }
+                  - { from: copy, to: new }

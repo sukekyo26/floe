@@ -28,6 +28,7 @@ func TestDiagram(t *testing.T) {
 		"n.yaml": "~\n",
 		"w.yaml": "# a spec\nwidth: 100\n",
 		"s.yaml": "source: true\nexample: flow\n",
+		"p.yaml": "width: 200\nheight: 100\ntitle: P\nparts:\n  - box: { x: 10, y: 10, rows: [P] }\n",
 		"o.yaml": "title: O\nparts:\n  - box: { name: a, x: 10, y: 10, rows: [A] }\n  - box: { name: b, x: 12, y: 12, rows: [B] }\n",
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(src), 0o600); err != nil {
@@ -44,7 +45,7 @@ func TestDiagram(t *testing.T) {
 	}
 	// What Inspect tells of a diagram the checks refuse does not come out here: nothing is drawn until all are fixed.
 	code, page0, errs := runIn(dir, env, "diagram", "render", "--no-assets", "a.yaml", "o.yaml")
-	if want := "o.yaml:4:5: box \"a\" overlaps box \"b\"\n"; code != 1 || page0 != "" || errs != want {
+	if want := "o.yaml:4:5: box \"a\" overlaps box \"b\" on y, spanning 10 to 39 and 12 to 41\n"; code != 1 || page0 != "" || errs != want {
 		t.Errorf("render of a right spec and a wrong one = %d, %q, %q, want %q", code, page0, errs, want)
 	}
 	t.Run("mistakes", func(t *testing.T) {
@@ -86,6 +87,29 @@ func TestDiagram(t *testing.T) {
 	if lines := strings.Split(strings.TrimSpace(out), "\n"); len(lines) != 16 || !strings.HasPrefix(lines[0], "architecture\t") {
 		t.Errorf("example = %q, want 16 kinds", out)
 	}
+	t.Run("page", func(t *testing.T) {
+		t.Parallel()
+		_, fragment, _ := runIn(dir, env, "diagram", "render", "--lang", "ja", "a.yaml", "p.yaml")
+		assets, _, _ := strings.Cut(fragment, "<div")
+		_, diagrams, _ := runIn(dir, env, "diagram", "render", "--no-assets", "--lang", "ja", "a.yaml", "p.yaml")
+		got, page, told := runIn(dir, env, "diagram", "render", "--page", "--lang", "ja", "a.yaml", "p.yaml")
+		head, body, found := strings.Cut(page, "</head>\n<body>\n")
+		if got != 0 || told != "" || !found || !strings.HasPrefix(head, "<!doctype html>\n<html lang=\"ja\">\n<head>\n") ||
+			!strings.Contains(head, `<meta charset="utf-8">`) || !strings.Contains(head, `<meta name="viewport"`) ||
+			!strings.HasSuffix(head, strings.TrimSuffix(assets, "\n")+"\n") || body != diagrams+"</body>\n</html>\n" ||
+			strings.Count(page, "<html") != 1 || strings.Count(page, `<div class="floe-zoom"`) != 2 {
+			t.Errorf("render --page = %d, %q, %q, want one page, the assets in its head and the diagrams in its body", got, page, told)
+		}
+		if _, page, _ := runIn(dir, env, "diagram", "render", "--page", "--lang", `"><x`, "a.yaml"); !strings.Contains(page, `<html lang="&#34;&gt;&lt;x">`) {
+			t.Errorf("render --page of a lang to escape = %q", page)
+		}
+		if wrong, page, _ := runIn(dir, env, "diagram", "render", "--page", "a.yaml", "o.yaml"); wrong != 1 || page != "" {
+			t.Errorf("render --page of a wrong spec = %d, %q, want nothing", wrong, page)
+		}
+		if usage, _, said := runIn(dir, env, "diagram", "render", "--page", "--no-assets", "a.yaml"); usage != 2 || !strings.Contains(said, "run floe --help") {
+			t.Errorf("render --page --no-assets = %d, %q, want a usage mistake", usage, said)
+		}
+	})
 	if _, er, _ := runIn(dir, env, "diagram", "example", "er"); !strings.Contains(er, `ja: 'ページ（meta.json）'`) {
 		t.Errorf("example er = %q, want it with its Japanese", er)
 	}
@@ -158,19 +182,19 @@ func TestInspectData(t *testing.T) {
 			[]string{"keysbad.yaml"},
 			1,
 			"keysbad.yaml:3:1: diagram \"T\" 80x61\nbox \"a\" 10,10 48x29\nbox \"b\" 12,12 48x29\nkeysbad.yaml:8:1: diagram \"M\" 80x61\nbox \"a\" 10,10 48x29\nbox \"b\" 12,12 48x29\n",
-			"keysbad.yaml:7:7: box \"a\" overlaps box \"b\"\nkeysbad.yaml:12:7: box \"a\" overlaps box \"b\"\n",
+			"keysbad.yaml:7:7: box \"a\" overlaps box \"b\" on y, spanning 10 to 39 and 12 to 41\nkeysbad.yaml:12:7: box \"a\" overlaps box \"b\" on y, spanning 10 to 39 and 12 to 41\n",
 		},
 		{
 			"a spec the checks refuse",
 			[]string{"over.yaml"},
 			1,
-			"over.yaml: diagram \"O\" 80x61\nbox \"a\" 10,10 48x29\nbox \"b\" 12,12 48x29\n", "over.yaml:4:5: box \"a\" overlaps box \"b\"\n",
+			"over.yaml: diagram \"O\" 80x61\nbox \"a\" 10,10 48x29\nbox \"b\" 12,12 48x29\n", "over.yaml:4:5: box \"a\" overlaps box \"b\" on y, spanning 10 to 39 and 12 to 41\n",
 		},
 		{
 			"a page's diagram the checks refuse",
 			[]string{"overpage.yaml"},
 			1,
-			"overpage.yaml:7:9: diagram \"O\" 80x61\nbox \"a\" 10,10 48x29\nbox \"b\" 12,12 48x29\n", "overpage.yaml:11:15: box \"a\" overlaps box \"b\"\n",
+			"overpage.yaml:7:9: diagram \"O\" 80x61\nbox \"a\" 10,10 48x29\nbox \"b\" 12,12 48x29\n", "overpage.yaml:11:15: box \"a\" overlaps box \"b\" on y, spanning 10 to 39 and 12 to 41\n",
 		},
 		{"a shape gets no layout", []string{"shape.yaml"}, 1, "", "shape.yaml:3:5: additional properties 'boxx' not allowed\n"},
 		{
@@ -184,7 +208,7 @@ func TestInspectData(t *testing.T) {
 			[]string{"over.yaml", "goodpage.yaml", "good.yaml"},
 			1,
 			"over.yaml: diagram \"O\" 80x61\nbox \"a\" 10,10 48x29\nbox \"b\" 12,12 48x29\ngoodpage.yaml:7:9: diagram \"Right\" 78x59\nbox \"a\" 10,10 48x29\ngood.yaml: diagram \"G\" 78x59\nbox \"k\" 10,10 48x29\n",
-			"over.yaml:4:5: box \"a\" overlaps box \"b\"\n",
+			"over.yaml:4:5: box \"a\" overlaps box \"b\" on y, spanning 10 to 39 and 12 to 41\n",
 		},
 		{"a page of no diagram", []string{"none.yaml"}, 0, "", ""},
 		{"a mistake off the diagrams stops it", []string{"other.yaml"}, 1, "", "other.yaml:7:16: additional properties 'textt' not allowed\n"},

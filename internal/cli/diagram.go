@@ -2,6 +2,7 @@ package cli
 
 import (
 	"errors"
+	"html/template"
 	"slices"
 	"strings"
 	"sync"
@@ -23,7 +24,6 @@ func (a *app) diagramCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "diagram",
 		Short: "Draw diagrams from specs of parts on a canvas",
-		Args:  cobra.NoArgs,
 	}
 	const short = "Print how to write a diagram, by hand or as a graph, so that floe does not refuse it"
 	guide := a.docGuideCmd(short, docs.DiagramGuide)
@@ -32,24 +32,26 @@ func (a *app) diagramCmd() *cobra.Command {
 }
 
 func (a *app) diagramRenderCmd() *cobra.Command {
-	var noAssets bool
+	var noAssets, page bool
 	var lang string
 	cmd := &cobra.Command{
 		Use:   "render <spec.yaml>...",
-		Short: "Check diagram specs and print them as one HTML fragment of inline SVG",
-		Long: `Check each spec and print the diagrams, in order, as one HTML fragment of inline SVG to paste
-into a page, their text in the language of --lang (en when left out). A spec is checked against
-the diagram's schema, then laid out once for every language its text is written in and checked:
-overflowing text, overlaps, edges through boxes, crossings … (frames may cross one another, and a
-frame's label is held to the frame's width, not its height or a canvas written). Every mistake of every
-spec is printed as file:line:column: message (file: message for one of the whole spec, such as a
-key it lacks), and nothing is drawn until all are fixed. A width or height left out is as far as
-what is drawn reaches, and 20 more; raw SVG is not measured, so write both with a raw part.
-An icon part takes the icons of lucide, built into floe, and of the sets floe icons fetch <set> keeps.
+		Short: "Check diagram specs and print them as inline SVG, in one HTML fragment or, with --page, a page",
+		Long: `Check each spec and print the diagrams, in order, as inline SVG: one HTML fragment to paste into a
+page, or with --page a page of its own, their text in the language of --lang (en when left out). A
+spec is checked against the diagram's schema, then laid out once for every language its text is
+written in and checked: overflowing text, overlaps, edges through boxes, crossings … (frames may
+cross one another, and a frame's label is held to the frame's width, not its height or a canvas
+written). Every mistake of every spec is printed as file:line:column: message (file: message for one
+of the whole spec, such as a key it lacks), and nothing is drawn until all are fixed. A width or
+height left out is as far as what is drawn reaches, and 20 more; raw SVG is not measured, so write
+both with a raw part. An icon part takes the icons of lucide, built into floe, and of the sets floe
+icons fetch <set> keeps.
 
 The fragment starts with the diagrams' style and the script that zooms them (once per page is
-enough; more does no harm). --no-assets leaves them out. floe diagram guide says how to write a
-spec.`,
+enough; more does no harm). --no-assets leaves them out. --page prints them as a whole page, with a
+doctype, a charset, a viewport and the lang of --lang, to open as it is; it is not taken with
+--no-assets. floe diagram guide says how to write a spec.`,
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
 			svgs, err := a.diagrams(args, lang, "cli_wants_spec", diagramOf)
@@ -57,18 +59,28 @@ spec.`,
 				return err
 			}
 			out := strings.Join(svgs, "\n")
-			if !noAssets {
-				head, err := diagramAssets()
-				if err != nil {
-					return err
-				}
-				out = head + "\n" + out
+			if noAssets {
+				a.print("%s", out)
+				return nil
 			}
-			a.print("%s", out)
+			head, err := diagramAssets()
+			if err != nil {
+				return err
+			}
+			if page {
+				// The zoom script waits for the page to be read, so it may stand in the head before the diagrams.
+				head = "<!doctype html>\n<html lang=\"" + template.HTMLEscapeString(lang) + "\">\n<head>\n" +
+					"<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n" +
+					head + "\n</head>\n<body>"
+				out += "\n</body>\n</html>"
+			}
+			a.print("%s", head+"\n"+out)
 			return nil
 		},
 	}
 	cmd.Flags().BoolVar(&noAssets, "no-assets", false, "print the diagrams without their style and zoom script")
+	cmd.Flags().BoolVar(&page, "page", false, "print the diagrams as a page to open as it is, its lang that of --lang")
+	cmd.MarkFlagsMutuallyExclusive("page", "no-assets")
 	cmd.Flags().StringVar(&lang, "lang", "en", "the language to write the diagrams' text in, as a tag (en, ja)")
 	return cmd
 }

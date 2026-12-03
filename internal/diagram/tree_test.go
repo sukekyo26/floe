@@ -151,7 +151,141 @@ edge "A"→"L" M108,44.5 H68
 	}
 }
 
-// A tree's mistakes are at its nodes, as those of boxes and edges are at the parts.
+// Two nodes of one text and no name read alike: a box written by hand over both, told at the box, is told once when
+// they span alike on the axis told, and twice when they do not (LIMIT in tell).
+func TestTreeTwinsTold(t *testing.T) {
+	t.Parallel()
+
+	twins := "  - tree:\n      x: 200\n      y: 10\n      root:\n        rows: [A]\n        children:\n          - rows: [S]\n          - rows: [S]\n"
+	for _, tt := range []struct{ box, want string }{
+		{
+			"{ x: 150, y: 80, w: 100, h: 29, rows: [S] }",
+			`s.yaml:13:5: box "S" overlaps box "S" on y, spanning 79 to 108 and 80 to 109`,
+		},
+		{
+			"{ x: 180, y: 70, w: 41, h: 50, rows: [S] }",
+			`s.yaml:13:5: box "S" overlaps box "S" on x, spanning 140 to 188 and 180 to 221` + "\n" +
+				`s.yaml:13:5: box "S" overlaps box "S" on x, spanning 212 to 260 and 180 to 221`,
+		},
+	} {
+		if _, told := draw(t, head+twins+"  - box: "+tt.box+"\n", inspect); told != tt.want {
+			t.Errorf("a box %s over two nodes S: told\n%s\nwant\n%s", tt.box, told, tt.want)
+		}
+	}
+}
+
+// What a tree laid out off the canvas is told at the tree, as one, on each axis: where it all spans, and the x or y
+// that brings it in (open: with the canvas's size left out; low: off the start; high: off the end, or a canvas grown
+// to it; long: longer than the canvas, the size and the x or y that leave 20 at each end). A part written by hand
+// beside it is told itself. Written as told, each number brings the tree in.
+func TestTreeOutside(t *testing.T) {
+	t.Parallel()
+
+	abc := "root: { rows: [A], children: [{ rows: [B] }, { rows: [C] }] }"
+	tree := func(x, y string) string { return "  - tree: { x: " + x + ", y: " + y + ", " + abc + " }\n" }
+	// A tree of a root alone, 72 wide, at an x of 3 decimals: the numbers are of the layout, not of inspect's 2.
+	root := func(x string) string { return "  - tree: { x: " + x + ", y: 10, root: { rows: [Root] } }\n" }
+	for _, tt := range []struct {
+		name, src, want string
+		mended          []string // each brings the tree in
+	}{
+		{
+			"the width left out, off the left",
+			"title: T\nparts:\n" + tree("20", "10"),
+			`s.yaml:3:5: the tree sticks out of the 100x128 canvas on x, spanning -40 to 80: set the tree's x to 60 or more`,
+			[]string{"title: T\nparts:\n" + tree("60", "10"), "title: T\nparts:\n" + tree("500", "10")},
+		},
+		{
+			"off the left",
+			"title: T\nwidth: 150\nheight: 150\nparts:\n" + tree("30", "10"),
+			`s.yaml:5:5: the tree sticks out of the 150x150 canvas on x, spanning -30 to 90: set the tree's x to a number from 60 to 90`,
+			[]string{"title: T\nwidth: 150\nheight: 150\nparts:\n" + tree("60", "10"), "title: T\nwidth: 150\nheight: 150\nparts:\n" + tree("90", "10")},
+		},
+		{
+			"off the right",
+			"title: T\nwidth: 140\nheight: 150\nparts:\n" + tree("90", "10"),
+			`s.yaml:5:5: the tree sticks out of the 140x150 canvas on x, spanning 30 to 150: ` +
+				`set the tree's x to a number from 60 to 80, or widen the canvas's width to 150 or more (or leave the width out)`,
+			[]string{
+				"title: T\nwidth: 140\nheight: 150\nparts:\n" + tree("60", "10"), "title: T\nwidth: 140\nheight: 150\nparts:\n" + tree("80", "10"),
+				"title: T\nwidth: 150\nheight: 150\nparts:\n" + tree("90", "10"), "title: T\nheight: 150\nparts:\n" + tree("90", "10"),
+			},
+		},
+		{
+			"longer than the canvas",
+			"title: T\nwidth: 100\nheight: 150\nparts:\n" + tree("20", "10"),
+			`s.yaml:5:5: the tree sticks out of the 100x150 canvas on x, spanning -40 to 80, 120 long, too long for the canvas's 100: ` +
+				`widen the canvas's width to 160 (or leave the width out), and set the tree's x to 80, 20 off each end`,
+			[]string{"title: T\nwidth: 160\nheight: 150\nparts:\n" + tree("80", "10"), "title: T\nheight: 150\nparts:\n" + tree("80", "10")},
+		},
+		{
+			// Each axis by its own size: the width written, the height left out.
+			"the width written, the height left out",
+			"title: T\nwidth: 100\nparts:\n" + tree("20", "-10"),
+			"s.yaml:4:5: the tree sticks out of the 100x108 canvas on x, spanning -40 to 80, 120 long, too long for the canvas's 100: " +
+				"widen the canvas's width to 160 (or leave the width out), and set the tree's x to 80, 20 off each end\n" +
+				"s.yaml:4:5: the tree sticks out of the 100x108 canvas on y, spanning -10 to 88: set the tree's y to 0 or more",
+			[]string{"title: T\nwidth: 160\nparts:\n" + tree("80", "0")},
+		},
+		{
+			// As long as the canvas at inspect's numbers, but no x of hundredths brings it in (LIMIT in laidOutside).
+			"as long as the canvas, no x bringing it in",
+			"title: T\nwidth: 119.99\nheight: 150\nparts:\n" + tree("50.225", "10"),
+			`s.yaml:5:5: the tree sticks out of the 119.99x150 canvas on x, spanning -9.77 to 110.22, 119.99 long, too long for the canvas's 119.99: ` +
+				`widen the canvas's width to 160 (or leave the width out), and set the tree's x to 80, 20 off each end`,
+			[]string{"title: T\nwidth: 160\nheight: 150\nparts:\n" + tree("80", "10")},
+		},
+		{
+			"an x of 3 decimals",
+			"title: T\nwidth: 200\nheight: 60\nparts:\n" + root("33.015"),
+			`s.yaml:5:5: the tree sticks out of the 200x60 canvas on x, spanning -2.98 to 69.02: set the tree's x to a number from 36 to 164`,
+			[]string{"title: T\nwidth: 200\nheight: 60\nparts:\n" + root("36"), "title: T\nwidth: 200\nheight: 60\nparts:\n" + root("164")},
+		},
+		// As long as the canvas: the one x that brings it in.
+		{
+			"as long as the canvas, off the left",
+			"title: T\nwidth: 120\nheight: 150\nparts:\n" + tree("20", "10"),
+			`s.yaml:5:5: the tree sticks out of the 120x150 canvas on x, spanning -40 to 80: set the tree's x to 60`,
+			[]string{"title: T\nwidth: 120\nheight: 150\nparts:\n" + tree("60", "10")},
+		},
+		{
+			"as long as the canvas, off the right",
+			"title: T\nwidth: 120\nheight: 150\nparts:\n" + tree("70", "10"),
+			`s.yaml:5:5: the tree sticks out of the 120x150 canvas on x, spanning 10 to 130: ` +
+				`set the tree's x to 60, or widen the canvas's width to 130 or more (or leave the width out)`,
+			[]string{"title: T\nwidth: 120\nheight: 150\nparts:\n" + tree("60", "10"), "title: T\nwidth: 130\nheight: 150\nparts:\n" + tree("70", "10")},
+		},
+		{
+			"two trees",
+			"title: T\nwidth: 100\nparts:\n" + tree("20", "10") + "  - tree:\n      x: 90\n      y: 150\n      root: { rows: [D], children: [{ rows: [E] }] }\n",
+			"s.yaml:4:5: the tree sticks out of the 100x268 canvas on x, spanning -40 to 80, 120 long, too long for the canvas's 100: " +
+				"widen the canvas's width to 160 (or leave the width out), and set the tree's x to 80, 20 off each end\n" +
+				"s.yaml:5:5: the tree sticks out of the 100x268 canvas on x, spanning 66 to 114: " +
+				"set the tree's x to a number from 24 to 76, or widen the canvas's width to 114 or more (or leave the width out)",
+			nil,
+		},
+		{
+			"a tree and a box by hand",
+			"title: T\nwidth: 100\nparts:\n" + tree("20", "10") + "  - box: { x: 70, y: 150, w: 60, rows: [H] }\n",
+			"s.yaml:4:5: the tree sticks out of the 100x199 canvas on x, spanning -40 to 80, 120 long, too long for the canvas's 100: " +
+				"widen the canvas's width to 160 (or leave the width out), and set the tree's x to 80, 20 off each end\n" +
+				`s.yaml:5:5: box "H" sticks out of the 100x199 canvas on x, spanning 70 to 130`,
+			nil,
+		},
+	} {
+		if _, told := draw(t, tt.src, inspect); told != tt.want {
+			t.Errorf("%s: told\n%s\nwant\n%s", tt.name, told, tt.want)
+		}
+		for _, src := range tt.mended {
+			if _, told := draw(t, src, inspect); told != "" {
+				t.Errorf("%s, mended as told:\n%s\ntold\n%s", tt.name, src, told)
+			}
+		}
+	}
+}
+
+// A tree's mistakes are at its nodes, as those of boxes and edges are at the parts; but one of its node or edge off
+// the canvas, at the tree (TestTreeOutside).
 func TestTreeMistakes(t *testing.T) {
 	t.Parallel()
 
@@ -165,25 +299,29 @@ func TestTreeMistakes(t *testing.T) {
 			`s.yaml:9:7: the name "a" is given before: give each part, row and node its own name`,
 		},
 		// A tree's node and a box written by hand: at the box, which its writer moves, written after the tree or before.
-		// Two nodes of one text and no name read alike, and told at the one box, both mistakes are told once (LIMIT in
-		// tell).
 		{
-			"  - tree:\n      x: 200\n      y: 10\n      root:\n        rows: [A]\n        children:\n          - rows: [S]\n          - rows: [S]\n  - box: { x: 150, y: 80, rows: [S] }\n",
-			`s.yaml:13:5: box "S" overlaps box "S"`,
+			"  - tree:\n      x: 200\n      y: 10\n      root:\n        rows: [A]\n        children:\n          - rows: [S]\n          - rows: [T]\n  - box: { x: 150, y: 80, rows: [S] }\n",
+			`s.yaml:13:5: box "S" overlaps box "S" on y, spanning 79 to 108 and 80 to 109`,
 		},
 		{
 			"  - box: { x: 150, y: 80, rows: [S] }\n  - tree:\n      x: 200\n      y: 10\n      root:\n        rows: [A]\n        children:\n          - rows: [S]\n          - rows: [T]\n",
-			`s.yaml:5:5: box "S" overlaps box "S"`,
+			`s.yaml:5:5: box "S" overlaps box "S" on y, spanning 80 to 109 and 79 to 108`,
 		},
 		// A node with no name is named by its widest text, its box and its edges alike.
 		{
 			"  - tree:\n      x: 200\n      y: 10\n      root:\n        rows: [{ en: Top, ja: \"いちばん上の節\" }]\n        children:\n          - rows: [{ en: Kid, ja: \"子の節\" }]\n" +
 				"  - box: { name: b, x: 180, y: 50, w: 60, h: 30, rows: [b] }\n",
-			`s.yaml:12:5: edge "いちばん上の節"→"子の節" runs through box "b"; move one of them, or go round it by via`,
+			`s.yaml:12:5: edge "いちばん上の節"→"子の節" runs through box "b"; move one of them, or, if the edge running through is written by hand, go round it by via`,
+		},
+		// Two trees' edges crossing: told at the tree written last, to move one; neither takes crossing.
+		{
+			"  - tree: { x: 300, y: 20, root: { rows: [A], children: [{ rows: [B] }] } }\n" +
+				"  - tree: { x: 242, y: 54.5, direction: right, root: { rows: [C], children: [{ rows: [D] }] } }\n",
+			`s.yaml:6:5: edge "A"→"B" crosses edge "C"→"D" at 300,69; move the tree or graph that laid out one of them, by its x and y`,
 		},
 		{
 			"  - tree:\n      x: 20\n      y: 10\n      root:\n        rows: [A]\n        children:\n          - rows: [B]\n          - rows: [Wide child]\n",
-			`s.yaml:11:13: edge "A"→"B" sticks out of the 400x200 canvas`,
+			`s.yaml:5:5: the tree sticks out of the 400x200 canvas on x, spanning -76 to 116: set the tree's x to a number from 96 to 304`,
 		},
 		{
 			"  - tree: { x: 200, y: 10, root: { rows: [A] } }\n  - edge: { from: [10, 10], to: nope }\n",
@@ -201,7 +339,7 @@ func TestTreeMistakes(t *testing.T) {
 		},
 		{
 			"  - tree:\n      x: 10\n      y: 10\n      direction: right\n      root: { rows: [R] }\n      left:\n        - rows: [L]\n          children:\n            - rows: [Long node past the bottom of the canvas, b, c, d, e, f, g, h, i, j, k, l]\n",
-			`s.yaml:13:15: box "Long node past the bottom of the canvas" sticks out of the 400x200 canvas`,
+			`s.yaml:5:5: the tree sticks out of the 400x200 canvas on y, spanning 10 to 226, 216 long, too long for the canvas's 200: widen the canvas's height to 256 (or leave the height out), and set the tree's y to 20, 20 off each end`,
 		},
 		// A left node and a box written by hand: at the box, written before the tree or after.
 		{

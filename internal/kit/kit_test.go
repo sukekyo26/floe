@@ -116,12 +116,12 @@ func TestEntryFiles(t *testing.T) {
 		entries    func() []kit.Entry
 		name, want string
 	}{
-		{k.Parts, "code", "schema.json, part.html, part.css, words.yaml"},
-		{k.Parts, "bars", "schema.json, part.yaml, part.html, part.css"},
+		{k.Parts, "code", "schema.json, example.yaml, example.ja.yaml, part.html, part.css, words.yaml"},
+		{k.Parts, "bars", "schema.json, example.yaml, example.ja.yaml, part.yaml, part.html, part.css"},
 		{k.Parts, "panel", "part.yaml, part.css"},
 		{k.Parts, "tone", "tone.json"},
-		{k.Templates, "tech-spec", "schema.json, computed.yaml, example.yaml, page.html, page.css, words.yaml"},
-		{k.Themes, "retro", "theme.yaml, palette.css, base.css, markdown.css, band.css, bars.css, cards.css, cell.css, code.css, details.css, diagram.css, note.css, numbered.css, panel.css, stats.css, table.css, tabs.css, timeline.css, toc.css"},
+		{k.Templates, "tech-spec", "schema.json, computed.yaml, example.yaml, example.ja.yaml, page.html, page.css, words.yaml"},
+		{k.Themes, "retro", "theme.yaml, palette.css, base.css, markdown.css, band.css, bars.css, cards.css, cell.css, code.css, details.css, diagram.css, note.css, numbered.css, options.css, panel.css, stats.css, table.css, tabs.css, timeline.css, toc.css"},
 		{k.Themes, "ink", "theme.yaml, palette.css, markdown.css, cards.css, cell.css, code.css, note.css, panel.css, table.css"},
 	} {
 		if got := names(tt.entries(), tt.name); got != tt.want {
@@ -152,10 +152,10 @@ func TestFloeReport(t *testing.T) {
 		t.Fatal(err)
 	}
 	// report has no checks.yaml: a fence in a text part is warned of as it is drawn.
-	if !ok || r.Schema() == nil || r.Checks() != nil || page(t, r, "en") == nil || r.Example() == nil {
+	if !ok || r.Schema() == nil || r.Checks() != nil || page(t, r, "en") == nil || englishExample(r) == nil {
 		t.Fatalf("report = %+v", r)
 	}
-	d, err := doc.Read("example.yaml", r.Example(), "")
+	d, err := doc.Read("example.yaml", englishExample(r), "")
 	if err != nil {
 		t.Fatal(told(err))
 	}
@@ -775,8 +775,8 @@ func TestReadMarks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if bytes.HasPrefix(p.PageSource(), []byte(mark)) || !bytes.HasPrefix(m.Example(), []byte(mark)) {
-		t.Errorf("part.html %q, example.yaml %q: want the one without its mark, the other as written", p.PageSource(), m.Example())
+	if bytes.HasPrefix(p.PageSource(), []byte(mark)) || !bytes.HasPrefix(englishExample(m), []byte(mark)) {
+		t.Errorf("part.html %q, example.yaml %q: want the one without its mark, the other as written", p.PageSource(), englishExample(m))
 	}
 	for _, e := range slices.Concat(k.Parts(), k.Templates(), k.Themes()) {
 		for _, f := range e.Files {

@@ -1,0 +1,12 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - bars:
+          - { label: 'コピー済み', value: 1840, unit: 'ページ', tone: good }
+          - { label: '確認済み', value: 1200 }
+          - { label: '移行済み', value: 900, tone: accent }
+          - { label: '未処理', value: 400, tone: warn }
+          - { label: 'リンク切れ', value: 120, tone: bad }
+          - { label: 'スキップ', value: 60, tone: muted }

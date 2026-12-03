@@ -140,11 +140,33 @@ func TestRepositoryCheck(t *testing.T) {
 				t.Fatal(err)
 			}
 			code, _, stderr = run(dir, "repository", "check")
-			if code != 1 || strings.Count(stderr, "\n") != 1 || !strings.Contains(stderr, want[0]+" is missing") ||
-				!strings.Contains(stderr, "with floe repository render") {
+			if code != 1 || strings.Count(stderr, "\n") != 1 || !strings.Contains(stderr, want[0]) ||
+				strings.Contains(stderr, "floe repository render") {
 				t.Errorf("floe repository check without %s = %d, %q", want[0], code, stderr)
 			}
 		})
+	}
+}
+
+// check draws the examples of the repository's parts too, as floe repository part check does, and tells their
+// mistakes with the documents'.
+func TestRepositoryCheckPartExamples(t *testing.T) {
+	t.Parallel()
+
+	dir := repo(t, map[string]string{
+		".floe/parts/mine/schema.json": ownSchema, ".floe/parts/mine/part.html": ownPage, ".floe/parts/mine/part.css": "",
+		".floe/parts/mine/example.yaml": "lang: en\ntemplate: report\nsections:\n  - parts:\n      - mine: 1\n",
+		"docs/a.yaml":                   good,
+	}, "docs")
+	example := filepath.Join(dir, ".floe", "parts", "mine", "example.yaml") + ":5:15: "
+	for _, args := range [][]string{{"template", "check"}, {"check"}} {
+		code, _, stderr := run(dir, append([]string{"repository"}, args...)...)
+		if code != 1 || !strings.Contains(stderr, example) {
+			t.Errorf("floe repository %v = %d, %q; want a mistake at %s", args, code, stderr, example)
+		}
+		if args[0] == "check" && !strings.Contains(stderr, filepath.Join("docs", "a.html")) {
+			t.Errorf("floe repository check = %q; want the page not drawn told too", stderr)
+		}
 	}
 }
 
@@ -163,7 +185,7 @@ func TestRepositoryOwnPlaces(t *testing.T) {
 	}, "docs")
 	env := map[string]string{"FLOE_TEMPLATES_DIR": "relative", "FLOE_PARTS_DIR": "relative"}
 	for _, at := range []string{dir, filepath.Join(dir, ".floe")} {
-		if code, _, stderr := runIn(at, env, "repository", "template", "check"); code != 0 || stderr != "" {
+		if code, _, stderr := runIn(at, env, "repository", "template", "check"); code != 0 || mistakes(stderr) != "" {
 			t.Errorf("floe repository template check in %s = %d, %q", at, code, stderr)
 		}
 	}
@@ -256,7 +278,7 @@ func TestRepositoryOutside(t *testing.T) {
 			"shared/templates/memo/example.yaml": "lang: en\ntemplate: memo\n",
 		}, "docs")
 		testfs.Symlink(t, filepath.Join("..", "shared", "templates"), filepath.Join(dir, ".floe", "templates"))
-		if code, _, stderr := run(dir, "repository", "template", "check"); code != 0 || stderr != "" {
+		if code, _, stderr := run(dir, "repository", "template", "check"); code != 0 || mistakes(stderr) != "" {
 			t.Errorf("floe repository template check = %d, %q", code, stderr)
 		}
 	})

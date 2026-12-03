@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, type RefObject } from 'react';
 
+import { freeToOpen } from '@/lib/modals';
 import { newKey } from '@/lib/press-rest';
 import type { ReadMark } from '@/types/page';
 import { pageMessage, type FrameKind } from '@/utils/page-message';
@@ -33,12 +34,14 @@ export function usePageMessages(
       origin: e.origin,
       givenPath: calls.givenPath(),
       focused: f !== null && document.activeElement === f,
+      modalOpen: !freeToOpen(),
       keys: calls.keys,
       here: window.location.origin,
     });
     for (const action of actions) {
       if (action.kind === 'key') {
-        // Not back to the iframe when a modal it opened closes: a page that keeps sending would open it again, for good
+        // Not back to the iframe when a modal it opened closes: there a page would send on for good, where it takes
+        // the focus itself only with the user's activation (pageMessage's LIMIT)
         f?.blur();
         newKey();
         calls.onKey(action.key);

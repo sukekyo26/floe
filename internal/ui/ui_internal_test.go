@@ -13,7 +13,9 @@ import (
 
 	"floe/internal/files"
 	"floe/internal/i18n"
+	"floe/internal/kit"
 	"floe/internal/store"
+	floeversion "floe/internal/version"
 	"floe/internal/yamlpos"
 )
 
@@ -55,11 +57,19 @@ func TestPageRendersInTheReadersLanguage(t *testing.T) {
 // TestSourcesAreInEnglish keeps the files users and template authors read in English: their wording
 // is in the catalogs, and their comments are English too. A part's words.yaml holds its words in every
 // language, as a catalog does: its comment lines and its en, which a page of a language it has no words
-// of is drawn in, are kept in English.
+// of is drawn in, are kept in English. An example in another language (example.ja.yaml) is a page in it, which the
+// help draws in that language: the show commands do not print it (kit.ShowsFile), so that it holds no comment for
+// one who copies it, as an English example does.
 func TestSourcesAreInEnglish(t *testing.T) {
 	t.Parallel()
 
 	for name, src := range builtinSources(t) {
+		if !kit.ShowsFile(path.Base(name)) {
+			if comment := regexp.MustCompile(`(?m)^#.*`).FindString(src); comment != "" {
+				t.Errorf("%s, an example no show prints, holds a comment: %q", name, comment)
+			}
+			continue
+		}
 		if isWords(name) {
 			src = englishOfWords(t, name, src)
 		}
@@ -342,7 +352,7 @@ func TestNewBoot(t *testing.T) {
 		got := newBoot(c, Frame, "a", true, "3")
 		want := boot{
 			Screen: Frame, Lang: lang, Messages: c.Formats("ui_"), Framed: "a", Served: true, Version: "3",
-			States: store.States, MaxURLs: store.MaxURLs,
+			States: store.States, MaxURLs: store.MaxURLs, Floe: floeversion.String(), KeepVersions: store.KeepVersions,
 		}
 		if !reflect.DeepEqual(got, want) {
 			t.Errorf("%s: newBoot gave %+v, want %+v", lang, got, want)
@@ -357,7 +367,7 @@ func TestReactPage(t *testing.T) {
 
 	b := boot{
 		Screen: Tasks, Lang: "ja", Messages: map[string]string{"x": "</script><b>", "y": "a b"}, Framed: "f",
-		Served: true, Version: "2", States: store.States, MaxURLs: 7,
+		Served: true, Version: "2", States: store.States, MaxURLs: 7, Floe: "1.2.3",
 	}
 	out, err := reactPage(b)
 	if err != nil {

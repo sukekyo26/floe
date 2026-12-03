@@ -66,7 +66,7 @@ func TestFloeExamplesWarnNot(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, warnings, err := tmpl.Draw(k, name+"/example.yaml", tp.Example(), tmpl.Options{Theme: "", Untitled: "", Images: exampleImages(t, name), ImagesDir: ""}); err != nil || warnings != nil {
+		if _, warnings, err := tmpl.Draw(k, name+"/example.yaml", englishExample(tp), tmpl.Options{Theme: "", Untitled: "", Images: exampleImages(t, name), ImagesDir: ""}); err != nil || warnings != nil {
 			t.Errorf("%s: %s\n%s", name, laid(warnings), told(err))
 		}
 	}
@@ -84,7 +84,7 @@ func TestWarnFenceInMore(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		lines := strings.Split(string(tp.Example()), "\n")
+		lines := strings.Split(string(englishExample(tp)), "\n")
 		at := slices.Index(lines, "more:")
 		if at < 0 {
 			continue
@@ -110,7 +110,7 @@ func TestWarnFenceInSteps(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	lines := strings.Split(string(tp.Example()), "\n")
+	lines := strings.Split(string(englishExample(tp)), "\n")
 	step := "  - { title: t, text: \"```\\nls\\n```\" }"
 	steps, back := slices.Index(lines, "steps:"), slices.Index(lines, "rollback:")
 	if steps < 0 || back < steps {
@@ -138,7 +138,7 @@ func TestWarnFenceInSlides(t *testing.T) {
 	if !ok {
 		t.Fatal("floe has no template slides")
 	}
-	lines := strings.Split(string(tp.Example()), "\n")
+	lines := strings.Split(string(englishExample(tp)), "\n")
 	at := slices.Index(lines, "    parts:")
 	if at < 0 {
 		t.Fatal("slides' example has no slide of parts")

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "stack",
-  "description": "Parts one under another, as details, tabs, columns and an item of entries, checks or options hold them",
+  "description": "Parts one under another, as details, tabs, columns, an item of entries, checks or options and a step of runbook hold them",
   "$comment": "Never tabs: tabs draws a form, and the parser drops a form inside a form, joining the radios of both tabs into one group. Never columns: a column would hold columns. Never html: its </form>, at any depth in tabs (in details in tabs too), closes tabs' form, and the tabs after it stand outside it",
   "type": "array",
   "minItems": 1,

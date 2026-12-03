@@ -16,9 +16,9 @@ import (
 const wayBack = `[...['back', 'to-list', 'to-tasks'].map((id) => document.getElementById(id))].find((e) => e !== null && e.getClientRects().length > 0 && e.getAttribute('href') === document.getElementById('back').getAttribute('href'))`
 
 // frameBack says the way back of a page whole: the link that shows it, where it goes and its word, what the back link
-// says in full, the key's words and where the logo goes.
+// says in full and where the logo goes.
 const frameBack = `(() => { const e = ` + wayBack + `, back = document.getElementById('back');
-  return [location.pathname, e?.id, e?.getAttribute('href'), e === back ? document.getElementById('back-word')?.textContent ?? '' : e?.textContent, back.title, back.getAttribute('aria-label'), document.getElementById('keys-back').textContent, document.querySelector('[data-testid=brand]').getAttribute('href')].join(' | '); })()`
+  return [location.pathname, e?.id, e?.getAttribute('href'), e === back ? document.getElementById('back-word')?.textContent ?? '' : e?.textContent, back.title, back.getAttribute('aria-label'), document.querySelector('[data-testid=brand]').getAttribute('href')].join(' | '); })()`
 
 // The way back of a page whole, by every way a page is opened whole: real presses, the row's press again and a double press, the
 // title over the page beside the rows, a pin, the page list's row; a reload keeps it, and a tab that kept nothing has the page list. h goes
@@ -217,26 +217,26 @@ func TestUIFrameBack(t *testing.T) { //nolint:paralleltest // the browser tests 
 }
 
 // frameBackWant is what TestUIFrameBack reads, in the order it opens them.
-const frameBackWant = `task row, pressed again: /a/a/ | back | /tasks?project=proj&task=%23128 | #128 | Back to #128 | Back to #128 | Back to #128 | /
-task row, double press: /a/b/ | back | /tasks?project=proj&task=%23128 | #128 | Back to #128 | Back to #128 | Back to #128 | /
-the title over the page: /a/a/ | back | /tasks?project=proj&task=%23128 | #128 | Back to #128 | Back to #128 | Back to #128 | /
-task row, Enter: /a/b/ | back | /tasks?project=proj&task=%23128 | #128 | Back to #128 | Back to #128 | Back to #128 | /
-reloaded: /a/b/ | back | /tasks?project=proj&task=%23128 | #128 | Back to #128 | Back to #128 | Back to #128 | /
-pin: /a/pin/ | to-tasks | /tasks?project=proj | Task list | Back to the task list | Back to the task list | Back to the task list | /
-page list row: /a/loose/ | to-list | /?project=proj | Page list | Back to the page list | Back to the page list | Back to the page list | /?project=proj
-another tab: /a/a/ | to-list | / | Page list | Back to the page list | Back to the page list | Back to the page list | /
+const frameBackWant = `task row, pressed again: /a/a/ | back | /tasks?project=proj&task=%23128 | #128 | Back to #128 | Back to #128 | /
+task row, double press: /a/b/ | back | /tasks?project=proj&task=%23128 | #128 | Back to #128 | Back to #128 | /
+the title over the page: /a/a/ | back | /tasks?project=proj&task=%23128 | #128 | Back to #128 | Back to #128 | /
+task row, Enter: /a/b/ | back | /tasks?project=proj&task=%23128 | #128 | Back to #128 | Back to #128 | /
+reloaded: /a/b/ | back | /tasks?project=proj&task=%23128 | #128 | Back to #128 | Back to #128 | /
+pin: /a/pin/ | to-tasks | /tasks?project=proj | Task list | Back to the task list | Back to the task list | /
+page list row: /a/loose/ | to-list | /?project=proj | Page list | Back to the page list | Back to the page list | /?project=proj
+another tab: /a/a/ | to-list | / | Page list | Back to the page list | Back to the page list | /
 phone: true / true true true
 narrow: back true Back to the page list true
 56rem: back
 wider: to-list
-a long title: /a/b/ | back | /tasks?project=proj&task=%23128 | #128 | Back to #128 | Back to #128 | Back to #128 | /
-of a version: /a/a/ | back | /tasks?project=proj&task=%23128 | #128 | Back to #128 | Back to #128 | Back to #128 | /
-its diff: /a/a/ | back | /tasks?project=proj&task=%23128 | #128 | Back to #128 | Back to #128 | Back to #128 | /
-renamed: /a/a2/ | back | /tasks?project=proj&task=%23128 | #128 | Back to #128 | Back to #128 | Back to #128 | /
-named back: /a/a/ | back | /tasks?project=proj&task=%23128 | #128 | Back to #128 | Back to #128 | Back to #128 | /
-from the browser's memory: /a/a/ | to-tasks | /tasks?project=proj | Task list | Back to the task list | Back to the task list | Back to the task list | /
-a task of no project: /a/none/ | back | /tasks?project=%2F&task=%237 | #7 | Back to #7 | Back to #7 | Back to #7 | /
-a pin of a list at a view: /a/pin/ | to-tasks | /tasks?view=done&project=proj | Task list | Back to the task list | Back to the task list | Back to the task list | /`
+a long title: /a/b/ | back | /tasks?project=proj&task=%23128 | #128 | Back to #128 | Back to #128 | /
+of a version: /a/a/ | back | /tasks?project=proj&task=%23128 | #128 | Back to #128 | Back to #128 | /
+its diff: /a/a/ | back | /tasks?project=proj&task=%23128 | #128 | Back to #128 | Back to #128 | /
+renamed: /a/a2/ | back | /tasks?project=proj&task=%23128 | #128 | Back to #128 | Back to #128 | /
+named back: /a/a/ | back | /tasks?project=proj&task=%23128 | #128 | Back to #128 | Back to #128 | /
+from the browser's memory: /a/a/ | to-tasks | /tasks?project=proj | Task list | Back to the task list | Back to the task list | /
+a task of no project: /a/none/ | back | /tasks?project=%2F&task=%237 | #7 | Back to #7 | Back to #7 | /
+a pin of a list at a view: /a/pin/ | to-tasks | /tasks?view=done&project=proj | Task list | Back to the task list | Back to the task list | /`
 
 // A page opened whole and gone back from has its row picked and focused on the list that opened it, by the back button, by h and by the
 // browser's own way back, on a task's page and on the page list. Moved on by j, the row is the page last read. A row no longer there, or

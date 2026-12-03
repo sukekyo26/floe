@@ -1,0 +1,14 @@
+template: report
+lang: en
+title: 'Moving the wiki'
+sections:
+  - parts:
+      - entries:
+          - title: 'Export'
+            tags: ['Runs nightly', { pill: 'done', tone: 'good' }]
+            text: 'Writes every page as Markdown, with its history, into `pages/`.'
+          - title: 'Search index'
+            tags: [{ pill: 'by hand', tone: 'warn' }]
+            text: 'Rebuilt by hand after the copy; [the steps](/a/steps/).'
+          - title: 'Old links'
+            text: 'Sent on to the new host for a year.'

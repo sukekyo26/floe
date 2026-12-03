@@ -31,8 +31,10 @@ const (
 	tableSep  = 9
 	cornerR   = 8  // the corner radius of a box and a table
 	frameR    = 10 // the corner radius of a frame
+	widthStep = 8  // the step a box's and a table's width left out is rounded up to
 	labelH    = 18
-	labelTop  = 9 // how far a label's box stands above the y of its text
+	labelTop  = 9  // how far a label's box stands above the y of its text
+	barH      = 14 // a bar's height, centred on its y
 	// canvasPad is the room right of and below what is drawn on a canvas whose width or height is left out: for
 	// text drawn wider than its estimate, and for an edge's marker past its end.
 	canvasPad = 20
@@ -52,12 +54,29 @@ type rect struct {
 	byPlace bool //exhaustruct:optional // named by where it stands (named)
 }
 
+// overlaps and inside allow eps for the float error of sums; the checks pass them rects as inspect shows them
+// (shownRect).
 func (a rect) overlaps(b rect) bool {
-	return a.x < b.x+b.w && b.x < a.x+a.w && a.y < b.y+b.h && b.y < a.y+a.h
+	return a.x < b.x+b.w-eps && b.x < a.x+a.w-eps && a.y < b.y+b.h-eps && b.y < a.y+a.h-eps
 }
 
 func (a rect) inside(b rect) bool {
-	return a.x >= b.x && a.y >= b.y && a.x+a.w <= b.x+b.w && a.y+a.h <= b.y+b.h
+	return a.x >= b.x-eps && a.y >= b.y-eps && a.x+a.w <= b.x+b.w+eps && a.y+a.h <= b.y+b.h+eps
+}
+
+// hundredths is v to a hundredth, as num shows it.
+// LIMIT: a sum of two such numbers is off by float error under eps only while it is within about 2,000,000, as the
+// schema keeps written parts. Compare in whole hundredths if a tree or graph comes to place parts farther.
+func hundredths(v float64) float64 { return math.Round(v*100) / 100 }
+
+// shownRect and shownSeg are r and s at the numbers inspect shows: what the checks compare.
+func shownRect(r rect) rect {
+	r.x, r.y, r.w, r.h = hundredths(r.x), hundredths(r.y), hundredths(r.w), hundredths(r.h)
+	return r
+}
+
+func shownSeg(s seg) seg {
+	return seg{hundredths(s[0]), hundredths(s[1]), hundredths(s[2]), hundredths(s[3])}
 }
 
 // seg is a straight run of a line: x1, y1, x2, y2.
@@ -72,6 +91,7 @@ type path struct {
 	crossing bool
 	graph    string
 	ends     [2]string // the names its ends are at, "" for a point
+	rides    bool      // its own label stands in the middle of its longest run, moving with its ends: no at, no via
 }
 
 // target is what an edge's end may name: a part's area, a table's row, or a dot's centre.
@@ -122,8 +142,11 @@ type layout struct {
 	// The canvas: its width and height as written, or for one left out, +Inf while the parts are added and then
 	// what is drawn reaches, so that each check and the drawing read the canvas they are told of.
 	w, h float64
+	// Whether this is the check told (checked): a check made only to see whether a layout has mistakes tells a label
+	// overlapping the ends of its edge with no length to lengthen it to, which takes drawing the spec again.
+	final bool
 	// Labels placed by their region that had none of it in the canvas, told sticking out by checkPlacement, once
-	// the canvas is known; only what and at are kept.
+	// the canvas is known, as spanning the box of where the circles of the region all are.
 	strays []rect
 }
 
@@ -220,7 +243,7 @@ func blankLayout(s *spec, opts Options) *layout {
 		boxes: nil, marks: nil, frames: nil, areas: nil, labels: nil, heads: nil, strokes: nil, paths: nil,
 		shares: nil, rules: nil, loose: nil, straightened: 0,
 		areaEls: nil, gridEls: nil, edgeEls: nil, boxEls: nil, labelEls: nil, markers: nil, iconDefs: nil,
-		iconIDs: map[string]string{}, stacks: nil, w: written(s.Width), h: written(s.Height), strays: nil,
+		iconIDs: map[string]string{}, stacks: nil, w: written(s.Width), h: written(s.Height), strays: nil, final: false,
 	}
 }
 
@@ -335,8 +358,7 @@ func (l *layout) addDot(d *dot, at string) {
 }
 
 func (l *layout) addCircle(c *circle, at string) {
-	l.areas = append(l.areas, rect{x: c.CX - c.R, y: c.CY - c.R, w: c.R * 2, h: c.R * 2, what: "", at: at}.named(
-		"circle", c.Name, nil, ""))
+	l.areas = append(l.areas, circleArea(*c, at))
 	l.areaEls = append(l.areaEls, elem{Kind: "circle", X: c.CX, Y: c.CY, R: c.R, Class: "venn", Tone: c.Tone})
 }
 
@@ -362,6 +384,11 @@ func cmpOr(s, def string) string {
 		return def
 	}
 	return s
+}
+
+// circleArea is the box of c, named as its mistakes name it.
+func circleArea(c circle, at string) rect {
+	return rect{x: c.CX - c.R, y: c.CY - c.R, w: c.R * 2, h: c.R * 2, what: "", at: at}.named("circle", c.Name, nil, "")
 }
 
 // units is the width of s in fiftieths of its size: a full-width character (U+2E80 and above) is 50, any other narrow
@@ -417,6 +444,17 @@ func words(text Text, class string) string {
 	return strconv.Quote(text[lang])
 }
 
+// labelWho is what a label of text t drawn in class is called: label and its words, and for the label of a part,
+// owner (an edge, an icon or a bar, as it is called), "the label <words> of <owner>".
+// LIMIT: two edges of the same ends, or two icons of no name and the same icon, with labels of the same words are
+// called alike; name them to tell them apart.
+func labelWho(owner string, t Text, class string) string {
+	if owner == "" {
+		return "label " + words(t, class)
+	}
+	return "the label " + words(t, class) + " of " + owner
+}
+
 // calling is what a part standing at r is called in a mistake and by inspect, but its kind: its name quoted, else its
 // words, else where it stands (byPlace).
 func calling(name string, text Text, class string, r rect) (call string, byPlace bool) {
@@ -458,7 +496,7 @@ func (l *layout) fit(at, who string, t Text, class string, room, written float64
 
 // fitWidth refuses t, measured tw wide in lang, when it is wider than room.
 func (l *layout) fitWidth(at, who string, t Text, lang string, tw, room, written float64) {
-	if tw > room {
+	if hundredths(tw) > hundredths(written)-(written-room)+eps {
 		// LIMIT: the language's mark is made here, so no catalog picks its brackets; move it if one needs its own.
 		in := ""
 		if lang != "en" {
@@ -533,7 +571,7 @@ func boxRect(b *box, at string) rect {
 		for i, r := range b.Rows {
 			widest = max(widest, textWidth(r.Text, rowClass(r.Style, i == 0)))
 		}
-		w = onGrid(widest+inset(b), 8, math.Ceil)
+		w = onGrid(widest+inset(b), widthStep, math.Ceil)
 	}
 	h := b.H
 	if h == 0 {
@@ -558,7 +596,7 @@ func (l *layout) addBox(b *box, at string) {
 		y := r.y + r.h/2 + (float64(i)-float64(len(b.Rows)-1)/2)*lineGap
 		kids = append(kids, elem{Kind: "text", X: r.x + r.w/2, Y: y, Anchor: "middle", Class: style, Text: row.Text})
 	}
-	if need := len(b.Rows)*lineGap + 12; float64(need) > r.h {
+	if need := len(b.Rows)*lineGap + 12; float64(need) > hundredths(r.h)+eps {
 		l.problem(at, "diagram_too_short", r.what, need, num(r.h))
 	}
 	r.graph = b.graph
@@ -576,7 +614,7 @@ func tableWidth(t *table) float64 {
 		_, rw := rowWidth(row)
 		widest = max(widest, rw+24)
 	}
-	return onGrid(widest, 8, math.Ceil)
+	return onGrid(widest, widthStep, math.Ceil)
 }
 
 // rowText is row as drawn in each language it is written in; none for a separator.
@@ -745,8 +783,8 @@ func dotR(d *dot) float64 {
 
 func barRect(b *bar, at string) rect {
 	w := math.Max(math.Abs(b.X2-b.X1), 4)
-	return rect{x: math.Min(b.X1, b.X2), y: b.Y - 7, w: w, h: 14, what: "", at: at, form: outlineOf(w, 14, "bar")}.named(
-		"bar", b.Name, b.Label, labelClass(false))
+	r := rect{x: math.Min(b.X1, b.X2), y: b.Y - barH/2, w: w, h: barH, what: "", at: at, form: outlineOf(w, barH, "bar")}
+	return r.named("bar", b.Name, b.Label, labelClass(false))
 }
 
 // frameIcon is how large a frame's icon stands in its top left corner.
@@ -846,7 +884,7 @@ func (l *layout) addIcon(i *icon, at string) {
 		}
 	}
 	if i.Label != nil {
-		n := l.label(at, i.Label, i.X+size/2, i.Y+size+iconLabelY, "middle", false, false)
+		n := l.label(at, who, i.Label, i.X+size/2, i.Y+size+iconLabelY, "middle", false, false)
 		l.labels[n].graph, l.labels[n].offEdge = i.graph, true
 	}
 }
@@ -901,17 +939,19 @@ func (l *layout) image(at, name string, x, y, size float64, who, tone string) (e
 }
 
 // label places text at x, y: 18px tall, with 5px around it, on a box of the diagram's ground (label-bg) unless plain.
-// It returns the label's index in labels.
+// owner is what the label belongs to as it is called (an edge, an icon or a bar), "" for none. It returns the label's
+// index in labels.
 // LIMIT: the box is --bg, so on a coloured shape (a circle, raw's) it shows; a label may say plain (one with in has
 // none unless it says plain: false), but an edge's, an icon's and a bar's cannot. Tell the shape under them if they
 // are drawn there.
 // LIMIT: the schema refuses empty text, not text of spaces alone, which takes room and is not seen but over a line or a
 // shape; refuse it too if labels of spaces come up.
-func (l *layout) label(at string, t Text, x, y float64, anchor string, plain, strong bool) int {
+func (l *layout) label(at, owner string, t Text, x, y float64, anchor string, plain, strong bool) int {
 	cls := labelClass(strong)
 	r := labelArea(t, x, y, anchor, strong, at)
 	x0, w := r.x, r.w
-	l.labels = append(l.labels, r.named("label", "", t, cls))
+	r.what = labelWho(owner, t, cls)
+	l.labels = append(l.labels, r)
 	if !plain {
 		l.labelEls = append(l.labelEls, elem{Kind: "rect", X: x0, Y: y - labelTop, W: w, H: labelH, Class: "label-bg"})
 	}
@@ -921,7 +961,11 @@ func (l *layout) label(at string, t Text, x, y float64, anchor string, plain, st
 
 // labelArea is where a label of t stands at x, y, by anchor.
 func labelArea(t Text, x, y float64, anchor string, strong bool, at string) rect {
-	w := labelWidth(t, strong)
+	return labelBox(labelWidth(t, strong), x, y, anchor, at)
+}
+
+// labelBox is where a label w wide stands at x, y, by anchor.
+func labelBox(w, x, y float64, anchor, at string) rect {
 	x0 := x - w/2
 	switch anchor {
 	case "start":
@@ -944,7 +988,7 @@ func (l *layout) addBar(b *bar, at string) {
 	el.Class, el.Tone = "bar", b.Tone
 	l.boxEls = append(l.boxEls, el)
 	if b.Label != nil {
-		n := l.label(at, b.Label, r.x+r.w+10, b.Y, "start", false, false)
+		n := l.label(at, r.what, b.Label, r.x+r.w+10, b.Y, "start", false, false)
 		l.labels[n].offEdge = true
 	}
 }
@@ -974,7 +1018,7 @@ func (l *layout) addAxis(a *axis, at string) {
 		// LIMIT: a tick empty in some languages only draws nothing on their pages, yet takes the room of the language
 		// that decides its width; draw no label in those if such ticks come up.
 		if text := a.Ticks[i].Text; words(text, labelClass(false)) != "" {
-			l.label(at, text, tickTextX(a, t[0]), a.Y+17, "middle", true, false)
+			l.label(at, "", text, tickTextX(a, t[0]), a.Y+17, "middle", true, false)
 		}
 	}
 	runs := slices.Concat([]seg{line}, grid, ticks)
@@ -1032,6 +1076,7 @@ func lineEl(x1, y1, x2, y2 float64, cls string) elem {
 func span(runs []seg, who, at string) rect {
 	x0, y0, x1, y1 := math.Inf(1), math.Inf(1), math.Inf(-1), math.Inf(-1)
 	for _, s := range runs {
+		s = shownSeg(s)
 		x0, x1 = min(x0, s[0], s[2]), max(x1, s[0], s[2])
 		y0, y1 = min(y0, s[1], s[3]), max(y1, s[1], s[3])
 	}
@@ -1040,7 +1085,7 @@ func span(runs []seg, who, at string) rect {
 
 // num writes v for SVG and messages, to a hundredth: a sum of estimates (text widths) would show its float error.
 func num(v float64) string {
-	v = math.Round(v*100) / 100
+	v = hundredths(v)
 	if v == 0 {
 		return "0" // and -0
 	}

@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; img-src data: blob:; media-src data: blob:; style-src &#39;unsafe-inline&#39; https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; font-src data: blob: https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; script-src &#39;unsafe-inline&#39; https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; form-action &#39;none&#39;; base-uri &#39;none&#39;; connect-src &#39;none&#39;"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Checkout failed for 47 minutes after a certificate expired</title>
+<title>Orders could not be saved for 35 minutes after a web server&#39;s disk filled up</title>
 <style>
 @layer floe.defaults, floe.palette, floe.base, floe.theme, floe.looks, floe.marks, floe.page, floe.parts;
 @layer floe.looks.boxes, floe.looks.depth1, floe.looks.depth0, floe.parts.boxes, floe.parts.depth1, floe.parts.depth0;
@@ -49,9 +49,8 @@ ul, ol { padding-left: 1.3rem; display: grid; gap: 0.3rem; }
    what it holds, and page.css stops at the part's box there; floe's templates place none so */
 [data-floe-text], [data-floe-markdown] { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--floe-room); }
 a { color: var(--on-face, var(--accent)); }
-/* LIMIT: a part draws a ring of focus or a pick by outline on its box (options' cards): a theme that draws a
-   decoration there by outline loses it to the ring. Nothing checks it; a theme draws such a decoration by --floe-inset
-   or ::before */
+/* LIMIT: a ring of focus is an outline on the focused box: a theme that draws a decoration there by outline loses it
+   to the ring. Nothing checks it; a theme draws such a decoration by --floe-inset or ::before */
 :focus-visible { outline: 2px solid var(--on-face, var(--accent)); outline-offset: 2px; }
 /* What a browser draws in its own monospace stays the page's size: with no font size set on the page, a browser sizes
    monospace alone from 13px, and the same named twice from the page's */
@@ -556,45 +555,46 @@ section > h2 { font-size: 1.15rem; }
 <body>
 <header class="band" data-floe-look="band">
 <div class="floe-column">
-<p class="kind">Incident review <span class="date">2030-05-14</span> <span class="severity high" data-floe-part="cell" data-floe-tone="bad">High</span></p>
-<h1 id="checkout-failed-for-47-minutes-after-a-certificate-expired">Checkout failed for 47 minutes after a certificate expired</h1>
-<p class="summary">The certificate of the payment gateway&#39;s internal endpoint expired at 10:42 UTC, so <code>POST /checkout</code> failed; every customer saw it until a new one was issued. See the <a href="/a/runbook-certs/">runbook</a>.</p><p class="authors">Authors: Payments team</p>
+<p class="kind">Incident review <span class="date">2030-05-13</span> <span class="severity high" data-floe-part="cell" data-floe-tone="bad">High</span></p>
+<h1 id="orders-could-not-be-saved-for-35-minutes-after-a-web-servers-disk-filled-up">Orders could not be saved for 35 minutes after a web server&#39;s disk filled up</h1>
+<p class="summary">The disk of web server <code>app-01</code> filled up, so from 10:12 to 10:47 JST the order desk could not save orders on it; the order list still opened. No order was lost. See the <a href="/a/runbook-disk-full/">runbook</a>.</p><p class="authors">Authors: Back-office systems team</p>
 </div>
 </header>
 <main class="floe-column">
 <section><h2 id="impact">Impact</h2><dl data-floe-part="facts">
-<div class="card" data-floe-look="panel"><dt>Duration</dt><dd>47 minutes</dd></div>
-<div class="card" data-floe-look="panel"><dt>Failed checkouts</dt><dd>about 3,100</dd></div>
-<div class="card" data-floe-look="panel"><dt>Customers affected</dt><dd>all, in every region</dd></div>
-<div class="card" data-floe-look="panel"><dt>Data lost</dt><dd>none</dd></div>
+<div class="card" data-floe-look="panel"><dt>Duration</dt><dd>35 minutes</dd></div>
+<div class="card" data-floe-look="panel"><dt>Orders that failed to save</dt><dd>14, re-entered by 11:30</dd></div>
+<div class="card" data-floe-look="panel"><dt>Servers affected</dt><dd>app-01 (of app-01 and app-02)</dd></div>
+<div class="card" data-floe-look="panel"><dt>Orders lost</dt><dd>none</dd></div>
 </dl></section>
 <div class="split">
 <section><h2 id="timeline">Timeline</h2><ol data-floe-part="timeline">
-<li data-floe-tone="bad"><span class="date">2030-05-14 10:42</span><div><strong>The certificate expires</strong></div></li>
-<li><span class="date">10:44</span><div><strong>Checkout errors cross the alert threshold</strong><div data-floe-text=""><p>The on-call engineer is paged.</p></div></div></li>
-<li data-floe-tone="warn"><span class="date">10:58</span><div><strong>Cause found</strong><div data-floe-text=""><p>TLS handshake failures in the gateway&#39;s logs point at the certificate.</p></div></div></li>
-<li><span class="date">11:21</span><div><strong>A new certificate is issued and deployed</strong></div></li>
-<li data-floe-tone="good"><span class="date">11:29</span><div><strong>Checkout recovers</strong></div></li>
-<li><span class="date">2030-05-15 09:00</span><div><strong>Review held</strong></div></li>
+<li data-floe-tone="bad"><span class="date">2030-05-13 10:12</span><div><strong>Saving an order starts to fail on app-01</strong></div></li>
+<li data-floe-tone="warn"><span class="date">10:20</span><div><strong>Sales operations call the team</strong><div data-floe-text=""><p>The users noticed first: there was no disk alert.</p></div></div></li>
+<li data-floe-tone="good"><span class="date">10:47</span><div><strong>Old logs deleted, the app restarted; orders save again</strong><div data-floe-text=""><p>Rotated logs older than 14 days deleted, then the app restarted.</p></div></div></li>
+<li><span class="date">11:30</span><div><strong>Sales operations have re-entered the 14 orders</strong></div></li>
+<li><span class="date">Same day</span><div><strong>`rotate 14` set on app-01 and app-02</strong><div data-floe-text=""><p>app-02 moved two weeks later and its disk was at 72%. Setting <code>rotate 14</code> does not remove logs already kept, so rotated logs older than 14 days were also deleted on app-02.</p></div></div></li>
+<li><span class="date">2030-05-14</span><div><strong>Review held</strong></div></li>
 </ol></section>
 <div class="side">
-<section class="cause"><h2 id="cause">Cause</h2><div data-floe-markdown=""><p>The certificate was issued by hand two years ago and was not in the renewal job&#39;s list, so nothing renewed it.</p>
-<p>The expiry alert existed but went to a mailbox no one reads since the team was reorganised.</p></div></section>
-<section><h2 id="lessons">Lessons</h2><div class="lessons"><div data-floe-tone="good"><h3 id="went-well">Went well</h3><ul><li>The alert on checkout errors paged within two minutes</li><li>The gateway&#39;s logs named the failing handshake</li></ul></div><div data-floe-tone="bad"><h3 id="went-badly">Went badly</h3><ul><li>Nothing listed the certificates issued by hand</li><li>The expiry warning went to a dead mailbox</li></ul></div><div data-floe-tone="warn"><h3 id="got-lucky">Got lucky</h3><ul><li>It happened on a weekday morning with the whole team at work</li></ul></div>
+<section class="cause"><h2 id="cause">Cause</h2><div data-floe-markdown=""><p>When the servers moved in April, the app&#39;s log rotation setting <code>/etc/logrotate.d/orders</code> on the new servers was written with <code>rotate 365</code>, copied from a setting meant for another log, instead of <code>rotate 14</code>. The log was rotated every night, but every day&#39;s log was kept, uncompressed. <code>app-01</code> moved first, on 2030-04-02: by 2030-05-13 it held about 40 days of logs (about 0.35 GB a day, 14 GB) and its 20 GB disk was full.</p>
+<p>With the disk full, the app could not write its temporary files, so saving an order failed.</p></div></section>
+<section><h2 id="lessons">Lessons</h2><div class="lessons"><div data-floe-tone="good"><h3 id="went-well">Went well</h3><ul><li>Sales operations called eight minutes after saving began to fail</li><li>Sales operations re-entered the 14 failed orders by 11:30, so no order was lost</li></ul></div><div data-floe-tone="bad"><h3 id="went-badly">Went badly</h3><ul><li>There was no disk usage alert</li><li>The server move had no step to check the rotation settings</li><li>The app showed no clear error when it could not write</li></ul></div><div data-floe-tone="warn"><h3 id="got-lucky">Got lucky</h3><ul><li>app-02 moved two weeks after app-01, so it held fewer days of logs and was not yet full</li></ul></div>
 </div></section>
 <section><h2 id="actions">Actions</h2><div data-floe-look="table"><table>
 <thead><tr><th>Action</th><th>Owner</th><th>State</th></tr></thead>
 <tbody>
-<tr><td>Put every certificate under the renewal job<span class="ref">OPS-412</span></td><td>Platform team</td><td><span class="state doing" data-floe-part="cell">In progress</span></td></tr>
-<tr><td>Send expiry warnings to the on-call rota<span class="ref">OPS-413</span></td><td>Payments team</td><td><span class="state done" data-floe-part="cell" data-floe-tone="good">Done</span></td></tr>
-<tr><td>Alert 14 days before any certificate expires, from <a href="/a/cert-inventory/">the inventory</a></td><td>Platform team</td><td><span class="state todo" data-floe-part="cell" data-floe-tone="warn">To do</span></td></tr>
+<tr><td>Alert when a disk is 80% full, by 2030-05-20</td><td>Daichi Ito</td><td><span class="state doing" data-floe-part="cell">In progress</span></td></tr>
+<tr><td>Add &#34;check the rotation settings&#34; to the server move checklist, by 2030-05-31</td><td>Daichi Ito</td><td><span class="state todo" data-floe-part="cell" data-floe-tone="warn">To do</span></td></tr>
+<tr><td>Make the app return a clear error when it cannot write, by 2030-06-14</td><td>Yui Tanaka</td><td><span class="state todo" data-floe-part="cell" data-floe-tone="warn">To do</span></td></tr>
+<tr><td>Set <code>rotate 14</code> on app-02 too (it was at 72%) and delete its rotated logs older than 14 days, 2030-05-13</td><td>Daichi Ito</td><td><span class="state done" data-floe-part="cell" data-floe-tone="good">Done</span></td></tr>
 </tbody>
 </table></div></section>
 </div>
 </div>
 <section><h2 id="related">Related</h2>
 <ul data-floe-part="links">
-<li><a href="/a/runbook-certs/"><span class="to">docs</span><span class="title">Certificate runbook</span></a><span class="text">How to issue and deploy a certificate</span></li>
+<li><a href="/a/runbook-disk-full/"><span class="to">docs</span><span class="title">Runbook: a web server&#39;s disk is full</span></a><span class="text">How to free the disk and check the log rotation</span></li>
 </ul>
 </section>
 </main>

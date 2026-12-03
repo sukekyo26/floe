@@ -51,12 +51,14 @@ export interface Toast {
   button: ToastButton | ToastLink | null;
   // focus: its button takes the focus as it is drawn, once (a change made from the keys)
   focus: boolean;
+  // tone mistake: it tells a failure, marked as a mistake is
+  tone: 'done' | 'mistake';
 }
 
 // A toast with a button is given its time: it holds while pointed at or focused, and goes once its time is out
 export type ToastOptions =
-  | { ms?: number; page?: boolean; button?: undefined; focus?: undefined }
-  | { ms: number; page?: boolean; button: ToastButton | ToastLink; focus?: boolean };
+  | { ms?: number; page?: boolean; button?: undefined; focus?: undefined; tone?: Toast['tone'] }
+  | { ms: number; page?: boolean; button: ToastButton | ToastLink; focus?: boolean; tone?: Toast['tone'] };
 
 export interface Toasts {
   shown: Store<Toast[]>;
@@ -99,10 +101,10 @@ export function createToasts(): Toasts {
     shown,
     focused,
     toast: (text, options = {}) => {
-      const { ms, page = false, button = null, focus = false } = options;
+      const { ms, page = false, button = null, focus = false, tone = 'done' } = options;
       if (page) for (const x of shown.get()) if (x.page) remove(x.id);
       const id = ++last;
-      shown.set([...shown.get(), { id, text, timed: ms !== undefined, page, button, focus }]);
+      shown.set([...shown.get(), { id, text, timed: ms !== undefined, page, button, focus, tone }]);
       start(id, ms ?? SHOWN_MS);
       return id;
     },

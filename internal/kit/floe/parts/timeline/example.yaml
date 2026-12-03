@@ -1,0 +1,22 @@
+template: report
+lang: en
+title: 'Moving the wiki'
+sections:
+  - parts:
+      - timeline:
+          - date: 2030-04-05
+            title: 'Freeze'
+            text: |
+              Edits stop.
+
+              | From | To |
+              | --- | --- |
+              | 18:00 | Monday |
+
+              The banner says so.
+            tone: warn
+          - { date: 2030-04-06, title: Copy, tone: accent }
+          - { date: 2030-04-07, title: Open, tone: good }
+          - { date: 2030-04-08, title: 'Rollback window ends', tone: bad }
+          - { date: 2030-04-20, title: 'Old links checked', tone: muted }
+          - { date: 2030-04-30, title: 'Old server off' }

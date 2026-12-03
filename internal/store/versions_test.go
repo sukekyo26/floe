@@ -167,13 +167,13 @@ func TestRebuildKeepsVersions(t *testing.T) {
 		t.Fatal(err)
 	}
 	before, first := s.ReadMeta("d").Versions, page(t, s, "d", 1)
-	if err := s.Rebuild(t.Context(), dw); err != nil {
+	if _, err := s.Rebuild(t.Context(), dw); err != nil {
 		t.Fatal(told(err, root))
 	}
 	if got := gzips(t, root); !slices.Equal(got, []string{"1.html.gz", "9.html.gz"}) {
 		t.Errorf("drawn the same, versions/ %v", got)
 	}
-	if err := s.Rebuild(t.Context(), picKit(t, "v2", "")); err != nil {
+	if _, err := s.Rebuild(t.Context(), picKit(t, "v2", "")); err != nil {
 		t.Fatal(told(err, root))
 	}
 	if after := s.ReadMeta("d").Versions; !slices.Equal(after, before) {

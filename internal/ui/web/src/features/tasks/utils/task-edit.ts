@@ -59,7 +59,7 @@ export interface EditNow {
 
 // editChange is what saving sends of what was changed since base: the ID (rename), the title, the URLs added, taken off and, when they
 // are reordered, their order, and the categories in their order; null where nothing was changed. Only what the person
-// changed, so that a URL another added or removed meanwhile is left as it is (ui.md: tasks' URLs)
+// changed, so that a URL another added or removed meanwhile is left as it is (task.md: tasks' URLs)
 export function editChange(base: EditBase, now: EditNow): Record<string, unknown> | null {
   const name = now.name.trim();
   const title = now.title.trim();

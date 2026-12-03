@@ -385,7 +385,9 @@ func TestHoldSkipsHeld(t *testing.T) {
 }
 
 // A publish starts the server, one of another build replaces it once, and two racing to replace it both succeed. The
-// command that stops the server of another build says so on stderr, once and only then; the log of the server says
+// command that starts the server says so on stderr, with the directories it draws with, and one that finds it running
+// does not; the command that stops the server of another build says so on stderr, once and only then, and that it
+// started the next; the log of the server says
 // why it stopped before the next one says it serves, and a line it writes long after it started is there.
 func TestRestartOnAnotherBuild(t *testing.T) { //nolint:tparallel // the race goes on from the server the steps left
 	t.Parallel()
@@ -395,17 +397,22 @@ func TestRestartOnAnotherBuild(t *testing.T) { //nolint:tparallel // the race go
 	stopped := func(pid int) string {
 		return "stopping the server on port " + e.port + " (pid " + strconv.Itoa(pid) + "), which was of another build of floe"
 	}
-	wantRun(t, "publish", e.run("publish", "page.yaml"), 0, url, projectLine)
+	started := "started the server on port " + e.port + ", which draws with the templates of "
+	r := e.run("publish", "page.yaml")
+	wantRun(t, "publish", r, 0, url, projectLine)
 	first, _ := e.health(t.Context())
-	r := e.exe(t, otherBuild, "publish", "page.yaml")
+	if want := started + strconv.Quote(first.Templates) + ", the parts of " + strconv.Quote(first.Parts); !strings.Contains(r.stderr, want) {
+		t.Errorf("the publish that started the server said %q, want %q", r.stderr, want)
+	}
+	r = e.exe(t, otherBuild, "publish", "page.yaml")
 	wantRun(t, "publish from another build", r, 0, url, "updated")
-	if !strings.Contains(r.stderr, stopped(first.PID)) {
-		t.Errorf("the publish that replaced the server said %q, want %q", r.stderr, stopped(first.PID))
+	if i, j := strings.Index(r.stderr, stopped(first.PID)), strings.Index(r.stderr, started); i < 0 || j < i {
+		t.Errorf("the publish that replaced the server said %q, want %q, then %q", r.stderr, stopped(first.PID), started)
 	}
 	second, _ := e.health(t.Context())
 	r = e.exe(t, otherBuild, "publish", "page.yaml")
 	wantRun(t, "again", r, 0, url, "updated")
-	if strings.Contains(r.stderr, "stopping the server") {
+	if strings.Contains(r.stderr, "stopping the server") || strings.Contains(r.stderr, "started the server") {
 		t.Errorf("a publish of the build that runs the server said %q", r.stderr)
 	}
 	third, _ := e.health(t.Context())
@@ -834,7 +841,8 @@ func TestPortFreed(t *testing.T) {
 	if r := e.run("list"); r.code != 0 {
 		t.Fatalf("list after the port came free = %+v", r)
 	}
-	if took := time.Since(start); took > 6*time.Second {
+	// Below the 11 s of running the wait out (first probe 1 s + waitFor 10 s), above the 6.2 s seen on a busy Windows CI.
+	if took := time.Since(start); took > 9*time.Second {
 		t.Errorf("starting a server once the port came free took %v", took)
 	}
 	if _, up := e.health(t.Context()); !up {

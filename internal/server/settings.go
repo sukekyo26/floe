@@ -2,28 +2,27 @@ package server
 
 import (
 	"net/http"
-	"slices"
 	"strings"
 
-	"floe/internal/drawproc"
-	"floe/internal/i18n"
 	"floe/internal/store"
-	"floe/internal/ui"
 	"floe/internal/usererr"
 )
 
-// Theme is a theme of the drawing of now, as the management page's settings list it: About in the reader's language
-// for floe's.
-type Theme struct {
+// KitEntry is a template, part or theme of the drawing of now, as the management page lists it: About in the reader's
+// language for floe's.
+type KitEntry struct {
 	Name  string `json:"name"`
 	About string `json:"about"`
 	Dir   string `json:"dir"` // its directory when it is one's own, "" for floe's
+	// Sample, of a part, is whether it has an example in the language asked for or English, which
+	// GET /api/parts/{name}/sample draws.
+	Sample bool `json:"sample,omitzero"`
 }
 
 // Themes is what the management page's settings show: the themes, the default theme of settings.json ("" for none
 // chosen) and its task mode, and the mistakes that keep the one or the other from being read, as refuse words them.
 type Themes struct {
-	Themes   []Theme         `json:"themes"`
+	Themes   []KitEntry      `json:"themes"`
 	Default  string          `json:"default"`
 	TaskMode bool            `json:"taskMode"`
 	Drawing  *usererr.Report `json:"drawing,omitzero"`
@@ -102,7 +101,7 @@ func (s *Server) pickTheme(w http.ResponseWriter, r *http.Request) {
 // themes answers Themes. A settings.json that cannot be read still lists the themes, for one to be chosen, which
 // writes it whole.
 func (s *Server) themes(w http.ResponseWriter, r *http.Request) {
-	out := Themes{Themes: []Theme{}, Default: "", TaskMode: false, Drawing: nil, Settings: nil}
+	out := Themes{Themes: []KitEntry{}, Default: "", TaskMode: false, Drawing: nil, Settings: nil}
 	c := catalog(r)
 	if set, err := s.cfg.Store.ReadSettings(); err != nil {
 		report := usererr.Tell(c, err)
@@ -117,42 +116,6 @@ func (s *Server) themes(w http.ResponseWriter, r *http.Request) {
 		sendJSON(w, http.StatusOK, out)
 		return
 	}
-	for _, e := range drawing.Kit.Themes() {
-		about := e.About
-		if e.Dir == "" {
-			// floe's own, described in the reader's language; one's own as its theme.yaml has it
-			about = c.Msg("theme_about_" + e.Name)
-		}
-		out.Themes = append(out.Themes, Theme{Name: e.Name, About: about, Dir: e.Dir})
-	}
+	out.Themes = described(drawing.Kit.Themes(), c, "theme_about_")
 	sendJSON(w, http.StatusOK, out)
-}
-
-// themeSample answers the sample page, in the language asked for, drawn in the theme named: headed as a page the
-// server draws (servePage), in the sandbox.
-// LIMIT: drawn each time it is asked for, once a theme each time the settings open (a few ms each); keep them for the
-// drawing they were drawn with if opening comes to be slow.
-func (s *Server) themeSample(w http.ResponseWriter, r *http.Request) {
-	name := r.PathValue("name")
-	drawing := s.latest()
-	if drawing.Err != nil {
-		refuse(w, r, drawing.Err)
-		return
-	}
-	_, _, themes, _ := drawing.Kit.Names()
-	if !slices.Contains(themes, name) {
-		notFound(w)
-		return
-	}
-	file, src := ui.Sample(i18n.FromAcceptLanguage(r.Header.Get("Accept-Language")))
-	drew := drawproc.Draw(r.Context(), drawing.Draw, drawproc.Job{
-		File: file, Source: src, Theme: name, Default: "", Untitled: "", CutOff: false, ImagesRoot: "", Sent: nil,
-		ImagesDir: "",
-	})
-	if drew.Err != nil {
-		refuse(w, r, drew.Err)
-		return
-	}
-	pageHeaders(w, r, true)
-	sendBytes(w, http.StatusOK, htmlType, drew.Page)
 }

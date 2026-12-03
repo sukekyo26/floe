@@ -107,7 +107,7 @@ export function SortableList({
       {rows.map((name, at) => {
         const end = ends(at, rows.length);
         return (
-          // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a row dropped on and dragged by its grip (HTML drag and drop, ui.md); its buttons move it by the keys
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a row dropped on and dragged by its grip (HTML drag and drop); its buttons move it by the keys
           <li
             key={name}
             {...{ [`data-${kind}`]: name }}

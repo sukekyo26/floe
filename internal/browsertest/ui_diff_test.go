@@ -628,12 +628,12 @@ func TestUIDiffPlaces(t *testing.T) { //nolint:paralleltest // the browser tests
 	// Its section's place, in this fixed data
 	out = append(out, b.eval("String(new URL(document.getElementById('diff-frame').src).hash === '#floe-diff.1' && [...document.querySelectorAll('#diff-toc button')].at(-1).dataset.on === 'true')"))
 
-	// The keys told.
+	// The keys told, in the group of the screen.
 	keys := func() string {
 		t.Helper()
 		b.pressKey("?")
 		b.until("the keys", "document.getElementById('keys').open")
-		got := b.eval("[...document.querySelectorAll('[data-testid=keys-part]:not([hidden]) kbd')].filter((k) => k.offsetParent && k.textContent === 'd').map((k) => k.parentElement.nextElementSibling.textContent).join('|')")
+		got := b.eval("[...document.querySelectorAll('[data-testid=keys-part][data-now] kbd')].filter((k) => k.offsetParent && k.textContent === 'd').map((k) => k.parentElement.nextElementSibling.textContent).join('|')")
 		b.pressKey(kb.Escape)
 		b.until("the keys closed", "!document.getElementById('keys').open")
 		return got
@@ -667,7 +667,9 @@ func TestUIDiffPlaces(t *testing.T) { //nolint:paralleltest // the browser tests
 	b.until("from v1", diffFrom+" === '1'")
 	out = append(out, moved+" "+b.eval("(() => { const box = document.getElementById('diff'); return box.scrollTop + ' ' + getComputedStyle(box).display; })()"))
 	check(t, "places", out, strings.Join([]string{
-		"true", "true", "Close the diff", "What changed since the version read", "", "", "What changed since the version read", "none", "true 0 block",
+		// d in the screen's group: a page whole's, in a diff and not, and the page list's, a page picked or not
+		"true", "true", "Open or close the diff", "Open or close the diff", "Open or close the diff", "What changed since the version read",
+		"What changed since the version read", "none", "true 0 block",
 	}, "|"))
 }
 

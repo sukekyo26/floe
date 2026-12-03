@@ -1,0 +1,10 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - stats:
+          - { label: 'ページ数', value: '1,840' }
+          - { label: 'リンク切れ', value: '120', from: '155', better: 'lower' }
+          - { label: 'コピー済み', value: '95', unit: '%', note: '添付ファイルはコピー中', tone: 'good' }
+          - { label: '未確認の担当者', value: '3', note: '凍結前に確認する', tone: 'warn' }

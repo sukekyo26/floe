@@ -13,6 +13,7 @@ import (
 
 	"floe/internal/cli"
 	"floe/internal/files"
+	"floe/internal/i18n"
 	"floe/internal/kit"
 	"floe/internal/testfs"
 )
@@ -35,7 +36,7 @@ func TestNew(t *testing.T) {
 			wantMade(t, stdout, at, "floe "+kind, func(args ...string) (int, string, string) {
 				return runEnv(home, env, args...)
 			}, name == "mine")
-			if code, stdout, stderr := runEnv(home, env, kind, "check"); code != 0 || stdout != "" || stderr != "" {
+			if code, stdout, stderr := runEnv(home, env, kind, "check"); code != 0 || stdout != "" || mistakes(stderr) != "" {
 				t.Errorf("floe %s check after new %s = %d, %q, %q", kind, name, code, stdout, stderr)
 			}
 			before := texts(t, at)
@@ -167,7 +168,7 @@ func TestNewRefused(t *testing.T) { //nolint:tparallel // what was written is lo
 		{nil, []string{"part", "new"}, 2, "floe: accepts 1 arg(s), received 0: run floe --help\n"},
 		{nil, []string{"part", "new", "x", "--from", "note"}, 2, "floe: unknown flag: --from: run floe --help\n"},
 		{nil, []string{"template", "new", "a", "b"}, 2, "floe: accepts 1 arg(s), received 2: run floe --help\n"},
-		{map[string]string{"FLOE_PARTS_DIR": nowhere}, []string{"part", "new", "x"}, 1, "floe: FLOE_PARTS_DIR is " + nowhere + ", which cannot be used as a directory (" + testfs.Words(t, notThere) + "); make it a directory floe can use, or set FLOE_PARTS_DIR to another directory\n"},
+		{map[string]string{"FLOE_PARTS_DIR": nowhere}, []string{"part", "new", "x"}, 1, "floe: FLOE_PARTS_DIR is " + nowhere + ", which cannot be used as a directory (" + testfs.Words(t, notThere) + "); make it a directory floe can use, or set FLOE_PARTS_DIR to another directory\n" + stops},
 		{map[string]string{}, []string{"part", "new", "x"}, 1, "floe: there is no default directory, as " + cli.PlaceVar("parts") + " is not an absolute path; set FLOE_PARTS_DIR to an absolute path\n"},
 		{map[string]string{}, []string{"template", "new", "x"}, 1, "floe: there is no default directory, as " + cli.PlaceVar("templates") + " is not an absolute path; set FLOE_TEMPLATES_DIR to an absolute path\n"},
 		{
@@ -326,8 +327,9 @@ func TestShowEachFile(t *testing.T) {
 		entries []kit.Entry
 	}{{"part", k.Parts()}, {"part", section}, {"template", k.Templates()}, {"theme", k.Themes()}} {
 		for _, e := range kind.entries {
-			names := make([]string, len(e.Files))
-			for i, f := range e.Files {
+			shown := slices.DeleteFunc(slices.Clone(e.Files), func(f kit.Source) bool { return !kit.ShowsFile(f.Name) })
+			names := make([]string, len(shown))
+			for i, f := range shown {
 				names[i] = f.Name
 			}
 			// show writes no files: line for an entry of no file.
@@ -336,7 +338,7 @@ func TestShowEachFile(t *testing.T) {
 				(len(names) == 0 && strings.Contains(stdout, "\nfiles:")) {
 				t.Errorf("floe %s show %s = %d, %q, %q; want its files: %v", kind.name, e.Name, code, stdout, stderr, names)
 			}
-			for _, f := range e.Files {
+			for _, f := range shown {
 				if code, stdout, stderr := runEnv(dir, env, kind.name, "show", e.Name, f.Name); code != 0 || stdout != string(f.Text) || stderr != "" {
 					t.Errorf("floe %s show %s %s = %d, %d bytes, %q; want 0 and the %d bytes it reads",
 						kind.name, e.Name, f.Name, code, len(stdout), stderr, len(f.Text))
@@ -360,8 +362,8 @@ func TestPartListOwnHTML(t *testing.T) {
 	parts := filepath.Join(dir, "parts")
 	want := filepath.Join(parts, "html") + ": html is the name of floe's parts/any.json: give yours another name\n"
 	for _, args := range [][]string{{"part", "list"}, {"part", "show", "html"}} {
-		if code, stdout, stderr := runEnv(dir, map[string]string{"FLOE_PARTS_DIR": parts}, args...); code != 1 || stdout != "" || stderr != want {
-			t.Errorf("floe %v = %d, %q, %q; want 1 and %q", args, code, stdout, stderr, want)
+		if code, stdout, stderr := runEnv(dir, map[string]string{"FLOE_PARTS_DIR": parts}, args...); code != 1 || stdout != "" || stderr != own(want) {
+			t.Errorf("floe %v = %d, %q, %q; want 1 and %q", args, code, stdout, stderr, own(want))
 		}
 	}
 }
@@ -518,5 +520,106 @@ func TestNewIntoLinkToNothing(t *testing.T) {
 				t.Errorf("floe %v made %s: %v", tt.args, made, err)
 			}
 		})
+	}
+}
+
+// A check of one's own that passes tells on stderr the directory it read and what of one's own it checked there, so
+// that a check run without the variable meant (the default read instead) shows it; one that fails tells its mistakes
+// alone. floe part check and floe theme check tell the parts and themes alike.
+func TestCheckTellsChecked(t *testing.T) {
+	t.Parallel()
+
+	en := i18n.EnglishCatalog()
+	home := t.TempDir()
+	staged := filepath.Join(home, "staged")
+	env := cli.HomeVars(home)
+	staging := maps.Clone(env)
+	staging["FLOE_TEMPLATES_DIR"] = staged
+	staging["FLOE_PARTS_DIR"] = staged + "-parts"
+	for _, d := range []string{staged, staged + "-parts"} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if code, _, stderr := runEnv(home, staging, "template", "new", "memo"); code != 0 {
+		t.Fatalf("floe template new memo = %d, %q", code, stderr)
+	}
+	if code, _, stderr := runEnv(home, staging, "part", "new", "quote"); code != 0 {
+		t.Fatalf("floe part new quote = %d, %q", code, stderr)
+	}
+	quote := filepath.Join(staged+"-parts", "quote", "example.yaml")
+	if err := os.WriteFile(quote, []byte("lang: en\ntemplate: report\nsections:\n  - parts:\n      - quote: {}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	drewQuote := en.Msg("cli_checked_some", 1, "quote")
+	none := en.Msg("cli_checked_none")
+	for _, tt := range []struct {
+		name string
+		env  map[string]string
+		args []string
+		want string
+	}{
+		{
+			"the directory set", staging,
+			[]string{"template", "check"},
+			en.Msg("cli_checked_templates", staged, en.Msg("cli_checked_some", 1, "memo"), en.Msg("cli_checked_some", 1, "memo"),
+				drewQuote),
+		},
+		{
+			"the variable left out", env,
+			[]string{"template", "check"},
+			en.Msg("cli_checked_templates", cli.DefaultPlace(home, "templates"), none, none, none),
+		},
+		{
+			"no directory, of template check",
+			map[string]string{},
+			[]string{"template", "check"},
+			en.Msg("cli_checked_templates", en.Msg("cli_checked_no_dir", "FLOE_TEMPLATES_DIR"), none, none, none),
+		},
+		{"parts and themes", staging, []string{"part", "check"}, en.Msg("cli_checked_parts_themes",
+			staged+"-parts", en.Msg("cli_checked_some", 1, "quote"), drewQuote, cli.DefaultPlace(home, "themes"), none)},
+		{"no directory", map[string]string{}, []string{"part", "check"}, en.Msg("cli_checked_parts_themes",
+			en.Msg("cli_checked_no_dir", "FLOE_PARTS_DIR"), none, none, en.Msg("cli_checked_no_dir", "FLOE_THEMES_DIR"), none)},
+		{"parts and themes, of theme check", staging, []string{"theme", "check"}, en.Msg("cli_checked_parts_themes",
+			staged+"-parts", en.Msg("cli_checked_some", 1, "quote"), drewQuote, cli.DefaultPlace(home, "themes"), none)},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if code, stdout, stderr := runEnv(home, tt.env, tt.args...); code != 0 || stdout != "" || stderr != tt.want+"\n" {
+				t.Errorf("floe %v = %d, %q, %q; want 0, \"\", %q", tt.args, code, stdout, stderr, tt.want)
+			}
+		})
+	}
+	t.Run("a mistake", func(t *testing.T) {
+		t.Parallel()
+		broken := filepath.Join(t.TempDir(), "templates")
+		if err := os.MkdirAll(filepath.Join(broken, "memo"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		set := maps.Clone(env)
+		set["FLOE_TEMPLATES_DIR"] = broken
+		if code, _, stderr := runEnv(home, set, "template", "check"); code != 1 || stderr == "" || mistakes(stderr) != stderr {
+			t.Errorf("floe template check of a template with no files = %d, %q; want its mistakes alone", code, stderr)
+		}
+	})
+}
+
+// floe part show and floe template show leave out the Japanese example, which floe reads for the help's samples alone:
+// not among the files listed, and named, refused as a file the part or template has not.
+func TestShowLeavesJa(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	env := cli.HomeVars(dir)
+	for _, kind := range []string{"part", "template"} {
+		name := map[string]string{"part": "table", "template": "report"}[kind]
+		code, stdout, stderr := runEnv(dir, env, kind, "show", name)
+		if code != 0 || stderr != "" || !strings.Contains(stdout, "example.yaml") || strings.Contains(stdout, "example.ja.yaml") {
+			t.Errorf("floe %s show %s = %d, %q, %q; want its files without example.ja.yaml", kind, name, code, stdout, stderr)
+		}
+		code, stdout, stderr = runEnv(dir, env, kind, "show", name, "example.ja.yaml")
+		if code != 1 || stdout != "" || !strings.HasPrefix(stderr, `floe: `+name+` has no file "example.ja.yaml" (its files: `) {
+			t.Errorf("floe %s show %s example.ja.yaml = %d, %q, %q; want it refused as no file", kind, name, code, stdout, stderr)
+		}
 	}
 }

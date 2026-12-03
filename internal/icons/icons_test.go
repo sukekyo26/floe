@@ -143,8 +143,13 @@ func TestFetchAndSearch(t *testing.T) {
 		t.Errorf("Search aws/aws-lambda = %v, %v, want aws/aws-lambda", hits, serr)
 	}
 	_, err = set.Search("aws", []string{"lambda", "nothing"})
-	if want := `floe: no aws icon name contains all of "lambda" "nothing"; try fewer words, or a word of the full name (floe icons search aws aws lists every one)`; told(err) != want {
-		t.Errorf("Search without a hit = %s, want %s", told(err), want)
+	// The way to list every icon says why the set's name is searched for.
+	if said := told(err); !strings.Contains(said, `every name begins with "aws/", so floe icons search aws aws`) {
+		t.Errorf("Search without a hit = %s, want why floe icons search aws aws lists every one", said)
+	}
+	if e, ok := errors.AsType[*usererr.Error](err); !ok ||
+		!strings.Contains(i18n.New(i18n.Tag("ja")).Msg(e.Key, e.Args...), "名前はどれも「aws/」で始まる") {
+		t.Errorf("Search without a hit in Japanese = %v, want why floe icons search aws aws lists every one", err)
 	}
 
 	// A service in two categories keeps the first; an icon keeps its light variant, wherever its dark one

@@ -3,7 +3,7 @@
 <title>Markdown and HTML</title>
 <style>
 @layer floe.defaults, floe.palette, floe.base, floe.theme, floe.looks, floe.marks, floe.page, floe.parts;
-@layer floe.looks.boxes, floe.looks.depth1, floe.looks.depth0, floe.parts.boxes, floe.parts.depth1, floe.parts.depth0;
+@layer floe.looks.boxes, floe.looks.depth2, floe.looks.depth1, floe.looks.depth0, floe.parts.boxes, floe.parts.depth2, floe.parts.depth1, floe.parts.depth0;
 @layer floe.parts.boxes { :is(ul, ol, menu)[data-floe-part] { display: grid; list-style: none; padding: 0; gap: 0; } }
 @layer floe.looks.boxes { :is(ul, ol, menu)[data-floe-look] { display: grid; list-style: none; padding: 0; gap: 0; } }
 @layer floe.base {
@@ -49,9 +49,8 @@ ul, ol { padding-left: 1.3rem; display: grid; gap: 0.3rem; }
    what it holds, and page.css stops at the part's box there; floe's templates place none so */
 [data-floe-text], [data-floe-markdown] { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--floe-room); }
 a { color: var(--on-face, var(--accent)); }
-/* LIMIT: a part draws a ring of focus or a pick by outline on its box (options' cards): a theme that draws a
-   decoration there by outline loses it to the ring. Nothing checks it; a theme draws such a decoration by --floe-inset
-   or ::before */
+/* LIMIT: a ring of focus is an outline on the focused box: a theme that draws a decoration there by outline loses it
+   to the ring. Nothing checks it; a theme draws such a decoration by --floe-inset or ::before */
 :focus-visible { outline: 2px solid var(--on-face, var(--accent)); outline-offset: 2px; }
 /* What a browser draws in its own monospace stays the page's size: with no font size set on the page, a browser sizes
    monospace alone from 13px, and the same named twice from the page's */
@@ -247,6 +246,20 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 }
 </style>
 <style>
+@layer floe.parts.depth2 {
+@scope ([data-floe-part="cell"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
+/* A pill: a short status in the colour of its tone, in the text's own face wherever it stands (a template's line of
+   fixed-width text too). It keeps to one line, in a table's or a grid's column too, unless what holds it sets
+   --floe-pill-wrap: normal; one that wraps is a label of round corners (defaults.css's --floe-pill-end) */
+:scope {
+  display: inline-block; font-family: var(--font); font-size: var(--floe-text-small); font-weight: 600; letter-spacing: normal; line-height: 1.6;
+  padding: 0.1em 0.75em; border-radius: min(var(--radius-pill), var(--floe-pill-end)); white-space: var(--floe-pill-wrap, nowrap);
+  background: var(--tone-soft); color: var(--tone);
+}
+}
+}
+</style>
+<style>
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="code"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* Always dark, as code in an editor is; the language stands at the right of the heading. A face (base.css) whose
@@ -356,7 +369,94 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 </style>
 <style>
 @layer floe.parts.depth0 {
+@scope ([data-floe-part="options"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
+/* Each card is numbered by its place, as the steps of a plan are. The room between cards is --floe-room, as between
+   any parts.
+   LIMIT: a theme's cards.css that writes a gap on its root wins over it unseen; a theme writes no room between parts */
+/* --cards-gap is the room between what a card holds, which a part laying out its cards' rows (options) reads too; a
+   theme sets it on the :scope of its cards.css */
+:scope { --cards-gap: 0.4rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--floe-room); counter-reset: floe-card; }
+.card {
+  padding: var(--floe-pad-block) var(--floe-pad-inline); display: grid; gap: var(--cards-gap); align-content: start; min-width: 0;
+}
+/* A card draws on a ground of its own, as a part does, off a face around it (a band's) */
+.card { --face: initial; --on-face: initial; }
+/* The number keeps the terms of a row's mark: sized by --floe-mark, hidden by content: none; a theme drawing it as text
+   sets --floe-mark: auto on :scope.numbered and no background. A theme's decoration of a card lies over its padding and takes no room.
+   LIMIT: whether a decoration keeps off the text is seen, not measured
+   LIMIT: the number's --floe-mark on the root reaches what a card holds, a theme's auto too: a mark of one's own that
+   reads it, not set on its own root, draws at no size there. floe's marks set their own; floe part guide asks it */
+:scope.numbered { --floe-mark: 1.75rem; }
+:scope.numbered > .card::before {
+  counter-increment: floe-card; content: counter(floe-card); content: counter(floe-card) / counter(floe-card);
+  display: grid; place-items: center; justify-self: start; box-sizing: border-box; width: var(--floe-mark); height: var(--floe-mark); border-radius: var(--radius-small);
+  background: var(--accent-soft); color: var(--accent); font-size: var(--floe-text-small); font-weight: 700;
+}
+/* A card's title is no heading, as a part knows not the level it is put at; it takes the face of an h3 */
+.card .title { margin: 0; font-family: var(--display); font-weight: 700; font-size: 1.05rem; line-height: 1.35; text-wrap: balance; }
+.card :is(p, ul, ol) { margin: 0; color: var(--on-face, var(--muted)); font-size: var(--floe-text-aside); }
+}
+}
+</style>
+<style>
+@layer floe.parts.depth0 {
+@scope ([data-floe-part="options"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
+/* The one to take on a ground of its own, the accent's soft colour; a line's code in it on the surface, as code's own
+   ground is that colour too */
+.option.pick { background-color: var(--accent-soft); }
+.option.pick :not(pre) > code { background: var(--face, var(--surface)); }
+.option .title > span { margin-left: 0.4rem; vertical-align: 0.1em; }
+/* The pros and cons alone, not a list in the text, their signs as the look marked places them */
+.option .points { gap: 0.2rem; }
+/* Of no ground of their own: in the face's colour within a face, a theme's filled card */
+.option li.pro { color: var(--on-face, var(--fg)); }
+.option li.pro::before { content: "+"; content: "+" / ""; color: var(--on-face, var(--good)); }
+.option li.con::before { content: "−"; content: "−" / ""; color: var(--on-face, var(--bad)); }
+/* The text and the pros and cons in one box, one under another as a card's children are */
+.option > .body { display: grid; gap: var(--cards-gap); align-content: start; }
+/* --floe-room from the title and from the words, as between parts, never less than the card's gap; parts as tall as
+   their own, not as the row */
+.option > .parts { align-self: start; margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+.option > .parts + .body { margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+/* On paper a card holding parts goes to the next page whole, not its title left at the foot of one and its parts on
+   the next.
+   LIMIT: a card taller than a page still breaks where the browser breaks it */
+@media print { :scope:has(> .option > .parts) > .option { break-inside: avoid; } }
+/* Options holding parts: the cards on a line share four rows (the number, the title, the parts, the words), so that
+   the parts and the words of each start at one height, --cards-gap apart as in any card. The number takes no row by
+   name, so that a theme laying it out of the rows (position: absolute) keeps it placed against the card. The parts
+   keep the more of --floe-room and --cards-gap from the title and from the words: their margins, less the gap between
+   their rows, never below 0; options of no words keep none and no row for them, ending a card at its parts.
+   LIMIT: a row no card on a line fills still takes its gaps: a line of no parts (one card a line, a line wrapped) holds
+   --cards-gap more between the title and the words, and a theme that takes the number out of the rows (content: none
+   or position: absolute) --cards-gap more above the title; --floe-room more under a line of parts alone in options
+   holding words elsewhere. Plain on the page, a little room more, it is not measured but for the first. Options
+   holding no parts are drawn as before, and so are all in a browser that reads no subgrid. */
+@supports (grid-template-rows: subgrid) {
+  :scope:has(> .option > .parts) > .option { grid-row: span 4; grid-template-rows: subgrid; row-gap: var(--cards-gap); }
+  :scope:has(> .option > .parts):not(:has(> .option > .body)) > .option { grid-row: span 3; }
+  :scope:has(> .option > .parts) > .option > .title { grid-row: 2; }
+  :scope:has(> .option > .parts) > .option > .parts { grid-row: 3; margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+  :scope:has(> .option > .parts):has(> .option > .body) > .option > .parts { margin-bottom: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+  :scope:has(> .option > .parts) > .option > .body { grid-row: 4; margin-top: 0; }
+}
+}
+}
+</style>
+<style>
+@layer floe.parts.depth0 {
 @scope ([data-floe-part="table"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
+/* A panel: a face of the surface in a thin frame, its corners round, lifted a little. On its ground it sets its text's
+   colour and takes no face from around it (a band's); on a part's box base.css does that for what the box holds, the
+   box's ring staying in the face around it */
+:scope { background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius); }
+:scope:where(:not([data-floe-part])) { --face: initial; --on-face: initial; }
+}
+}
+</style>
+<style>
+@layer floe.looks.depth1 {
+@scope ([data-floe-look~="panel"]:where(:is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A panel: a face of the surface in a thin frame, its corners round, lifted a little. On its ground it sets its text's
    colour and takes no face from around it (a band's); on a part's box base.css does that for what the box holds, the
    box's ring staying in the face around it */
@@ -403,6 +503,14 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 }
 </style>
 <style>
+@layer floe.parts.depth2 {
+@scope ([data-floe-part="cell"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
+:scope { display: inline-flex; align-items: center; gap: 0.45em; padding-left: 0.6em; }
+:scope::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+}
+}
+</style>
+<style>
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="code"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 :scope { padding: var(--default-pad); --code-ground: color-mix(in srgb, var(--code-fg) 4%, var(--code-bg)); --code-head-bg: none; }
@@ -413,7 +521,40 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 </style>
 <style>
 @layer floe.parts.depth0 {
+@scope ([data-floe-part="options"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
+/* The grey panel around the cards: a ground, so it takes no face from around it (a band's), for what it holds */
+:scope { background: var(--default-panel); color: var(--fg); --face: initial; --on-face: initial; --quiet: var(--surface); border-radius: var(--radius); padding: var(--floe-room); }
+/* A tile of the surface on the panel of the cards */
+.card {
+  background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel);
+  --default-quote-quiet: var(--surface); border-radius: calc(var(--radius) - var(--floe-room)); }
+:scope.numbered { --floe-mark: auto; }
+:scope.numbered > .card::before {
+  content: counter(floe-card, decimal-leading-zero); content: counter(floe-card, decimal-leading-zero) / counter(floe-card, decimal-leading-zero); background: none;
+  font-family: var(--mono); font-size: var(--floe-text-small); font-weight: 400;
+}
+}
+}
+</style>
+<style>
+@layer floe.parts.depth0 {
+@scope ([data-floe-part="options"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
+/* The one to take on a light blue green, the clearest off a white card whose green + still reads 4.5:1 on it (AA) */
+.option.pick { background-color: #d3ebee; }
+}
+}
+</style>
+<style>
+@layer floe.parts.depth0 {
 @scope ([data-floe-part="table"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
+/* A face of the panel's ground, on which what is quiet is of the surface */
+:scope { background: var(--default-panel); border: 0; --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
+}
+}
+</style>
+<style>
+@layer floe.looks.depth1 {
+@scope ([data-floe-look~="panel"]:where(:is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A face of the panel's ground, on which what is quiet is of the surface */
 :scope { background: var(--default-panel); border: 0; --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
 }
@@ -606,6 +747,10 @@ over two lines.</p>
 <tr><td>a | pipe</td><td><span data-floe-part="cell">a: pill</span></td></tr>
 </tbody>
 </table></div>
+<div class="numbered" data-floe-part="options">
+<div class="card option pick" data-floe-look="panel"><div class="title">An option with <code>code</code>, <strong>strong</strong>, <em>em</em>, a <a href="https://example.com/o">link</a> and &lt;b&gt;raw&lt;/b&gt; in its title <span data-floe-part="cell">Recommended</span></div></div>
+<div class="card option" data-floe-look="panel"><div class="title">A plain title</div></div>
+</div>
 </section>
 </main>
 

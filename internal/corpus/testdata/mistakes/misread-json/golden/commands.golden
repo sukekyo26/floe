@@ -1,14 +1,19 @@
 $ floe part check
 exit 0
+--- stderr
+checked your own parts in no directory (FLOE_PARTS_DIR is not set): none; examples drawn: none; your own themes in no directory (FLOE_THEMES_DIR is not set): none
 $ floe template check
 exit 1
 --- stderr
 $SAMPLE/own/templates/lone/schema.json:2:34: invalid surrogate pair "\\ud800\"}}}\n" in string
+floe: no page is drawn until the mistakes in your own templates, parts and themes are fixed
 $ floe check lone.yaml
 exit 1
 --- stderr
 $SAMPLE/own/templates/lone/schema.json:2:34: invalid surrogate pair "\\ud800\"}}}\n" in string
+floe: no page is drawn until the mistakes in your own templates, parts and themes are fixed
 $ floe render --out-dir $TMP/pages/lone.yaml lone.yaml
 exit 1
 --- stderr
 $SAMPLE/own/templates/lone/schema.json:2:34: invalid surrogate pair "\\ud800\"}}}\n" in string
+floe: no page is drawn until the mistakes in your own templates, parts and themes are fixed

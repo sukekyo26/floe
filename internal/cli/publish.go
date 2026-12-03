@@ -51,7 +51,7 @@ it, are printed as file:line:column: warning: message.
 
 --link registers a file in place instead of storing a page. An HTML file is shown as it is, and the
 files under its directory are served for its relative references. A data file is drawn each time
-its page is opened, and saving it, a part, theme or template of one's own, or fetching icons
+its page is opened, and saving it, a template, part or theme of one's own, or fetching icons
 reloads the open tab; saving an image it shows does not. A folder is listed on the management page,
 a directory at a time as it is opened, with the HTML files under it (none under a name starting with
 a dot), each shown as a linked HTML file is. A link is in the project of its file's directory (for
@@ -267,7 +267,6 @@ func (a *app) listCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "list",
 		Short: "List pages, newest first (updated, slug, title, linked path; tab-separated), archived ones left out",
-		Args:  usage(cobra.NoArgs),
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			c, err := a.client(cmd.Context(), true)
 			if err != nil {
@@ -393,14 +392,39 @@ func (a *app) rebuildCmd() *cobra.Command {
 		Long: `Have the server draw every stored page again from the copy of its data file and images, with
 its templates, parts and themes of now, and keep the page where it changed, or where its stored
 page is gone. A page that no longer draws keeps the page it had, and its mistakes are told. Linked
-files are drawn each time they are opened, and are left alone.`,
-		Args: usage(cobra.NoArgs),
+files are drawn each time they are opened, and are left alone.
+
+The URL of each page that changed is printed, a line each, and then on stderr how many pages were
+drawn again: changed, the same, and kept the page they had for their mistakes. A page's version and
+the time floe info and floe list print are those of its last publish, which rebuild leaves.`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			c, err := a.client(cmd.Context(), false)
 			if err != nil {
 				return err
 			}
-			return c.do(cmd.Context(), http.MethodPost, "/api/rebuild", struct{}{}, nil)
+			var got server.Rebuilt
+			err = c.do(cmd.Context(), http.MethodPost, "/api/rebuild", struct{}{}, &got)
+			if e, refused := errors.AsType[*remoteError](err); refused {
+				// Its mistakes come with what the pages came to, when it drew any.
+				if json.Unmarshal(e.body, &got) != nil {
+					return err
+				}
+			} else if err != nil {
+				return err
+			}
+			if got.Rebuilt == nil {
+				return err
+			}
+			for _, slug := range got.Changed {
+				a.print("%s", pageURL(c.base, slug))
+			}
+			drawn := len(got.Changed) + got.Same + got.Kept
+			if got.Kept == 0 {
+				a.warn("cli_rebuild_drawn", drawn, len(got.Changed), got.Same)
+			} else {
+				a.warn("cli_rebuild_kept", drawn, len(got.Changed), got.Same, got.Kept)
+			}
+			return err
 		},
 	}
 }

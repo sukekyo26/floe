@@ -1,0 +1,14 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - entries:
+          - title: 'エクスポート'
+            tags: ['毎晩実行', { pill: '完了', tone: 'good' }]
+            text: 'すべてのページを履歴ごと Markdown で `pages/` に書き出す。'
+          - title: '検索インデックス'
+            tags: [{ pill: '手動', tone: 'warn' }]
+            text: 'コピーの後に手動で再構築する。[手順](/a/steps/)を参照。'
+          - title: '旧リンク'
+            text: '1 年間、新しいホストへリダイレクトする。'

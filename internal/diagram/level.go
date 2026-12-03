@@ -6,6 +6,7 @@ import (
 	"math"
 	"slices"
 	"strconv"
+	"strings"
 
 	"floe/internal/usererr"
 )
@@ -377,6 +378,9 @@ func (gr *group) nodeOf(b int) gnode {
 // headed tells, and takes out with its label, each level edge running through a group's or lane's heading: laid out
 // right, a heading longer than the room above the group's first rank reaches into it. It is told on the drawing as it
 // ends, labels placed: room made for a label moves the drawing apart.
+// LIMIT: it compares the numbers floe works out, not those inspect shows, so at a third place it may tell what inspect
+// shows clear of the heading, or let what it shows touching pass. No writer places the two; compare as inspect shows
+// them if one comes to.
 func (d *drawing) headed(o *graphOut, gr *group) usererr.List {
 	var told usererr.List
 	for _, k := range gr.levels {
@@ -430,4 +434,72 @@ func (d *drawing) take(i int, side string) {
 		d.taken[i] = map[string]bool{}
 	}
 	d.taken[i][side] = true
+}
+
+// leveled tells the edges each graph's with stands in one rank with no level (diagram_graph_with_rank) in the words
+// that say to write level: true on them, where the graph with all of them level lays out with no mistake of its own
+// but those it had besides (laysLevel); else in their own. A diagram whose graphs are too long to lay out
+// (diagram_graph_long) is not tried, so that the time stays that of the graphs laid out.
+func (l *layout) leveled() {
+	long := func(e *usererr.Error) bool { return e.Key == "diagram_graph_long" }
+	if l.s == nil || slices.ContainsFunc(l.problems, long) {
+		return
+	}
+	for i, p := range l.s.Parts {
+		if p.Graph == nil {
+			continue
+		}
+		at := pointer(i) + "/graph"
+		var told []int // the indexes in l.problems of the graph's edges told
+		var ks []int
+		for k := range p.Graph.Edges {
+			for j, e := range l.problems {
+				if e.Key == "diagram_graph_with_rank" && e.At() == edgeAt(at, k) {
+					told, ks = append(told, j), append(ks, k)
+				}
+			}
+		}
+		if len(ks) == 0 || !l.laysLevel(p.Graph, at, ks) {
+			continue
+		}
+		for n, j := range told {
+			l.problems[j] = edgeMistake(edgeAt(at, ks[n]), "diagram_graph_with_rank_level", p.Graph.Edges[ks[n]])
+		}
+	}
+}
+
+// laysLevel reports whether g, at at, with its edges ks written level, lays out with no mistake of its own but those
+// l told of g besides its edges' diagram_graph_with_rank: laid out once, all of them at once, on a copy apart from l,
+// whose ends are settled by a way of its own, so that nothing of it counts in l's layout (layoutWay).
+// LIMIT: only the graph's own mistakes are compared. Level edges that move the graph's parts onto a part written by
+// hand, or bring the graphs, within maxPassed as written, past it, are told to be written all the same. Lay out the
+// whole diagram again if writers come to meet that.
+// LIMIT: all the edges are tried at once, so edges each of which lays out level alone, but not together, are told in
+// their own words. Try them a few at a time if writers come to miss it.
+// LIMIT: a mistake that says where things stand (a group's heading, say) and that level edges move is new to this
+// comparison, and level is not told. Compare by key and place alone if that comes to hide it.
+// LIMIT: each graph whose with is refused is laid out once more: a graph of 200 boxes and 200 such edges was told in
+// 0.32 s, 0.24 s before. Try a smaller part of the graph if graphs come to be larger.
+func (l *layout) laysLevel(g *graph, at string, ks []int) bool {
+	c := *g
+	c.Edges = slices.Clone(g.Edges)
+	for _, k := range ks {
+		c.Edges[k].Level = true
+	}
+	o, found := readGraph(&c, at, graphWay{(*drawing).settleEnds, false})
+	if o.skip {
+		return false
+	}
+	_, more, err := o.items()
+	if err != nil {
+		return false
+	}
+	key := func(e *usererr.Error) string { return e.Key + "\x00" + e.At() + "\x00" + fmt.Sprint(e.Args...) }
+	had := map[string]bool{}
+	for _, e := range l.problems {
+		if e.Key != "diagram_graph_with_rank" && (e.At() == at || strings.HasPrefix(e.At(), at+"/")) {
+			had[key(e)] = true
+		}
+	}
+	return !slices.ContainsFunc(slices.Concat(found, more), func(e *usererr.Error) bool { return !had[key(e)] })
 }

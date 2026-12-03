@@ -1,0 +1,11 @@
+template: report
+lang: ja
+title: 'Wiki の移行'
+sections:
+  - parts:
+      - terminal:
+          shell: bash
+          steps:
+            - run: 'wiki export --all --out pages/'
+              out: '1840 pages written to pages/'
+            - run: 'linkcheck pages/'

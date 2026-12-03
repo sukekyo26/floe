@@ -23,9 +23,7 @@ func TestRun(t *testing.T) {
 	}{
 		{[]string{"version"}, 0, v, ""},
 		{[]string{"--version"}, 0, v, ""},
-		{[]string{"version", "x"}, 2, "", "floe: unknown command \"x\" for \"floe version\": run floe --help\n"},
 		{[]string{"licenses"}, 0, string(licenses.Notices), ""},
-		{[]string{"licenses", "x"}, 2, "", "floe: unknown command \"x\" for \"floe licenses\": run floe --help\n"},
 		{[]string{"nope"}, 2, "", "floe: unknown command \"nope\" for \"floe\": run floe --help\n"},
 		{[]string{"part", "nope"}, 2, "", "floe: unknown command \"nope\" for \"floe part\": run floe --help\n"},
 		{[]string{"template", "nope"}, 2, "", "floe: unknown command \"nope\" for \"floe template\": run floe --help\n"},
@@ -91,11 +89,9 @@ func TestHelp(t *testing.T) {
 		errs string
 	}{
 		{[]string{"help", "nope"}, `floe: unknown command "nope" for "floe": run floe --help`},
-		{[]string{"help", "version", "x"}, `floe: unknown command "x" for "floe version": run floe --help`},
 		{[]string{"nope", "--help"}, `floe: unknown command "nope" for "floe": run floe --help`},
 		{[]string{"help", "nope", "--help"}, `floe: unknown command "nope" for "floe": run floe --help`},
 		{[]string{"completion", "nope"}, `floe: unknown command "nope" for "floe completion": run floe --help`},
-		{[]string{"completion", "bash", "x"}, `floe: unknown command "x" for "floe completion bash": run floe --help`},
 		{[]string{"nope", "-v"}, `floe: unknown command "nope" for "floe": run floe --help`},
 		{[]string{"-v", "nope"}, `floe: unknown command "nope" for "floe": run floe --help`},
 		{[]string{"--version", "x"}, `floe: unknown command "x" for "floe": run floe --help`},

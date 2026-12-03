@@ -118,6 +118,62 @@ func TestOwnPartRebuilt(t *testing.T) {
 	}
 }
 
+// WithoutOwnTemplates draws as a Kit of the same parts and themes alone: floe's report, compiled again with one's own
+// parts in a compile of its own, and none of one's own templates; the Kit it is taken from keeps its own.
+func TestWithoutOwnTemplates(t *testing.T) {
+	t.Parallel()
+
+	page := []byte(`<!doctype html><html lang="{{.Lang}}"><head><title>{{.Title}}</title></head><body></body></html>`)
+	object := []byte(`{"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object"}`)
+	own := fstest.MapFS{}
+	for _, name := range []string{"report", "memo"} {
+		own[name+"/page.html"] = &fstest.MapFile{Data: page}
+		own[name+"/schema.json"] = &fstest.MapFile{Data: object}
+		own[name+"/example.yaml"] = &fstest.MapFile{Data: []byte("template: " + name + "\nlang: en\ntitle: T\n")}
+	}
+	k, err := kit.Load(floe(t), kit.Sources{Parts: ownParts(nil), Templates: kit.Dir{FS: own, Name: "own/templates"}})
+	if err != nil {
+		t.Fatal(told(err))
+	}
+	w := k.WithoutOwnTemplates()
+	var wg sync.WaitGroup
+	for _, of := range []*kit.Kit{k, w, k, w} {
+		wg.Go(func() {
+			if _, _, err := of.Template("report"); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	wg.Wait()
+	if got := w.OwnTemplates(); len(got) != 0 {
+		t.Errorf("OwnTemplates = %v, want none", got)
+	}
+	if _, ok, err := w.Template("memo"); ok || err != nil {
+		t.Errorf("memo: %v, %v, want none", ok, err)
+	}
+	if r, ok, err := w.Template("report"); err != nil || !ok || r.File("schema.json") == "own/templates/report/schema.json" {
+		t.Errorf("report: %v, %v, want floe's", ok, err)
+	}
+	if got := valid(t, w, section("quote: {text: hi}")); got != "" {
+		t.Errorf("floe's report of one's own part quote says %s", got)
+	}
+	if kit.Compiled(w) != 1 || kit.Compiled(k) != 0 {
+		t.Errorf("compiled %d and %d, want 1 of its own and none of k's", kit.Compiled(w), kit.Compiled(k))
+	}
+	for _, name := range []string{"quote", "box"} {
+		mine, _ := k.Part(name)
+		if p, ok := w.Part(name); !ok || p != mine {
+			t.Errorf("part %s is not k's", name)
+		}
+	}
+	if r, ok, err := k.Template("report"); err != nil || !ok || r.File("schema.json") != "own/templates/report/schema.json" {
+		t.Errorf("k's report: %v, %v, want its own", ok, err)
+	}
+	if got := k.OwnTemplates(); !slices.Equal(got, []string{"memo", "report"}) {
+		t.Errorf("k's OwnTemplates = %v, want memo and report", got)
+	}
+}
+
 // A mistake of one's own part is told at its file, never as floe's failure to compile its templates again; that
 // failure is floe's own, its mistakes worded as text.
 func TestOwnPartMistake(t *testing.T) {
@@ -253,7 +309,7 @@ func TestOwnPartRebuildFails(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := tmpl.Draw(k, "adr.yaml", adr.Example(), tmpl.Options{}); err != nil {
+	if _, _, err := tmpl.Draw(k, "adr.yaml", englishExample(adr), tmpl.Options{}); err != nil {
 		t.Errorf("adr: %s", told(err))
 	}
 }

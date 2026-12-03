@@ -12,6 +12,7 @@ import (
 	"sync"
 
 	"floe/internal/files"
+	"floe/internal/i18n"
 	"floe/internal/rules"
 	"floe/internal/schema"
 	"floe/internal/usererr"
@@ -174,11 +175,11 @@ type Template struct {
 	pages     pages // nil without a page.html
 	pageSrc   []byte
 	schemaSrc []byte // the schema.json read, nil for none: compiled again over one's own parts
-	example   []byte
+	examples  examples
 	hasSchema bool
 	unread    []string
-	assets    map[string]func() (template.URL, error) // by the path under assets/, read once when named
-	files     []Source                                // the files of templateFiles it read, for floe template show
+	assets    assets
+	files     []Source // the files of templateFiles it read, for floe template show
 }
 
 // Name returns the name of t.
@@ -202,8 +203,11 @@ func (t *Template) Checks() *rules.Checks { return t.checks }
 // Computed returns the computed values of t, nil for none.
 func (t *Template) Computed() *rules.Computed { return t.computed }
 
-// Example returns the example.yaml of t, nil for none.
-func (t *Template) Example() []byte { return bytes.Clone(t.example) }
+// Examples returns the examples of t, English first, each with the file its mistakes name.
+func (t *Template) Examples() []Example { return t.examples.all() }
+
+// ExampleIn returns the example of t in lang, else its English one; false for neither.
+func (t *Template) ExampleIn(lang i18n.Lang) (Example, bool) { return t.examples.in(lang) }
 
 // Unread returns the files of the directory of t it does not read.
 func (t *Template) Unread() []string { return slices.Clone(t.unread) }
@@ -242,16 +246,18 @@ func (k *Kit) readTemplates(d Dir, partsRead bool) error {
 
 // templateFiles are the files a template reads, in the order floe template show prints them: what a data file
 // may hold and its example first. assets/, its images, is not printed.
-var templateFiles = []string{
-	"schema.json", "checks.yaml", "computed.yaml", "example.yaml", "page.html", "page.css", "words.yaml", "assets/",
-}
+var templateFiles = slices.Concat(
+	[]string{"schema.json", "checks.yaml", "computed.yaml"}, exampleFiles(),
+	[]string{"page.html", "page.css", "words.yaml", "assets/"},
+)
 
 // readTemplate reads into k the template of d named name, its directory, its schema compiled when partsRead.
 func (k *Kit) readTemplate(d Dir, name string, partsRead bool) error {
 	d = d.recording()
 	t := &Template{
 		name: name, dir: d.path(name), schema: nil, css: nil, checks: nil, computed: nil, words: nil, pages: nil,
-		pageSrc: nil, schemaSrc: nil, example: nil, hasSchema: false, unread: nil, assets: nil, files: nil,
+		pageSrc: nil, schemaSrc: nil, examples: nil, hasSchema: false, unread: nil,
+		assets: assets{reads: nil, files: nil, dir: ""}, files: nil,
 	}
 	var found usererr.List
 	var err error
@@ -272,7 +278,7 @@ func (k *Kit) readTemplate(d Dir, name string, partsRead bool) error {
 	if t.css, _, err = readCSS(d, name, "page.css"); err != nil {
 		return err
 	}
-	if t.example, _, err = readFile(d, name, "example.yaml"); err != nil {
+	if t.examples, err = readExamples(d, name, t.File); err != nil {
 		return err
 	}
 	t.checks, err = readChecks(d, name)
@@ -330,29 +336,56 @@ func (k *Kit) compileSchema(t *Template, src []byte) (*schema.Compiled, error) {
 // time it is named.
 // LIMIT: a name from the data is told at page.html (asset gets text alone); place it at the data if such get common.
 func (t *Template) asset(name string) (template.URL, error) {
-	read, ok := t.assets[name]
+	read, ok := t.assets.reads[name]
 	if !ok {
 		return "", usererr.New("kit_asset_unknown", name)
 	}
 	return read()
 }
 
-// readAssets checks the files under the assets/ of the template of d named name, every directory down, as
-// images floe takes (imageStat), without reading them; and returns a read of each, once, by its path under
-// assets/. None without assets/.
-func readAssets(d Dir, name string) (map[string]func() (template.URL, error), error) {
+// Images returns the files of the assets/ of t by their path from t's directory (assets/…), as its example names
+// them (assets.images).
+func (t *Template) Images() (map[string][]byte, error) { return t.assets.images() }
+
+// assets is the assets/ of a template or a part, the images its example names: a read of each by its path under
+// assets/ (none without assets/), its files and their directory as shown.
+type assets struct {
+	reads map[string]func() (template.URL, error)
+	files fs.FS
+	dir   string
+}
+
+// images returns the files of a by their path from the directory above (assets/…), as a data file beside them names
+// them: for an example to be drawn where the images are sent, not read from a directory. Each is read as any image is
+// (ImageFile: a regular file, of maxImage at most), now, as a file may have changed since a was read.
+func (a assets) images() (map[string][]byte, error) {
+	out := make(map[string][]byte, len(a.reads))
+	for _, p := range slices.Sorted(maps.Keys(a.reads)) {
+		b, _, err := ImageFile(a.files, p, a.dir, "assets/")
+		if err != nil {
+			return nil, assetPlaced(a.dir, p, err)
+		}
+		out["assets/"+p] = b
+	}
+	return out, nil
+}
+
+// readAssets checks the files under the assets/ of the template or part of d named name, every directory down, as
+// images floe takes (imageStat), without reading them; and returns them with a read of each, once. None without
+// assets/.
+func readAssets(d Dir, name string) (assets, error) {
 	there, err := has(d, name, "assets")
 	if !there || err != nil {
-		return nil, err
+		return assets{}, err
 	}
 	a := assetsOf{
 		files: sub{FS: d.FS, dir: path.Join(name, "assets")}, dir: d.path(name, "assets"),
 		reads: map[string]func() (template.URL, error){}, found: nil,
 	}
 	if err := a.walk("."); err != nil {
-		return nil, err
+		return assets{}, err
 	}
-	return a.reads, a.found.Sorted().Err()
+	return assets{reads: a.reads, files: a.files, dir: a.dir}, a.found.Sorted().Err()
 }
 
 // assetsOf is the assets of a template being read: their files, the directory their mistakes name, a read of
@@ -400,9 +433,15 @@ func (a *assetsOf) check(p string) error {
 // placed is err, of the file p of the assets: a mistake of its name at it; err as it is when it has a place (the
 // directory that cannot be opened) or is floe's failure.
 func (a *assetsOf) placed(p string, err error) error {
+	return assetPlaced(a.dir, p, err)
+}
+
+// assetPlaced is err, of the file p of the assets in dir: a mistake of its name at it; err as it is when it has a
+// place.
+func assetPlaced(dir, p string, err error) error {
 	var e *usererr.Error
 	if errors.As(err, &e) && e.File() == "" {
-		return e.PlacedAt(under(a.dir, p), 0, 0)
+		return e.PlacedAt(under(dir, p), 0, 0)
 	}
 	return err
 }

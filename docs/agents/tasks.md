@@ -2,14 +2,22 @@
 
 The user keeps a task list in the store: the tasks of each project, each with a state, a title, links and the pages on it. `floe task` reads and writes it through the server (started when it is not running). This doc says how to read the list, put pages on a task and change a task when the user asks.
 
+| To | Give | Changes | Section |
+|---|---|---|---|
+| Read the tasks or a page's task | no flag, `--project`, `--task` or `--slug` alone | Nothing | *Read* |
+| Make a task | `--task "<ID>" --new` | A new task | *Make a task* |
+| Put pages on a task, or take them off | `--slug <slug> --task "<ID>"` (with `--category <name>`, `--pin`), `--task ""` or `--clear` | The pages' task, category and pin | *Put pages on a task* |
+| Change a task | `--task "<ID>"` and a flag of *Change a task* | That field of the task | *Change a task* |
+| Remove a task | `--task "<ID>" --forget` | The task is gone | *Change a task* |
+
 ## Rules
 
-- Put a page on a task, take it off, or change a task (its state, title, links, parent or categories) only when the user asks, or when your instructions (a CLAUDE.md, a skill) name the task.
+- Put a page on a task, take it off, or change a task (its state, title, links, parent or categories) only when the user asks or answers which task, or when your instructions (a CLAUDE.md, a skill) name the task.
 - Take a task's ID, and a new task's title, from the user or from the tasks `floe task` prints. Do not make up an ID.
 - Make a task with `--new` only when the user asks for a new task: floe makes a task by `--new` alone, and refuses any other write of a task of no row.
 - Quote an ID in the shell (`--task "#130"`): a bare `#130` starts a comment, and the ID is lost.
 - Do not give `--category` or `--categories`, and do not change a page's category, unless the user asks: the user decides where a page stands among its task's pages.
-- Do not give `--forget` or `--clear` unless the user asks for that.
+- Do not give `--forget` or `--clear` unless the user asks for that. Before `--forget`, run `floe task --task "<ID>"` (with `--project` for another project's) and check that its project and title are those of the task the user means: floe refuses to forget a task that a page or a child task is on, and no command brings a forgotten task back.
 - When `floe task` says a page `moved from task …`, tell the user which task and category the page left: the user may not have known it was there.
 
 ## What a task holds
@@ -129,7 +137,7 @@ floe checks the whole command before it writes, so a refused command writes noth
 
 ## What it prints
 
-Each task and page written is printed on a line of its own, as the store left it: a task `made` (it had no row), `changed` (a field changed, or a page came to it or moved to another of its categories) or `unchanged` (a field was given, its value as it was), then each page with its task, category and pin, and, when it left a task, the task and category it was on.
+Each task and page written is printed on a line of its own, as the store left it: a task `made` (it had no row), `changed` (a field changed, or a page came to it or moved to another of its categories) or `unchanged` (a field was given, its value as it was), then each page with its task, category and pin, and, when it left a task, the task and category it was on. A title, a URL, a category and a parent are each a Go string literal: read one as Go reads it, without its quotes (`\"` is a `"`, `\\` a `\` and `\t` a tab).
 
 ```text
 $ floe task --slug api-notes --task "#132" --new --title "API notes"

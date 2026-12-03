@@ -6,6 +6,7 @@ import { FIELD, TEXT } from '@/components/fields';
 import { focusRow, partButton } from '@/components/focus-places';
 import { PlusIcon } from '@/components/icons';
 import { useNameSuggest } from '@/components/name-suggest';
+import { NoteBox } from '@/components/note-box';
 import { getBoot } from '@/config/boot';
 import { freshTask as fresh0, type FreshTask } from '@/features/tasks/stores/fresh-task';
 import { kinActs as acts0, type KinActs, type KinBack } from '@/features/tasks/stores/kin-acts';
@@ -271,14 +272,9 @@ export function KinDialog({
         <p id="kin-note" hidden={!there?.note} className="m-0 text-small text-muted">
           {there?.note ?? ''}
         </p>
-        <p
-          id="kin-error"
-          role="alert"
-          hidden={!error}
-          className="m-0 rounded-menu bg-danger-soft px-3.5 py-2.5 whitespace-pre-wrap text-danger"
-        >
+        <NoteBox id="kin-error" tone="mistake" alert hidden={!error}>
           {error}
-        </p>
+        </NoteBox>
         <DialogActions>
           <DialogClose words="ui_cancel" />
           <Button id="kin-submit" kind="primary" type="submit">

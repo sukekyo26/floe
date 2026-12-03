@@ -10,7 +10,7 @@ An HTML file is shown as it is: floe adds nothing around it, so a page of your o
 
 A linked data file is drawn each time its page is opened, with `--theme` as given when it was linked, so that a page written in a repository can be read while it is written:
 
-- Saving the data file, a part, theme or template of your own, or fetching icons, reloads the open tab. Saving an image it shows does not: save the data file again, or reload the tab.
+- Saving the data file, a template, part or theme of your own, or fetching icons, reloads the open tab. Saving an image it shows does not: save the data file again, or reload the tab.
 - When it has mistakes, the tab shows them instead of the page, and comes back to the page once they are fixed and saved.
 - Nothing of its directory is served: its images are in its page. Its download is the page drawn, its CSP kept in a `<meta>`.
 - Its title in the list is its `title:`, read each time.
