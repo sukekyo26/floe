@@ -163,3 +163,40 @@ func TestIndexColour(t *testing.T) {
 		wantMistake(t, "colour "+colour, err, "icons_index_colour", colour, "simple-icons/github", simpleIcons.again())
 	}
 }
+
+// A colour is tied only where one object and one logo meet: no logo takes the colour of an object that two objects
+// share a slug or a title with, or that two logos share a title with, and none is tied by an empty title. Each is
+// counted as without a colour.
+func TestBrandColoursTieOne(t *testing.T) {
+	t.Parallel()
+
+	data := `[
+		{"title": "A", "hex": "111111"},
+		{"title": "A", "hex": "222222"},
+		{"title": "D", "slug": "d", "hex": "333333"},
+		{"title": "D2", "slug": "d", "hex": "444444"},
+		{"title": "", "hex": "FF0000"},
+		{"title": "B", "hex": "00FF00"},
+		{"title": "E", "hex": "555555"}
+	]`
+	src := zipOfList(t, [][2]string{
+		{siDir + "icons/a.svg", logoSVG("A")},
+		{siDir + "icons/d.svg", logoSVG("D")},
+		{siDir + "icons/untitled.svg", `<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h1v1H0z"/></svg>`},
+		{siDir + "icons/unread.svg", `<svg><title>x</svg>`},
+		{siDir + "icons/b.svg", logoSVG("B")},
+		{siDir + "icons/c.svg", logoSVG("B")},
+		{siDir + "icons/e.svg", logoSVG("E")},
+		{siDir + "data/simple-icons.json", data},
+	})
+	set := New(t.TempDir(), false, "")
+	got, err := set.Fetch(context.Background(), "simple-icons", []Source{src}, false)
+	if err != nil || got.NoColour != 6 {
+		t.Fatalf("Fetch = %+v, %v; want 6 of 7 without a colour", got, err)
+	}
+	for name, want := range map[string]string{"a": "", "d": "", "untitled": "", "unread": "", "b": "", "c": "", "e": "555555"} {
+		if icon, lerr := set.Lookup("simple-icons/" + name); lerr != nil || icon.Colour != want {
+			t.Errorf("Lookup simple-icons/%s = %q, %v; want the colour %q", name, icon.Colour, lerr, want)
+		}
+	}
+}
