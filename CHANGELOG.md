@@ -16,6 +16,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Fix Escape on the way back of a toast (Undo, Restore) shown in the search or the settings on the management page closing the search or the settings too: it now takes the toast alone, and in the search the focus goes to its field, where ↑ ↓ and Enter go on. Held down, the key takes the toast alone. Escape on the search's field, or elsewhere in it, closes the search as before.
 - Fix pinning a page, taking a pin off and taking a page off its task on the management page saying nothing when the server is not reached (stopped): they now say `Failed to save: Failed to fetch` on the error line, as archiving and starring do, in the list, a task's page, the search and a page's own bar. The way back of a page taken off its task, and of a task taken off its parent, says it too and goes, as it does when refused; it stayed, saying nothing.
 
 ## [0.6.0] - 2026-12-03
