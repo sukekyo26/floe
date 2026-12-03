@@ -8,7 +8,7 @@ A diagram is drawn from a spec: a canvas, and the parts placed on it. A page dra
 |---|---|---|
 | A picture where the arrangement in space matters, such as an architecture or a layout | Parts placed by hand: you decide where each goes, so you can keep flows straight, align related parts and place each label on its edge | *The spec*, *Placing parts by hand*, *The parts* |
 | A flow, a state machine, or a diagram that changes often or joins many things | A `graph`: you write what joins what, and floe decides where everything stands; adding to it takes no coordinates | *The spec*, *Graph* |
-| Services of AWS, Google Cloud or Azure, and things with an icon (users, a server, a database) | Icons, placed by hand or as nodes of a `graph` | *Icons* |
+| Services of AWS, Google Cloud or Azure, logos of companies and products (GitHub, Docker), and things with an icon (users, a server, a database) | Icons, placed by hand or as nodes of a `graph` | *Icons* |
 | What no part can draw | `raw` SVG, only then: floe neither lays it out nor checks where it stands or what it meets | *raw* |
 
 Work in small steps: write a diagram of a few parts, run `floe diagram inspect <file>` on its data file (or its spec), add a few parts, inspect again, and once it is whole, run `floe check` on the data file, draw it with `floe render`, and open the page. For a spec in a file of its own, draw it instead with `floe diagram render --page <file>` (with `--lang ja` for a page in Japanese), write what it prints to a `.html` file, and open that file.
@@ -22,7 +22,7 @@ Work in small steps: write a diagram of a few parts, run `floe diagram inspect <
 - A spec in a file of its own holds what a `diagram:` item holds (the keys written under `- diagram:` in the example below): `title`, `parts` and so on at the top of the file, with no `diagram:` key, no `template` and no `lang`. `floe guide` tells how to write the data file that holds a `- diagram:` item.
 - `floe diagram render <file>` prints a spec on stdout as a page draws it: an HTML fragment with its style, its text in the language `--lang` names (`en` when left out; `floe diagram render --help`).
 - With `--page`, `floe diagram render` prints a page of its own to open as it is, with `<!doctype html>`, `<meta charset="utf-8">` and the `lang` of `--lang`; without it, paste the fragment into a page that has them (opened by itself, the fragment declares no encoding, and its zoom buttons are named in English).
-- `floe diagram inspect <file>` checks a spec, or the diagrams of a data file, and prints where each part went, without drawing, naming each part as *Names in inspect and mistakes* tells.
+- `floe diagram inspect <file>` checks a spec, or the diagrams of a data file, and prints where each part went, without drawing, naming each part as *Names in inspect and mistakes* tells. Right below the line of the diagram, it prints a line for each `graph` and `tree`, in the order they are written: the area all it lays out takes, by its top left and size (`graph 20,20 176x100`). A graph floe refuses to lay out has no line, and one with a mistake has the area of what it got as far as.
 - floe checks a spec before the page is drawn, and tells a mistake at the data file's line and column.
 - A diagram wider than the page shrinks to fit, and its SVG zooms where it is drawn smaller than its actual size.
 
@@ -82,8 +82,9 @@ Place each next part by the sizes `floe diagram inspect` prints (`box "api" 400,
 
 - Draw each service of AWS, Google Cloud or Azure as its cloud's icon, in an architecture, a flow or any other diagram.
 - Draw each other thing that has an icon (users, a browser, a smartphone, a server, a database, a file, a key, mail) with the cloud's set's icon where it holds the thing (`aws/res/users`), else as a `lucide` icon, not a box. A step, a check or a state stays a box, as does a thing no set has an icon of.
+- Draw a company's or a product's own thing (GitHub, GitLab, Docker, Kubernetes, Slack) as its logo of `simple-icons` where no cloud's set has its icon.
 - Do not draw a box around an icon (an Azure service is a box until its set is kept: step 1).
-- floe ships `lucide`, every icon of Lucide 1.72.0, built in. It ships no cloud's icons: it uses each cloud's official icon set, kept once on each machine.
+- floe ships `lucide`, every icon of Lucide 1.72.0, built in. It ships no cloud's icons and no logos: it uses each cloud's official icon set, and Simple Icons for logos, kept once on each machine.
 
 When the request says how to draw a thing (a box of two rows), draw it so.
 
@@ -92,17 +93,18 @@ When the request says how to draw a thing (a box of two rows), draw it so.
 | `aws` | `floe icons fetch aws` (about 14MB, from aws.amazon.com) | `aws/amazon-rds`, `aws/res/…` (resources), `aws/group/…` (the AWS group icons) |
 | `gcp` | `floe icons fetch gcp` (two zips, about 1MB, from services.google.com) | `gcp/cloud-run` (a core product), `gcp/category/networking` (a product category). Draw a product without an icon of its own with its category's icon, and its own name as the label (Google's guide) |
 | `azure` | `floe icons fetch azure <zip>`, with the zip the user downloads (step 1) | `azure/virtual-machine` |
+| `simple-icons` | `floe icons fetch simple-icons` (about 3MB, from github.com) | `simple-icons/github`, `simple-icons/docker`, `simple-icons/kubernetes` |
 | `lucide` | Built into floe: nothing to keep | `lucide/users`, `lucide/database`, `lucide/server` |
 
-1. Keep the set of the cloud you draw (`lucide` needs none): run `floe icons fetch aws` or `floe icons fetch gcp` yourself; only Azure's needs the user (below). Without it, `floe check`, `floe diagram render` and `floe diagram inspect` refuse a diagram that holds one of its icons (`inspect` prints where the parts went first): `floe: AWS icons are not in <dir>/aws; run "floe icons fetch aws"…`.
+1. Keep the set of the icons you draw, a cloud's or `simple-icons` (`lucide` needs none): run `floe icons fetch aws`, `floe icons fetch gcp` or `floe icons fetch simple-icons` yourself; only Azure's needs the user (below). Without it, `floe check`, `floe diagram render` and `floe diagram inspect` refuse a diagram that holds one of its icons (`inspect` prints where the parts went first): `floe: AWS icons are not in <dir>/aws; run "floe icons fetch aws"…`.
    - Azure icons need the user's agreement to Microsoft's terms: ask the user to open `https://learn.microsoft.com/azure/architecture/icons/`, agree, download the zip, and tell you where it is, then run `floe icons fetch azure <zip>` with that path.
    - The zip may be anywhere, and may be removed afterwards (floe keeps the icons it holds in a directory of its own).
    - Until then, draw an Azure service as a box, publish, and tell the user; change it to its icon once the set is kept.
-2. Find the name with `floe icons search <set> <word>`, naming the set (`lucide`, or the cloud's you draw): it lists the names of the set's icons that hold the word, each with its group. A short name such as `alb`, `gke`, `vnet` or `db` works: `floe icons search aws alb` lists `aws/res/elastic-load-balancing-application-load-balancer`, `floe icons search gcp storage` lists `gcp/category/storage` and `gcp/cloud-storage`, and `floe icons search lucide user` lists `lucide/user` first, then the icons whose name holds `user`.
+2. Find the name with `floe icons search <set> <word>`, naming the set (`lucide`, `simple-icons` for a logo, or the cloud's you draw): it lists the names of the set's icons that hold the word, each with its group. A short name such as `alb`, `gke`, `vnet` or `db` works: `floe icons search aws alb` lists `aws/res/elastic-load-balancing-application-load-balancer`, `floe icons search gcp storage` lists `gcp/category/storage` and `gcp/cloud-storage`, and `floe icons search lucide user` lists `lucide/user` first, then the icons whose name holds `user`.
 3. Write the name as it is printed, with its set in front: an icon MUST be named with its set and be in the set (`amazon-ec2` is refused).
 4. Write the icon as an `icon` part with `x`, `y` and its name in `icon`, and join icons by edges that name their `name`s, or write it as an `icon` node of a `graph`, which floe places (`floe diagram example aws-graph` is one).
 5. A frame takes an `icon` of its own in its corner, which may be any icon of a set: `floe icons search aws group` lists the AWS group icons (`aws/group/region`, `aws/group/virtual-private-cloud-vpc`), a service's icon such as `aws/aws-step-functions` works too, and `azure/resource-groups` and `azure/virtual-networks` frame an Azure resource group and virtual network.
-6. A `lucide` icon draws its lines in the diagram's text colour, or in its `tone`'s colour. A cloud's icon keeps its own colours, and MUST NOT take a `tone`.
+6. A `lucide` icon draws in the diagram's text colour, a `simple-icons` logo in its brand's colour, and either in its `tone`'s colour when it has one. Give a logo close to the ground's colour a `tone`. A cloud's icon keeps its own colours, and MUST NOT take a `tone`.
 
 ```yaml
 - diagram:
@@ -182,7 +184,7 @@ An icon of an icon set (*Icons*).
 | `icon` | the set and the name in it, required | — | Like `aws/amazon-ec2` or `gcp/cloud-run` (`floe icons search` finds a name) |
 | `label` | text | none | Centred below the icon, 3 under it and 18 tall; an edge at the icon's bottom side ends under the label |
 | `size` | a size | 48 | The icon's width and height |
-| `tone` | a tone | none (the text colour) | The colour of a `lucide/…` icon's lines (*Icons*) |
+| `tone` | a tone | none (the text colour; a `simple-icons/…` logo's brand colour) | The colour of a `lucide/…` or `simple-icons/…` icon (*Icons*) |
 | `name` | a name | none | The name an edge can end at |
 
 ### edge
@@ -423,7 +425,7 @@ SVG that no part can draw, of SVG's elements alone, not laid out or checked.
 - Do not take the faces, sizes or shadows that palette.css holds (`fill="var(--font)"` is drawn black, as a font is not a colour), nor a variable that a theme alone sets (`--accent-fill` and the other `--*-fill`, which palette.css does not define: drawn black).
 - For a tone, write `data-floe-tone` on the element, or on a `<g>` around it within the raw SVG, and read `var(--tone)`, `var(--tone-soft)` and, for a fill, `var(--tone-fill)`: the diagram's root clears any tone from outside it.
 - Give text a colour and a size, as the parts' text is 12 to 13: `<text fill="currentColor" font-size="12">` (`currentColor` is `--fg`).
-- Do not write a part's classes, `data-floe-look` or `data-floe-part` on an element: floe's own styles reach it (`class="edge"` draws no fill and a grey line, and a `<use class="icon">` is drawn in the text colour (or its tone's), whatever `color` it is given).
+- Do not write a part's classes, `data-floe-look` or `data-floe-part` on an element: floe's own styles reach it (`class="edge"` draws no fill and a grey line, and a `<use class="icon">` is drawn in the text colour (or its tone's, or its brand's), whatever `color` it is given).
 - floe does not tell these, and draws them black: a variable that is not there, a tone that is not there (`var(--tone)` with no tone), and text without `fill` (at the page's size).
 
 ## Graph
@@ -490,7 +492,7 @@ A `graph` specifies only how its boxes, icons and groups are joined, and floe pl
 ### Labels
 
 - A graph with labels is larger than one without (a label stands on its edge, cutting the line), so that its boxes and icons stand elsewhere.
-- After you add a label to a graph, run `floe diagram inspect` again and move the parts written by hand beside the graph: its boxes and icons have moved (*What floe refuses* says where an overlap is told).
+- After you add a label to a graph, run `floe diagram inspect` again and move the parts written by hand outside the graph's new area: its boxes and icons have moved (*What floe refuses* says where an overlap is told).
 - Do not draw a frame written by hand across the edge labels of a graph: floe does not check a label against it, and the label cuts the frame's line.
 
 ### Groups and lanes
@@ -575,7 +577,7 @@ A `graph` specifies only how its boxes, icons and groups are joined, and floe pl
         - edge: { from: cart, to: orders, label: direct, fromSide: top, toSide: top, via: [{ y: 20 }] }
   ```
 - A box or an icon of a graph, and a group's or a lane's frame, can be the end of an edge written by hand, which ends on a side as any edge written by hand does (*Sides of an end*).
-- Run `floe diagram inspect` on the graph alone first: it prints where each box stands and the path of each edge, from which you read the sides the graph's edges end at and where to place the parts written by hand.
+- Run `floe diagram inspect` on the graph alone first: right below the line of the diagram, it prints the area the graph takes, by its top left and size (`graph 20,20 176x100`; a `tree`, `tree 64,20 272x98`), then where each box stands and the path of each edge, from which you read the sides the graph's edges end at. Place a part written by hand outside that area: `graph 20,20 176x100` reaches x 196 (20 + 176) and y 120 (20 + 100), so a part at x 196 or more stands right of it, and one at y 120 or more below it. Its top left need not be the graph's `x` and `y` (a tree's `x` is the middle of its root).
 - When an edge written by hand ends at a box or icon of a graph, or at a node of a tree, write `fromSide` or `toSide` on a side no edge of the graph or tree ends at. Without it, the edge may run over their edges, which floe does not tell, or cross the loops of a graph's box or icon, which floe refuses.
 
 ### Limits

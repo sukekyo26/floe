@@ -44,7 +44,7 @@ export const pageTags = (a: Page, back: FocusBack): TagTarget => ({
   slugs: [a.slug],
   title: () => t('ui_tag_one_title', a.title ?? a.slug),
   done: () => t('ui_tag_done', a.title ?? a.slug),
-  failed: (_n, why) => t('ui_tag_failed', a.title ?? a.slug, why),
+  failed: (_n, why) => t('ui_tag_failed', why),
   back,
 });
 

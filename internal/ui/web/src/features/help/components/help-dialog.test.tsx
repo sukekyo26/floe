@@ -149,6 +149,31 @@ describe(HelpDialog, () => {
     );
   });
 
+  it('paints a logo with a colour in it, its SVG the mask, hidden as the picture is; one without stays a picture', () => {
+    expect.assertions(2);
+    const svg = 'data:image/svg+xml;base64,PHN2Zy8+';
+    const html = renderToString(
+      <IconsGot
+        got={{
+          kind: 'found',
+          found: {
+            total: 2,
+            icons: [
+              { name: 'simple-icons/datadog', category: '', svg, colour: '632CA6' },
+              { name: 'simple-icons/plain', category: '', svg },
+            ],
+          },
+        }}
+      />,
+    );
+    expect(html).toMatch(
+      /data-name="simple-icons\/datadog"[^>]*><span aria-hidden="true" data-brand="true" style="--brand:#632CA6;--mask:url\(&quot;data:image\/svg\+xml;base64,PHN2Zy8\+&quot;\)"/,
+    );
+    expect(html).toMatch(
+      /data-name="simple-icons\/plain"[^>]*><img src="data:image\/svg\+xml;base64,PHN2Zy8\+" alt=""/,
+    );
+  });
+
   it('names f as the star it puts on or takes off, in every group of the shortcuts', () => {
     expect.assertions(2);
     expect(

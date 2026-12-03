@@ -54,7 +54,7 @@ Flags are in each command's section below.
 | `floe diagram inspect <spec.yaml\|data.yaml>...` | Check diagrams, of specs or of data files, and print where each part went |
 | `floe diagram example [kind]` | List the example specs, or print one |
 | `floe diagram guide` | Print how to write a diagram, by hand or as a graph |
-| `floe icons fetch <set> [zip-or-url...]` | Keep an icon set (`aws`, `gcp`, `azure`) for the `icon` parts of diagrams; `lucide` is built in |
+| `floe icons fetch <set> [zip-or-url...]` | Keep an icon set (`aws`, `gcp`, `azure`, `simple-icons`) for the `icon` parts of diagrams; `lucide` is built in |
 | `floe icons search <set> <word>...` | List the icons of a set, `lucide` or a fetched one, whose name contains every word, or a short name such as `alb` |
 | `floe completion <shell>` | Print the completion script for a shell (Cobra builtin) |
 | `floe licenses` | Print the license notices of floe and of the code built into it |
@@ -419,16 +419,20 @@ Check each diagram spec and print the diagrams, in order, as one HTML fragment o
 Check each diagram as `floe diagram render` does, and print where each part went. It lets one check that edges meet the rows they mean and labels sit in their areas, without seeing the drawing.
 
 ```text
-page.yaml:8:9: diagram "The API" 560x190
-frame "cloud" 20,20 300x150
-the heading of frame "cloud" 60,26 74.88x18
-the icon of frame "cloud" 20,20 31x31
-edge [60,10]→[60,120] M60,10 V120
+api.yaml: diagram "The API" 392x140
+graph 20,20 176x100
+box "a" 20,20 80x29
+box "b" 20,91 72x29
+box "c" 116,91 80x29
+box "note" 300,20 72x29
+edge "a"→"b" M46.67,49 V91
+edge "a"→"c" M73.33,49 V67 H156 V91
+the label "HTTPS" of edge "a"→"b" 23.67,61 46x18
 ```
 
 - A file with a key `template` at its top is a data file: its diagrams, in `details`, `tabs`, `columns` and the `parts` of an item of `entries`, `checks` or `options` or of a step of `runbook` too, are read after the template's schema, in the order they are written. Any other file is a spec. A mistake off the diagrams that the schema refuses stops the file, as nothing can be said of what is under it.
-- Each diagram prints a line of where it is written (`file:line:column:`, or `file:` for a spec), its title and its canvas. Then, a line each: a part's area, a frame's heading, an edge's path and the ends it joins, a label's area and the circles it is in.
-- Where is printed on stdout and mistakes on stderr, and the exit code is 1 when there is one. A diagram the checks refuse is printed too, as a guide: fixing it may move its parts and edges, and a `graph` with a mistake has only what it got as far as, or nothing. A diagram that gets no layout (a mistake of its YAML or schema, an `example` there is none of) prints no line.
+- Each diagram prints a line of where it is written (`file:line:column:`, or `file:` for a spec), its title and its canvas. Then, a line for each `graph` and `tree`, in the order they are written: the area all it lays out takes, by its top left and size (`graph 20,20 176x100` reaches x 196 and y 120). Then, a line each: a part's area, a frame's heading, an edge's path and the ends it joins, a label's area and the circles it is in.
+- Where is printed on stdout and mistakes on stderr, and the exit code is 1 when there is one. A diagram the checks refuse is printed too, as a guide: fixing it may move its parts and edges, and a `graph` with a mistake has only what it got as far as, and its area line covers only that; or it has nothing, and no area line. A diagram that gets no layout (a mistake of its YAML or schema, an `example` there is none of) prints no line.
 - The checks of a data file's template and parts do not run, and the rest of its page is not checked (its items of format `html`, its images, what its parts' functions refuse): `floe check` checks the whole page. A diagram that a part of one's own draws with `{{diagram}}` is not among them. A data file lacking `template` is read as a spec, and told so in the words for a spec; a spec with one is read as a page.
 - Drawing is held to 512 MiB of memory and 30 seconds a file as `floe check`'s is: past either, floe stops and says so at the file it was drawing (exit code 1).
 
@@ -444,13 +448,14 @@ Print how to write a diagram, [diagrams.md](agents/diagrams.md), whole: the two 
 
 ## `floe icons fetch <set> [zip-or-url...]`
 
-Keep an icon set in `FLOE_ICONS_DIR/<set>` for the `icon` parts of diagrams. floe ships only `lucide` (*`floe icons search`*), which is never fetched: `floe icons fetch lucide` is refused. The clouds' icons it does not ship; each machine fetches a set once. The sets:
+Keep an icon set in `FLOE_ICONS_DIR/<set>` for the `icon` parts of diagrams. floe ships only `lucide` (*`floe icons search`*), which is never fetched: `floe icons fetch lucide` is refused. The clouds' icons and Simple Icons' logos it does not ship; each machine fetches a set once. The sets:
 
 | Set | Icons |
 |---|---|
 | `aws` | The [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/): the 48px service and resource icons and the 32px group icons. The Icon package zip is about 14MB. |
 | `gcp` | The [Google Cloud product icons](https://cloud.google.com/icons): the core products' own icons (`gcp/cloud-run`) and the product category icons (`gcp/category/networking`), which Google's guide has every other product take. Two zips, about 1MB in all. The legacy icons, which Google has deprecated, are not fetched. |
 | `azure` | The [Azure architecture icons](https://learn.microsoft.com/azure/architecture/icons/) (`azure/virtual-machine`). Their page lets the zip be downloaded only after agreeing to their terms (use in architecture diagrams, training materials and documentation; do not change their shape; do not use them for your own product or service), so floe does not download it: agree, download the zip, and pass it or its URL. About 1MB. |
+| `simple-icons` | [Simple Icons](https://simpleicons.org): logos of companies and products (`simple-icons/github`, `simple-icons/docker`, `simple-icons/kubernetes`), each a shape of one colour, drawn in its brand's colour, which the release's data (`data/simple-icons.json`) gives and the fetch keeps, or in the `tone` of the `icon` part: give a logo close to the ground's colour a `tone`. The zip of the newest release, which the [page of its tags](https://github.com/simple-icons/simple-icons/tags) links, about 3MB. A new release comes about every week and may drop or rename a logo, which a diagram then refuses (`diagram_icon_unknown`): to hold one release, pass its zip's URL, which holds its version (`floe icons fetch simple-icons https://github.com/simple-icons/simple-icons/archive/refs/tags/16.39.0.zip`). A release before 15.0.0 holds no colours, and its zip is refused. The set is CC0, but some logos carry a licence of their own, and each logo is its owner's trademark: use it as the brand's guidelines say. |
 
 - Without a zip, the set's packages are found on its official page and downloaded (not for `azure`). Zips downloaded in a browser, or their URLs, can be given instead, one for each package of the set: `gcp` takes both of its zips, in either order. A relative path is resolved against the working directory.
 - The version of `gcp` and `azure`, whose packages hold none, is a hash of their icons.
@@ -463,7 +468,7 @@ Keep an icon set in `FLOE_ICONS_DIR/<set>` for the `icon` parts of diagrams. flo
 
 ## `floe icons search <set> <word>...`
 
-List the icons of the set (`lucide`, `aws`, `gcp`, `azure`) whose name contains every word (case does not matter), one per line: the name to give an `icon` part (`lucide/…`, `aws/…`, `gcp/…`, `azure/…`) and its category, tab-separated. `lucide` is built into floe: the 2,052 icons of [Lucide](https://lucide.dev) 1.72.0 (ISC), such as `lucide/users`, `lucide/database` and `lucide/server`, each in the category Lucide gives it, searched with no fetch and no `FLOE_ICONS_DIR`. Its lines draw in the diagram's text colour, or in the `tone` of the `icon` part. A common short name of a service (`alb`, `s3`, `gke`, `aks`, `vnet`), or of a thing (`db`, `person`, `browser` in `lucide`), finds the service first, then its resources (`s3 bucket`), and an icon whose name, but for its folder, is the word comes first too (`user` lists `lucide/user` before `lucide/book-user`, and `server` lists `aws/res/server` first); floe keeps a short list of these, and any other word is matched only against the names. A short name finds the services of the set named alone (`k8s` is EKS in `aws`, GKE in `gcp`, AKS in `azure`). The set is needed (`floe icons search gcp storage`), so that a diagram of one cloud does not take another's icon; a set not fetched is told with how to fetch it. A word with spaces is searched as its words (`"api gateway"` as `api gateway`). When `gcp` finds nothing, the message also says that a product without an icon of its own is drawn with its category's icon and its name as the label (Google's guide; `floe icons search gcp category` lists them).
+List the icons of the set (`lucide`, `aws`, `gcp`, `azure`, `simple-icons`) whose name contains every word (case does not matter), one per line: the name to give an `icon` part (`lucide/…`, `aws/…`, `gcp/…`, `azure/…`, `simple-icons/…`) and its category, tab-separated (`simple-icons` has no categories: its lines end in the tab). `lucide` is built into floe: the 2,052 icons of [Lucide](https://lucide.dev) 1.72.0 (ISC), such as `lucide/users`, `lucide/database` and `lucide/server`, each in the category Lucide gives it, searched with no fetch and no `FLOE_ICONS_DIR`. Its lines, and the logos of `simple-icons`, draw in the diagram's text colour, or in the `tone` of the `icon` part. A common short name of a service (`alb`, `s3`, `gke`, `aks`, `vnet`), or of a thing (`db`, `person`, `browser` in `lucide`), finds the service first, then its resources (`s3 bucket`), and an icon whose name, but for its folder, is the word comes first too (`user` lists `lucide/user` before `lucide/book-user`, and `server` lists `aws/res/server` first); floe keeps a short list of these, and any other word is matched only against the names. A short name finds the services of the set named alone (`k8s` is EKS in `aws`, GKE in `gcp`, AKS in `azure`). The set is needed (`floe icons search gcp storage`), so that a diagram of one cloud does not take another's icon; a set not fetched is told with how to fetch it. A word with spaces is searched as its words (`"api gateway"` as `api gateway`). When `gcp` finds nothing, the message also says that a product without an icon of its own is drawn with its category's icon and its name as the label (Google's guide; `floe icons search gcp category` lists them).
 
 ---
 
@@ -498,7 +503,7 @@ List the icons of the set (`lucide`, `aws`, `gcp`, `azure`) whose name contains 
 |---|---|
 | `FLOE_DIR` | Where pages are stored. Defaults to `$XDG_DATA_HOME/floe`, else `~/.local/share/floe`. |
 | `FLOE_PORT` | The port (default `7325`). A decimal number from 1 to 65535. |
-| `FLOE_ICONS_DIR` | Where `floe icons fetch` keeps icon sets, a directory each (`aws`, `gcp`, `azure`); the built-in `lucide` needs none. Defaults to `$XDG_DATA_HOME/floe-icons`, else `~/.local/share/floe-icons`. |
+| `FLOE_ICONS_DIR` | Where `floe icons fetch` keeps icon sets, a directory each (`aws`, `gcp`, `azure`, `simple-icons`); the built-in `lucide` needs none. Defaults to `$XDG_DATA_HOME/floe-icons`, else `~/.local/share/floe-icons`. |
 | `FLOE_TEMPLATES_DIR` | Where templates of your own are, a directory each ([templates.md](agents/templates.md)). Defaults to `$XDG_CONFIG_HOME/floe/templates`, else `~/.config/floe/templates`. |
 | `FLOE_PARTS_DIR` | Where parts, looks and shared schemas of your own are ([parts.md](agents/parts.md)). Defaults to `$XDG_CONFIG_HOME/floe/parts`, else `~/.config/floe/parts`. |
 | `FLOE_THEMES_DIR` | Where themes of your own are, a directory each ([themes.md](agents/themes.md)). Defaults to `$XDG_CONFIG_HOME/floe/themes`, else `~/.config/floe/themes`. |

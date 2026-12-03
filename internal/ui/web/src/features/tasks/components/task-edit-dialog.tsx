@@ -158,13 +158,7 @@ export function TaskEditDialog({
     }
     const done = { saved: false };
     await hold.whileHeld(async () => {
-      let res;
-      try {
-        res = await writes.writeTask(task.project, task.name, { new: false, rev: read.rev, ...changed });
-      } catch (err) {
-        setError(t('ui_save_failed', err instanceof Error ? err.message : String(err)));
-        return;
-      }
+      const res = await writes.writeTask(task.project, task.name, { new: false, rev: read.rev, ...changed });
       if (res.status === 409) {
         // Read again by the write: what was changed in it stays, over the task as read now
         const x = now(task);

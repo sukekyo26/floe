@@ -19,7 +19,9 @@ var aws = kit{
 	}},
 	version:     regexp.MustCompile(`Icon-package_(\d{8})`),
 	builtin:     false,
+	mono:        false,
 	categorized: false,
+	brand:       nil,
 	short: map[string][]string{
 		"acm":   {"aws-certificate-manager"},
 		"alb":   {"res/elastic-load-balancing-application-load-balancer"},

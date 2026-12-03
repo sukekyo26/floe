@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -65,6 +66,41 @@ func TestAPIIconSearch(t *testing.T) {
 	})
 	b := env{srv: broken, h: broken.Handler(), root: "", home: "", tpl: ""}
 	want(t, b.do(t, http.MethodGet, "/api/icons?set=lucide&q=arrow", ""), http.StatusBadRequest, "floe --help")
+}
+
+// A search answers the colour of a logo of a set of one colour whose index gives one, as a diagram draws it; none for
+// a logo without one, an icon of Lucide, or an icon of a set of its own colours, even when its index gives one. Each SVG
+// is a data URI of base64 alone.
+func TestAPIIconSearchColour(t *testing.T) {
+	t.Parallel()
+
+	e := newEnv(t)
+	svg := `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M0 0h24v24H0z"/></svg>`
+	writeFiles(t, filepath.Join(filepath.Dir(e.root), "icons"), map[string]string{
+		"simple-icons/index.json": `{"version": "16.39.0", "sources": [], "icons": {"datadog": {"category": "", "colour": "632CA6"},` +
+			` "plain": {"category": ""}}}`,
+		"simple-icons/datadog.svg": svg, "simple-icons/plain.svg": svg,
+		"gcp/index.json":   `{"version": "1", "sources": [], "icons": {"bigquery": {"category": "data", "colour": "632CA6"}}}`,
+		"gcp/bigquery.svg": svg,
+	})
+	// The page puts the SVG in a CSS url("…"): base64 holds no quote, bracket or backslash.
+	plain := regexp.MustCompile(`^data:image/svg\+xml;base64,[A-Za-z0-9+/=]+$`)
+	colours := map[string]string{}
+	for _, q := range []string{"set=simple-icons&q=a", "set=gcp&q=bigquery", "set=lucide&q=database"} {
+		for _, icon := range found(t, e, q).Icons {
+			colours[icon.Name] = icon.Colour
+			if !plain.MatchString(icon.SVG) {
+				t.Errorf("%s: SVG %q is no base64 data URI", icon.Name, icon.SVG)
+			}
+		}
+	}
+	for name, want := range map[string]string{
+		"simple-icons/datadog": "632CA6", "simple-icons/plain": "", "gcp/bigquery": "", "lucide/database": "",
+	} {
+		if got, ok := colours[name]; !ok || got != want {
+			t.Errorf("%s: colour %q (found %t), want %q", name, got, ok, want)
+		}
+	}
 }
 
 // Each icon set floe knows is described for the help in each language.

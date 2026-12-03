@@ -42,15 +42,15 @@ func drawer(t *testing.T) *diagram.Drawer {
 // iconsOf are the icons of a set kept in the test: aws/aws-lambda alone.
 type iconsOf map[string][]byte
 
-func (s iconsOf) Lookup(name string) ([]byte, error) {
+func (s iconsOf) Lookup(name string) (icons.Icon, error) {
 	set, _, _ := strings.Cut(name, "/")
 	if !slices.Contains(icons.Sets(), set) {
-		return nil, icons.ErrNoSet
+		return icons.Icon{}, icons.ErrNoSet
 	}
 	if b, ok := s[name]; ok {
-		return b, nil
+		return icons.Icon{SVG: b, Colour: ""}, nil
 	}
-	return nil, icons.ErrNoIcon
+	return icons.Icon{}, icons.ErrNoIcon
 }
 
 var lambda = iconsOf{"aws/aws-lambda": []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`)}
@@ -87,10 +87,14 @@ func render(lang string) func(d *diagram.Drawer, v any) (string, error) {
 	}
 }
 
-// inspect is the lines of the parts Drawer.Inspect tells, without the line of the diagram.
+// inspect is the lines of the parts Drawer.Inspect tells, without the line of the diagram and the lines of the areas
+// of its trees and graphs right below it.
 func inspect(d *diagram.Drawer, v any) (string, error) {
 	got, err := d.Inspect(v, diagram.Options{Lang: "en", Icons: lambda, Seq: 1})
 	_, parts, _ := strings.Cut(got, "\n")
+	for strings.HasPrefix(parts, "graph ") || strings.HasPrefix(parts, "tree ") {
+		_, parts, _ = strings.Cut(parts, "\n")
+	}
 	return parts, err
 }
 
@@ -586,8 +590,8 @@ func TestTitleNotEmpty(t *testing.T) {
 
 type failing struct{ err error }
 
-func (f failing) Lookup(string) ([]byte, error) {
-	return nil, f.err
+func (f failing) Lookup(string) (icons.Icon, error) {
+	return icons.Icon{}, f.err
 }
 
 // Text too wide is told in the language whose text is widest, English when another is only as wide: widths that
@@ -1544,6 +1548,90 @@ func TestInspect(t *testing.T) {
 	}
 }
 
+// Inspect tells the area all a tree or graph lays out takes, a line each right below the diagram's, in the order the
+// parts are written: what its boxes, icons, labels and edges reach, not the parts written by hand; with a mistake too.
+func TestInspectOutline(t *testing.T) {
+	t.Parallel()
+
+	const (
+		graph = "  - graph:\n      x: %s\n      y: 20\n      nodes:\n        - box: { name: a, rows: [Alpha] }\n" +
+			"        - box: { name: b, rows: [Beta] }\n        - box: { name: c, rows: [Gamma] }\n" +
+			"      edges:\n        - { from: a, to: b, label: HTTPS }\n        - { from: a, to: %s }\n"
+		tree = "  - tree:\n      x: 200\n      y: 20\n      root:\n        rows: [Root]\n        children:\n" +
+			"          - rows: [Left child]\n          - rows: [Right child]\n"
+		top = "title: T\nparts:\n"
+	)
+	at := func(x, to string) string { return fmt.Sprintf(graph, x, to) }
+	lined := func(d *diagram.Drawer, v any) (string, error) {
+		got, err := d.Inspect(v, diagram.Options{Lang: "en", Icons: lambda, Seq: 1})
+		_, got, _ = strings.Cut(got, "\n")
+		return got, err
+	}
+	for _, c := range []struct{ name, src, want, told string }{
+		{"graph", top + at("20", "c") + "  - box: { name: note, x: 300, y: 20, rows: [Note] }\n", "graph 20,20 176x100\nbox ", ""},
+		{"icon label", top + "  - graph:\n      x: 20\n      y: 20\n      nodes:\n        - box: { name: a, rows: [Alpha] }\n" +
+			"        - icon: { name: srv, icon: aws/aws-lambda, label: 'A long label under the icon' }\n" +
+			"      edges:\n        - { from: a, to: srv }\n", "graph 20,20 204.4x155\nbox ", ""},
+		{"loop", top + "  - graph:\n      x: 20\n      y: 20\n      nodes:\n        - box: { name: a, rows: [Alpha] }\n" +
+			"      edges:\n        - { from: a, to: a }\n", "graph 20,20 104x29\nbox ", ""},
+		{"tree", top + tree, "tree 64,20 272x98\nbox ", ""},
+		// A graph written before a tree, whose lines follow the parts' order.
+		{
+			"two", top + "  - graph:\n      x: 400\n      y: 20\n      nodes:\n        - icon: { name: f, icon: aws/aws-lambda }\n" + tree,
+			"graph 400,20 48x48\ntree 64,20 272x98\n", "",
+		},
+		{"no graph", top + "  - box: { name: a, x: 20, y: 20, rows: [Alpha] }\n", "box ", ""},
+		{"partly laid out", top + at("20", "zz"), "graph 20,20 188x100\nbox ", `no box, icon or group of this graph named "zz"`},
+	} {
+		var got string
+		_, told := draw(t, c.src, func(d *diagram.Drawer, v any) (string, error) {
+			var err error
+			got, err = lined(d, v)
+			return got, err
+		})
+		if !strings.HasPrefix(got, c.want) || (c.told == "") != (told == "") || !strings.Contains(told, c.told) {
+			t.Errorf("%s: inspect = %q %q, want it to begin %q, told %q", c.name, got, told, c.want, c.told)
+		}
+	}
+}
+
+// A part written right of a graph's area, at its x plus its width, stands clear of it; a hundredth less overlaps, told
+// at the same numbers.
+func TestInspectOutlineBeside(t *testing.T) {
+	t.Parallel()
+
+	src, err := os.ReadFile("examples/state.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lined := func(d *diagram.Drawer, v any) (string, error) {
+		return d.Inspect(v, diagram.Options{Lang: "en", Icons: lambda, Seq: 1})
+	}
+	got, mistakes := draw(t, string(src), lined)
+	if want := "\ngraph 20,26 1185.74x168\n"; mistakes != "" || !strings.Contains(got, want) {
+		t.Fatalf("inspect = %q %s, want %q", got, mistakes, want)
+	}
+	for x, want := range map[string]string{"1205.74": "", "1205.73": "spanning 1029.74 to 1205.74 and 1205.73 to 1277.73"} {
+		_, mistakes = draw(t, string(src)+"  - box: { name: note, x: "+x+", y: 56, rows: [Note] }\n", lined)
+		if (want == "") != (mistakes == "") || !strings.Contains(mistakes, want) {
+			t.Errorf("a box at x %s: told %q, want %q", x, mistakes, want)
+		}
+	}
+	// At the numbers inspect shows each part at: laid out, this graph's width is 176, which reaches only 196.02.
+	graph := "title: T\nparts:\n  - graph:\n      x: 20.025\n      y: 20\n      nodes:\n        - box: { name: a, rows: [Alpha] }\n" +
+		"        - box: { name: b, rows: [Beta] }\n        - box: { name: c, rows: [Gamma] }\n" +
+		"      edges:\n        - { from: a, to: b, label: HTTPS }\n        - { from: a, to: c }\n"
+	if got, mistakes = draw(t, graph, lined); mistakes != "" || !strings.Contains(got, "\ngraph 20.02,20 176.01x100\n") {
+		t.Errorf("inspect = %q %s, want the graph's area 20.02,20 176.01x100", got, mistakes)
+	}
+	for x, want := range map[string]string{"196.03": "", "196.02": "spanning 116.03 to 196.03 and 196.02 to 268.02"} {
+		_, mistakes = draw(t, graph+"  - box: { name: note, x: "+x+", y: 91, rows: [Note] }\n", lined)
+		if (want == "") != (mistakes == "") || !strings.Contains(mistakes, want) {
+			t.Errorf("a box at x %s: told %q, want %q", x, mistakes, want)
+		}
+	}
+}
+
 // A tick's text is at the tick, or with labels between, halfway to the nearest tick right of it, else to x2, however
 // the ticks are written; a tick of no text in any language is a mark alone.
 func TestAxisTickText(t *testing.T) {
@@ -1621,7 +1709,7 @@ type counted struct {
 	n *int
 }
 
-func (c counted) Lookup(name string) ([]byte, error) {
+func (c counted) Lookup(name string) (icons.Icon, error) {
 	*c.n++
 	return c.iconsOf.Lookup(name)
 }
@@ -2084,10 +2172,10 @@ func TestGraphIconMistakes(t *testing.T) {
 	for _, c := range []struct{ parts, want string }{
 		{node + "icon: { name: a, icon: aws/nope, label: A }" + tail, `s.yaml:3:37: icon "a": no icon "aws/nope" (search with: floe icons search aws <word>)`},
 		{node + "icon: { name: a, icon: gcp/nope, label: A }" + tail, `s.yaml:3:37: icon "a": no icon "gcp/nope" (search with: floe icons search gcp <word>)`},
-		{node + "icon: { name: a, icon: nope, label: A }" + tail, `s.yaml:3:37: icon "a": "nope" needs its icon set in front (aws, gcp, azure, lucide), like aws/amazon-ec2 (search with: floe icons search <set> <word>)`},
+		{node + "icon: { name: a, icon: nope, label: A }" + tail, `s.yaml:3:37: icon "a": "nope" needs its icon set in front (aws, gcp, azure, simple-icons, lucide), like aws/amazon-ec2 (search with: floe icons search <set> <word>)`},
 		// A tone is told at its value, and only for an icon of colours; a name of no set is told for its set alone.
-		{node + "icon: { name: a, icon: aws/aws-lambda, tone: warn }" + tail, `s.yaml:3:82: icon "a": aws/aws-lambda draws in its own colours and takes no tone; remove tone (only lucide icons take one)`},
-		{node + "icon: { name: a, icon: lucid/server, tone: warn }" + tail, `s.yaml:3:37: icon "a": "lucid/server" needs its icon set in front (aws, gcp, azure, lucide), like aws/amazon-ec2 (search with: floe icons search <set> <word>)`},
+		{node + "icon: { name: a, icon: aws/aws-lambda, tone: warn }" + tail, `s.yaml:3:82: icon "a": aws/aws-lambda draws in its own colours and takes no tone; remove tone (only lucide and simple-icons icons take one)`},
+		{node + "icon: { name: a, icon: lucid/server, tone: warn }" + tail, `s.yaml:3:37: icon "a": "lucid/server" needs its icon set in front (aws, gcp, azure, simple-icons, lucide), like aws/amazon-ec2 (search with: floe icons search <set> <word>)`},
 		{node + "icon: { icon: aws/aws-lambda }" + tail, "s.yaml:3:37: missing property 'name'"},
 		{node + `icon: { name: a, icon: "" }` + tail, "s.yaml:3:60: minLength: got 0, want 1"},
 		{node + "group: { name: g, icon: aws/nope, nodes: [ { box: { name: a, rows: [A] } } ] }" + tail, `s.yaml:3:37: the icon of frame "g": no icon "aws/nope" (search with: floe icons search aws <word>)`},
@@ -2453,19 +2541,23 @@ parts:
 	})
 }
 
-// An icon of lines (lucide) is a mask over currentColor, coloured by its <use>; an icon of colours is an <image>, and
-// a tone on it is told at the tone, wherever it is written and however often the icon is placed. Drawn with a real
-// store, a set of colours fetched into it.
+// An icon of one colour (lucide's lines, simple-icons' shapes) is a mask over currentColor, coloured by its <use>; an
+// icon of colours is an <image>, and a tone on it is told at the tone, wherever it is written and however often the
+// icon is placed. Drawn with a real store, a set of colours and one of one colour fetched into it.
 func TestIconTones(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, "aws"), 0o700); err != nil {
-		t.Fatal(err)
+	for _, set := range []string{"aws", "simple-icons"} {
+		if err := os.MkdirAll(filepath.Join(dir, set), 0o700); err != nil {
+			t.Fatal(err)
+		}
 	}
 	for name, b := range map[string]string{
-		"aws/index.json":     `{"version": "1", "sources": [], "icons": {"aws-lambda": {"category": "Compute"}}}`,
-		"aws/aws-lambda.svg": `<svg xmlns="http://www.w3.org/2000/svg"/>`,
+		"aws/index.json":          `{"version": "1", "sources": [], "icons": {"aws-lambda": {"category": "Compute"}}}`,
+		"aws/aws-lambda.svg":      `<svg xmlns="http://www.w3.org/2000/svg"/>`,
+		"simple-icons/index.json": `{"version": "16.39.0", "sources": [], "icons": {"github": {"category": ""}}}`,
+		"simple-icons/github.svg": `<svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M0 0h24v24H0z"/></svg>`,
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(b), 0o600); err != nil {
 			t.Fatal(err)
@@ -2476,28 +2568,31 @@ func TestIconTones(t *testing.T) {
 	out, mistakes := draw(t, head+`  - icon: { name: a, x: 0, y: 0, icon: lucide/database, tone: bad }
   - icon: { name: b, x: 100, y: 0, icon: lucide/database }
   - icon: { name: c, x: 200, y: 0, icon: aws/aws-lambda }
+  - icon: { name: d, x: 300, y: 0, icon: simple-icons/github, tone: good }
 `, drawWith("en", store))
 	if mistakes != "" {
 		t.Fatalf("told %s", mistakes)
 	}
 	for _, want := range []string{
 		`mask-type="alpha"`, `fill="currentColor" mask="url(#`, `x="0" y="0" class="icon" data-floe-tone="bad"/>`,
-		`x="100" y="0" class="icon"/>`, `<image id="`,
+		`x="100" y="0" class="icon"/>`, `<image id="`, `x="300" y="0" class="icon" data-floe-tone="good"/>`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the drawing lacks %s:\n%s", want, out)
 		}
 	}
-	if n := strings.Count(out, "<mask "); n != 1 {
-		t.Errorf("%d masks, want 1, of the lucide icon placed twice", n)
+	if n := strings.Count(out, "<mask "); n != 2 {
+		t.Errorf("%d masks, want 2: of the lucide icon placed twice, and of the simple-icons one", n)
 	}
-	// A frame's corner icon of lines lies on the diagram's ground, which hides the frame's corner under it; one of
-	// colours paints its own.
+	// A frame's corner icon of one colour (lucide, simple-icons) lies on the diagram's ground, which hides the frame's
+	// corner under it; one of colours paints its own.
 	out, mistakes = draw(t, head+`  - frame: { x: 10, y: 10, w: 200, h: 100, icon: lucide/cloud }
   - frame: { x: 300, y: 10, w: 200, h: 100, icon: aws/aws-lambda }
+  - frame: { x: 10, y: 200, w: 200, h: 100, icon: simple-icons/github }
 `, drawWith("en", store))
-	if mistakes != "" || strings.Count(out, `class="icon-ground"`) != 1 || !strings.Contains(out, `<rect x="9" y="9" width="32" height="32" class="icon-ground"/>`) {
-		t.Errorf("frames' corner icons: told %q, drew\n%s\nwant one ground, under the lucide icon", mistakes, out)
+	if mistakes != "" || strings.Count(out, `class="icon-ground"`) != 2 || !strings.Contains(out, `<rect x="9" y="9" width="32" height="32" class="icon-ground"/>`) ||
+		!strings.Contains(out, `<rect x="9" y="199" width="32" height="32" class="icon-ground"/>`) {
+		t.Errorf("frames' corner icons: told %q, drew\n%s\nwant grounds under the lucide and the simple-icons icons", mistakes, out)
 	}
 	for _, c := range []struct{ parts, want string }{
 		{

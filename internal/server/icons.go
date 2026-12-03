@@ -48,11 +48,13 @@ type IconsFound struct {
 	None  string      `json:"none,omitzero"`
 }
 
-// IconFound is an icon found, its SVG as a data URI for an img, which runs nothing in it.
+// IconFound is an icon found, its SVG as a data URI for an img or a mask, which runs nothing in it, and the colour
+// (6 hexadecimal digits, as the index has it) a logo of a set of one colour is painted in.
 type IconFound struct {
 	Name     string `json:"name"`
 	Category string `json:"category"`
 	SVG      string `json:"svg"`
+	Colour   string `json:"colour,omitzero"`
 }
 
 // shownIcons is how many icons a search answers: enough to pick from, a few hundred KB at most.
@@ -82,13 +84,18 @@ func (s *Server) searchIcons(w http.ResponseWriter, r *http.Request) {
 	}
 	out := IconsFound{Total: len(hits), Icons: make([]IconFound, 0, min(len(hits), shownIcons)), None: ""}
 	for _, h := range hits[:min(len(hits), shownIcons)] {
-		svg, err := drawing.Icons.Lookup(h.Name)
+		icon, err := drawing.Icons.Lookup(h.Name)
 		if err != nil {
 			refuse(w, r, err)
 			return
 		}
+		// A set of its own colours draws its icons as they are, as a diagram does, whatever its index says.
+		if !icons.Mono(h.Name) {
+			icon.Colour = ""
+		}
 		out.Icons = append(out.Icons, IconFound{
-			Name: h.Name, Category: h.Category, SVG: "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString(svg),
+			Name: h.Name, Category: h.Category, SVG: "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString(icon.SVG),
+			Colour: icon.Colour,
 		})
 	}
 	sendJSON(w, http.StatusOK, out)

@@ -54,7 +54,7 @@
 | `floe diagram inspect <spec.yaml\|data.yaml>...` | spec かデータファイルの図を確かめ、各部品の置かれた所を出す |
 | `floe diagram example [種類]` | 見本の spec を並べる、または 1 つ出す |
 | `floe diagram guide` | 図の書き方（手書きか graph か）を出す |
-| `floe icons fetch <セット> [zip か URL...]` | 図の `icon` の部品が使うアイコンのセット（`aws`・`gcp`・`azure`）を手元に置く。`lucide` は floe に入っている |
+| `floe icons fetch <セット> [zip か URL...]` | 図の `icon` の部品が使うアイコンのセット（`aws`・`gcp`・`azure`・`simple-icons`）を手元に置く。`lucide` は floe に入っている |
 | `floe icons search <セット> <語>...` | `lucide` か取ってきたセットのアイコンのうち、名前がどの語も含むものを並べる（`alb` のような略語でも探せる） |
 | `floe completion <シェル>` | シェルの補完のスクリプトを出す（Cobra の組み込み） |
 | `floe licenses` | floe と、floe に入っているコードのライセンスの文を出す |
@@ -419,16 +419,20 @@ task #130 in project floe: forgotten
 各図を `floe diagram render` と同じに確かめ、各部品の置かれた所を出します。線が狙った行に着いているか、ラベルが狙った範囲に入っているかを、絵を見ずに確かめられます。
 
 ```text
-page.yaml:8:9: diagram "The API" 560x190
-frame "cloud" 20,20 300x150
-the heading of frame "cloud" 60,26 74.88x18
-the icon of frame "cloud" 20,20 31x31
-edge [60,10]→[60,120] M60,10 V120
+api.yaml: diagram "The API" 392x140
+graph 20,20 176x100
+box "a" 20,20 80x29
+box "b" 20,91 72x29
+box "c" 116,91 80x29
+box "note" 300,20 72x29
+edge "a"→"b" M46.67,49 V91
+edge "a"→"c" M73.33,49 V67 H156 V91
+the label "HTTPS" of edge "a"→"b" 23.67,61 46x18
 ```
 
 - 根に鍵 `template` があるファイルはデータファイルで、テンプレートの schema で確かめた後の図を、`details`・`tabs`・`columns`・`entries`・`checks`・`options` の項目と `runbook` の手順の `parts` の中も含めて、書いた順に読みます。ほかのファイルは spec です。図の外でも schema が断る誤りがあればファイルごと止まります（その下にあるものについて何も言えないため）。
-- 図ごとに、書いた場所（`file:line:column:`。spec は `file:`）、題、キャンバスの大きさの行を出します。その下に 1 行ずつ、部品の範囲、枠の見出し、線の道と両端、ラベルの範囲と、それが入る円を出します。
-- 置かれた所は標準出力に、誤りは標準エラーに出し、誤りがあれば終了コードは 1 です。検査で断る図も、参考として出します。直すと部品や線が動くことがあり、誤りのある `graph` は、できた分だけか、丸ごとありません。配置まで届かない図（YAML や schema の誤り、無い `example`）は、1 行も出しません。
+- 図ごとに、書いた場所（`file:line:column:`。spec は `file:`）、題、キャンバスの大きさの行を出します。その下に、`graph` と `tree` ごとに 1 行、書いた順に、それが並べたもの全部が占める範囲を、左上と大きさで出します（`graph 20,20 176x100` は x 196・y 120 まで）。その下に 1 行ずつ、部品の範囲、枠の見出し、線の道と両端、ラベルの範囲と、それが入る円を出します。
+- 置かれた所は標準出力に、誤りは標準エラーに出し、誤りがあれば終了コードは 1 です。検査で断る図も、参考として出します。直すと部品や線が動くことがあり、誤りのある `graph` は、できた分だけがあり、範囲の行もその分だけを囲みます。または丸ごと無く、範囲の行もありません。配置まで届かない図（YAML や schema の誤り、無い `example`）は、1 行も出しません。
 - データファイルのテンプレートと部品の checks は走らせず、ページのほかの所（format `html` の項目、画像、部品の関数が断るもの）も確かめません。ページ全体を確かめるのは `floe check` です。自作の部品が `{{diagram}}` で描く図は出ません。`template` を忘れたデータファイルは spec として読み、spec の言葉で断ります。`template` を書いた spec はページとして読みます。
 - 描くのに使えるのは `floe check` と同じに、メモリ 512 MiB と、ファイル 1 つにつき 30 秒までです。どちらかを超えると、floe は描くのを止め、描いていたファイルにそれを言います（終了コード 1）。
 
@@ -444,13 +448,14 @@ edge [60,10]→[60,120] M60,10 V120
 
 ## `floe icons fetch <セット> [zip か URL...]`
 
-図の `icon` の部品のため、アイコンのセットを `FLOE_ICONS_DIR/<セット>` に置きます。floe が同梱するのは `lucide`（*`floe icons search`*）だけで、取ってくることはありません（`floe icons fetch lucide` は断ります）。クラウドのアイコンは同梱しないので、マシンごとに 1 回取ってきます。セット：
+図の `icon` の部品のため、アイコンのセットを `FLOE_ICONS_DIR/<セット>` に置きます。floe が同梱するのは `lucide`（*`floe icons search`*）だけで、取ってくることはありません（`floe icons fetch lucide` は断ります）。クラウドのアイコンと Simple Icons のロゴは同梱しないので、マシンごとに 1 回取ってきます。セット：
 
 | セット | アイコン |
 |---|---|
 | `aws` | [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/)。48px のサービスとリソースのアイコン、32px のグループのアイコン。Icon package の zip は約 14MB。 |
 | `gcp` | [Google Cloud のプロダクトアイコン](https://cloud.google.com/icons)。中心のプロダクトのアイコン（`gcp/cloud-run`）と、プロダクトの分類のアイコン（`gcp/category/networking`）。Google の手引きでは、ほかのプロダクトは分類のアイコンを使います。zip が 2 つで、合わせて約 1MB。Google が廃止した旧のアイコンは取りません。 |
 | `azure` | [Azure のアーキテクチャアイコン](https://learn.microsoft.com/azure/architecture/icons/)（`azure/virtual-machine`）。公式のページは、利用の条件（構成図・研修の資料・文書に使う。形を変えない。自社の製品やサービスに使わない）に同意してからでないと zip を取らせないので、floe は取ってきません。同意して zip を取り、その zip か URL を渡してください。約 1MB。 |
+| `simple-icons` | [Simple Icons](https://simpleicons.org)：会社や製品のロゴ（`simple-icons/github`・`simple-icons/docker`・`simple-icons/kubernetes`）。どれも 1 色の形で、ブランドの色か、`icon` の部品の `tone` の色で描きます。ブランドの色は、版のデータ（`data/simple-icons.json`）にあるものを取り込みが覚えます。地の色と近いロゴには `tone` を書いてください。[タグの一覧のページ](https://github.com/simple-icons/simple-icons/tags) が指す最新の版の zip で、約 3MB。新しい版はほぼ毎週出て、ロゴを消したり名前を変えたりすることがあり、そのときは図が断ります（`diagram_icon_unknown`）。1 つの版に固めるには、版の入った zip の URL を渡します（`floe icons fetch simple-icons https://github.com/simple-icons/simple-icons/archive/refs/tags/16.39.0.zip`）。15.0.0 より前の版は色を持たないので、その zip は断ります。セットは CC0 ですが、一部のロゴには別のライセンスが付きます。ロゴはそれぞれの会社の商標なので、各ブランドのガイドラインに従って使ってください。 |
 
 - zip を渡さなければ、セットの公式のページからパッケージを探して取ってきます（`azure` を除く）。ブラウザで取ってきた zip か、その URL を、セットのパッケージごとに 1 つ渡すこともできます。`gcp` は 2 つの zip を両方渡します（順は問いません）。相対パスは作業ディレクトリから読みます。
 - `gcp` と `azure` のパッケージには版が無いので、アイコンから作るハッシュを版にします。
@@ -463,7 +468,7 @@ edge [60,10]→[60,120] M60,10 V120
 
 ## `floe icons search <セット> <語>...`
 
-セット（`lucide`・`aws`・`gcp`・`azure`）のアイコンのうち、名前がどの語も含むもの（大文字と小文字は区別しない）を 1 行ずつ出します。`icon` の部品に書く名前（`lucide/…`・`aws/…`・`gcp/…`・`azure/…`）と分類を、タブで区切ります。`lucide` は floe に入っています。[Lucide](https://lucide.dev) 1.72.0（ISC）の 2,052 個の全部（`lucide/users`・`lucide/database`・`lucide/server` など）で、分類は Lucide が付けたもの。取ってこなくても `FLOE_ICONS_DIR` が無くても探せます。線は図の字の色で、`icon` の部品の `tone` を書けばその色で描きます。サービスのよく使う略語（`alb`、`s3`、`gke`、`aks`、`vnet`）や、物の略語（`lucide` の `db`・`person`・`browser`）では、そのサービスのアイコンを先頭に出し、続けてその資源も出します（`s3 bucket`）。フォルダを除いた名前が語とちょうど同じアイコンも先頭に出します（`user` なら `lucide/book-user` より先に `lucide/user`、`server` なら `aws/res/server` が先頭）。略語は floe が短い表で持ち、ほかの語は名前とだけ比べます。略語は名指したセットの中だけで引きます（`k8s` は `aws` なら EKS、`gcp` なら GKE、`azure` なら AKS）。あるクラウドの図に別のクラウドのアイコンを置かないよう、セットは必ず名指します（`floe icons search gcp storage`）。取っていないセットは、その取り方を言います。空白を含む語は、空白で分けた語で探します（`"api gateway"` は `api gateway`）。`gcp` で何も見つからないときは、自分のアイコンを持たない製品をカテゴリのアイコンと製品名のラベルで描くことも言います（Google の手引き。`floe icons search gcp category` で出ます）。
+セット（`lucide`・`aws`・`gcp`・`azure`・`simple-icons`）のアイコンのうち、名前がどの語も含むもの（大文字と小文字は区別しない）を 1 行ずつ出します。`icon` の部品に書く名前（`lucide/…`・`aws/…`・`gcp/…`・`azure/…`・`simple-icons/…`）と分類を、タブで区切ります（`simple-icons` には分類が無く、行はタブで終わります）。`lucide` は floe に入っています。[Lucide](https://lucide.dev) 1.72.0（ISC）の 2,052 個の全部（`lucide/users`・`lucide/database`・`lucide/server` など）で、分類は Lucide が付けたもの。取ってこなくても `FLOE_ICONS_DIR` が無くても探せます。線と、`simple-icons` のロゴは、図の字の色で、`icon` の部品の `tone` を書けばその色で描きます。サービスのよく使う略語（`alb`、`s3`、`gke`、`aks`、`vnet`）や、物の略語（`lucide` の `db`・`person`・`browser`）では、そのサービスのアイコンを先頭に出し、続けてその資源も出します（`s3 bucket`）。フォルダを除いた名前が語とちょうど同じアイコンも先頭に出します（`user` なら `lucide/book-user` より先に `lucide/user`、`server` なら `aws/res/server` が先頭）。略語は floe が短い表で持ち、ほかの語は名前とだけ比べます。略語は名指したセットの中だけで引きます（`k8s` は `aws` なら EKS、`gcp` なら GKE、`azure` なら AKS）。あるクラウドの図に別のクラウドのアイコンを置かないよう、セットは必ず名指します（`floe icons search gcp storage`）。取っていないセットは、その取り方を言います。空白を含む語は、空白で分けた語で探します（`"api gateway"` は `api gateway`）。`gcp` で何も見つからないときは、自分のアイコンを持たない製品をカテゴリのアイコンと製品名のラベルで描くことも言います（Google の手引き。`floe icons search gcp category` で出ます）。
 
 ---
 
@@ -498,7 +503,7 @@ edge [60,10]→[60,120] M60,10 V120
 |---|---|
 | `FLOE_DIR` | ページの保存先。既定は `$XDG_DATA_HOME/floe`、無ければ `~/.local/share/floe`。 |
 | `FLOE_PORT` | ポート（既定は `7325`）。1〜65535 の 10 進の数。 |
-| `FLOE_ICONS_DIR` | `floe icons fetch` がアイコンのセットを 1 つずつディレクトリ（`aws`・`gcp`・`azure`）で置く所。組み込みの `lucide` には要らない。既定は `$XDG_DATA_HOME/floe-icons`、無ければ `~/.local/share/floe-icons`。 |
+| `FLOE_ICONS_DIR` | `floe icons fetch` がアイコンのセットを 1 つずつディレクトリ（`aws`・`gcp`・`azure`・`simple-icons`）で置く所。組み込みの `lucide` には要らない。既定は `$XDG_DATA_HOME/floe-icons`、無ければ `~/.local/share/floe-icons`。 |
 | `FLOE_TEMPLATES_DIR` | 自作のテンプレートを 1 つずつディレクトリで置く所（[templates.md](agents/templates.md)）。既定は `$XDG_CONFIG_HOME/floe/templates`、無ければ `~/.config/floe/templates`。 |
 | `FLOE_PARTS_DIR` | 自作の部品・見た目・共有の schema の置き場所（[parts.md](agents/parts.md)）。既定は `$XDG_CONFIG_HOME/floe/parts`、無ければ `~/.config/floe/parts`。 |
 | `FLOE_THEMES_DIR` | 自作のテーマを 1 つずつディレクトリで置く所（[themes.md](agents/themes.md)）。既定は `$XDG_CONFIG_HOME/floe/themes`、無ければ `~/.config/floe/themes`。 |

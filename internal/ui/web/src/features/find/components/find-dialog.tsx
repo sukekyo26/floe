@@ -209,6 +209,7 @@ export function FindDialog({
       <input
         ref={field}
         id="find-q"
+        data-autofocus=""
         data-testid="text"
         type="search"
         role="combobox"

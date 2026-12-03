@@ -166,7 +166,7 @@
     },
     "icon": {
       "type": "object",
-      "description": "An icon of an icon set (lucide/…, built in; aws/…, gcp/…, azure/…, fetched; found with floe icons search) with its top left at x, y; with a label, its bottom side, where an edge ends, is under the label",
+      "description": "An icon of an icon set (lucide/…, built in; aws/…, gcp/…, azure/…, simple-icons/…, fetched; found with floe icons search) with its top left at x, y; with a label, its bottom side, where an edge ends, is under the label",
       "required": ["icon", "x", "y"],
       "additionalProperties": false,
       "properties": {
@@ -175,7 +175,7 @@
         "x": { "$ref": "#/$defs/coord" }, "y": { "$ref": "#/$defs/coord" },
         "label": { "$ref": "#/$defs/nonEmptyText" },
         "size": { "$ref": "#/$defs/size" },
-        "tone": { "$ref": "#/$defs/tone", "description": "The colour of a lucide icon's lines, drawn in the text colour without one; an icon of another set draws in its own colours and takes none" }
+        "tone": { "$ref": "#/$defs/tone", "description": "The colour of an icon of one colour (lucide/…, simple-icons/…), drawn without one in the text colour (lucide) or its brand's colour (simple-icons; give a logo close to the ground's colour a tone); an icon of a cloud's set draws in its own colours and takes none" }
       }
     },
     "edge": {

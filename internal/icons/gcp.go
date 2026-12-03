@@ -26,7 +26,9 @@ var gcp = kit{
 	},
 	version:     nil,
 	builtin:     false,
+	mono:        false,
 	categorized: true,
+	brand:       nil,
 	short: map[string][]string{
 		"gce": {"compute-engine"},
 		"gcs": {"cloud-storage"},

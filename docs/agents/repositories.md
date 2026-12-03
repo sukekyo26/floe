@@ -46,14 +46,14 @@ A repository with `.floe/repository.yaml` at its root keeps documents as data fi
 ### .floe/repository.yaml
 
 ```yaml
-version: '0.6.0'
+version: '0.6.1'
 documents:
   - '<documents>'
 ```
 
 | Key | What it is | How to write it |
 |---|---|---|
-| `version` | The version of floe that draws the pages: another floe refuses the repository before it reads anything else | What `floe --version` prints before any `+`, as a string. A floe built from its source (`0.6.0+<commit>`) is taken, and may draw a page otherwise: draw the pages with a release |
+| `version` | The version of floe that draws the pages: another floe refuses the repository before it reads anything else | What `floe --version` prints before any `+`, as a string. A floe built from its source (`0.6.1+<commit>`) is taken, and may draw a page otherwise: draw the pages with a release |
 | `documents` | The directories whose `.yaml` and `.yml`, in folders too, are the documents | One or more, from the root, `/`-separated, without `./`, a last `/` or `..` (`docs/specs`). `floe repository new` does not make them. Not read: a name that starts with a dot, or a link to a directory, and what is under them (name that directory here instead) |
 
 Both are required, and any other key is refused.
@@ -116,7 +116,7 @@ The documents in <documents> are drawn by floe. To change one, run `floe reposit
 
 ### Icons
 
-- A page drawn with AWS, Google Cloud or Azure icons needs them fetched in CI too, before the check. `floe icons fetch aws` and `floe icons fetch gcp` take the newest set, which may change the pages: give `aws` its zip's URL, which holds its date, the same in CI and on each machine; keep the zips of `gcp`, whose URLs hold none, and give both zips. `floe icons fetch azure` takes the zip the user downloads after agreeing to its terms.
+- A page drawn with AWS, Google Cloud, Azure or Simple Icons icons needs them fetched in CI too, before the check. `floe icons fetch aws` and `floe icons fetch gcp` take the newest set, which may change the pages: give `aws` its zip's URL, which holds its date, the same in CI and on each machine; keep the zips of `gcp`, whose URLs hold none, and give both zips. `floe icons fetch azure` takes the zip the user downloads after agreeing to its terms. `floe icons fetch simple-icons` takes the newest release: give it the release's zip URL, which holds its version (`https://github.com/simple-icons/simple-icons/archive/refs/tags/16.39.0.zip`).
 
 ## When the check fails
 

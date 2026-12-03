@@ -1,8 +1,11 @@
 package browsertest_test
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/chromedp/cdproto/emulation"
 )
 
 // shrunk says of the samples of a section whether each is shrunk to its width (900px drawn), to a hundredth, as the
@@ -23,9 +26,11 @@ const flowShown = `(() => { const f = document.querySelector('#help-floe [data-t
 // first chosen, and kept while the help is open: back on it, its samples are the same frames, asked for no more, and
 // shrunk to their cards still; that closed, no frame is left, and opened again, the samples are drawn anew; that html,
 // no part, has none; and that a search of an icon set shows the icons found, how many of how many, and the server's
-// words when there are none, the set and the icons found kept on coming back to it.
+// words when there are none, the set and the icons found kept on coming back to it; and that a logo found is painted
+// in its brand's colour through its SVG as a mask, and in the text's colour in forced colours.
 func TestUIHelpSamples(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
+	s.own(t, simpleIcons)
 	b := s.b
 	b.size(1440, 900, false)
 	defer b.unsize()
@@ -82,6 +87,42 @@ func TestUIHelpSamples(t *testing.T) { //nolint:paralleltest // the browser test
 	choose("themes")
 	choose("icons")
 	out = append(out, b.eval("document.getElementById('help-icons-set').value + ' ' + Boolean(document.querySelector('[data-testid=icons-none]'))"))
+	// A logo found is painted in its brand's colour, its SVG the mask, and in the text's colour in forced colours
+	chooseValue(b, "help-icons-set", "simple-icons")
+	search("datadog", "document.querySelector('[data-testid=icons-found] [data-brand]')")
+	b.eval("document.querySelector('[data-testid=icons-found] [data-brand]').scrollIntoView({block: 'center'}), true")
+	// The mask hides the whole logo until its picture is read: wait until the browser has decoded the same SVG.
+	b.eval("(async () => { const i = new Image(); i.src = getComputedStyle(document.querySelector('[data-testid=icons-found] [data-brand]'))" +
+		".maskImage.slice(5, -2); await i.decode(); return true; })()")
+	b.still()
+	out = append(out, b.eval("(() => { const s = getComputedStyle(document.querySelector('[data-testid=icons-found] [data-brand]')); "+
+		"return [s.backgroundColor, s.maskImage.startsWith('url(\"data:image/svg+xml;base64,'), s.maskSize, s.maskRepeat, s.maskPosition].join(' '); })()"))
+	logo := func(when string, rgb [3]int) {
+		t.Helper()
+		var at iconInk
+		if err := json.Unmarshal([]byte(b.eval("(() => { const r = document.querySelector('[data-testid=icons-found] [data-brand]').getBoundingClientRect(); "+
+			"return JSON.stringify({x: r.x, y: r.y, w: r.width, h: r.height}); })()")), &at); err != nil {
+			t.Fatal(err)
+		}
+		at.RGB = rgb
+		if !inked(screenshot(t, b), at) {
+			t.Errorf("%s: the logo at %.0f,%.0f paints no pixel in %v", when, at.X, at.Y, rgb)
+		}
+	}
+	logo("on the screen", [3]int{0x63, 0x2c, 0xa6})
+	b.media("", &emulation.MediaFeature{Name: "forced-colors", Value: "active"})
+	b.still()
+	// The browser paints a ground over in forced colours: the logo, unless in the text's colour, would be the tile's.
+	var forced [2][3]int
+	if err := json.Unmarshal([]byte(b.eval("JSON.stringify(['[data-brand]', 'li'].map((sel) => "+
+		"getComputedStyle(document.querySelector('[data-testid=icons-found] ' + sel)).backgroundColor.match(/\\d+/g).slice(0, 3).map(Number)))")), &forced); err != nil {
+		t.Fatal(err)
+	}
+	if forced[0] == forced[1] {
+		t.Errorf("in forced colours the logo is %v, the colour of its tile's ground", forced[0])
+	}
+	logo("in forced colours", forced[0])
+	b.media("")
 
 	// Closed: no frame left; opened again, the samples drawn anew
 	b.eval("document.querySelector('#keys [data-close]').click()")
@@ -106,6 +147,7 @@ func TestUIHelpSamples(t *testing.T) { //nolint:paralleltest // the browser test
 
 	check(t, "help samples", out, strings.Join([]string{
 		"true", "0", "templates _blank 3", "themes _blank 3", "parts _blank 3",
-		"same true, asked again 0", "1 true", "true", "true", "lucide true", "0", "true", "true",
+		"same true, asked again 0", "1 true", "true", "true", "lucide true",
+		"rgb(99, 44, 166) true contain no-repeat 50% 50%", "0", "true", "true",
 	}, "|"))
 }

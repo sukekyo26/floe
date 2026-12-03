@@ -1,10 +1,27 @@
 # Changelog
 
 floe の主要な変更を記録します。フォーマットは
-[Keep a Changelog](https://keepachangelog.com/ja/1.0.0/) に準拠し、
-バージョニングは [Semantic Versioning](https://semver.org/lang/ja/) に従います。
+[Keep a Changelog](https://keepachangelog.com/ja/1.0.0/) に準拠します。
+版は MAJOR.MINOR.PATCH の形ですが、[Semantic Versioning](https://semver.org/lang/ja/) には従いません。
+ふだんのリリースは PATCH を上げ、大きな機能が入ったときに MINOR を上げます。壊す変更は項目に **BREAKING** と書きます。
 
 ## [Unreleased]
+
+## [0.6.1] - 2026-12-04
+
+### 追加
+
+- 追加：`floe diagram inspect` が、図の行のすぐ下に、`graph` と `tree` ごとに、それが並べたもの全部が占める範囲を左上と大きさで 1 行ずつ出す（`graph 20,20 176x100`）。数は検査が比べるのと同じで、手で書く部品を x 196 以上か y 120 以上に置けば、その graph と重ならない。
+- 追加：アイコンのセット `simple-icons`。[Simple Icons](https://simpleicons.org) の会社や製品のロゴ（`simple-icons/github`・`simple-icons/docker`・`simple-icons/kubernetes`）を、図の `icon` の部品で使える。`floe icons fetch simple-icons` は最新の版（約 3MB、github.com から）を、版の入った zip の URL を渡せばその版を取り込み、`floe icons search simple-icons <語>` がロゴを探す。ロゴは、取り込みが覚えたブランドの色か、`icon` の部品の `tone` の色で描き、管理ページのアイコンの検索でもその色で出る。地の色と近いロゴには `tone` を書く。一部のロゴには別のライセンスが付き、ロゴはそれぞれの会社の商標なので、floe には同梱しない。
+
+### 変更
+
+- 変更：管理ページで 1 件のページの削除・登録解除・アーカイブ・一覧に戻す・タグの変更が失敗したときの文から、ページの題を外した。「「メモ」のアーカイブに失敗しました：Failed to fetch」が「アーカイブに失敗しました：Failed to fetch」になる。できたときのトーストと、何件ものページの操作が失敗したときの文は今までどおり。
+
+### 修正
+
+- 修正：管理ページで、検索や設定の中に出たトーストの「元に戻す」で Esc を押すと、トーストだけでなく検索や設定まで閉じていた。トーストだけを消すようにし、検索ではフォーカスが検索の欄に移って、↑↓ と Enter がそのまま効く。押したままでも消えるのはトーストだけ。検索の欄やほかの所での Esc は、今までどおり検索を閉じる。
+- 修正：管理ページで、サーバーに届かない（止まっている）ときに、ページのピン止め・ピン外し・「タスクから外す」が何も言わなかった。アーカイブやお気に入りと同じく、誤りの帯に「保存に失敗しました：Failed to fetch」と言うようにした（一覧、タスクのページ、検索、ページを開いた画面のバー）。タスクから外したページと、親から外したタスクの取り消しも同じく言い、断られたときと同じくトーストを消す（今までは何も言わずに残った）。
 
 ## [0.6.0] - 2026-12-03
 
@@ -246,7 +263,8 @@ floe の主要な変更を記録します。フォーマットは
 - 追加：ページの CSP とサンドボックス。ページの script を floe のものだけにする。
 - 追加：`floe licenses`。floe と、floe に入っているもののライセンスを出す。
 
-[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/sukekyo26/floe/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/sukekyo26/floe/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/sukekyo26/floe/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/sukekyo26/floe/compare/v0.3.1...v0.4.0

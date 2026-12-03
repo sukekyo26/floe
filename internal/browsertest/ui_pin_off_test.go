@@ -135,6 +135,11 @@ func TestUIPinOff(t *testing.T) { //nolint:paralleltest // the browser tests sha
 	b.until("the refusal", "!document.getElementById('error').hidden")
 	say("refused")
 	out = append(out, "said: "+b.eval("document.getElementById('error').textContent + ' ' + document.getElementById('error').getAttribute('role')"))
+	// The server not reached: the same, in the browser's words.
+	b.eval(`fetch = (u, o) => (o?.method === 'PATCH' ? Promise.reject(new TypeError('Failed to fetch')) : realFetch(u, o)); ` + off("p3") + `.click()`)
+	b.until("not reached", "document.getElementById('error').textContent.includes('Failed to fetch')")
+	say("not reached")
+	out = append(out, "said: "+b.eval("document.getElementById('error').textContent"))
 	b.eval("fetch = realFetch")
 
 	// Another session: nothing of the pins changed draws nothing; a pin changed draws them, with the focus back.
@@ -190,6 +195,8 @@ a double press: p4,p3,p2 | p4 pin-off
 from the search: p3,p2 |  find-q
 refused: p3,p2 | p3 pin-off
 said: Failed to save: HTTP 404: no such page alert
+not reached: p3,p2 | p3 pin-off
+said: Failed to save: Failed to fetch
 nothing of the pins changed: true
 a pin changed: p3,p2 | p3 pin-off
 drawn anew: true

@@ -23,13 +23,13 @@
 `.floe/repository.yaml`（`floe repository new` が書く）：
 
 ```yaml
-version: '0.6.0'
+version: '0.6.1'
 documents:
   - '<documents>'
 ```
 
 - `floe repository` は、このファイルでリポジトリを見つけます。リポジトリの中のどのディレクトリからでも上へ探し、`.git` のあるディレクトリより上は探しません。そのコマンドが読むテンプレート・部品・テーマは `.floe/` のものだけで、`~/.config/floe` や `FLOE_*_DIR` の設定にあるものは読まず、サーバーも保存先も使いません。`.floe/` の中の無いディレクトリは「無い」として扱うので、`.gitkeep` は要りません。
-- `version` は、ページを描く floe の版です。別の版の floe は、ほかを読む前に、両方の版を言って断ります。ソースからビルドした floe は、版の後に `+` と commit が付き（`0.6.0+67f6e156bc78`）、`+` の前を比べます。そうした、リリースとリリースの間の floe は違う形に描くことがあり、それは check が「描き直していないページ」として言います。
+- `version` は、ページを描く floe の版です。別の版の floe は、ほかを読む前に、両方の版を言って断ります。ソースからビルドした floe は、版の後に `+` と commit が付き（`0.6.1+67f6e156bc78`）、`+` の前を比べます。そうした、リリースとリリースの間の floe は違う形に描くことがあり、それは check が「描き直していないページ」として言います。
 - `documents` には、文書のディレクトリを、根から `/` で区切り、前に `./`、後ろに `/` を付けずに書きます（`docs/specs`）。その下の `.yaml` と `.yml` は、フォルダの中のものも全部文書です。点で始まる名前の下と、ディレクトリへのリンクの下は見ません（そのディレクトリは `documents` に書きます）。データファイルの無い HTML には何もしないので、手で書いたページも置けます。データファイルを消した後に残ったページも同じで、check は見つけません。
 - floe は、`floe icons` のアイコン集のほかは、リポジトリの外を読みも書きもしません。リポジトリの外へのリンクのページ・データファイル・`.floe/` のディレクトリは断り、`.floe/` のディレクトリの中の、そのディレクトリの外へのリンクも断ります。
 - 点で始まる名前は、リンクしたフォルダの一覧に出ないので、`.floe/` はページと並びません。
@@ -95,7 +95,7 @@ jobs:
       - uses: 'actions/checkout@v7'
       - name: 'Install floe'
         run: |
-          curl -fsSL https://raw.githubusercontent.com/sukekyo26/floe/v0.6.0/install.sh | FLOE_VERSION=0.6.0 sh
+          curl -fsSL https://raw.githubusercontent.com/sukekyo26/floe/v0.6.1/install.sh | FLOE_VERSION=0.6.1 sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: 'Check the documents'
         run: 'floe repository check'
@@ -108,7 +108,7 @@ version: 0.2
 phases:
   install:
     commands:
-      - 'curl -fsSL https://raw.githubusercontent.com/sukekyo26/floe/v0.6.0/install.sh | FLOE_VERSION=0.6.0 FLOE_INSTALL_DIR=/usr/local/bin sh'
+      - 'curl -fsSL https://raw.githubusercontent.com/sukekyo26/floe/v0.6.1/install.sh | FLOE_VERSION=0.6.1 FLOE_INSTALL_DIR=/usr/local/bin sh'
   build:
     commands:
       - 'floe repository check'
@@ -145,5 +145,5 @@ The documents in <documents> are drawn by floe. To change one, run `floe reposit
 
 - **誰も変えていないページが落ちるとき**：ページを描いたのと別の版の floe か、その間にマージされた PR がテンプレート・部品・テーマを変えたときです。最新を取り込み、描き直して、ページをコミットします。
 - **floe の版**：別の版はページを違う形に描くことがあるので、`floe repository` は `.floe/repository.yaml` が名指すのと別の版を断ります。版を上げるのは専用の PR にします。`.floe/repository.yaml` と CI（同じ行に 2 か所）に新しい版を書き、入れて、`floe repository render` を走らせ、ページをコミットします。ソースからビルドした、リリースとリリースの間の floe は、`+` の前の版が同じでも違う形に描くことがあります。ページは、版に `+` の無いリリースの floe で描きます。
-- **AWS・Google Cloud・Azure のアイコン**：floe は同梱しないので、描く前に、各マシンと CI が取ってきます（CI では Install floe の次の段。[commands.ja.md](commands.ja.md#floe-icons-fetch-セット-zip-か-url)）。`floe icons fetch aws` と `floe icons fetch gcp` は最新のセットを取り、アイコンが変わるとページも変わります。AWS を 1 つのセットに留めるには、その zip の URL（日付が入る）を、CI でも自分のマシンでも渡します（`floe icons fetch aws https://…/Icon-package_….zip`）。Google の 2 つの zip は、中身が変わっても URL が同じなので、zip を取っておいて両方を渡します。Azure の zip は、条件に同意して手で落とし、`floe icons fetch azure` に渡します。Lucide のアイコンは組み込みです。
+- **AWS・Google Cloud・Azure・Simple Icons のアイコン**：floe は同梱しないので、描く前に、各マシンと CI が取ってきます（CI では Install floe の次の段。[commands.ja.md](commands.ja.md#floe-icons-fetch-セット-zip-か-url)）。`floe icons fetch aws` と `floe icons fetch gcp` は最新のセットを取り、アイコンが変わるとページも変わります。AWS を 1 つのセットに留めるには、その zip の URL（日付が入る）を、CI でも自分のマシンでも渡します（`floe icons fetch aws https://…/Icon-package_….zip`）。Google の 2 つの zip は、中身が変わっても URL が同じなので、zip を取っておいて両方を渡します。Azure の zip は、条件に同意して手で落とし、`floe icons fetch azure` に渡します。`floe icons fetch simple-icons` も最新の版を取ります。1 つの版に留めるには、版の入った zip の URL を渡します（`floe icons fetch simple-icons https://github.com/simple-icons/simple-icons/archive/refs/tags/16.39.0.zip`）。Lucide のアイコンは組み込みです。
 - **ページが多いとき**：1 回の `floe repository render` が使えるメモリは、そのページ全部を合わせて 512 MiB までです（[commands.ja.md](commands.ja.md#floe-render-datayaml)）。超えたら、`<documents>` のフォルダのデータファイルを、1 つのフォルダずつ渡します。

@@ -25,7 +25,10 @@ var (
 	stallTimeout        = 60 * time.Second
 	maxPackage    int64 = 256 << 20 // a download, and the icons written of a package
 	maxIcon       int64 = 1 << 20
-	maxIcons            = 10000
+	// A brand's data is about 133 bytes a logo (462KB in Simple Icons 16.39.0), so about 1.3MB at maxIcons: maxIcon
+	// would refuse it at about 7,900 logos, before the set reaches maxIcons.
+	maxData  int64 = 8 << 20
+	maxIcons       = 10000
 )
 
 var (

@@ -34,6 +34,8 @@ interface Options {
   outcome?: ReadOutcome | null;
   known?: boolean;
   stale?: boolean;
+  // The way back's write reaches no server
+  unreached?: boolean;
   screen?: string;
   // The reads of the list never end
   slow?: boolean;
@@ -47,6 +49,7 @@ function made({
   outcome = { kind: 'sent', cleared: false },
   known = true,
   stale = false,
+  unreached = false,
   screen = 'list',
   slow = false,
 }: Options = {}) {
@@ -69,9 +72,11 @@ function made({
     readRev: () => 7,
     state: createStore({ tasks: { tasks: { floe: known ? { '#1': { rev: 7 } } : {} } } }),
   } as unknown as Pages;
-  const answer = stale
-    ? { ok: false, status: 409, text: 'refused', stale: 'stale', rev: null, pages: [], written: [] }
-    : { ok: true, status: 200, text: '', stale: '', rev: 8, pages: [], written: [] };
+  const answer = unreached
+    ? { ok: false, status: 0, text: 'Failed to fetch', stale: 'stale', rev: null, pages: [], written: [] }
+    : stale
+      ? { ok: false, status: 409, text: 'refused', stale: 'stale', rev: null, pages: [], written: [] }
+      : { ok: true, status: 200, text: '', stale: '', rev: 8, pages: [], written: [] };
   const writes = {
     patchPage: (slug: string, body: unknown) => {
       log.push(`patch ${slug} ${JSON.stringify(body)}`);
@@ -223,7 +228,7 @@ describe(createPageActions, () => {
     await actions.setArchived(page, true, { prepare: prepared([]), restoreFocus: () => undefined });
     now.refuse = 'no';
     await buttonOf(toasts.shown.get()[0])?.onPress();
-    expect(notice.said.get().message).toBe('ui_unarchive_failed:A');
+    expect(notice.said.get().message).toBe('ui_unarchive_failed:no');
     expect(texts(toasts)).toStrictEqual(['ui_archive_done:A']);
   });
 
@@ -254,6 +259,15 @@ describe(createPageActions, () => {
     const refused = made({ refuse: 'no' });
     await refused.actions.takePageOff(page, { prepare: prepared(refused.log) });
     expect(refused.notice.said.get().message).toBe('ui_save_failed:no');
+  });
+
+  it("says a way back that reaches no server with the browser's words, its toast gone", async () => {
+    expect.assertions(2);
+    const off = made({ unreached: true });
+    await off.actions.takePageOff(page, { prepare: prepared(off.log) });
+    await buttonOf(off.toasts.shown.get()[0])?.onPress();
+    expect(off.notice.said.get().message).toBe('ui_save_failed:Failed to fetch');
+    expect(off.toasts.shown.get()).toStrictEqual([]);
   });
 
   it('takes a page off for a modal, saying and reading nothing: the reason, or the toast its way back is in', async () => {

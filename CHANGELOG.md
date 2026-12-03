@@ -1,10 +1,28 @@
 # Changelog
 
 All notable changes to floe are documented here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and the project
-adheres to [Semantic Versioning](https://semver.org/).
+[Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Versions are
+MAJOR.MINOR.PATCH but do not follow [Semantic Versioning](https://semver.org/): an
+ordinary release raises PATCH, and MINOR rises when a large feature comes in. An
+entry that breaks says **BREAKING**.
 
 ## [Unreleased]
+
+## [0.6.1] - 2026-12-04
+
+### Added
+
+- Add a line for each `graph` and `tree` to `floe diagram inspect`, right below the line of the diagram: the area all it lays out takes, by its top left and size (`graph 20,20 176x100`), at the numbers the checks compare. A part written by hand at x 196 or more, or at y 120 or more, stands clear of that graph.
+- Add the icon set `simple-icons`, the logos of companies and products of [Simple Icons](https://simpleicons.org) (`simple-icons/github`, `simple-icons/docker`, `simple-icons/kubernetes`), for a diagram's `icon` parts: `floe icons fetch simple-icons` keeps the newest release (about 3MB, from github.com), or the release whose zip's URL is given, and `floe icons search simple-icons <word>` finds a logo. A logo draws in its brand's colour, kept by the fetch, or in the `tone` of its `icon` part, and the management page's icon search shows it in that colour too; give a logo close to the ground's colour a `tone`. floe does not ship the set: some logos carry a licence of their own, and each is its owner's trademark.
+
+### Changed
+
+- Change the management page's words of a failed delete, unregister, archive, restore or change of tags of one page to leave out the page's title: `Failed to archive: Failed to fetch`, where it said `Failed to archive “Notes”: Failed to fetch`. The toasts of what was done, and the words of those failing for many pages, are as they were.
+
+### Fixed
+
+- Fix Escape on the way back of a toast (Undo, Restore) shown in the search or the settings on the management page closing the search or the settings too: it now takes the toast alone, and in the search the focus goes to its field, where ↑ ↓ and Enter go on. Held down, the key takes the toast alone. Escape on the search's field, or elsewhere in it, closes the search as before.
+- Fix pinning a page, taking a pin off and taking a page off its task on the management page saying nothing when the server is not reached (stopped): they now say `Failed to save: Failed to fetch` on the error line, as archiving and starring do, in the list, a task's page, the search and a page's own bar. The way back of a page taken off its task, and of a task taken off its parent, says it too and goes, as it does when refused; it stayed, saying nothing.
 
 ## [0.6.0] - 2026-12-03
 
@@ -246,7 +264,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - Add a page's CSP and sandbox, which keep its scripts to floe's own.
 - Add `floe licenses`, which prints the licenses of floe and of what is built into it.
 
-[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/sukekyo26/floe/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/sukekyo26/floe/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/sukekyo26/floe/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/sukekyo26/floe/compare/v0.3.1...v0.4.0

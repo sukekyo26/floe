@@ -23,13 +23,13 @@ A repository can keep its specifications, design documents and runbooks as data 
 `.floe/repository.yaml`, which `floe repository new` writes:
 
 ```yaml
-version: '0.6.0'
+version: '0.6.1'
 documents:
   - '<documents>'
 ```
 
 - `floe repository` finds the repository by this file, from any directory in it, looking up no higher than the directory that holds `.git`. Its commands read the templates, parts and themes in `.floe/` alone, whatever is in `~/.config/floe` or the `FLOE_*_DIR` settings, and they use no server and no store. A directory of `.floe/` that is not there is none: no `.gitkeep` is needed.
-- `version` is the version of floe that draws the pages. Another floe refuses the repository before it reads anything else, telling both versions. A floe built from its source has a `+` and a commit after its version (`0.6.0+67f6e156bc78`), and the part before the `+` is compared: such a floe between two releases may draw a page otherwise, which the check then tells as a page not drawn again.
+- `version` is the version of floe that draws the pages. Another floe refuses the repository before it reads anything else, telling both versions. A floe built from its source has a `+` and a commit after its version (`0.6.1+67f6e156bc78`), and the part before the `+` is compared: such a floe between two releases may draw a page otherwise, which the check then tells as a page not drawn again.
 - `documents` are the directories of the documents, from the root, `/`-separated, without `./` before or `/` after (`docs/specs`). Every `.yaml` and `.yml` under them is a document, in folders too, but not under a name that starts with a dot, nor under a link to a directory (name that directory in `documents` instead). An HTML file with no data file is left alone, so a page written by hand can be kept there; so is a page whose data file was deleted, which the check does not find.
 - floe reads and writes nothing out of the repository but the icon sets of `floe icons`: a page, a data file or a directory of `.floe/` that is a link out of it is refused, and so is a file in a directory of `.floe/` that is a link out of that directory.
 - floe leaves out of a linked folder the names that start with a dot, so that `.floe/` is not listed beside the pages.
@@ -95,7 +95,7 @@ jobs:
       - uses: 'actions/checkout@v7'
       - name: 'Install floe'
         run: |
-          curl -fsSL https://raw.githubusercontent.com/sukekyo26/floe/v0.6.0/install.sh | FLOE_VERSION=0.6.0 sh
+          curl -fsSL https://raw.githubusercontent.com/sukekyo26/floe/v0.6.1/install.sh | FLOE_VERSION=0.6.1 sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: 'Check the documents'
         run: 'floe repository check'
@@ -108,7 +108,7 @@ version: 0.2
 phases:
   install:
     commands:
-      - 'curl -fsSL https://raw.githubusercontent.com/sukekyo26/floe/v0.6.0/install.sh | FLOE_VERSION=0.6.0 FLOE_INSTALL_DIR=/usr/local/bin sh'
+      - 'curl -fsSL https://raw.githubusercontent.com/sukekyo26/floe/v0.6.1/install.sh | FLOE_VERSION=0.6.1 FLOE_INSTALL_DIR=/usr/local/bin sh'
   build:
     commands:
       - 'floe repository check'
@@ -145,5 +145,5 @@ The documents in <documents> are drawn by floe. To change one, run `floe reposit
 
 - **Pages nobody changed that fail**: the check says so when floe is of another version than drew them, or when a template, part or theme changed in a pull request merged meanwhile: take in the latest, draw again and commit the pages.
 - **floe's version**: another version may draw a page otherwise, so `floe repository` refuses one other than `.floe/repository.yaml` names. Upgrade in a pull request of its own: write the new version in `.floe/repository.yaml` and in the CI (twice on its line), install it, run `floe repository render` and commit the pages. A floe built from its source between two releases may draw otherwise though the part of its version before the `+` is the same: draw the pages with a release, whose version has no `+`.
-- **AWS, Google Cloud and Azure icons**: floe does not ship them, so each machine and the CI fetch them before drawing, in a step after Install floe ([commands.md](commands.md#floe-icons-fetch-set-zip-or-url)). `floe icons fetch aws` and `floe icons fetch gcp` take the newest set, and an icon changed in it changes the pages: to hold one AWS set, give its zip's URL, which holds its date (`floe icons fetch aws https://…/Icon-package_….zip`), in the CI and on your machine; Google's two zips have one URL whatever they hold, so keep the zips and give both. Azure's zip is downloaded by hand after agreeing to its terms and given to `floe icons fetch azure`. Lucide's icons are built in.
+- **AWS, Google Cloud, Azure and Simple Icons icons**: floe does not ship them, so each machine and the CI fetch them before drawing, in a step after Install floe ([commands.md](commands.md#floe-icons-fetch-set-zip-or-url)). `floe icons fetch aws` and `floe icons fetch gcp` take the newest set, and an icon changed in it changes the pages: to hold one AWS set, give its zip's URL, which holds its date (`floe icons fetch aws https://…/Icon-package_….zip`), in the CI and on your machine; Google's two zips have one URL whatever they hold, so keep the zips and give both. Azure's zip is downloaded by hand after agreeing to its terms and given to `floe icons fetch azure`. `floe icons fetch simple-icons` takes the newest release too: to hold one, give its zip's URL, which holds its version (`floe icons fetch simple-icons https://github.com/simple-icons/simple-icons/archive/refs/tags/16.39.0.zip`). Lucide's icons are built in.
 - **Many pages**: one `floe repository render` may hold 512 MiB of memory, its pages together ([commands.md](commands.md#floe-render-datayaml)). Past it, give it the data files of the folders of `<documents>` one folder at a time.

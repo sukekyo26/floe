@@ -7,15 +7,18 @@ const page: Page = { slug: 'a', description: '', createdAt: '', updatedAt: '', t
 const prepare = () => ({ done: () => undefined, away: () => undefined });
 
 describe(createTaskSetActs, () => {
-  it('tells a way off that could not be sent as a reason, for the modal to say, and passes the rest on', async () => {
-    expect.assertions(2);
-    const down = createTaskSetActs({
+  it('takes the page off with no focus on its way back, the modal giving it', async () => {
+    expect.assertions(1);
+    const asked: unknown[] = [];
+    const acts = createTaskSetActs({
       actions: {
-        takeOff: () => Promise.reject(new Error('Failed to fetch')),
+        takeOff: (...args) => {
+          asked.push(args);
+          return Promise.resolve({ reason: '', toast: 7 });
+        },
       },
     });
-    await expect(down.takeOff(page, prepare)).resolves.toStrictEqual({ reason: 'Failed to fetch' });
-    const up = createTaskSetActs({ actions: { takeOff: () => Promise.resolve({ reason: '', toast: 7 }) } });
-    await expect(up.takeOff(page, prepare)).resolves.toStrictEqual({ reason: '', toast: 7 });
+    await acts.takeOff(page, prepare);
+    expect(asked).toStrictEqual([[page, prepare, { focus: false }]]);
   });
 });

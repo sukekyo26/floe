@@ -262,6 +262,13 @@ func TestUITaskCategories(t *testing.T) { //nolint:paralleltest // the browser t
 	out = append(out, "back, stale, written: "+pageTask("review-a"))
 	s.floe(t, "task", "--slug", "review-a", "--task", "S300", "--category", "レビュー")
 	open("S300")
+	// Off its task with the server not reached: said in the browser's words, the page left on the task, no way back.
+	b.eval("window.cutFetch = window.fetch; window.fetch = (url, init) => (String(url).startsWith('/api/tasks') && init?.method === 'PATCH' ? Promise.reject(new TypeError('Failed to fetch')) : window.cutFetch(url, init))")
+	menu("review-a", "task-out", false)
+	b.until("not reached", "document.getElementById('error').textContent.includes('Failed to fetch')")
+	b.eval("window.fetch = window.cutFetch")
+	say("off, not reached", "document.getElementById('error').textContent + ' / ' + Boolean(document.querySelector('#list li[data-slug=review-a]')) + ' ' + document.querySelectorAll('#toasts [data-testid=undo]').length")
+	out = append(out, "off, not reached, written: "+pageTask("review-a"))
 	// From the keys: the focus on the way back; Escape leaves it on the row after the one taken off.
 	menu("plan-a", "task-out", true)
 	b.until("off", "!document.querySelector('#list li[data-slug=plan-a]')")
@@ -366,6 +373,8 @@ func TestUITaskCategories(t *testing.T) { //nolint:paralleltest // the browser t
 		"back, written: 13 / S300/レビュー",
 		"back, stale: Failed to save: task S300 has changed since it was read; the tasks are read again, so check and save again",
 		"back, stale, written: none",
+		"off, not reached: Failed to save: Failed to fetch / true 0",
+		"off, not reached, written: S300/レビュー",
 		"keys, focus: undo",
 		"keys, escape: note-a 0",
 		`back as it was: /api/tasks {"slugs":["g-a"],"task":"","category":""} ; /api/tasks {"slugs":["g-a"],"task":"G2","category":"x","new":true}`,
