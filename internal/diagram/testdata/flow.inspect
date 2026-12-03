@@ -1,4 +1,5 @@
 diagram "What floe publish checks" 1072x901
+graph 20,20 1032x861
 box "publish" 566,20 176x29
 box "resolve" 506,73 296x29
 box "kind" 494,126 320x29

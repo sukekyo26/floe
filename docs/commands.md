@@ -419,16 +419,20 @@ Check each diagram spec and print the diagrams, in order, as one HTML fragment o
 Check each diagram as `floe diagram render` does, and print where each part went. It lets one check that edges meet the rows they mean and labels sit in their areas, without seeing the drawing.
 
 ```text
-page.yaml:8:9: diagram "The API" 560x190
-frame "cloud" 20,20 300x150
-the heading of frame "cloud" 60,26 74.88x18
-the icon of frame "cloud" 20,20 31x31
-edge [60,10]→[60,120] M60,10 V120
+api.yaml: diagram "The API" 392x140
+graph 20,20 176x100
+box "a" 20,20 80x29
+box "b" 20,91 72x29
+box "c" 116,91 80x29
+box "note" 300,20 72x29
+edge "a"→"b" M46.67,49 V91
+edge "a"→"c" M73.33,49 V67 H156 V91
+the label "HTTPS" of edge "a"→"b" 23.67,61 46x18
 ```
 
 - A file with a key `template` at its top is a data file: its diagrams, in `details`, `tabs`, `columns` and the `parts` of an item of `entries`, `checks` or `options` or of a step of `runbook` too, are read after the template's schema, in the order they are written. Any other file is a spec. A mistake off the diagrams that the schema refuses stops the file, as nothing can be said of what is under it.
-- Each diagram prints a line of where it is written (`file:line:column:`, or `file:` for a spec), its title and its canvas. Then, a line each: a part's area, a frame's heading, an edge's path and the ends it joins, a label's area and the circles it is in.
-- Where is printed on stdout and mistakes on stderr, and the exit code is 1 when there is one. A diagram the checks refuse is printed too, as a guide: fixing it may move its parts and edges, and a `graph` with a mistake has only what it got as far as, or nothing. A diagram that gets no layout (a mistake of its YAML or schema, an `example` there is none of) prints no line.
+- Each diagram prints a line of where it is written (`file:line:column:`, or `file:` for a spec), its title and its canvas. Then, a line for each `graph` and `tree`, in the order they are written: the area all it lays out takes, by its top left and size (`graph 20,20 176x100` reaches x 196 and y 120). Then, a line each: a part's area, a frame's heading, an edge's path and the ends it joins, a label's area and the circles it is in.
+- Where is printed on stdout and mistakes on stderr, and the exit code is 1 when there is one. A diagram the checks refuse is printed too, as a guide: fixing it may move its parts and edges, and a `graph` with a mistake has only what it got as far as, and its area line covers only that; or it has nothing, and no area line. A diagram that gets no layout (a mistake of its YAML or schema, an `example` there is none of) prints no line.
 - The checks of a data file's template and parts do not run, and the rest of its page is not checked (its items of format `html`, its images, what its parts' functions refuse): `floe check` checks the whole page. A diagram that a part of one's own draws with `{{diagram}}` is not among them. A data file lacking `template` is read as a spec, and told so in the words for a spec; a spec with one is read as a page.
 - Drawing is held to 512 MiB of memory and 30 seconds a file as `floe check`'s is: past either, floe stops and says so at the file it was drawing (exit code 1).
 

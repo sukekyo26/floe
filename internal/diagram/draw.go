@@ -186,15 +186,35 @@ func (l *layout) draw(lang i18n.Lang) (template.HTML, error) {
 }
 
 // Inspect lays spec out as Draw does, and tells where each part went, a line each, as the mistakes name them: the
-// diagram by its title with its canvas, then a part's area, a frame's heading, an edge's path and the ends it joins,
-// and the region a label is in. With mistakes of the checks it tells them too: what it tells then is a guide, as a
-// spec with a mistake is laid out without its straight edges (newLayout), and a graph that failed is partly there.
+// diagram by its title with its canvas, then the area each tree and graph takes, in the order they are written, then a
+// part's area, a frame's heading, an edge's path and the ends it joins, and the region a label is in. With mistakes of
+// the checks it tells them too: what it tells then is a guide, as a spec with a mistake is laid out without its
+// straight edges (newLayout), and a graph that failed is partly there, its area that part's.
 func (d *Drawer) Inspect(spec any, opts Options) (string, error) {
 	l, err := d.layout(spec, opts)
 	if l == nil {
 		return "", err
 	}
-	return "diagram " + words(l.s.Title, "") + " " + num(l.w) + "x" + num(l.h) + "\n" + l.inspect(), err
+	areas, failed := l.laidAreas()
+	if failed != nil {
+		return "", failed
+	}
+	return "diagram " + words(l.s.Title, "") + " " + num(l.w) + "x" + num(l.h) + "\n" + areas + l.inspect(), err
+}
+
+// laidAreas is a line for each tree and graph that laid out a part, in the order of the parts (laid meets them in the
+// order of its first list, the boxes and icons, which every tree and graph lays out, added in the order written): the
+// area it all takes.
+func (l *layout) laidAreas() (string, error) {
+	spans, _, err := l.laid()
+	if err != nil {
+		return "", err
+	}
+	lines := make([]string, 0, len(spans))
+	for _, s := range spans {
+		lines = append(lines, s.kind+" "+placeOf(s.shown)+"\n")
+	}
+	return strings.Join(lines, ""), nil
 }
 
 func (l *layout) inspect() string {

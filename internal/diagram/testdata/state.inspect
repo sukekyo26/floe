@@ -1,4 +1,5 @@
 diagram "The states of floe's server" 1225.74x214
+graph 20,26 1185.74x168
 box "stopped" 20,56 200x84
 box "running" 444.31,26 176x78
 box "outdated" 1029.74,56 176x84
