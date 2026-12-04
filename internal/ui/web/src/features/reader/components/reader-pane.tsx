@@ -30,8 +30,7 @@ interface ReaderPaneProps {
   readonly onTitle?: () => void;
   readonly reads?: PageReads;
   readonly note?: Notes;
-  // asks is the line of the page's questions (BesideAnswers), onServed told of the page served
-  readonly asks?: ReactNode;
+  // onServed is told of the page served
   readonly onServed?: (slug: string, mark: ReadMark) => void;
 }
 
@@ -51,7 +50,6 @@ export function ReaderPane({
   onTitle,
   reads = sharedReads,
   note = sharedNote,
-  asks = null,
   onServed,
 }: ReaderPaneProps) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -94,12 +92,11 @@ export function ReaderPane({
         </a>
         {version}
         {/* The bar is BarActions, of its own id (read-actions); a box of none puts it on the right */}
-        {a ? <span className="ms-auto">{actions}</span> : null}
+        {a ? <span className="ms-auto flex items-center">{actions}</span> : null}
       </div>
       {tags}
       {versionNote}
       <PageNote slug={at?.slug} note={note} {...(onTitle ? { onGo: onTitle } : {})} />
-      {asks}
       {/* No sandbox attribute: the server sandboxes the page by its header, and allow lets its copy and
           fullscreen buttons work */}
       {/* oxlint-disable-next-line react/iframe-missing-sandbox -- sandboxed by the server's header */}

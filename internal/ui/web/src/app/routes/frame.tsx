@@ -160,7 +160,7 @@ export function FrameRoute() {
               {found && !at.file ? (
                 <AnswerButton
                   answers={answers}
-                  href={answerable ? undefined : pageHref({ slug: at.slug })}
+                  to={answerable ? undefined : { href: pageHref({ slug: at.slug }), label: 'ui_answer_latest' }}
                   onPress={() => {
                     setPressed((n) => n + 1);
                   }}

@@ -1057,8 +1057,7 @@ var messagesJA = map[string]string{
 	"ui_answer_failed":             "答えの保存に失敗しました：%s",
 	"ui_answer_read_failed":        "答えの読み込みに失敗しました：%s",
 	"ui_answer_foot":               "答えは floe に保存され、エージェントが floe answers で読みます。",
-	"ui_answer_latest":             "最新の版で答える",
-	"ui_answer_strip":              "答える問い %d・回答済 %d",
-	"ui_answer_strip_go":           "開いて答える",
+	"ui_answer_latest":             "回答済 %d / %d。最新の版で答える",
+	"ui_answer_whole":              "回答済 %d / %d。ページ全体で答える",
 	"ui_answer_hide":               "答えの欄を閉じる",
 }

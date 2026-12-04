@@ -6,18 +6,19 @@ import { t } from '@/lib/t';
 
 interface AnswerButtonProps {
   readonly answers: Answers;
-  // href leads to the latest version, where the pane answers, while an older one or a diff is shown; onPress opens or
-  // closes the pane otherwise
-  readonly href?: string | undefined;
-  readonly onPress: () => void;
+  readonly id?: string;
+  // to leads to where the pane answers, the latest version (from an older one or a diff) or the page whole (from beside
+  // the list), named by its label with the counts; onPress opens or closes the pane otherwise
+  readonly to?: { href: string; label: 'ui_answer_latest' | 'ui_answer_whole' } | undefined;
+  readonly onPress?: () => void;
 }
 
 const LOOK =
   'me-1 inline-flex h-icon-btn cursor-pointer items-center gap-1.5 rounded-full border border-line bg-panel px-2.5 text-label font-bold whitespace-nowrap text-fg no-underline hover:bg-subtle aria-expanded:border-new aria-expanded:bg-new-soft print:hidden';
 
 // AnswerButton is the bar's button of the pane: how many of the page's questions are answered, a dot while some are
-// not. It opens and closes the pane, shown pressed while it is open; for an older version it leads to the latest
-export function AnswerButton({ answers, href, onPress }: AnswerButtonProps) {
+// not. It opens and closes the pane, shown pressed while it is open, or leads to where the pane answers
+export function AnswerButton({ answers, id = 'answers-show', to, onPress }: AnswerButtonProps) {
   const { page } = useStore(answers.state);
   const side = useStore(answers.pane.side());
   const up = useStore(answers.up);
@@ -25,6 +26,7 @@ export function AnswerButton({ answers, href, onPress }: AnswerButtonProps) {
   const questions = open(page);
   if (questions.length === 0) return null;
   const count = answered(questions);
+  const shown = narrow ? up : side.open;
   const words = (
     <>
       {count < questions.length ? (
@@ -33,18 +35,19 @@ export function AnswerButton({ answers, href, onPress }: AnswerButtonProps) {
       {t('ui_answer_answered', count, questions.length)}
     </>
   );
-  if (href !== undefined)
+  if (to)
     return (
-      <a id="answers-show" href={href} title={t('ui_answer_latest')} className={LOOK}>
+      <a id={id} href={to.href} aria-label={t(to.label, count, questions.length)} className={LOOK}>
         {words}
       </a>
     );
   return (
     <button
       type="button"
-      id="answers-show"
-      aria-expanded={narrow ? up : side.open}
-      aria-controls="answers"
+      id={id}
+      aria-expanded={shown}
+      // The pane is in the DOM only while open
+      aria-controls={shown ? 'answers' : undefined}
       onClick={onPress}
       className={LOOK}
     >

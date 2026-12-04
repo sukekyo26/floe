@@ -1069,8 +1069,7 @@ var messagesEN = map[string]string{
 	"ui_answer_failed":             "Failed to save the answer: %s",
 	"ui_answer_read_failed":        "Failed to read the answers: %s",
 	"ui_answer_foot":               "Answers are kept in floe; the agent reads them with floe answers.",
-	"ui_answer_latest":             "Answer on the latest version",
-	"ui_answer_strip":              "%d question(s) to answer · %d answered",
-	"ui_answer_strip_go":           "Open to answer",
+	"ui_answer_latest":             "Answered %d / %d. Answer on the latest version",
+	"ui_answer_whole":              "Answered %d / %d. Answer on the page whole",
 	"ui_answer_hide":               "Hide the answers",
 }

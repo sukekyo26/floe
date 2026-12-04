@@ -292,13 +292,17 @@ func TestUIAnswersOpen(t *testing.T) { //nolint:paralleltest // the browser test
 	b.navigate("/a/asks/")
 	b.until("the pane", "document.getElementById('answers') !== null")
 	shown := "document.getElementById('answers-show').getAttribute('aria-expanded')"
-	if got := b.eval(shown); got != "true" {
-		t.Errorf("the bar's button of the pane open is aria-expanded=%s", got)
+	controls := "String(document.getElementById('answers-show').getAttribute('aria-controls'))"
+	if got := b.eval(shown + " + ' ' + " + controls); got != "true answers" {
+		t.Errorf("the bar's button of the pane open is aria-expanded aria-controls %s", got)
 	}
 	b.eval("document.getElementById('answers-hide').focus()")
 	b.eval("document.getElementById('answers-hide').click()")
 	b.until("the pane folded", "document.getElementById('answers') === null && "+shown+" === 'false'")
 	b.untilFocus("the pane folded", "answers-show")
+	if got := b.eval(controls); got != "null" {
+		t.Errorf("the bar's button of the pane folded controls %s, which is not there", got)
+	}
 	if got := b.eval("document.getElementById('frame').getBoundingClientRect().bottom === innerHeight"); got != "true" {
 		t.Error("something is left under the page of the pane folded")
 	}
@@ -347,6 +351,22 @@ func TestUIAnswersOpen(t *testing.T) { //nolint:paralleltest // the browser test
 	b.untilInFrame("the question in sight", "Math.abs(document.getElementById('ask:layout').getBoundingClientRect().top) < 2")
 }
 
+// TestUIAnswersBeside opens the page that asks beside the list: the bar's button counts its answers and leads to the
+// page whole, named by both.
+func TestUIAnswersBeside(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
+	s := answersSite(t)
+	b := s.b
+	b.navigate("/")
+	b.until("the row", "document.querySelector('#list > li[data-slug=asks]') !== null")
+	r := b.rect("document.querySelector('#list > li[data-slug=asks]')")
+	b.click(r.X+10, r.Y+r.Height/2)
+	b.until("the button beside the list", "document.getElementById('read-answers') !== null")
+	got := b.eval("const a = document.getElementById('read-answers'); [a.tagName, a.getAttribute('href'), a.getAttribute('aria-label'), a.querySelector('[data-testid=unanswered]') !== null].join(' / ')")
+	if want := "A / /a/asks/ / Answered 0 / 3. Answer on the page whole / true"; got != want {
+		t.Errorf("the button beside the list is %s, want %s", got, want)
+	}
+}
+
 // TestUIAnswersNoButtons opens the page where nothing is answered: an older version (the bar's button leads to the
 // latest), the page alone, and the frame moved by the page to an older version of itself. None shows a button.
 func TestUIAnswersNoButtons(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
@@ -356,6 +376,9 @@ func TestUIAnswersNoButtons(t *testing.T) { //nolint:paralleltest // the browser
 
 	b.navigate("/a/asks/?v=1")
 	b.until("the bar's button to the latest", "document.getElementById('answers-show')?.getAttribute('href') === '/a/asks/' && document.getElementById('answers') === null")
+	if got := b.eval("document.getElementById('answers-show').getAttribute('aria-label')"); got != "Answered 0 / 3. Answer on the latest version" {
+		t.Errorf("the link to the latest is named %q", got)
+	}
 	b.untilInFrame("the page", "document.readyState === 'complete'")
 	never(t, "a button in an older version", func() bool { return b.inFrame(askButtons) != "" })
 
