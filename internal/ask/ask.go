@@ -89,6 +89,9 @@ const (
 // Check tells what makes picked, the options picked as written, no answer to a question of w, Fits for none: each
 // is one of its options, once; one for a question of options, any number with many, none for one answered by OK.
 func Check(w Words, picked []string) Fault {
+	if len(w.Options) == 0 && len(picked) > 0 {
+		return NotNone
+	}
 	for i, p := range picked {
 		if !slices.Contains(w.Options, p) {
 			return NotAnOption
@@ -97,10 +100,7 @@ func Check(w Words, picked []string) Fault {
 			return Twice
 		}
 	}
-	switch {
-	case len(w.Options) == 0 && len(picked) > 0:
-		return NotNone
-	case len(w.Options) > 0 && !w.Many && len(picked) != 1:
+	if len(w.Options) > 0 && !w.Many && len(picked) != 1 {
 		return NotOne
 	}
 	return Fits

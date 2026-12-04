@@ -156,6 +156,9 @@ func (s *Store) Answer(slug, id string, picked []int, version int) (ask.Answer, 
 	err := s.changeAnswers(slug, id, version, func(q ask.Question, got *answers) error {
 		texts := make([]string, 0, len(picked))
 		for _, i := range picked {
+			if len(q.Options) == 0 {
+				return usererr.New("answer_pick_none")
+			}
 			if i < 0 || i >= len(q.Options) {
 				return usererr.New("answer_pick_range", i, len(q.Options))
 			}

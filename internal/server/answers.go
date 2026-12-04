@@ -36,6 +36,11 @@ func (s *Server) answer(w http.ResponseWriter, r *http.Request) {
 	if in == nil {
 		return
 	}
+	// A body without picked, or with null, would keep an answer of none over the one there.
+	if in.Picked == nil {
+		send(w, http.StatusBadRequest, "picked must be the list of the indexes picked, [] for none")
+		return
+	}
 	got, err := s.cfg.Store.Answer(slug, id, in.Picked, in.Version)
 	if err != nil {
 		refuse(w, r, err)

@@ -25,7 +25,7 @@ func TestCheck(t *testing.T) {
 		{many, []string{}, ask.Fits},
 		{many, []string{"a", "a"}, ask.Twice},
 		{ok, []string{}, ask.Fits},
-		{ok, []string{"a"}, ask.NotAnOption},
+		{ok, []string{"a"}, ask.NotNone},
 	} {
 		if got := ask.Check(c.w, c.picked); got != c.want {
 			t.Errorf("Check(%v, %q) = %d, want %d", c.w, c.picked, got, c.want)

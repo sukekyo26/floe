@@ -155,6 +155,10 @@ func TestWriteBodies(t *testing.T) {
 	} {
 		wantText(t, e.do(t, method, path, "x", "Origin", origin, "Content-Type", "text/plain"), http.StatusNotFound, "not found")
 	}
+	for _, body := range []string{`{"version":1}`, `{"picked":null,"version":1}`} {
+		wantText(t, e.do(t, http.MethodPut, "/api/pages/d/answers/x", body, "Origin", origin, "Content-Type", jsonType),
+			http.StatusBadRequest, "picked must be the list")
+	}
 }
 
 // What is not there is 404 in plain text, whoever asks: the CLI's Accept of JSON gets no report of it.

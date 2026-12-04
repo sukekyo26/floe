@@ -76,7 +76,7 @@ func TestAnswerWrites(t *testing.T) {
 		{"one", `{"picked":[0,1],"version":1}`, http.StatusBadRequest, "pick one option of this question, not 2"},
 		{"one", `{"picked":[],"version":1}`, http.StatusBadRequest, "pick one option of this question, not 0"},
 		{"many", `{"picked":[1,1],"version":1}`, http.StatusBadRequest, "an option is picked twice"},
-		{"ok", `{"picked":[0],"version":1}`, http.StatusBadRequest, "no option 0: the question has 0 options"},
+		{"ok", `{"picked":[0],"version":1}`, http.StatusBadRequest, "answered by OK, with no option picked"},
 		{"done", `{"picked":[0],"version":1}`, http.StatusBadRequest, "is decided already"},
 		{"one", `{"picked":[0],"version":1,"x":1}`, http.StatusBadRequest, "unknown"},
 		{"none", `{"picked":[0],"version":1}`, http.StatusNotFound, "not found"},
@@ -165,5 +165,77 @@ func TestAnswersBroken(t *testing.T) {
 				t.Errorf("the publish refused was saved: %s", got)
 			}
 		})
+	}
+}
+
+// An answer is stale where the words it answered changed alone: not for why, a rebuild or a theme. It moves with the
+// page's slug, stays when a publish fails after it is read, and goes when another file replaces the page.
+func TestAnswersKept(t *testing.T) {
+	t.Parallel()
+
+	e := newEnv(t)
+	e.publish(t, "q", asking, nil)
+	want(t, e.write(t, http.MethodPut, "/api/pages/q/answers/many", json.RawMessage(`{"picked":[0],"version":1}`)), http.StatusOK, "picked")
+	want(t, e.write(t, http.MethodPut, "/api/pages/q/answers/ok", json.RawMessage(`{"picked":[],"version":1}`)), http.StatusOK, "picked")
+	stale := func(slug, when string, many, ok bool) {
+		t.Helper()
+		var got struct {
+			Questions []struct {
+				ID     string `json:"id"`
+				Answer *struct {
+					Stale bool `json:"stale"`
+				} `json:"answer"`
+			} `json:"questions"`
+		}
+		if err := json.Unmarshal(e.do(t, http.MethodGet, "/api/pages/"+slug+"/answers", "").Body.Bytes(), &got); err != nil {
+			t.Fatal(err)
+		}
+		for _, q := range got.Questions {
+			if want := map[string]bool{"many": many, "ok": ok}; q.ID == "many" || q.ID == "ok" {
+				if q.Answer == nil || q.Answer.Stale != want[q.ID] {
+					t.Errorf("%s: answer to %s %+v, want stale %v", when, q.ID, q.Answer, want[q.ID])
+				}
+			}
+		}
+	}
+	withWhy := strings.Replace(asking, "{id: ok, question: Fine?}", "{id: ok, question: Fine?, why: For the colors}", 1)
+	e.publish(t, "q", withWhy, nil)
+	stale("q", "why written", false, false)
+	want(t, e.write(t, http.MethodPost, "/api/rebuild", json.RawMessage(`{}`)), http.StatusOK, "")
+	want(t, e.write(t, http.MethodPut, "/api/pages/q/theme", server.ThemePick{Theme: "ink"}), http.StatusOK, "ink")
+	stale("q", "rebuilt and of another theme", false, false)
+	e.publish(t, "q", strings.Replace(withWhy, "many: true", "many: false", 1), nil)
+	stale("q", "many changed", true, false)
+
+	want(t, e.write(t, http.MethodPatch, "/api/pages/q", map[string]any{"slug": "r"}), http.StatusOK, `"slug":"r"`)
+	stale("r", "renamed", true, false)
+
+	// A save that fails after answers.json is read (versions/ a file) leaves the answers to a question it drops.
+	dir := filepath.Join(e.root, "r")
+	before, err := os.ReadFile(filepath.Join(dir, "answers.json")) //nolint:gosec // G304: the test's own store
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(filepath.Join(dir, "versions")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "versions"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	slug := "r"
+	if w := e.write(t, http.MethodPost, "/api/pages/data", server.Upload{File: "q.yaml", Source: []byte(report), Project: "p", Repo: "p", Place: "q.yaml", Slug: &slug}); w.Code < http.StatusBadRequest { //nolint:exhaustruct // the rest not given
+		t.Fatalf("a save into versions/ a file: %d %s", w.Code, w.Body)
+	}
+	if got, err := os.ReadFile(filepath.Join(dir, "answers.json")); err != nil || string(got) != string(before) { //nolint:gosec // G304: the test's own store
+		t.Errorf("answers.json after a failed save %s (%v), before %s", got, err, before)
+	}
+
+	// Another file put in its place, of another page, removes them.
+	if err := os.Remove(filepath.Join(dir, "versions")); err != nil {
+		t.Fatal(err)
+	}
+	want(t, e.write(t, http.MethodPost, "/api/pages/data", server.Upload{File: "o.yaml", Source: []byte(asking), Project: "p", Repo: "p", Place: "o.yaml", Slug: &slug, Force: true}), http.StatusOK, `"slug":"r"`) //nolint:exhaustruct // the rest not given
+	if _, err := os.Stat(filepath.Join(dir, "answers.json")); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("answers.json of a page another file replaced: %v", err)
 	}
 }
