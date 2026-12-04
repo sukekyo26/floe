@@ -33,8 +33,8 @@ func TestRenderedAsksHead(t *testing.T) { //nolint:paralleltest // the browser t
 	}
 }
 
-// TestRenderedAsksMark reads a question decided as a screen reader is given it: its check by the word for it, in a question with no
-// option to bear the word too.
+// TestRenderedAsksMark reads a question decided as a screen reader is given it: its pill by the word for it, in a question with no
+// option to bear a word too.
 func TestRenderedAsksMark(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
 	const page = "template: report\nlang: en\ntitle: Mark\nsections:\n  - heading: Mark\n    parts:\n      - asks:\n" +
@@ -55,12 +55,12 @@ func TestRenderedAsksMark(t *testing.T) { //nolint:paralleltest // the browser t
 			counts[strings.TrimSpace(name)]++
 		}
 	}
-	if counts["Decided"] == 0 {
-		t.Errorf("read: Decided %d times; want the word", counts["Decided"])
+	if counts["Answered"] == 0 {
+		t.Errorf("read: Answered %d times; want the word", counts["Answered"])
 	}
 }
 
-// TestRenderedAsksPills measures the pills beside an option's words, in every theme and as wide as a phone: their middles level, but for a pill folded under the words; a question's check at the right, clear of a long title, its sign in the middle of its circle.
+// TestRenderedAsksPills measures the pills beside an option's words, in every theme and as wide as a phone: their middles level, but for a pill folded under the words; a question's pill Answered at the right, clear of a long title.
 func TestRenderedAsksPills(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
 	k, err := kit.Floe()
@@ -81,14 +81,13 @@ func TestRenderedAsksPills(t *testing.T) { //nolint:paralleltest // the browser 
   const middle = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
   const pills = [...document.querySelectorAll('[data-floe-part=asks] .choices [data-floe-part=cell]')];
   if (pills.length !== 2) return pills.length + ' pills';
-  for (const c of document.querySelectorAll('[data-floe-part=asks] .check')) {
+  const answered = document.querySelectorAll('[data-floe-part=asks] .answered');
+  if (answered.length !== 2) return answered.length + ' pills Answered';
+  for (const c of answered) {
     const title = c.previousElementSibling.getBoundingClientRect(), r = c.getBoundingClientRect(), card = c.closest('.card');
     const right = card.getBoundingClientRect().right - parseFloat(getComputedStyle(card).paddingRight) - parseFloat(getComputedStyle(card).borderRightWidth);
-    if (r.left < title.right) return 'the check stands over the title';
-    if (Math.abs(r.right - right) > 1.5) return 'the check stands ' + (right - r.right) + ' px off the right';
-    const sign = c.querySelector('path').getBoundingClientRect();
-    const dx = sign.left + sign.width / 2 - (r.left + r.width / 2), dy = sign.top + sign.height / 2 - (r.top + r.height / 2);
-    if (Math.abs(dx) > 0.75 || Math.abs(dy) > 0.75) return 'the sign stands off its circle by ' + dx + ' ' + dy;
+    if (r.left < title.right) return 'Answered stands over the title';
+    if (Math.abs(r.right - right) > 1.5) return 'Answered stands ' + (right - r.right) + ' px off the right';
   }
   const beside = pills.filter((p) => p.getBoundingClientRect().top < p.parentElement.firstElementChild.getBoundingClientRect().bottom);
   const off = beside.map((p) => middle(p) - middle(p.parentElement.firstElementChild)).filter((d) => Math.abs(d) > 0.75);

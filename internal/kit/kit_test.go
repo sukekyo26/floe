@@ -866,7 +866,7 @@ func TestShapes(t *testing.T) {
 		"part marked":         "-",
 		"part note":           "text,title,tone",
 		"part numbered":       "-",
-		"part options":        "[] cons,parts,pick,pros,text,title",
+		"part options":        "[] badge,cons,decided,parts,pick,pros,text,title",
 		"part panel":          "-",
 		"part rows":           "-",
 		"part script":         "data,js",

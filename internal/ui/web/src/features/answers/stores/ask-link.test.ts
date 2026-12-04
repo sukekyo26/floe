@@ -10,7 +10,7 @@ const question = (id: string, decided?: string) => ({
   question: id,
   options: ['A', 'B'],
   many: false,
-  recommended: [],
+  recommended: '',
   ...(decided ? { decided } : {}),
   shown: { question: id, options: ['A', 'B'] },
   answer: null,

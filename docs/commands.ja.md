@@ -298,7 +298,7 @@ updated	2026-11-15 10:20
 | `id`・`number` | 問いの `id` と、ページでの番号（Q1 なら `1`） |
 | `question`・`options` | データファイルに書いたまま（Markdown の印も残る）。`cards` の問いでは各カードの `title`。OK で答える問いでは空 |
 | `many` | 案に幾つでも印を付ける問いか |
-| `recommended` | 勧めの案：`recommend` と同じ字の案か、`pick` のあるカード。無ければ空 |
+| `recommended` | 勧めの案：`recommend` が案かカードの題のどれかと同じ字ならそれ。無ければ `""` |
 | `decided` | 問いの `decided`。無ければ鍵ごと出ない |
 | `answer` | まだ答えが無ければ `null`。あれば `picked`（選んだ案の字。OK なら空）、`at`（答えた時刻、UTC）、`version`（答えたときのページの版） |
 | `answer.stale` | 答えた後に、問い・案・`many` のどれかが変わったら `true`。その答えは前の問いへのもので、欄は答え直しを求めます |
@@ -318,9 +318,7 @@ $ floe answers design-notes
         "Two columns"
       ],
       "many": false,
-      "recommended": [
-        "One column"
-      ],
+      "recommended": "One column",
       "answer": {
         "picked": [
           "One column"

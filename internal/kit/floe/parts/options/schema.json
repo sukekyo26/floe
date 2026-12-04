@@ -8,7 +8,9 @@
     "type": "object",
     "properties": {
       "title": { "type": "string", "minLength": 1, "description": "The option's name; a line of Markdown" },
-      "pick": { "type": "string", "minLength": 1, "description": "Marks the option to take, with this word as its badge, such as Recommended" },
+      "pick": { "type": "string", "minLength": 1, "description": "Makes the option the one to take, on a ground of its own and in the theme's mark of it, with this word as its badge, such as Recommended" },
+      "badge": { "type": "string", "minLength": 1, "description": "A badge of this word after the title, such as New, and nothing else" },
+      "decided": { "type": "string", "minLength": 1, "description": "Makes the option the one decided on, ringed with this word as its badge, such as Decided, and the other options quiet, keeping their badges; write it on one option" },
       "parts": { "$ref": "floe:///parts/stack.json", "description": "Parts under the title, above the text, such as an image or a diagram of the option" },
       "text": { "$ref": "floe:///parts/text.json", "minLength": 1 },
       "pros": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1, "description": "A line of Markdown" } },

@@ -298,7 +298,7 @@ Print, as JSON, the questions of the page's last version and their answers, and 
 | `id`, `number` | The question's `id`, and its number on the page (Q1 is `1`) |
 | `question`, `options` | As the data file writes them, Markdown kept; `options` is the `title` of each card for a question of `cards`, none for a question answered by OK |
 | `many` | Whether the reader checks any number of options |
-| `recommended` | The options recommended: the option written as `recommend`, or the cards with a `pick`; none for no such option |
+| `recommended` | The option recommended: `recommend` when it is one of the options or the cards' titles, else `""` |
 | `decided` | The question's `decided`, left out when it has none |
 | `answer` | `null` for no answer yet; else `picked` (the options picked, as written, none for OK), `at` (when, UTC) and `version` (the page's version it was given on) |
 | `answer.stale` | `true` when the question, its options or `many` have changed since: the answer was to the question as it was, and the pane asks for it again |
@@ -318,9 +318,7 @@ $ floe answers design-notes
         "Two columns"
       ],
       "many": false,
-      "recommended": [
-        "One column"
-      ],
+      "recommended": "One column",
       "answer": {
         "picked": [
           "One column"

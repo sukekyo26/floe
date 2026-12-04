@@ -86,6 +86,9 @@ func (p *Part) Page(lang string) (*template.Template, error) {
 	return page.Funcs(template.FuncMap{"copyButton": copyButton(lang)}), nil
 }
 
+// Word returns the word name of p in the language tag of a page, as its part.html's word does; "" for none.
+func (p *Part) Word(tag, name string) string { return p.words[p.words.lang(tag)][name] }
+
 // File returns the file name of p as its mistakes name it.
 func (p *Part) File(name string) string { return under(p.dir, name) }
 
