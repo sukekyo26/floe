@@ -97,8 +97,8 @@ func TestAnswerWrites(t *testing.T) {
 	}
 }
 
-// A publish keeps the answers to the questions the page still asks, stale where their words changed, drops the
-// others, and removes the file with the last; another page of the slug reads none of the last one's.
+// A publish keeps the answers, stale where their words changed. Those to a question the page no longer asks are shown
+// nowhere and take no write, and come back with its id; another page of the slug reads none of the last one's.
 func TestAnswersPublishedAgain(t *testing.T) {
 	t.Parallel()
 
@@ -110,16 +110,18 @@ func TestAnswersPublishedAgain(t *testing.T) {
 	file := filepath.Join(e.root, "q", "answers.json")
 	e.publish(t, "q", strings.Replace(strings.Replace(asking, "Pick one", "Pick one now", 1), "{id: ok, question: Fine?}", "{question: Fine?}", 1), nil)
 	got := e.do(t, http.MethodGet, "/api/pages/q/answers", "").Body.String()
-	if !strings.Contains(got, `"version":2`) || !strings.Contains(got, `"version":1,"stale":true}`) {
-		t.Errorf("answers after the words changed %s", got)
+	if !strings.Contains(got, `"version":2`) || !strings.Contains(got, `"version":1,"stale":true}`) || strings.Contains(got, `"ok"`) {
+		t.Errorf("answers after the words changed and ok dropped %s", got)
 	}
-	b, err := os.ReadFile(file) //nolint:gosec // G304: the test's own store
-	if err != nil || strings.Contains(string(b), `"ok"`) || !strings.Contains(string(b), `"one"`) {
-		t.Errorf("answers.json kept %s (%v), want one alone", b, err)
-	}
+	want(t, e.write(t, http.MethodPut, "/api/pages/q/answers/ok", json.RawMessage(`{"picked":[],"version":2}`)), http.StatusNotFound, "")
+	want(t, e.do(t, http.MethodDelete, "/api/pages/q/answers/ok?version=2", "", "Origin", origin), http.StatusNotFound, "")
 	e.publish(t, "q", report, nil)
-	if _, err := os.Stat(file); !errors.Is(err, fs.ErrNotExist) {
-		t.Errorf("answers.json of a page of no questions: %v", err)
+	e.publish(t, "q", asking, nil)
+	if got := e.do(t, http.MethodGet, "/api/pages/q/answers", "").Body.String(); !strings.Contains(got, `"id":"ok"`) || !strings.Contains(got, `"version":1,"stale":false}`) {
+		t.Errorf("answers with ok asked again %s", got)
+	}
+	if _, err := os.Stat(file); err != nil {
+		t.Fatal(err)
 	}
 	// Of another page than the one the slug holds now: read as none, and a write starts it again.
 	e.publish(t, "q", asking, nil)
@@ -210,7 +212,7 @@ func TestAnswersKept(t *testing.T) {
 	want(t, e.write(t, http.MethodPatch, "/api/pages/q", map[string]any{"slug": "r"}), http.StatusOK, `"slug":"r"`)
 	stale("r", "renamed", true, false)
 
-	// A save that fails after answers.json is read (versions/ a file) leaves the answers to a question it drops.
+	// A save that fails after answers.json is read (versions/ a file) leaves it as it is.
 	dir := filepath.Join(e.root, "r")
 	before, err := os.ReadFile(filepath.Join(dir, "answers.json")) //nolint:gosec // G304: the test's own store
 	if err != nil {
