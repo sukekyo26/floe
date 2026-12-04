@@ -226,8 +226,9 @@ func TestUIAnswers(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	}
 	submit("layout")
 	submit("screens")
-	if got := b.eval("document.getElementById('answers-answered').textContent"); got != "Answered 2 / 3" {
-		t.Errorf("the pane's count is %q, want Answered 2 / 3", got)
+	// The bar's button counts them, its dot telling one is left
+	if got := b.eval("document.getElementById('answers-show').textContent + ' ' + (document.querySelector('#answers-show [data-testid=unanswered]') !== null)"); got != "Answered 2 / 3 true" {
+		t.Errorf("the bar's button is %q, want Answered 2 / 3 with its dot", got)
 	}
 	// Picked anew, the answer kept stays until Send
 	press("#answer-layout label:nth-of-type(1)")
@@ -281,27 +282,46 @@ func TestUIAnswers(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	}
 }
 
-// TestUIAnswersOpen presses a question's button in the page, with the mouse and with the keyboard: the folded pane
-// opens at its card, which takes the focus; in a narrow window, the pane over the page from below.
+// TestUIAnswersOpen opens and closes the pane by the bar's button, the focus going to the pane's title and back to the
+// button, and nothing left under the page; widens it by its edge, kept for the next page; and presses a question's
+// button in the page, with the mouse and with the keyboard: the folded pane opens at its card, which takes the focus. In a
+// narrow window the pane is over the page under the bar, with no edge, and Show in page closes it.
 func TestUIAnswersOpen(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := answersSite(t)
 	b := s.b
 	b.navigate("/a/asks/")
 	b.until("the pane", "document.getElementById('answers') !== null")
+	shown := "document.getElementById('answers-show').getAttribute('aria-expanded')"
+	if got := b.eval(shown); got != "true" {
+		t.Errorf("the bar's button of the pane open is aria-expanded=%s", got)
+	}
 	b.eval("document.getElementById('answers-hide').focus()")
 	b.eval("document.getElementById('answers-hide').click()")
-	b.until("the pane folded", "document.getElementById('answers') === null && document.getElementById('answer-strip') !== null")
-	b.untilFocus("the pane folded", "answer-strip-open")
+	b.until("the pane folded", "document.getElementById('answers') === null && "+shown+" === 'false'")
+	b.untilFocus("the pane folded", "answers-show")
+	if got := b.eval("document.getElementById('frame').getBoundingClientRect().bottom === innerHeight"); got != "true" {
+		t.Error("something is left under the page of the pane folded")
+	}
 	b.eval("document.activeElement.click()")
-	b.untilFocus("the pane opened from the strip", "answers-title")
-	b.eval("document.getElementById('answers-hide').click()")
-	b.until("the pane folded again", "document.getElementById('answers') === null")
+	b.untilFocus("the pane opened by the bar's button", "answers-title")
+	b.eval("document.getElementById('answers-show').focus()")
+	b.eval("document.getElementById('answers-show').click()")
+	b.until("the pane folded by the bar's button", "document.getElementById('answers') === null")
+	b.untilFocus("the pane folded by the bar's button", "answers-show")
 	// The page is laid out anew as wide as the pane leaves it: its buttons move
 	b.until("the page widened", "document.getElementById('frame').getBoundingClientRect().width === document.documentElement.clientWidth")
 	b.untilInFrame("the page widened", "innerWidth === "+b.eval("document.documentElement.clientWidth"))
 
 	b.pressAsk("screens")
 	b.until("the pane at screens", "document.activeElement.id === 'answer-screens'")
+
+	// Its edge widens it by the left arrow, the page narrowing by as much, kept for the next page
+	b.eval("document.getElementById('answers-grip').focus()")
+	b.pressKey(kb.ArrowLeft)
+	b.until("the pane widened", "document.getElementById('answers').getBoundingClientRect().width === 356 && document.getElementById('answers-grip').getAttribute('aria-valuenow') === '356'")
+	b.until("the page narrowed", "getComputedStyle(document.documentElement).getPropertyValue('--ask') === '356px'")
+	b.navigate("/a/asks/")
+	b.until("the width kept", "document.getElementById('answers')?.getBoundingClientRect().width === 356")
 
 	b.eval("document.getElementById('answers-hide').click()")
 	b.until("the pane folded", "document.getElementById('answers') === null")
@@ -312,23 +332,30 @@ func TestUIAnswersOpen(t *testing.T) { //nolint:paralleltest // the browser test
 	b.until("the pane at colors", "document.activeElement.id === 'answer-colors'")
 
 	b.size(390, 800, false)
-	b.until("the strip of a narrow window", "document.getElementById('answers') === null && document.getElementById('answer-strip') !== null")
+	b.until("the pane closed in a narrow window", "document.getElementById('answers') === null && "+shown+" === 'false'")
+	b.untilInFrame("the page laid out narrow", "innerWidth === 390")
 	b.pressAsk("layout")
 	b.until("the pane over the page at layout", "document.activeElement.id === 'answer-layout'")
-	if got := b.eval("getComputedStyle(document.getElementById('answers')).left"); got != "0px" {
-		t.Errorf("the narrow pane starts at %s, want over the page from its left", got)
+	over := "[getComputedStyle(document.getElementById('answers')).left, document.getElementById('answers').getBoundingClientRect().top === document.querySelector('[data-testid=bar-inner]').getBoundingClientRect().bottom, document.getElementById('answers').getBoundingClientRect().bottom === innerHeight, document.getElementById('answers-grip') === null || document.getElementById('answers-grip').hidden].join(' ')"
+	if got := b.eval(over); got != "0px true true true" {
+		t.Errorf("the narrow pane (left, under the bar, to the foot, no edge) is %s, want over the page under the bar", got)
 	}
+	// Show in page closes it for the question to be seen, the focus on the bar's button
+	b.pressIn("answer-layout", "Show in page")
+	b.until("the pane closed for the page", "document.getElementById('answers') === null")
+	b.untilFocus("the pane closed for the page", "answers-show")
+	b.untilInFrame("the question in sight", "Math.abs(document.getElementById('ask:layout').getBoundingClientRect().top) < 2")
 }
 
-// TestUIAnswersNoButtons opens the page where nothing is answered: an older version (a line tells the latest is
-// answered), the page alone, and the frame moved by the page to an older version of itself. None shows a button.
+// TestUIAnswersNoButtons opens the page where nothing is answered: an older version (the bar's button leads to the
+// latest), the page alone, and the frame moved by the page to an older version of itself. None shows a button.
 func TestUIAnswersNoButtons(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := answersSite(t)
 	b := s.b
 	s.floe(t, "publish", s.write(t, "asks.yaml", strings.Replace(answersPage, "Which day?", "What day?", 1)), "--slug", "asks")
 
 	b.navigate("/a/asks/?v=1")
-	b.until("the line of the latest", "document.getElementById('answers-latest') !== null")
+	b.until("the bar's button to the latest", "document.getElementById('answers-show')?.getAttribute('href') === '/a/asks/' && document.getElementById('answers') === null")
 	b.untilInFrame("the page", "document.readyState === 'complete'")
 	never(t, "a button in an older version", func() bool { return b.inFrame(askButtons) != "" })
 

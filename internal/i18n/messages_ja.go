@@ -1044,6 +1044,7 @@ var messagesJA = map[string]string{
 	"ui_answer_recommended":        "勧め",
 	"ui_answer_send":               "送信",
 	"ui_answer_ok":                 "OK",
+	"ui_answer_width":              "答えの欄の幅",
 	"ui_answer_done":               "回答済",
 	"ui_answer_clear":              "取り消す",
 	"ui_answer_show":               "ページで見る",
@@ -1056,9 +1057,8 @@ var messagesJA = map[string]string{
 	"ui_answer_failed":             "答えの保存に失敗しました：%s",
 	"ui_answer_read_failed":        "答えの読み込みに失敗しました：%s",
 	"ui_answer_foot":               "答えは floe に保存され、エージェントが floe answers で読みます。",
-	"ui_answer_latest":             "このページの問いには、最新の版で答えられます。",
+	"ui_answer_latest":             "最新の版で答える",
 	"ui_answer_strip":              "答える問い %d・回答済 %d",
 	"ui_answer_strip_go":           "開いて答える",
-	"ui_answer_open":               "開く",
 	"ui_answer_hide":               "答えの欄を閉じる",
 }

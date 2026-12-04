@@ -6,6 +6,7 @@ import { appKeys, frameRows, pressDiff, pressStar, pressUp } from '@/app/keys';
 import { useScreenModals } from '@/app/modals';
 import { BackLink } from '@/components/back-link';
 import { focusOn } from '@/components/focus-places';
+import { AnswerButton } from '@/features/answers/components/answer-button';
 import { AnswerPane } from '@/features/answers/components/answer-pane';
 import { answers } from '@/features/answers/stores/answers';
 import { createAskLink } from '@/features/answers/stores/ask-link';
@@ -34,7 +35,7 @@ import { order } from '@/stores/order';
 import { pages } from '@/stores/pages';
 import type { Page } from '@/types/page';
 import { backOf } from '@/utils/back';
-import { rawHref } from '@/utils/page-urls';
+import { pageHref, rawHref } from '@/utils/page-urls';
 
 // FrameRoute is a page whole, /a/{slug}/: the bar of the page's own (its way back, name, version and actions), its
 // tags, a folder's tree, the notes of its versions, and the page, its diff or the words of none found, with the modals
@@ -122,6 +123,7 @@ export function FrameRoute() {
   }, [found, at.slug]);
   const [link] = useState(() => createAskLink(answers));
   const [asked, setAsked] = useState<{ id: string; n: number } | null>(null);
+  const [pressed, setPressed] = useState(0);
   const ask: FrameAsk = {
     served: (mark, to) => {
       link.served(at.slug, mark, to, answerable);
@@ -154,7 +156,18 @@ export function FrameRoute() {
         }
         actions={
           page ? (
-            <BarActions id="frame-actions" place="frame" page={page} at={at} diffing={diff} openers={openers} />
+            <>
+              {found && !at.file ? (
+                <AnswerButton
+                  answers={answers}
+                  href={answerable ? undefined : pageHref({ slug: at.slug })}
+                  onPress={() => {
+                    setPressed((n) => n + 1);
+                  }}
+                />
+              ) : null}
+              <BarActions id="frame-actions" place="frame" page={page} at={at} diffing={diff} openers={openers} />
+            </>
           ) : null
         }
         search={
@@ -181,12 +194,7 @@ export function FrameRoute() {
         </div>
       ) : null}
       <FramePage at={at} found={found} diff={diff} name={name} keys={keyNames} onKey={onKey} ask={ask} />
-      <AnswerPane
-        answers={answers}
-        mode={!found || at.file ? 'none' : answerable ? 'answer' : 'latest'}
-        asked={asked}
-        onShow={link.show}
-      />
+      <AnswerPane answers={answers} answer={answerable} pressed={pressed} asked={asked} onShow={link.show} />
       <DiffView page={diffOf} hidden={!found || !diff} keys={keyNames} onKey={onKey} />
       <NotFound page={a} slug={framed} back={list} hidden={!seeking} />
       {/* Printed in place of the page, which an iframe prints one screen of, but where the page is not found: that
