@@ -532,7 +532,9 @@ func showAsk(drawn bool) string {
 		"if (!marks.includes(id) || at.firstChild) continue;" +
 		"const b = window.document.createElement('button'); b.type = 'button';" +
 		"const svg = window.document.createElementNS('http://www.w3.org/2000/svg', 'svg');" +
-		"svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');" +
+		"for (const [k, v] of [['viewBox', '0 0 24 24'], ['width', '1.1em'], ['height', '1.1em'], ['fill', 'none'], " +
+		"['stroke', 'currentColor'], ['stroke-width', '1.8'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round'], " +
+		"['aria-hidden', 'true']]) svg.setAttribute(k, v);" +
 		"const path = window.document.createElementNS('http://www.w3.org/2000/svg', 'path');" +
 		"path.setAttribute('d', '" + askIcon + "'); svg.append(path);" +
 		"b.append(svg, at.getAttribute('data-floe-ask-label'));" +
