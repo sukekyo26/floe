@@ -22,6 +22,8 @@ func TestDrawAsked(t *testing.T) {
 		"          - {id: copy, question: 'Copy in **one** go?', options: [One go, 'By `space`'], many: true, recommend: One go}\n" +
 		"          - {question: 'No id'}\n" +
 		"          - {id: look, question: Look?, cards: [{title: '**Tiles**', pick: Pick, parts: [{code: {text: x}}]}, {title: Rows}, {title: List, pick: Pick}]}\n" +
+		"          - {id: none, question: None?, cards: [{title: A}, {title: B}]}\n" +
+		"          - {id: one, question: One?, cards: [{title: A}, {title: B, pick: Pick}]}\n" +
 		"  - parts:\n" +
 		"      - asks: [{id: day, question: Which day?, recommend: Monday, decided: Sunday}]\n"
 	var got []ask.Question
@@ -41,6 +43,14 @@ func TestDrawAsked(t *testing.T) {
 			Shown: ask.Shown{Question: "Look?", Options: []string{"Tiles", "Rows", "List"}},
 		},
 		{
+			ID: "none", Number: 4, Question: "None?", Options: []string{"A", "B"}, Many: false, Recommended: []string{},
+			Decided: "", Shown: ask.Shown{Question: "None?", Options: []string{"A", "B"}},
+		},
+		{
+			ID: "one", Number: 5, Question: "One?", Options: []string{"A", "B"}, Many: false, Recommended: []string{"B"},
+			Decided: "", Shown: ask.Shown{Question: "One?", Options: []string{"A", "B"}},
+		},
+		{
 			ID: "day", Number: 1, Question: "Which day?", Options: []string{}, Many: false, Recommended: []string{},
 			Decided: "Sunday",
 			Shown:   ask.Shown{Question: "Which day?", Options: []string{}},
@@ -49,7 +59,7 @@ func TestDrawAsked(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("asked\n%+v\nwant\n%+v", got, want)
 	}
-	if n := strings.Count(string(page), `id="ask:`); n != 3 || !strings.Contains(string(page), `id="ask:copy"`) {
+	if n := strings.Count(string(page), `id="ask:`); n != 5 || !strings.Contains(string(page), `id="ask:copy"`) {
 		t.Errorf("%d items named ask:", n)
 	}
 }
