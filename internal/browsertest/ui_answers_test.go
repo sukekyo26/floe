@@ -152,7 +152,7 @@ func (s *site) answers(t *testing.T) string {
 	return strings.Join(out, " ")
 }
 
-// TestUIAnswers answers in the pane beside the page whole: a choice and checks once submitted, OK as pressed, and a
+// TestUIAnswers answers in the pane beside the page whole: a choice and checks once sent, OK as pressed, and a
 // clear. The
 // page shows a button by each question to answer, none by the one decided; what its script tells (an answer, the pane at
 // a question it does not show) does nothing. A publish since the pane read the page is read again without a reload,
@@ -175,7 +175,7 @@ func TestUIAnswers(t *testing.T) { //nolint:paralleltest // the browser tests sh
 		b.click(r.X+r.Width/2, r.Y+r.Height/2)
 	}
 	submit := func(id string) {
-		b.eval("[...document.querySelectorAll('#answer-" + id + " button')].find((e) => e.textContent === 'Submit').click()")
+		b.eval("[...document.querySelectorAll('#answer-" + id + " button')].find((e) => e.textContent === 'Send').click()")
 		b.until(id+" kept", "document.querySelector('#answer-"+id+"').dataset.answered === 'true' && !document.querySelector('#answer-"+id+"').dataset.changed")
 	}
 	press("#answer-layout label:nth-of-type(2)")
@@ -183,11 +183,11 @@ func TestUIAnswers(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	press("#answer-screens label:nth-of-type(2)")
 	b.until("the choices not kept", "document.querySelectorAll('#answers [data-changed=true]').length === 2")
 	if got := s.answers(t); got != "layout=- screens=- colors=- day=-" {
-		t.Errorf("kept before Submit: %s", got)
+		t.Errorf("kept before Send: %s", got)
 	}
 	submit("layout")
 	submit("screens")
-	// Picked anew, the answer kept stays until Submit
+	// Picked anew, the answer kept stays until Send
 	press("#answer-layout label:nth-of-type(1)")
 	b.until("the choice changed", "document.querySelector('#answer-layout').dataset.changed === 'true'")
 	if got := s.answers(t); got != "layout=Two screens=Wide+Narrow colors=- day=-" {
