@@ -39,7 +39,9 @@ ul, ol { padding-left: 1.3rem; display: grid; gap: 0.3rem; }
    holds draws on the part's own ground, without them, nor a --floe-pill-wrap set around the part; the part's box stays
    in the face, its ring too. An element that paints a light ground of its own (a panel, a note) sets its text's colour
    with it and takes no face either, and a theme that takes the ground away gives both back; one that sets a colour on
-   no ground of its own writes it as var(--on-face, …) */
+   no ground of its own writes it as var(--on-face, …). A part whose root is a face sets both on its root and on the
+   root's children, as what it holds takes them away. Write no rule that sets the text colour of a part's box from
+   outside it */
 :where([data-floe-part]) > * { --face: initial; --on-face: initial; --floe-pill-wrap: initial; }
 /* Markdown a part holds, a text's too, in a box of no part (MarkdownFlow), and a template's own Markdown in a box of
    its own (Markdown): its blocks stand --floe-room apart, as parts do, and what places the box spaces it alone, not
@@ -255,7 +257,10 @@ blockquote { border: 0; padding: 0.7rem 1.1rem; border-radius: var(--app-bubble)
 @scope ([data-floe-part="cell"]:where(:is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A pill: a short status in the colour of its tone, in the text's own face wherever it stands (a template's line of
    fixed-width text too). It keeps to one line, in a table's or a grid's column too, unless what holds it sets
-   --floe-pill-wrap: normal; one that wraps is a label of round corners (defaults.css's --floe-pill-end) */
+   --floe-pill-wrap: normal; one that wraps is a label of round corners (defaults.css's --floe-pill-end).
+   A template draws a pill or a notice as a part's box in page.html (data-floe-part="cell" or "note", its colour by
+   data-floe-tone), not as a look; its page.css places the box alone. Text a writer writes freely is no cell: it has no
+   bound of length */
 :scope {
   display: inline-block; font-family: var(--font); font-size: var(--floe-text-small); font-weight: 600; letter-spacing: normal; line-height: 1.6;
   padding: 0.1em 0.75em; border-radius: min(var(--radius-pill), var(--floe-pill-end)); white-space: var(--floe-pill-wrap, nowrap);

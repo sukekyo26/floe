@@ -39,7 +39,9 @@ ul, ol { padding-left: 1.3rem; display: grid; gap: 0.3rem; }
    holds draws on the part's own ground, without them, nor a --floe-pill-wrap set around the part; the part's box stays
    in the face, its ring too. An element that paints a light ground of its own (a panel, a note) sets its text's colour
    with it and takes no face either, and a theme that takes the ground away gives both back; one that sets a colour on
-   no ground of its own writes it as var(--on-face, …) */
+   no ground of its own writes it as var(--on-face, …). A part whose root is a face sets both on its root and on the
+   root's children, as what it holds takes them away. Write no rule that sets the text colour of a part's box from
+   outside it */
 :where([data-floe-part]) > * { --face: initial; --on-face: initial; --floe-pill-wrap: initial; }
 /* Markdown a part holds, a text's too, in a box of no part (MarkdownFlow), and a template's own Markdown in a box of
    its own (Markdown): its blocks stand --floe-room apart, as parts do, and what places the box spaces it alone, not
@@ -239,7 +241,8 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="diagram"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* The frame clips what it zooms. It takes a finger's pan and pinch only while it may zoom (can-zoom): one that may
-   not leaves the page to pinch */
+   not leaves the page to pinch. A part that zooms writes the frame's size and the shape of what it holds alone: no
+   script, toolbar or words of its own */
 .floe-zoom { position: relative; overflow: hidden; }
 .floe-zoom.can-zoom { touch-action: pan-y; }
 .floe-zoom:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -336,7 +339,8 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @scope ([data-floe-look~="toc"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* Contents: a quiet list on a line down its side, the place a page is read at (aria-current, by {{contents}}'s script) in
    the accent. Where it stands and when it sticks are the template's. A ring keeps inside the links, as what sticks
-   scrolls and clips what stands out of it. Paper holds no place to go to */
+   scrolls and clips what stands out of it. Paper holds no place to go to. A template changes its look by overriding it
+   in page.css, copying none of these rules */
 :scope { border-left: 1px solid var(--on-face, var(--line)); padding-left: 0.9rem; line-height: 1.45; }
 :scope .title { font-size: var(--floe-text-aside); color: var(--on-face, var(--muted)); margin-bottom: 0.3rem; }
 :scope ol, :scope ul { display: block; list-style: none; margin: 0; padding: 0; }

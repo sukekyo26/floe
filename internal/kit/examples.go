@@ -34,8 +34,8 @@ func exampleFiles() []string {
 }
 
 // ShowsFile reports whether floe template show and floe part show print the file name of a template or part: not
-// an example in a language but English, which floe reads only to draw the help's sample in that language. The user
-// decided that agents see the English examples alone.
+// an example in a language but English, which floe reads only to draw the help's sample in that language. Agents are
+// shown the English example alone, as an example in another language would be a second one to read and follow.
 func ShowsFile(name string) bool {
 	return name == exampleFile(i18n.English) || !slices.Contains(exampleFiles(), name)
 }

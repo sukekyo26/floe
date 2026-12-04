@@ -39,7 +39,9 @@ ul, ol { padding-left: 1.3rem; display: grid; gap: 0.3rem; }
    holds draws on the part's own ground, without them, nor a --floe-pill-wrap set around the part; the part's box stays
    in the face, its ring too. An element that paints a light ground of its own (a panel, a note) sets its text's colour
    with it and takes no face either, and a theme that takes the ground away gives both back; one that sets a colour on
-   no ground of its own writes it as var(--on-face, …) */
+   no ground of its own writes it as var(--on-face, …). A part whose root is a face sets both on its root and on the
+   root's children, as what it holds takes them away. Write no rule that sets the text colour of a part's box from
+   outside it */
 :where([data-floe-part]) > * { --face: initial; --on-face: initial; --floe-pill-wrap: initial; }
 /* Markdown a part holds, a text's too, in a box of no part (MarkdownFlow), and a template's own Markdown in a box of
    its own (Markdown): its blocks stand --floe-room apart, as parts do, and what places the box spaces it alone, not
