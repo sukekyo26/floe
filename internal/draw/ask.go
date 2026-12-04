@@ -41,17 +41,40 @@ func (s *items) noteAsks(it schema.Item) {
 		}
 		q := ask.Question{
 			ID: text(item["id"]), Number: i + 1, Question: text(item["question"]), Options: []string{},
-			Many: item["many"] == true, Decided: text(item["decided"]),
+			Many: item["many"] == true, Recommended: []string{}, Decided: text(item["decided"]),
 			Shown: ask.Shown{Question: kit.PlainLine(text(item["question"])), Options: []string{}},
 		}
-		if options, ok := item["options"].([]any); ok {
-			for _, o := range options {
-				q.Options = append(q.Options, text(o))
-				q.Shown.Options = append(q.Shown.Options, kit.PlainLine(text(o)))
+		for _, o := range array(item["options"]) {
+			q.Options = append(q.Options, text(o))
+			if text(o) == text(item["recommend"]) {
+				q.Recommended = append(q.Recommended, text(o))
 			}
+		}
+		// LIMIT: a pick moved to the card decided, decided not written, is told recommended: the page words it decided,
+		// the management page recommended and still asks. floe reads not what a pick says.
+		for _, c := range array(item["cards"]) {
+			card, ok := c.(map[string]any)
+			if !ok {
+				continue
+			}
+			q.Options = append(q.Options, text(card["title"]))
+			if card["pick"] != nil {
+				q.Recommended = append(q.Recommended, text(card["title"]))
+			}
+		}
+		for _, o := range q.Options {
+			q.Shown.Options = append(q.Shown.Options, kit.PlainLine(o))
 		}
 		s.asked = append(s.asked, asked{q: q, at: append(append([]string{}, it.At...), strconv.Itoa(i), "id")})
 	}
+}
+
+// array is v, a value the schema holds to an array, nil for none.
+func array(v any) []any {
+	if l, ok := v.([]any); ok {
+		return l
+	}
+	return nil
 }
 
 // text is v, a value the schema holds to a string, "" for none.

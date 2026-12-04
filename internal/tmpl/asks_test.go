@@ -11,17 +11,21 @@ import (
 )
 
 // The page's questions are the items of asks with an id, the part used in any section, numbered as the page numbers
-// them, from 1 in each part; each li of one is named ask:<id>.
+// them, from 1 in each part; each li of one is named ask:<id>. The options of cards are their titles, those with a pick
+// recommended; of text, the one written as recommend, none for a recommend that is no option.
 func TestDrawAsked(t *testing.T) {
 	t.Parallel()
 
 	src := "template: report\nlang: en\ntitle: x\nsections:\n" +
 		"  - parts:\n" +
 		"      - asks:\n" +
-		"          - {id: copy, question: 'Copy in **one** go?', options: [One go, 'By `space`'], many: true}\n" +
+		"          - {id: copy, question: 'Copy in **one** go?', options: [One go, 'By `space`'], many: true, recommend: One go}\n" +
 		"          - {question: 'No id'}\n" +
+		"          - {id: look, question: Look?, cards: [{title: '**Tiles**', pick: Pick, parts: [{code: {text: x}}]}, {title: Rows}, {title: List, pick: Pick}]}\n" +
+		"          - {id: none, question: None?, cards: [{title: A}, {title: B}]}\n" +
+		"          - {id: one, question: One?, cards: [{title: A}, {title: B, pick: Pick}]}\n" +
 		"  - parts:\n" +
-		"      - asks: [{id: day, question: Which day?, decided: Sunday}]\n"
+		"      - asks: [{id: day, question: Which day?, recommend: Monday, decided: Sunday}]\n"
 	var got []ask.Question
 	page, _, err := tmpl.Draw(floeKit(t), "r.yaml", []byte(src), tmpl.Options{Asked: func(qs []ask.Question) { got = qs }})
 	if err != nil {
@@ -29,24 +33,40 @@ func TestDrawAsked(t *testing.T) {
 	}
 	want := []ask.Question{
 		{
-			ID: "copy", Number: 1, Question: "Copy in **one** go?", Options: []string{"One go", "By `space`"}, Many: true, Decided: "",
-			Shown: ask.Shown{Question: "Copy in one go?", Options: []string{"One go", "By space"}},
+			ID: "copy", Number: 1, Question: "Copy in **one** go?", Options: []string{"One go", "By `space`"}, Many: true, Recommended: []string{"One go"},
+			Decided: "",
+			Shown:   ask.Shown{Question: "Copy in one go?", Options: []string{"One go", "By space"}},
 		},
 		{
-			ID: "day", Number: 1, Question: "Which day?", Options: []string{}, Many: false, Decided: "Sunday",
-			Shown: ask.Shown{Question: "Which day?", Options: []string{}},
+			ID: "look", Number: 3, Question: "Look?", Options: []string{"**Tiles**", "Rows", "List"}, Many: false,
+			Recommended: []string{"**Tiles**", "List"}, Decided: "",
+			Shown: ask.Shown{Question: "Look?", Options: []string{"Tiles", "Rows", "List"}},
+		},
+		{
+			ID: "none", Number: 4, Question: "None?", Options: []string{"A", "B"}, Many: false, Recommended: []string{},
+			Decided: "", Shown: ask.Shown{Question: "None?", Options: []string{"A", "B"}},
+		},
+		{
+			ID: "one", Number: 5, Question: "One?", Options: []string{"A", "B"}, Many: false, Recommended: []string{"B"},
+			Decided: "", Shown: ask.Shown{Question: "One?", Options: []string{"A", "B"}},
+		},
+		{
+			ID: "day", Number: 1, Question: "Which day?", Options: []string{}, Many: false, Recommended: []string{},
+			Decided: "Sunday",
+			Shown:   ask.Shown{Question: "Which day?", Options: []string{}},
 		},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("asked\n%+v\nwant\n%+v", got, want)
 	}
-	if n := strings.Count(string(page), `id="ask:`); n != 2 || !strings.Contains(string(page), `id="ask:copy"`) {
+	if n := strings.Count(string(page), `id="ask:`); n != 5 || !strings.Contains(string(page), `id="ask:copy"`) {
 		t.Errorf("%d items named ask:", n)
 	}
 }
 
 // An id written twice on a page is refused at the second, in another section too, and nothing is told asked; the
-// schema refuses a bad id, many without options, and an option written twice, in a question without an id too.
+// schema refuses a bad id, an option written twice and one card, and the part's checks many without options, options
+// with cards, recommend with cards and a card's title written twice, in a question without an id too.
 func TestAskedRefused(t *testing.T) {
 	t.Parallel()
 
@@ -56,8 +76,13 @@ func TestAskedRefused(t *testing.T) {
 			`r.yaml:6:48: the id "a" is on another question of this page already`,
 		},
 		{"  - parts: [{asks: [{id: A, question: x}]}]\n", "r.yaml:5:26: 'A' does not match pattern"},
-		{"  - parts: [{asks: [{many: true, question: x}]}]\n", "r.yaml:5:21: properties 'options' required, if 'many' exists"},
+		{"  - parts: [{asks: [{many: true, question: x}]}]\n", "r.yaml:5:21: write many only with options: a question of cards picks one"},
 		{"  - parts: [{asks: [{question: x, options: [p, p]}]}]\n", "r.yaml:5:35: items at 0 and 1 are equal"},
+		{"  - parts: [{asks: [{question: x, cards: [{title: p}]}]}]\n", "r.yaml:5:35: minItems: got 1, want 2"},
+		{"  - parts: [{asks: [{question: x, options: [p, q], cards: [{title: p}, {title: q}]}]}]\n", "r.yaml:5:21: write options or cards, not both"},
+		{"  - parts: [{asks: [{question: x, many: true, cards: [{title: p}, {title: q}]}]}]\n", "r.yaml:5:21: write many only with options"},
+		{"  - parts: [{asks: [{question: x, recommend: p, cards: [{title: p}, {title: q}]}]}]\n", "r.yaml:5:21: mark the card to recommend with its pick"},
+		{"  - parts: [{asks: [{question: x}, {question: y, cards: [{title: p}, {title: p, pick: z}]}]}]\n", "r.yaml:5:36: give each card its own title"},
 	} {
 		asked := false
 		_, _, err := tmpl.Draw(floeKit(t), "r.yaml", []byte("template: report\nlang: en\ntitle: x\nsections:\n"+tt.data),

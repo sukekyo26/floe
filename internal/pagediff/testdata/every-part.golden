@@ -283,6 +283,14 @@
   [svg] 
   [p] Decision: Sunday
   [p] Recommended: A Saturday
+  [div] Q Which way to copy?
+  [div] All at once Recommended
+  [p] Two days of read-only.
+  [li] Pro: One cut-over
+  [div] By space
+  [figcaption] sh
+  [pre] sync --space docs
+  [li] Con: A week of two hosts
   [p] 3 Pass 2 Fail 1 Not checked
   [div] Pass
   [div] Do names in Japanese go through?
