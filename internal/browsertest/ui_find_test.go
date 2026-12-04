@@ -399,6 +399,8 @@ func TestUIFindToastEscape(t *testing.T) { //nolint:paralleltest // the browser 
 	}
 	// Held: its repeats go nowhere. Pressed again, on the field, it closes the search. The row reached is the archived
 	// one, moved to the end: the one before it is not.
+	// The list is read again after the toast: until then the archived row has not moved, and ↑ would reach another
+	b.until("the archived row at the end", "(() => { const l = document.querySelector('#find-list > li:last-child'); return l?.getAttribute('aria-selected') === 'true' && l.querySelector('[data-testid=title]')?.title === 'T c'; })()")
 	keyDown(b, "key: 'ArrowUp'")
 	b.eval(footArchive)
 	undoFocused("#find")
