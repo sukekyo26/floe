@@ -43,7 +43,7 @@ func TestUIRetyped(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	b.until("the add modal", "document.activeElement.id === 'edit-add-new'")
 	b.fill("#edit-add-new", "ftp://x")
 	b.pressKey(kb.Enter)
-	retyped("edit add", "#edit-add-new", "ftp://x", "document.getElementById('edit-add-said').textContent !== ''")
+	retyped("edit add", "#edit-add-new", "ftp://x", "document.getElementById('edit-add-new-said').textContent !== ''")
 	b.pressKey(kb.Escape)
 	b.until("the add modal closed", "!document.getElementById('edit-add-dialog').open")
 	b.pressKey(kb.Escape)

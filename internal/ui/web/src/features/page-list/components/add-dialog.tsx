@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { Button } from '@/components/button';
 import { Dialog, DialogActions, DialogClose, DialogHead } from '@/components/dialog';
-import { FIELD, HINT, TEXT } from '@/components/fields';
+import { InputBlock, TEXT } from '@/components/input-block';
 import { LinkMark } from '@/components/icons';
 import { NoteBox } from '@/components/note-box';
 import { addLink as pageAddLink, type AddLink, type AddValues } from '@/features/page-list/stores/add-link';
@@ -47,42 +47,48 @@ export function AddDialog({ open, onClosed, add = pageAddLink }: AddDialogProps)
         }}
       >
         <DialogHead icon={<LinkMark />} titleId="add-title" title={t('ui_add_link')} lead={t('ui_add_lead')} />
-        <label data-testid="field" className={FIELD}>
-          {t('ui_add_path')}
-          <input
-            id="add-path"
-            data-testid="path"
-            className={`${TEXT} font-mono`}
-            required
-            // The field the modal focuses as it opens (Dialog)
-            data-autofocus=""
-            spellCheck={false}
-            placeholder="/home/you/project/coverage/index.html"
-            {...field('path')}
-          />
-        </label>
-        <label data-testid="field" className={FIELD}>
-          <span>
-            {t('ui_slug')} <small className={HINT}>{t('ui_optional')}</small>
-          </span>
-          <input
-            id="add-slug"
-            data-testid="text"
-            className={`${TEXT} font-mono`}
-            spellCheck={false}
-            pattern="[a-z0-9]([a-z0-9\-]{0,62}[a-z0-9])?"
-            title={t('ui_slug_rule')}
-            placeholder={t('ui_add_slug_placeholder')}
-            {...field('slug')}
-          />
-          <small className={HINT}>{t('ui_add_slug_hint')}</small>
-        </label>
-        <label data-testid="field" className={FIELD}>
-          <span>
-            {t('ui_description')} <small className={HINT}>{t('ui_optional')}</small>
-          </span>
-          <input id="add-desc" data-testid="text" className={TEXT} {...field('description')} />
-        </label>
+        <InputBlock id="add-path" label={t('ui_add_path')}>
+          {(f) => (
+            <input
+              id={f.id}
+              data-testid="path"
+              className={`${TEXT} font-mono`}
+              required
+              // The field the modal focuses as it opens (Dialog)
+              data-autofocus=""
+              spellCheck={false}
+              placeholder="/home/you/project/coverage/index.html"
+              aria-describedby={f.describedBy}
+              {...field('path')}
+            />
+          )}
+        </InputBlock>
+        <InputBlock id="add-slug" label={t('ui_slug')} optional hint={t('ui_add_slug_hint')}>
+          {(f) => (
+            <input
+              id={f.id}
+              data-testid="text"
+              className={`${TEXT} font-mono`}
+              spellCheck={false}
+              pattern="[a-z0-9]([a-z0-9\-]{0,62}[a-z0-9])?"
+              title={t('ui_slug_rule')}
+              placeholder={t('ui_add_slug_placeholder')}
+              aria-describedby={f.describedBy}
+              {...field('slug')}
+            />
+          )}
+        </InputBlock>
+        <InputBlock id="add-desc" label={t('ui_description')} optional>
+          {(f) => (
+            <input
+              id={f.id}
+              data-testid="text"
+              className={TEXT}
+              aria-describedby={f.describedBy}
+              {...field('description')}
+            />
+          )}
+        </InputBlock>
         <NoteBox id="add-error" tone="mistake" alert hidden={!error}>
           {error}
         </NoteBox>

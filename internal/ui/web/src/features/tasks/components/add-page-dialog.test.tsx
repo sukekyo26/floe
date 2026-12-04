@@ -34,7 +34,7 @@ describe(AddPageDialog, () => {
     const html = draw();
     expect(html).toMatch(/<h2 id="add-page-title"[^>]*>ui_page_add:undefined<\/h2>/);
     expect(html).toMatch(
-      /<label for="add-page-category">ui_task_category:undefined<\/label>.*<select id="add-page-category"[^>]*><option value="" selected="">ui_category_none:undefined<\/option><option value="plan">plan<\/option><option value="review">review<\/option><\/select>.*id="add-page-q"/s,
+      /<label[^>]* for="add-page-category">ui_task_category:undefined<\/label>.*<select id="add-page-category"[^>]*><option value="" selected="">ui_category_none:undefined<\/option><option value="plan">plan<\/option><option value="review">review<\/option><\/select>.*id="add-page-q"/s,
     );
   });
 
@@ -44,6 +44,6 @@ describe(AddPageDialog, () => {
     const html = draw();
     expect(html).toMatch(/^<dialog id="add-category-dialog".*?<\/dialog><dialog id="add-page-dialog"/s);
     expect(html).toMatch(/<\/label>.*<button[^>]*id="add-category-plus"[^>]*>ui_category_add:undefined<\/button>/s);
-    expect(html).toMatch(/<p id="add-page-fresh" aria-live="polite"[^>]*><\/p>/);
+    expect(html).toMatch(/<p id="add-page-category-note" aria-live="polite"[^>]*><\/p>/);
   });
 });

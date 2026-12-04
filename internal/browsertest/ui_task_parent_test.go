@@ -82,7 +82,7 @@ func TestUITaskParent(t *testing.T) { //nolint:paralleltest // the browser tests
 			b.fill("#kin-title", title)
 		}
 	}
-	const said = "[document.getElementById('kin-heading').textContent, document.getElementById('kin-target').textContent, document.getElementById('kin-note').hidden ? '' : document.getElementById('kin-note').textContent, document.getElementById('kin-title').closest('label').hidden, document.getElementById('kin-submit').textContent].join('|')"
+	const said = "[document.getElementById('kin-heading').textContent, document.getElementById('kin-target').textContent, document.getElementById('kin-note').hidden ? '' : document.getElementById('kin-note').textContent, document.getElementById('kin-title').closest('[data-testid=input-block]').hidden, document.getElementById('kin-submit').textContent].join('|')"
 	// The toasts come since seen marks those there: the page's own toasts are left as they are.
 	const (
 		newToasts = "[...document.querySelectorAll('#toasts [data-testid=toast]')].filter((e) => !window.seenToasts?.has(e))"

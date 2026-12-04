@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 
 import { Button } from '@/components/button';
-import { TEXT } from '@/components/fields';
+import { TEXT } from '@/components/input-block';
 import { NoteBox } from '@/components/note-box';
 import { PickSelect } from '@/components/pick-select';
 import { searchIcons as searchIconsOf, type HelpRead, type IconSet, type IconsFound } from '@/features/help/api/help';
