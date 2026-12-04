@@ -8,7 +8,7 @@ import { BackLink } from '@/components/back-link';
 import { focusOn } from '@/components/focus-places';
 import { AnswerButton } from '@/features/answers/components/answer-button';
 import { AnswerPane } from '@/features/answers/components/answer-pane';
-import { answers } from '@/features/answers/stores/answers';
+import { answers, takeOpen } from '@/features/answers/stores/answers';
 import { createAskLink } from '@/features/answers/stores/ask-link';
 import { backWords } from '@/components/back-words';
 import { BarActions } from '@/components/page-actions';
@@ -124,6 +124,7 @@ export function FrameRoute() {
   const [link] = useState(() => createAskLink(answers));
   const [asked, setAsked] = useState<{ id: string; n: number } | null>(null);
   const [pressed, setPressed] = useState(0);
+  const [arrived] = useState(() => takeOpen(at.slug));
   const ask: FrameAsk = {
     served: (mark, to) => {
       link.served(at.slug, mark, to, answerable);
@@ -194,7 +195,14 @@ export function FrameRoute() {
         </div>
       ) : null}
       <FramePage at={at} found={found} diff={diff} name={name} keys={keyNames} onKey={onKey} ask={ask} />
-      <AnswerPane answers={answers} answer={answerable} pressed={pressed} asked={asked} onShow={link.show} />
+      <AnswerPane
+        answers={answers}
+        answer={answerable}
+        pressed={pressed}
+        arrived={arrived}
+        asked={asked}
+        onShow={link.show}
+      />
       <DiffView page={diffOf} hidden={!found || !diff} keys={keyNames} onKey={onKey} />
       <NotFound page={a} slug={framed} back={list} hidden={!seeking} />
       {/* Printed in place of the page, which an iframe prints one screen of, but where the page is not found: that

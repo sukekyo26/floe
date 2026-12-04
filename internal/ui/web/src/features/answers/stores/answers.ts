@@ -1,5 +1,5 @@
 import { client as pageClient, type Client } from '@/lib/api-client';
-import { local, type Kept } from '@/lib/storage';
+import { local, session, type Kept } from '@/lib/storage';
 import { createStore, type Store } from '@/lib/store';
 import { t } from '@/lib/t';
 import { createKeptSide, type KeptSide } from '@/stores/kept-side';
@@ -69,6 +69,18 @@ export const PANE_MIN = 280;
 export const paneMax = (innerWidth: number): number => Math.max(PANE_MIN, Math.min(640, Math.floor(innerWidth / 2)));
 export const clampPane = (width: number, innerWidth: number): number =>
   Math.min(Math.max(Math.round(width), PANE_MIN), paneMax(innerWidth));
+
+// A link to the page whole where the pane answers (AnswerButton's) asks it open there: the tab keeps the page's slug,
+// taken once as the frame starts, so that a reload or a way back opens nothing
+const OPEN_ON_ARRIVAL = 'answers.open';
+export const keepOpen = (slug: string, storage: Kept = session): void => {
+  storage.write(OPEN_ON_ARRIVAL, slug);
+};
+export const takeOpen = (slug: string, storage: Kept = session): boolean => {
+  const kept = storage.read(OPEN_ON_ARRIVAL);
+  storage.remove(OPEN_ON_ARRIVAL);
+  return kept === slug;
+};
 
 // open is the questions to answer: those not decided
 export const open = (page: AnswerPage | null): Question[] => page?.questions.filter((q) => !q.decided) ?? [];

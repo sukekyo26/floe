@@ -5,7 +5,9 @@ import {
   answered,
   clampPane,
   createAnswers,
+  keepOpen,
   PANE_MIN,
+  takeOpen,
   type AnswerPage,
   type Question,
 } from '@/features/answers/stores/answers';
@@ -84,6 +86,17 @@ describe(clampPane, () => {
     expect(clampPane(900, 1400)).toBe(640);
     expect(clampPane(600, 1000)).toBe(500);
     expect(clampPane(400, 400)).toBe(PANE_MIN);
+  });
+});
+
+describe(takeOpen, () => {
+  it('opens the pane once for the page a link kept, and not for another', () => {
+    expect.assertions(1);
+    const tab = keptIn(new Map());
+    keepOpen('asks', tab);
+    const first = [takeOpen('asks', tab), takeOpen('asks', tab)];
+    keepOpen('asks', tab);
+    expect([...first, takeOpen('other', tab), takeOpen('asks', tab)]).toStrictEqual([true, false, false, false]);
   });
 });
 

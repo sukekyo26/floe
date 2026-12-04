@@ -352,10 +352,14 @@ func TestUIAnswersOpen(t *testing.T) { //nolint:paralleltest // the browser test
 }
 
 // TestUIAnswersBeside opens the page that asks beside the list: the bar's button counts its answers and leads to the
-// page whole, named by both.
+// page whole, named by both, where the pane kept folded opens once: not again on a reload.
 func TestUIAnswersBeside(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := answersSite(t)
 	b := s.b
+	b.navigate("/a/asks/")
+	b.until("the pane", "document.getElementById('answers') !== null")
+	b.eval("document.getElementById('answers-hide').click()")
+	b.until("the pane folded", "document.getElementById('answers') === null")
 	b.navigate("/")
 	b.until("the row", "document.querySelector('#list > li[data-slug=asks]') !== null")
 	r := b.rect("document.querySelector('#list > li[data-slug=asks]')")
@@ -365,6 +369,14 @@ func TestUIAnswersBeside(t *testing.T) { //nolint:paralleltest // the browser te
 	if want := "A / /a/asks/ / Answered 0 / 3. Answer on the page whole / true"; got != want {
 		t.Errorf("the button beside the list is %s, want %s", got, want)
 	}
+	r = b.rect("document.getElementById('read-answers')")
+	b.click(r.X+r.Width/2, r.Y+r.Height/2)
+	b.until("the pane open on the page whole", "location.pathname === '/a/asks/' && document.getElementById('answers') !== null")
+	b.eval("document.getElementById('answers-hide').click()")
+	b.until("the pane folded", "document.getElementById('answers') === null")
+	b.navigate("/a/asks/")
+	b.until("the bar's button", "document.getElementById('answers-show') !== null")
+	never(t, "the pane open again on a reload", func() bool { return b.eval("String(document.getElementById('answers') !== null)") == "true" })
 }
 
 // TestUIAnswersNoButtons opens the page where nothing is answered: an older version (the bar's button leads to the

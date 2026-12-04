@@ -1,4 +1,4 @@
-import { answered, open, type Answers } from '@/features/answers/stores/answers';
+import { answered, keepOpen, open, type Answers } from '@/features/answers/stores/answers';
 import { useMedia } from '@/hooks/use-media';
 import { useStore } from '@/hooks/use-store';
 import { ONE_COLUMN } from '@/lib/platform';
@@ -37,7 +37,17 @@ export function AnswerButton({ answers, id = 'answers-show', to, onPress }: Answ
   );
   if (to)
     return (
-      <a id={id} href={to.href} aria-label={t(to.label, count, questions.length)} className={LOOK}>
+      <a
+        id={id}
+        href={to.href}
+        aria-label={t(to.label, count, questions.length)}
+        onClick={(e) => {
+          // Followed in this tab, the pane opens there; one opened in another tab is left as kept
+          if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey)
+            keepOpen(answers.state.get().slug);
+        }}
+        className={LOOK}
+      >
         {words}
       </a>
     );
