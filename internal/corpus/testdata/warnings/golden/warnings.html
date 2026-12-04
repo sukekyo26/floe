@@ -65,8 +65,11 @@ code { font-family: var(--mono); font-size: 0.86em; background: var(--face, var(
    the whole page smaller. In a grid's column of a fixed least width (cards side by side, columns) it reaches past its
    card or column instead, over the next or out of the theme's frame, the page no wider until it reaches past the paper
    there, when the whole page prints smaller again.
-   LIMIT: a box a grid's item holds (cards', or columns' long code or table), sent on to the next page at a page's end,
-   leaves the item as short as before, and what follows is drawn over it; a grid's fragmentation, not a box's scrolling.
+   On paper Chrome grows no row of a grid that is an item of a grid for a box its item sends on to the next page or
+   breaks there, and draws what follows over that box: the templates and tabs stack parts and sections in a column of
+   flex on paper, so that no grid stands in a grid there. TestLookRule/paper-break
+   LIMIT: a card's grid stands in the grid of its cards (cards and the parts that take it): a box breaking in a card may
+   be drawn over. A card of flex moves its number on paper; rebuild it when one is seen drawn over.
    LIMIT: such a box shrinks to its border and padding (code's pre, which leaves its padding to its lines, to its border
    alone) on screen where its content sets the width; give the place a width if floe places one so.
    Such places: an inline-block, a float, an absolute or other shrink-to-fit box, a width of min-content, max-content
@@ -347,6 +350,8 @@ main > .body, .body > .sections { display: grid; gap: 2.5rem; grid-template-colu
 @media screen {
   main:has(> .body) { --column-width: 100%; }
 }
+/* What stacks parts or sections is a column of flex on paper, no grid in a grid: see base.css */
+@media print { main, section, main > .body, .body > .sections { display: flex; flex-direction: column; } }
 }
 }
 </style>
