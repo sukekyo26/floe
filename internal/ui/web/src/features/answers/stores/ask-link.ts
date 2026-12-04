@@ -15,8 +15,9 @@ export interface AskLink {
 }
 
 // createAskLink tells the page in the frame what it may show of the pane: the questions to answer (askMarks), whether
-// the pane is open (askPane), and the one to bring into sight (askShow). Both go to the document last served at the version the pane holds, once its
-// questions are read, and to nothing once it is left or another is served meanwhile (ui.md)
+// the pane is open (askPane), and the one to bring into sight (askShow). All go to the document last served at the
+// version the pane holds, once its questions are read, and to nothing once it is left or another is served meanwhile
+// (ui.md)
 export function createAskLink(answers: Pick<Answers, 'state' | 'load'>): AskLink {
   let post: Post | null = null;
   let turn = 0;

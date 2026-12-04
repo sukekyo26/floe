@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Button } from '@/components/button';
 import { Grip } from '@/components/grip';
 import { IconButton } from '@/components/icon-button';
-import { CloseIcon } from '@/components/icons';
+import { AnswerIcon, CloseIcon } from '@/components/icons';
 import { NoteBox } from '@/components/note-box';
 import { AnswerCard } from '@/features/answers/components/answer-card';
 import { clampPane, open, PANE_MIN, paneMax, type Answers } from '@/features/answers/stores/answers';
@@ -164,8 +164,9 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
           <h2
             id="answers-title"
             tabIndex={-1}
-            className="m-0 flex-1 text-body font-bold text-fg focus-visible:outline-2 focus-visible:outline-new"
+            className="m-0 flex flex-1 items-center gap-1.5 text-body font-bold text-fg focus-visible:outline-2 focus-visible:outline-new [&_svg]:size-4"
           >
+            <AnswerIcon />
             {t('ui_answer_title')}
           </h2>
           <IconButton id="answers-hide" label={t('ui_answer_hide')} expanded controls="answers" onClick={close}>
