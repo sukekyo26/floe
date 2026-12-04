@@ -350,6 +350,9 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 :scope .choices > li.marked { outline: 2px solid var(--tone); outline-offset: -1px; }
 :scope .choices > li.other { color: var(--muted); }
 :scope .line { color: var(--fg); font-size: inherit; }
+/* Cards are parts in a card: --floe-room from the question and the lines under them, as between parts, never less
+   than the card's gap, so that a theme's shadow on them reaches neither */
+:scope .cards { margin-block: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
 }
 }
 </style>
@@ -375,6 +378,9 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 :scope .choices > li.marked { outline: 2px solid var(--tone); outline-offset: -1px; }
 :scope .choices > li.other { color: var(--muted); }
 :scope .line { color: var(--fg); font-size: inherit; }
+/* Cards are parts in a card: --floe-room from the question and the lines under them, as between parts, never less
+   than the card's gap, so that a theme's shadow on them reaches neither */
+:scope .cards { margin-block: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
 }
 }
 </style>
