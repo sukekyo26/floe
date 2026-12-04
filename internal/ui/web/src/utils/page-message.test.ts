@@ -88,4 +88,14 @@ describe(pageMessage, () => {
       pageMessage({ askOpen: 1, pagePath: '/a/p/' }, from({ frame: 'whole' })),
     ]).toStrictEqual([[{ kind: 'askOpen', id: 'layout' }], [], [], []]);
   });
+
+  it('is told the page whole is left, from the path it was given', () => {
+    expect.assertions(1);
+    const left = { askLeft: true, pagePath: '/a/p/' };
+    expect([
+      pageMessage(left, from({ frame: 'whole' })),
+      pageMessage(left, from()),
+      pageMessage({ ...left, pagePath: '/a/q/' }, from({ frame: 'whole' })),
+    ]).toStrictEqual([[{ kind: 'askLeft' }], [], []]);
+  });
 });

@@ -47,23 +47,35 @@ export function AnswerPane({ answers, mode, asked, onShow }: AnswerPaneProps) {
     },
     [],
   );
-  // A question asked for opens the pane, and its card takes the focus once drawn: the next draw when the pane was folded
+  // A question asked for opens the pane, and its card takes the focus once drawn: the next draw when the pane was folded.
+  // Opening and folding the pane move the focus to its title and to the strip's button, as what was pressed is gone.
+  // A question asked for while the pane answers nothing (an older version) is dropped, not kept for the latest
   const done = useRef(0);
   const toFocus = useRef<string | null>(null);
   useEffect(() => {
-    if (!asked || asked.n === done.current || !questions.some((q) => q.id === asked.id)) return;
+    if (!asked || asked.n === done.current) return;
+    if (mode !== 'answer') {
+      done.current = asked.n;
+      return;
+    }
+    if (!questions.some((q) => q.id === asked.id)) return;
     done.current = asked.n;
-    toFocus.current = asked.id;
+    toFocus.current = `answer-${asked.id}`;
     if (narrow) answers.up.set(true);
     else if (folded) answers.fold(false);
-  }, [asked, questions, narrow, folded, answers]);
+  }, [asked, mode, questions, narrow, folded, answers]);
   useEffect(() => {
-    const card = toFocus.current === null ? null : document.getElementById(`answer-${toFocus.current}`);
-    if (!card) return;
+    const to = toFocus.current === null ? null : document.getElementById(toFocus.current);
+    if (!to) return;
     toFocus.current = null;
-    card.scrollIntoView({ block: 'nearest' });
-    card.focus();
+    to.scrollIntoView({ block: 'nearest' });
+    to.focus();
   });
+  const show = (to: boolean) => {
+    toFocus.current = to ? 'answers-title' : 'answer-strip-open';
+    if (narrow) answers.up.set(to);
+    else answers.fold(!to);
+  };
   if (mode === 'latest' && questions.length > 0)
     return (
       <p id="answers-latest" className="m-0 border-t border-line bg-panel px-4 py-2 text-small text-muted print:hidden">
@@ -79,8 +91,7 @@ export function AnswerPane({ answers, mode, asked, onShow }: AnswerPaneProps) {
       left={left}
       controls="answers"
       onOpen={() => {
-        if (narrow) answers.up.set(true);
-        else answers.fold(false);
+        show(true);
       }}
     />
   );
@@ -93,7 +104,11 @@ export function AnswerPane({ answers, mode, asked, onShow }: AnswerPaneProps) {
       style={over ? undefined : { width: WIDTH }}
     >
       <div className="flex flex-none items-center gap-2 px-4 pt-3 pb-2">
-        <h2 id="answers-title" className="m-0 flex-1 text-body font-bold text-fg">
+        <h2
+          id="answers-title"
+          tabIndex={-1}
+          className="m-0 flex-1 text-body font-bold text-fg focus-visible:outline-2 focus-visible:outline-new"
+        >
           {t('ui_answer_title')}
         </h2>
         <span id="answers-left" className="text-label text-muted">
@@ -105,8 +120,7 @@ export function AnswerPane({ answers, mode, asked, onShow }: AnswerPaneProps) {
           expanded
           controls="answers"
           onClick={() => {
-            if (narrow) answers.up.set(false);
-            else answers.fold(true);
+            show(false);
           }}
         >
           <CloseIcon />

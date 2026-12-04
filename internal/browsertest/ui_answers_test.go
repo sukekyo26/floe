@@ -13,7 +13,7 @@ import (
 )
 
 // answersPage asks four questions, one decided, and its script tells the frame what only the pane may: an answer, and
-// the pane opened at a question it does not show.
+// the pane opened at a question it does not show. A place for a button the frame does not name gets none.
 const answersPage = `template: report
 lang: en
 title: Asks
@@ -25,6 +25,7 @@ sections:
           - {id: colors, question: These colours?}
           - {id: day, question: Which day?, options: [Mon, Wed], decided: Wed}
       - html: |
+          <span data-floe-ask-open="ghost" data-floe-ask-label="ghost"></span>
           <div style="height: 3000px"></div>
           <script>
             const to = (data) => parent.postMessage({ ...data, pagePath: location.pathname }, '*');
@@ -107,6 +108,26 @@ func (b *browser) untilInFrame(what, expr string) string {
 const askButtons = "[...document.querySelectorAll('[data-floe-ask-open]')].filter((e) => e.querySelector('button'))" +
 	".map((e) => e.dataset.floeAskOpen).join(',')"
 
+// untilFocus waits until the element of id has the focus, after what.
+func (b *browser) untilFocus(what, id string) {
+	b.t.Helper()
+
+	for deadline := time.Now().Add(waitLimit); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
+		if b.eval("document.activeElement.id") == id {
+			return
+		}
+	}
+	b.t.Errorf("after %s the focus is on %s, want #%s", what, b.eval("document.activeElement.tagName + '#' + document.activeElement.id"), id)
+}
+
+// pressIn focuses the button of words in the element of id and presses it, as a keyboard does.
+func (b *browser) pressIn(id, words string) {
+	b.t.Helper()
+
+	b.until(words+" in "+id, "[...document.querySelectorAll('#"+id+" button')].some((e) => e.textContent === '"+words+"' && !e.disabled)")
+	b.eval("(() => { const e = [...document.querySelectorAll('#" + id + " button')].find((e) => e.textContent === '" + words + "'); e.focus(); e.click(); })()")
+}
+
 // pressAsk clicks the button of the question id in the page in the frame, as a mouse does.
 func (b *browser) pressAsk(id string) {
 	b.t.Helper()
@@ -175,8 +196,12 @@ func TestUIAnswers(t *testing.T) { //nolint:paralleltest // the browser tests sh
 		b.click(r.X+r.Width/2, r.Y+r.Height/2)
 	}
 	submit := func(id string) {
-		b.eval("[...document.querySelectorAll('#answer-" + id + " button')].find((e) => e.textContent === 'Send').click()")
+		b.pressIn("answer-"+id, "Send")
 		b.until(id+" kept", "document.querySelector('#answer-"+id+"').dataset.answered === 'true' && !document.querySelector('#answer-"+id+"').dataset.changed")
+		if got := b.eval("document.querySelector('#answer-" + id + " [data-sent]')?.textContent"); got != "Sent" {
+			t.Errorf("%s answered shows %q", id, got)
+		}
+		b.untilFocus("Send of "+id, "answer-"+id)
 	}
 	press("#answer-layout label:nth-of-type(2)")
 	press("#answer-screens label:nth-of-type(1)")
@@ -193,18 +218,19 @@ func TestUIAnswers(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	if got := s.answers(t); got != "layout=Two screens=Wide+Narrow colors=- day=-" {
 		t.Errorf("answered %s", got)
 	}
-	b.eval("[...document.querySelectorAll('#answer-colors button')].find((e) => e.textContent === 'OK').click()")
+	b.pressIn("answer-colors", "OK")
 	b.until("the OK", "document.querySelector('#answer-colors').dataset.answered === 'true'")
-	b.eval("[...document.querySelectorAll('#answer-colors button')].find((e) => e.textContent === 'Clear').click()")
+	b.untilFocus("OK", "answer-colors")
+	b.pressIn("answer-colors", "Clear")
 	b.until("the OK cleared", "document.querySelector('#answer-colors').dataset.answered === 'false'")
+	b.untilFocus("Clear", "answer-colors")
 	b.until("the words read out", "document.getElementById('answers-said').textContent === 'Cleared.'")
 	if got := s.answers(t); got != "layout=Two screens=Wide+Narrow colors=- day=-" {
 		t.Errorf("after OK and Clear %s", got)
 	}
 
 	// Show in page brings the question into sight in the page, the focus left in the pane
-	b.eval("[...document.querySelectorAll('#answer-colors button')].find((e) => e.textContent === 'Show in page').focus()")
-	b.eval("document.activeElement.click()")
+	b.pressIn("answer-colors", "Show in page")
 	b.untilInFrame("the question in sight", "Math.abs(document.getElementById('ask:colors').getBoundingClientRect().top) < 2")
 	if got := b.eval("document.activeElement.textContent"); got != "Show in page" {
 		t.Errorf("the focus went to %q", got)
@@ -224,8 +250,14 @@ func TestUIAnswersOpen(t *testing.T) { //nolint:paralleltest // the browser test
 	b := s.b
 	b.navigate("/a/asks/")
 	b.until("the pane", "document.getElementById('answers') !== null")
+	b.eval("document.getElementById('answers-hide').focus()")
 	b.eval("document.getElementById('answers-hide').click()")
 	b.until("the pane folded", "document.getElementById('answers') === null && document.getElementById('answer-strip') !== null")
+	b.untilFocus("the pane folded", "answer-strip-open")
+	b.eval("document.activeElement.click()")
+	b.untilFocus("the pane opened from the strip", "answers-title")
+	b.eval("document.getElementById('answers-hide').click()")
+	b.until("the pane folded again", "document.getElementById('answers') === null")
 	// The page is laid out anew as wide as the pane leaves it: its buttons move
 	b.until("the page widened", "document.getElementById('frame').getBoundingClientRect().width === document.documentElement.clientWidth")
 	b.untilInFrame("the page widened", "innerWidth === "+b.eval("document.documentElement.clientWidth"))

@@ -529,7 +529,9 @@ func showAsk(drawn bool) string {
 		"at.append(b); }" +
 		"const show = e.data?.askShow;" +
 		"if (typeof show === 'string') window.document.getElementById('ask:' + show)?.scrollIntoView({ block: 'start' });" +
-		"});}"
+		"});" +
+		"if (window.parent !== window) window.addEventListener('pagehide', () => " +
+		"window.parent.postMessage({ askLeft: true, pagePath: location.pathname }, here));}"
 }
 
 // askEvery is how often a page shown asks whether it changed: about as often as the drawing is watched, and set

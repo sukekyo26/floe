@@ -25,6 +25,8 @@ interface FramePageProps {
 export interface FrameAsk {
   served: (mark: ReadMark, post: (data: object) => void) => void;
   open: (id: string) => void;
+  // left is told the page in the iframe is left, for a link's page or another version
+  left: () => void;
 }
 
 // FramePage is the page whole in its iframe, and what the page tells of itself. The iframe is always there, hidden till
@@ -54,6 +56,9 @@ export function FramePage({ at, found, diff, name, keys, onKey, reads = sharedRe
     },
     onAskOpen: (id) => {
       ask?.open(id);
+    },
+    onAskLeft: () => {
+      ask?.left();
     },
   });
   // A fragment written above fires no hashchange, so the two do not echo. No fragment is the empty one, which moves to

@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+
+import { testBoot } from '@/components/test-boot';
+import { createAnswers, type AnswerPage } from '@/features/answers/stores/answers';
+import type { Client } from '@/lib/api-client';
+import type { Kept } from '@/lib/storage';
+
+const page = (version: number): AnswerPage => ({
+  version,
+  questions: [
+    {
+      id: 'q',
+      number: 1,
+      question: 'Q?',
+      options: ['A', 'B'],
+      many: false,
+      recommended: [],
+      shown: { question: 'Q?', options: ['A', 'B'] },
+      answer: null,
+    },
+  ],
+});
+
+// A server answering the reads in turn, the last again once all are given, and every write with write
+function server(reads: (() => Promise<Response>)[], write: () => Promise<Response>): Client {
+  let n = 0;
+  const api = (_url: string, init?: RequestInit) =>
+    init?.method ? write() : (reads[Math.min(n++, reads.length - 1)] ?? json('none', 500))();
+  return { api } as unknown as Client;
+}
+const kept: Kept = { read: () => null, write: () => undefined, remove: () => undefined };
+const json =
+  (v: unknown, status = 200) =>
+  () =>
+    Promise.resolve(new Response(JSON.stringify(v), { status }));
+
+// A write that fails once fail is called
+function failing() {
+  let fail: (err: Error) => void = () => undefined;
+  const write = () =>
+    new Promise<Response>((_ok, no: (err: Error) => void) => {
+      fail = no;
+    });
+  return {
+    write,
+    fail: (err: Error) => {
+      fail(err);
+    },
+  };
+}
+
+describe(createAnswers, () => {
+  it('reads the newer version once a write is refused as of an older one, shown once read again', async () => {
+    expect.assertions(3);
+    testBoot();
+    const a = createAnswers({ kept, client: server([json(page(1)), json(page(2))], json('old', 409)) });
+    await a.load('s');
+    await expect(a.pick('q', [0])).resolves.toBe(false);
+    expect([a.state.get().page?.version, a.state.get().newer?.version]).toStrictEqual([1, 2]);
+    a.reread();
+    expect([a.state.get().page?.version, a.state.get().newer]).toStrictEqual([2, null]);
+  });
+
+  it('drops a failing write of the page left meanwhile, and a read that goes through clears the failing before', async () => {
+    expect.assertions(3);
+    testBoot();
+    const put = failing();
+    const a = createAnswers({ kept, client: server([json(page(1)), json('down', 500), json(page(1))], put.write) });
+    await a.load('s');
+    const write = a.pick('q', [0]);
+    await a.load('t');
+    expect(a.state.get().error).toBe(true);
+    await a.load('t');
+    expect([a.state.get().error, a.state.get().said]).toStrictEqual([false, '']);
+    put.fail(new Error('gone'));
+    await write;
+    expect([a.state.get().slug, a.state.get().error]).toStrictEqual(['t', false]);
+  });
+
+  it('closes the pane over the page for another page', async () => {
+    expect.assertions(2);
+    testBoot();
+    const a = createAnswers({ kept, client: server([json(page(1))], json('', 500)) });
+    await a.load('s');
+    a.up.set(true);
+    await a.load('s');
+    expect(a.up.get()).toBe(true);
+    await a.load('t');
+    expect(a.up.get()).toBe(false);
+  });
+});

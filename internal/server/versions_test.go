@@ -346,7 +346,7 @@ func TestServedScriptNames(t *testing.T) {
 	}{
 		{"/a/d/?raw", []string{
 			"pageOpen:", "pageHash:", "pagePath:", "pageServed:", "pageKey: key", "pageKeysWanted === true",
-			"e.data?.askMarks", "askOpen: id", "e.data?.askShow",
+			"e.data?.askMarks", "askOpen: id", "e.data?.askShow", "askLeft: true",
 		}, nil},
 		{"/a/d/?raw&v=2&from=1&key=" + a.Key, []string{"pageChanged:", "pagePath:"}, []string{"askMarks"}},
 		{"/a/d/?raw&v=2&from=1&key=other", []string{"pageChanged:", "pagePath:"}, []string{"askMarks"}},

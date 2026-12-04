@@ -51,12 +51,12 @@ export interface Answers {
   // pick answers id with the options of indexes picked (none for OK); clear takes its answer away. Both are of the
   // version read, which the server refuses (409) once the page has a newer one: that one is read, to be shown by reread
   pick: (id: string, picked: number[]) => Promise<boolean>;
-  clear: (id: string) => Promise<void>;
+  clear: (id: string) => Promise<boolean>;
   reread: () => void;
   // folded tells whether the pane is folded, kept in the browser (ui.md)
   folded: Store<boolean>;
   fold: (folded: boolean) => void;
-  // up tells whether the pane is open over the page in a narrow window, kept nowhere
+  // up tells whether the pane is open over the page in a narrow window, kept nowhere and closed for another page
   up: Store<boolean>;
 }
 
@@ -73,6 +73,7 @@ export const unanswered = (questions: readonly Question[]): number =>
 export function createAnswers({ client = pageClient, kept = local }: { client?: Client; kept?: Kept } = {}): Answers {
   const state = createStore<AnswersState>(empty);
   const folded = createStore(kept.read(FOLDED) === 'true');
+  const up = createStore(false);
   let turn = 0;
   const base = (slug: string) => `${PAGES_API}/${encodeURIComponent(slug)}/answers`;
 
@@ -84,11 +85,14 @@ export function createAnswers({ client = pageClient, kept = local }: { client?: 
 
   const load = async (slug: string) => {
     const asked = ++turn;
-    if (state.get().slug !== slug) state.set({ ...empty, slug });
+    if (state.get().slug !== slug) {
+      state.set({ ...empty, slug });
+      up.set(false);
+    }
     if (slug === '') return;
     try {
       const page = await read(slug);
-      if (asked === turn) state.set({ ...state.get(), page, newer: null });
+      if (asked === turn) state.set({ ...state.get(), page, newer: null, said: '', error: false });
     } catch (err) {
       if (asked === turn) state.set({ ...state.get(), said: t('ui_answer_read_failed', messageOf(err)), error: true });
     }
@@ -109,7 +113,7 @@ export function createAnswers({ client = pageClient, kept = local }: { client?: 
     try {
       res = await client.api(`${base(slug)}/${encodeURIComponent(id)}${query}`, init);
     } catch (err) {
-      state.set({ ...state.get(), said: t('ui_answer_failed', messageOf(err)), error: true });
+      if (asked === turn) state.set({ ...state.get(), said: t('ui_answer_failed', messageOf(err)), error: true });
       return false;
     }
     if (asked !== turn) return false;
@@ -118,12 +122,14 @@ export function createAnswers({ client = pageClient, kept = local }: { client?: 
         const newer = await read(slug);
         if (asked === turn) state.set({ ...state.get(), newer, said: '', error: false });
       } catch (err) {
-        state.set({ ...state.get(), said: t('ui_answer_read_failed', messageOf(err)), error: true });
+        if (asked === turn)
+          state.set({ ...state.get(), said: t('ui_answer_read_failed', messageOf(err)), error: true });
       }
       return false;
     }
     if (!res.ok) {
-      state.set({ ...state.get(), said: t('ui_answer_failed', await res.text()), error: true });
+      const words = await res.text();
+      if (asked === turn) state.set({ ...state.get(), said: t('ui_answer_failed', words), error: true });
       return false;
     }
     const body = await res.text();
@@ -152,7 +158,7 @@ export function createAnswers({ client = pageClient, kept = local }: { client?: 
     },
     clear: async (id) => {
       const version = state.get().page?.version ?? 0;
-      await write(id, { method: 'DELETE' }, `?version=${String(version)}`, t('ui_answer_cleared'), (q) => ({
+      return write(id, { method: 'DELETE' }, `?version=${String(version)}`, t('ui_answer_cleared'), (q) => ({
         ...q,
         answer: null,
       }));
@@ -162,7 +168,7 @@ export function createAnswers({ client = pageClient, kept = local }: { client?: 
       if (now.newer) state.set({ ...now, page: now.newer, newer: null, said: '', error: false });
     },
     folded,
-    up: createStore(false),
+    up,
     fold: (to) => {
       folded.set(to);
       kept.write(FOLDED, String(to));

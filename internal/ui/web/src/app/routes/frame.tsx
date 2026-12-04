@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Bar } from '@/app/bar';
 import { frameUp } from '@/app/frame-up';
@@ -7,7 +7,8 @@ import { useScreenModals } from '@/app/modals';
 import { BackLink } from '@/components/back-link';
 import { focusOn } from '@/components/focus-places';
 import { AnswerPane } from '@/features/answers/components/answer-pane';
-import { answers, open } from '@/features/answers/stores/answers';
+import { answers } from '@/features/answers/stores/answers';
+import { createAskLink } from '@/features/answers/stores/ask-link';
 import { backWords } from '@/components/back-words';
 import { BarActions } from '@/components/page-actions';
 import { TextLink } from '@/components/text-link';
@@ -119,24 +120,16 @@ export function FrameRoute() {
   useEffect(() => {
     void answers.load(found ? at.slug : '');
   }, [found, at.slug]);
-  const post = useRef<((data: object) => void) | null>(null);
+  const [link] = useState(() => createAskLink(answers));
   const [asked, setAsked] = useState<{ id: string; n: number } | null>(null);
   const ask: FrameAsk = {
     served: (mark, to) => {
-      post.current = null;
-      if (!answerable) return;
-      void (async () => {
-        if (answers.state.get().page?.version !== mark.n) await answers.load(at.slug);
-        const got = answers.state.get().page;
-        if (got?.version !== mark.n) return;
-        post.current = to;
-        const marks = open(got).map((q) => q.id);
-        if (marks.length > 0) to({ askMarks: marks });
-      })();
+      link.served(at.slug, mark, to, answerable);
     },
     open: (id) => {
       setAsked((was) => ({ id, n: (was?.n ?? 0) + 1 }));
     },
+    left: link.left,
   };
 
   const name = (at.file || a?.title) ?? framed;
@@ -192,9 +185,7 @@ export function FrameRoute() {
         answers={answers}
         mode={!found || at.file ? 'none' : answerable ? 'answer' : 'latest'}
         asked={asked}
-        onShow={(id) => {
-          post.current?.({ askShow: id });
-        }}
+        onShow={link.show}
       />
       <DiffView page={diffOf} hidden={!found || !diff} keys={keyNames} onKey={onKey} />
       <NotFound page={a} slug={framed} back={list} hidden={!seeking} />

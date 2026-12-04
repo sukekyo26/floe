@@ -10,7 +10,8 @@ export type PageAction =
   | { kind: 'changed' }
   | { kind: 'hash'; hash: string }
   | { kind: 'served'; mark: ReadMark }
-  | { kind: 'askOpen'; id: string };
+  | { kind: 'askOpen'; id: string }
+  | { kind: 'askLeft' };
 
 // PAGE_KEYS are the keys a page may pass, those that move or open a modal alone (ui.md): none that writes
 export const PAGE_KEYS: ReadonlySet<string> = new Set(['j', 'k', 'h', 'n', 'p', 'd', '?', '/', 'Ctrl+K']);
@@ -41,6 +42,7 @@ interface PageData {
   pageHash?: unknown;
   pageServed?: unknown;
   askOpen?: unknown;
+  askLeft?: unknown;
 }
 const record = <T>(data: unknown): Partial<T> => (typeof data === 'object' && data !== null ? data : {});
 
@@ -86,6 +88,8 @@ export function pageMessage(data: unknown, from: MessageFrom): PageAction[] {
   }
   // A question's button pressed in the page: the pane opens at it, which writes nothing (ui.md)
   if (from.frame === 'whole' && typeof d.askOpen === 'string') actions.push({ kind: 'askOpen', id: d.askOpen });
+  // The page is left: the frame tells the next one nothing until it is served
+  if (from.frame === 'whole' && d.askLeft === true) actions.push({ kind: 'askLeft' });
   const read = record<{ n: unknown; at: unknown }>(d.pageServed);
   if (Number.isInteger(read.n) && typeof read.at === 'string') {
     actions.push({ kind: 'served', mark: { n: read.n as number, at: read.at } });
