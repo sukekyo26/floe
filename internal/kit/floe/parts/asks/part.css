@@ -27,8 +27,12 @@
 :scope .head:has([data-floe-ask-open] button) { flex-wrap: wrap; }
 :scope .head:has([data-floe-ask-open] button) > .title { flex: 1 1 12em; }
 :scope [data-floe-ask-open] button {
+  display: inline-flex; align-items: center; gap: 0.35em;
   padding: 0.15em 0.75em; border: 1px solid var(--tone); border-radius: var(--radius-pill); cursor: pointer;
   background: var(--surface); color: var(--tone); font: inherit; font-size: var(--floe-text-small); font-weight: 700; line-height: 1.5; white-space: nowrap;
 }
+/* The answers' mark before the words, and the soft ground while the frame's pane is open, as the frame's own button */
+:scope [data-floe-ask-open] svg { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+:scope [data-floe-ask-open] button[aria-expanded="true"] { background: var(--tone-soft); }
 :scope [data-floe-ask-open] button:hover, :scope [data-floe-ask-open] button:focus-visible { background: var(--tone); color: var(--on-fill); }
 :scope [data-floe-ask-open] button:focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }

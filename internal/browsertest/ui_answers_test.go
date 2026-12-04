@@ -226,9 +226,9 @@ func TestUIAnswers(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	}
 	submit("layout")
 	submit("screens")
-	// The bar's button counts them, its dot telling one is left
-	if got := b.eval("document.getElementById('answers-show').textContent + ' ' + (document.querySelector('#answers-show [data-testid=unanswered]') !== null)"); got != "Answered 2 / 3 true" {
-		t.Errorf("the bar's button is %q, want Answered 2 / 3 with its dot", got)
+	// The bar's button counts them, of the answers' mark, named with the word answered
+	if got := b.eval("const a = document.getElementById('answers-show'); [a.textContent, a.getAttribute('aria-label'), a.querySelector('svg') !== null].join(' / ')"); got != "Answers 2 / 3 / Answers 2 / 3, 2 answered / true" {
+		t.Errorf("the bar's button is %q, want Answers 2 / 3 with its mark, named with 2 answered", got)
 	}
 	// Picked anew, the answer kept stays until Send
 	press("#answer-layout label:nth-of-type(1)")
@@ -300,6 +300,8 @@ func TestUIAnswersOpen(t *testing.T) { //nolint:paralleltest // the browser test
 	b.eval("document.getElementById('answers-hide').click()")
 	b.until("the pane folded", "document.getElementById('answers') === null && "+shown+" === 'false'")
 	b.untilFocus("the pane folded", "answers-show")
+	// The page's buttons, of the same mark, show the pane folded as the bar's button does
+	b.untilInFrame("the page's buttons folded", "[...document.querySelectorAll('[data-floe-ask-open] > button')].every((b) => b.getAttribute('aria-expanded') === 'false' && b.querySelector('svg'))")
 	if got := b.eval(controls); got != "null" {
 		t.Errorf("the bar's button of the pane folded controls %s, which is not there", got)
 	}
@@ -308,6 +310,7 @@ func TestUIAnswersOpen(t *testing.T) { //nolint:paralleltest // the browser test
 	}
 	b.eval("document.activeElement.click()")
 	b.untilFocus("the pane opened by the bar's button", "answers-title")
+	b.untilInFrame("the page's buttons expanded", "[...document.querySelectorAll('[data-floe-ask-open] > button')].every((b) => b.getAttribute('aria-expanded') === 'true')")
 	b.eval("document.getElementById('answers-show').focus()")
 	b.eval("document.getElementById('answers-show').click()")
 	b.until("the pane folded by the bar's button", "document.getElementById('answers') === null")
@@ -370,8 +373,8 @@ func TestUIAnswersBeside(t *testing.T) { //nolint:paralleltest // the browser te
 	r := b.rect("document.querySelector('#list > li[data-slug=asks]')")
 	b.click(r.X+10, r.Y+r.Height/2)
 	b.until("the button beside the list", "document.getElementById('read-answers') !== null")
-	got := b.eval("const a = document.getElementById('read-answers'); [a.tagName, a.getAttribute('href'), a.getAttribute('aria-label'), a.querySelector('[data-testid=unanswered]') !== null].join(' / ')")
-	if want := "A / /a/asks/ / Answered 0 / 3. Answer on the page whole / true"; got != want {
+	got := b.eval("const a = document.getElementById('read-answers'); [a.tagName, a.getAttribute('href'), a.getAttribute('aria-label'), a.querySelector('svg') !== null].join(' / ')")
+	if want := "A / /a/asks/ / Answers 0 / 3, 0 answered. Answer on the page whole / true"; got != want {
 		t.Errorf("the button beside the list is %s, want %s", got, want)
 	}
 	r = b.rect("document.getElementById('read-answers')")
@@ -393,7 +396,7 @@ func TestUIAnswersNoButtons(t *testing.T) { //nolint:paralleltest // the browser
 
 	b.navigate("/a/asks/?v=1")
 	b.until("the bar's button to the latest", "document.getElementById('answers-show')?.getAttribute('href') === '/a/asks/' && document.getElementById('answers') === null")
-	if got := b.eval("document.getElementById('answers-show').getAttribute('aria-label')"); got != "Answered 0 / 3. Answer on the latest version" {
+	if got := b.eval("document.getElementById('answers-show').getAttribute('aria-label')"); got != "Answers 0 / 3, 0 answered. Answer on the latest version" {
 		t.Errorf("the link to the latest is named %q", got)
 	}
 	b.untilInFrame("the page", "document.readyState === 'complete'")

@@ -13,6 +13,7 @@ export type MessageKey =
   | 'ui_answer_answered'
   | 'ui_answer_clear'
   | 'ui_answer_cleared'
+  | 'ui_answer_count'
   | 'ui_answer_done'
   | 'ui_answer_failed'
   | 'ui_answer_foot'

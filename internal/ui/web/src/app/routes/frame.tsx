@@ -202,6 +202,7 @@ export function FrameRoute() {
         arrived={arrived}
         asked={asked}
         onShow={link.show}
+        onPane={link.pane}
       />
       <DiffView page={diffOf} hidden={!found || !diff} keys={keyNames} onKey={onKey} />
       <NotFound page={a} slug={framed} back={list} hidden={!seeking} />

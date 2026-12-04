@@ -37,15 +37,16 @@ interface AnswerPaneProps {
   readonly pressed: number;
   // arrived tells the frame was reached by a link that opens the pane (keepOpen): it opens once its questions are read
   readonly arrived: boolean;
-  // onShow brings a question into sight in the page
+  // onShow brings a question into sight in the page; onPane is told whether the pane is open
   readonly onShow: (id: string) => void;
+  readonly onPane: (open: boolean) => void;
 }
 
 // AnswerPane is the pane of a page's questions on the frame's right, outside the page's iframe, which takes its width
 // (--ask), dragged by its edge; in a narrow window it is over the page under the bar. The bar's button (AnswerButton)
 // opens and closes it, and a question the page's button names opens it at its card, which takes the focus. It is shown
 // only for a page that asks something
-export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow }: AnswerPaneProps) {
+export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, onPane }: AnswerPaneProps) {
   const { page, newer, said, error } = useStore(answers.state);
   const side = useStore(answers.pane.side());
   const narrow = useMedia(ONE_COLUMN);
@@ -56,6 +57,9 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow }:
   const beside = there && !narrow && side.open;
   const over = there && narrow && up;
   const width = clampPane(side.width, innerWidth);
+  useEffect(() => {
+    onPane(beside || over);
+  }, [beside, over, onPane]);
   useLayoutEffect(() => {
     document.documentElement.style.setProperty('--ask', `${beside ? width : 0}px`);
   }, [beside, width]);

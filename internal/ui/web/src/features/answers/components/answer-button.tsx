@@ -1,3 +1,4 @@
+import { AnswerIcon } from '@/components/icons';
 import { answered, keepOpen, open, type Answers } from '@/features/answers/stores/answers';
 import { useMedia } from '@/hooks/use-media';
 import { useStore } from '@/hooks/use-store';
@@ -14,10 +15,10 @@ interface AnswerButtonProps {
 }
 
 const LOOK =
-  'me-1 inline-flex h-icon-btn cursor-pointer items-center gap-1.5 rounded-full border border-line bg-panel px-2.5 text-label font-bold whitespace-nowrap text-fg no-underline hover:bg-subtle aria-expanded:border-new aria-expanded:bg-new-soft print:hidden';
+  'me-1 inline-flex h-icon-btn cursor-pointer items-center gap-1.5 rounded-full border border-line bg-panel px-2.5 text-label font-bold whitespace-nowrap text-fg no-underline [&_svg]:size-4 hover:bg-subtle aria-expanded:border-new aria-expanded:bg-new-soft print:hidden';
 
-// AnswerButton is the bar's button of the pane: how many of the page's questions are answered, a dot while some are
-// not. It opens and closes the pane, shown pressed while it is open, or leads to where the pane answers
+// AnswerButton is the bar's button of the pane, of the answers' mark: how many of the page's questions are answered,
+// named with the word answered. It opens and closes the pane, shown pressed while it is open, or leads to where the pane answers
 export function AnswerButton({ answers, id = 'answers-show', to, onPress }: AnswerButtonProps) {
   const { page } = useStore(answers.state);
   const side = useStore(answers.pane.side());
@@ -29,9 +30,7 @@ export function AnswerButton({ answers, id = 'answers-show', to, onPress }: Answ
   const shown = narrow ? up : side.open;
   const words = (
     <>
-      {count < questions.length ? (
-        <span data-testid="unanswered" aria-hidden="true" className="size-1.5 rounded-full bg-new" />
-      ) : null}
+      <AnswerIcon />
       {t('ui_answer_answered', count, questions.length)}
     </>
   );
@@ -58,6 +57,7 @@ export function AnswerButton({ answers, id = 'answers-show', to, onPress }: Answ
       aria-expanded={shown}
       // The pane is in the DOM only while open
       aria-controls={shown ? 'answers' : undefined}
+      aria-label={t('ui_answer_count', count, questions.length)}
       onClick={onPress}
       className={LOOK}
     >
