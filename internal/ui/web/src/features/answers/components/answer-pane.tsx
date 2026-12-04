@@ -64,6 +64,13 @@ export function AnswerPane({ answers, mode, asked, onShow }: AnswerPaneProps) {
     if (narrow) answers.up.set(true);
     else if (folded) answers.fold(false);
   }, [asked, mode, questions, narrow, folded, answers]);
+  // A write refused as of an older version holds the cards: the focus goes to the button that reads the newer one
+  const held = newer !== null;
+  const wasHeld = useRef(held);
+  useEffect(() => {
+    if (held && !wasHeld.current) toFocus.current = 'answers-reread';
+    wasHeld.current = held;
+  }, [held]);
   useEffect(() => {
     const to = toFocus.current === null ? null : document.getElementById(toFocus.current);
     if (!to) return;
@@ -133,6 +140,7 @@ export function AnswerPane({ answers, mode, asked, onShow }: AnswerPaneProps) {
             <Button
               id="answers-reread"
               onClick={() => {
+                toFocus.current = 'answers-title';
                 answers.reread();
               }}
             >

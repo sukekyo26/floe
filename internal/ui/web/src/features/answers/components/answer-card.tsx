@@ -21,7 +21,7 @@ const pickedOf = (q: Question): number[] =>
   q.answer && !q.answer.stale ? q.answer.picked.map((p) => q.options.indexOf(p)).filter((i) => i >= 0) : [];
 
 // AnswerCard is one question in the pane: its options to pick one of or to check, kept once its button is pressed, or
-// OK alone, kept as pressed; a pill once answered, to clear; an answer to the question as it was, to answer again. The
+// OK alone, kept as pressed; a pill by the question once answered, to clear; an answer to the question as it was, to answer again. The
 // question's and options' words are text, never HTML. A press that takes its button away or disables it leaves the
 // focus on the card, not on the page's body
 export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps) {
@@ -58,17 +58,25 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
       className="rounded-menu border border-line bg-panel p-3 focus-visible:outline-2 focus-visible:outline-new"
     >
       <fieldset disabled={held} className="m-0 grid min-w-0 gap-2 border-0 p-0">
-        <legend id={legend} className="mb-2 p-0 text-small font-bold text-fg">
-          <span className="me-1 font-mono text-new">Q{q.number}</span>
-          {q.shown.question}
+        {/* The legend holds the pill of the answer, so that whether the question is answered is read with it */}
+        <legend id={legend} className="mb-1 flex w-full flex-wrap items-start gap-x-2 gap-y-1.5 p-0">
+          <span className="min-w-[12em] flex-1 text-small font-bold text-fg">
+            <span className="me-1 font-mono text-new">Q{q.number}</span>
+            {q.shown.question}
+          </span>
+          {answered ? (
+            <span data-done className="flex-none rounded-full bg-good-soft px-2 text-label font-bold text-good-ink">
+              {t('ui_answer_done')}
+            </span>
+          ) : null}
+          {q.answer?.stale ? (
+            <span data-stale-note className="rounded-small bg-chg-soft px-2.5 py-1.5 text-small text-chg">
+              {q.answer.picked.length === 0
+                ? t('ui_answer_stale_ok', q.answer.version)
+                : t('ui_answer_stale', q.answer.version, q.answer.picked.join(' / '))}
+            </span>
+          ) : null}
         </legend>
-        {q.answer?.stale ? (
-          <p className="m-0 rounded-small bg-chg-soft px-2.5 py-1.5 text-small text-chg">
-            {q.answer.picked.length === 0
-              ? t('ui_answer_stale_ok', q.answer.version)
-              : t('ui_answer_stale', q.answer.version, q.answer.picked.join(' / '))}
-          </p>
-        ) : null}
         {q.options.map((option, i) => {
           const shown = q.shown.options[i] ?? option;
           const recommended = q.recommended.includes(option);
@@ -101,42 +109,36 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
             </label>
           );
         })}
-        <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">
-          {q.options.length === 0 && !answered ? (
-            <Button
-              kind="primary"
-              onClick={() => {
-                press('ok', async () => {
-                  if (await onPick([])) settle();
-                });
-              }}
-            >
-              {t('ui_answer_ok')}
-            </Button>
-          ) : null}
-          {q.options.length > 0 ? (
-            <Button
-              kind="primary"
-              disabled={!changed}
-              onClick={() => {
-                press(checked.join(','), async () => {
-                  if (!(await onPick(checked))) return;
-                  setChecks(null);
-                  settle();
-                });
-              }}
-            >
-              {t('ui_answer_send')}
-            </Button>
-          ) : null}
-          {answered ? (
-            <span data-sent className="rounded-full bg-good-soft px-2 text-label font-bold text-good-ink">
-              {t('ui_answer_sent')}
-            </span>
-          ) : changed ? null : (
-            <span className="text-small text-muted">{t('ui_answer_none')}</span>
-          )}
-          <span className="ms-auto flex items-center gap-3">
+        {/* The buttons stay together; Show in page alone goes to the next line where they do not fit */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="flex items-center gap-2">
+            {q.options.length === 0 && !answered ? (
+              <Button
+                kind="primary"
+                onClick={() => {
+                  press('ok', async () => {
+                    if (await onPick([])) settle();
+                  });
+                }}
+              >
+                {t('ui_answer_ok')}
+              </Button>
+            ) : null}
+            {q.options.length > 0 ? (
+              <Button
+                kind="primary"
+                disabled={!changed}
+                onClick={() => {
+                  press(checked.join(','), async () => {
+                    if (!(await onPick(checked))) return;
+                    setChecks(null);
+                    settle();
+                  });
+                }}
+              >
+                {t('ui_answer_send')}
+              </Button>
+            ) : null}
             {answered ? (
               <Button
                 onClick={() => {
@@ -148,12 +150,12 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
                 {t('ui_answer_clear')}
               </Button>
             ) : null}
-            {onShow ? (
-              <button type="button" onClick={onShow} className={`cursor-pointer text-small text-fg ${LINK_LOOK}`}>
-                {t('ui_answer_show')}
-              </button>
-            ) : null}
           </span>
+          {onShow ? (
+            <button type="button" onClick={onShow} className={`ms-auto cursor-pointer text-small text-fg ${LINK_LOOK}`}>
+              {t('ui_answer_show')}
+            </button>
+          ) : null}
         </div>
       </fieldset>
     </section>

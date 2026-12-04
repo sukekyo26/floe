@@ -512,6 +512,9 @@ func tellKeys(drawn, diff bool) string {
 // button. It reads no answer and writes none: the frame's pane does.
 // LIMIT: the page's own script can make a button of its own and tell askOpen; the frame does no more than open its
 // pane at a question it shows.
+// It tells the frame the page is left (askLeft), not when the frame is kept with it (bfcache), which the frame does
+// not tell the page again. LIMIT: the page's own script can stop askLeft and move the frame to another site, which is
+// then told askMarks and askShow: the ids of the page's own questions alone.
 func showAsk(drawn bool) string {
 	if !drawn {
 		return ""
@@ -530,8 +533,8 @@ func showAsk(drawn bool) string {
 		"const show = e.data?.askShow;" +
 		"if (typeof show === 'string') window.document.getElementById('ask:' + show)?.scrollIntoView({ block: 'start' });" +
 		"});" +
-		"if (window.parent !== window) window.addEventListener('pagehide', () => " +
-		"window.parent.postMessage({ askLeft: true, pagePath: location.pathname }, here));}"
+		"if (window.parent !== window) window.addEventListener('pagehide', (e) => { if (!e.persisted) " +
+		"window.parent.postMessage({ askLeft: true, pagePath: location.pathname }, here); });}"
 }
 
 // askEvery is how often a page shown asks whether it changed: about as often as the drawing is watched, and set

@@ -128,6 +128,20 @@ func (b *browser) pressIn(id, words string) {
 	b.eval("(() => { const e = [...document.querySelectorAll('#" + id + " button')].find((e) => e.textContent === '" + words + "'); e.focus(); e.click(); })()")
 }
 
+// refuseAnswers makes the server refuse every write of an answer as of an older version (409), until the returned
+// func is called: what a publish between the pane's read and a press does.
+func (b *browser) refuseAnswers() func() {
+	b.t.Helper()
+
+	b.eval(`(() => {
+		const f = window.fetch;
+		window.fetch = (url, init) => init?.method && String(url).includes('/answers/') && window.refusing !== false
+			? Promise.resolve(new Response('{}', { status: 409 }))
+			: f(url, init);
+	})()`)
+	return func() { b.eval("window.refusing = false") }
+}
+
 // pressAsk clicks the button of the question id in the page in the frame, as a mouse does.
 func (b *browser) pressAsk(id string) {
 	b.t.Helper()
@@ -198,7 +212,7 @@ func TestUIAnswers(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	submit := func(id string) {
 		b.pressIn("answer-"+id, "Send")
 		b.until(id+" kept", "document.querySelector('#answer-"+id+"').dataset.answered === 'true' && !document.querySelector('#answer-"+id+"').dataset.changed")
-		if got := b.eval("document.querySelector('#answer-" + id + " [data-sent]')?.textContent"); got != "Sent" {
+		if got := b.eval("document.querySelector('#answer-" + id + " [data-done]')?.textContent"); got != "Answered" {
 			t.Errorf("%s answered shows %q", id, got)
 		}
 		b.untilFocus("Send of "+id, "answer-"+id)
@@ -235,6 +249,17 @@ func TestUIAnswers(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	if got := b.eval("document.activeElement.textContent"); got != "Show in page" {
 		t.Errorf("the focus went to %q", got)
 	}
+
+	// A write refused as of an older version holds the cards: the focus goes to the button that reads the newer one, and
+	// from it to the pane's title
+	stop := b.refuseAnswers()
+	b.pressIn("answer-layout", "Send")
+	b.until("the newer version told", "document.getElementById('answers-newer') !== null")
+	b.untilFocus("a write refused", "answers-reread")
+	b.eval("document.activeElement.click()")
+	b.until("the newer version read", "document.getElementById('answers-newer') === null")
+	b.untilFocus("the newer version read", "answers-title")
+	stop()
 
 	s.floe(t, "publish", s.write(t, "asks.yaml", strings.Replace(answersPage, "[One, Two]", "[One, Two, Three]", 1)), "--slug", "asks")
 	b.until("the pane read again", "document.querySelector('#answer-layout').dataset.stale === 'true'")

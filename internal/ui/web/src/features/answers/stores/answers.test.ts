@@ -77,6 +77,35 @@ describe(createAnswers, () => {
     expect([a.state.get().slug, a.state.get().error]).toStrictEqual(['t', false]);
   });
 
+  it('says a write refused, and nothing of one refused for a page left meanwhile', async () => {
+    expect.assertions(2);
+    testBoot();
+    // The refusal's words come once said is called, as a slow body does
+    let say: () => void = () => undefined;
+    const body = new ReadableStream<Uint8Array>({
+      start: (c) => {
+        say = () => {
+          c.enqueue(new TextEncoder().encode('bad pick'));
+          c.close();
+        };
+      },
+    });
+    const put = () => Promise.resolve(new Response(body, { status: 400 }));
+    const a = createAnswers({ kept, client: server([json(page(1))], json('bad pick', 400)) });
+    await a.load('s');
+    await a.pick('q', [0]);
+    expect([a.state.get().error, a.state.get().said.includes('bad pick')]).toStrictEqual([true, true]);
+    const b = createAnswers({ kept, client: server([json(page(1))], put) });
+    await b.load('s');
+    const write = b.pick('q', [0]);
+    // The write reads the refusal's words when the page is left
+    await new Promise((next) => setTimeout(next, 0));
+    await b.load('t');
+    say();
+    await write;
+    expect([b.state.get().slug, b.state.get().error]).toStrictEqual(['t', false]);
+  });
+
   it('closes the pane over the page for another page', async () => {
     expect.assertions(2);
     testBoot();
