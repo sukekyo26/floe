@@ -23,6 +23,9 @@
 /* The button floe's script makes in the placeholder of a question to answer, in the management page's frame alone:
    round, framed in the accent and filled when pointed at, so that it reads as one to press */
 :scope [data-floe-ask-open] { flex: none; }
+/* Where the question is narrow, the button goes under it rather than squeeze it */
+:scope .head:has([data-floe-ask-open] button) { flex-wrap: wrap; }
+:scope .head:has([data-floe-ask-open] button) > .title { flex: 1 1 12em; }
 :scope [data-floe-ask-open] button {
   padding: 0.15em 0.75em; border: 1px solid var(--tone); border-radius: var(--radius-pill); cursor: pointer;
   background: var(--surface); color: var(--tone); font: inherit; font-size: var(--floe-text-small); font-weight: 700; line-height: 1.5; white-space: nowrap;
