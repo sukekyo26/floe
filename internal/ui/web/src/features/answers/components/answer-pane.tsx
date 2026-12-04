@@ -47,19 +47,23 @@ export function AnswerPane({ answers, mode, asked, onShow }: AnswerPaneProps) {
     },
     [],
   );
-  // A question asked for opens the pane and takes the focus at its card, once drawn
+  // A question asked for opens the pane, and its card takes the focus once drawn: the next draw when the pane was folded
   const done = useRef(0);
+  const toFocus = useRef<string | null>(null);
   useEffect(() => {
     if (!asked || asked.n === done.current || !questions.some((q) => q.id === asked.id)) return;
     done.current = asked.n;
+    toFocus.current = asked.id;
     if (narrow) answers.up.set(true);
     else if (folded) answers.fold(false);
-    requestAnimationFrame(() => {
-      const card = document.getElementById(`answer-${asked.id}`);
-      card?.scrollIntoView({ block: 'nearest' });
-      card?.focus();
-    });
   }, [asked, questions, narrow, folded, answers]);
+  useEffect(() => {
+    const card = toFocus.current === null ? null : document.getElementById(`answer-${toFocus.current}`);
+    if (!card) return;
+    toFocus.current = null;
+    card.scrollIntoView({ block: 'nearest' });
+    card.focus();
+  });
   if (mode === 'latest' && questions.length > 0)
     return (
       <p id="answers-latest" className="m-0 border-t border-line bg-panel px-4 py-2 text-small text-muted print:hidden">

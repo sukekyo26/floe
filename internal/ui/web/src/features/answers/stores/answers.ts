@@ -50,7 +50,7 @@ export interface Answers {
   seen: (slug: string, n: number) => Promise<void>;
   // pick answers id with the options of indexes picked (none for OK); clear takes its answer away. Both are of the
   // version read, which the server refuses (409) once the page has a newer one: that one is read, to be shown by reread
-  pick: (id: string, picked: number[]) => Promise<void>;
+  pick: (id: string, picked: number[]) => Promise<boolean>;
   clear: (id: string) => Promise<void>;
   reread: () => void;
   // folded tells whether the pane is folded, kept in the browser (ui.md)
@@ -101,18 +101,18 @@ export function createAnswers({ client = pageClient, kept = local }: { client?: 
     query: string,
     done: string,
     after: (q: Question, body: string) => Question,
-  ) => {
+  ): Promise<boolean> => {
     const { slug, page } = state.get();
-    if (!page) return;
+    if (!page) return false;
     const asked = turn;
     let res: Response;
     try {
       res = await client.api(`${base(slug)}/${encodeURIComponent(id)}${query}`, init);
     } catch (err) {
       state.set({ ...state.get(), said: t('ui_answer_failed', messageOf(err)), error: true });
-      return;
+      return false;
     }
-    if (asked !== turn) return;
+    if (asked !== turn) return false;
     if (res.status === 409) {
       try {
         const newer = await read(slug);
@@ -120,17 +120,18 @@ export function createAnswers({ client = pageClient, kept = local }: { client?: 
       } catch (err) {
         state.set({ ...state.get(), said: t('ui_answer_read_failed', messageOf(err)), error: true });
       }
-      return;
+      return false;
     }
     if (!res.ok) {
       state.set({ ...state.get(), said: t('ui_answer_failed', await res.text()), error: true });
-      return;
+      return false;
     }
     const body = await res.text();
     const now = state.get();
-    if (!now.page || asked !== turn) return;
+    if (!now.page || asked !== turn) return false;
     const questions = now.page.questions.map((q) => (q.id === id ? after(q, body) : q));
     state.set({ ...now, page: { ...now.page, questions }, said: done, error: false });
+    return true;
   };
 
   return {
@@ -141,7 +142,7 @@ export function createAnswers({ client = pageClient, kept = local }: { client?: 
     },
     pick: async (id, picked) => {
       const version = state.get().page?.version ?? 0;
-      await write(
+      return write(
         id,
         { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ picked, version }) },
         '',

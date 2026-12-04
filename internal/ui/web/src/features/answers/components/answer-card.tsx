@@ -10,7 +10,7 @@ interface AnswerCardProps {
   readonly q: Question;
   // held: the page has a newer version than the one read, answered once it is read again
   readonly held: boolean;
-  readonly onPick: (picked: number[]) => Promise<void>;
+  readonly onPick: (picked: number[]) => Promise<boolean>;
   readonly onClear: () => Promise<void>;
   // onShow brings the question into sight in the page; left out where the page is not beside
   readonly onShow?: (() => void) | undefined;
@@ -20,8 +20,8 @@ interface AnswerCardProps {
 const pickedOf = (q: Question): number[] =>
   q.answer && !q.answer.stale ? q.answer.picked.map((p) => q.options.indexOf(p)).filter((i) => i >= 0) : [];
 
-// AnswerCard is one question in the pane: its options to pick one of (picked as pressed), to check and send, or OK
-// alone; what was answered and when, to clear; an answer to the question as it was, to answer again. The question's and
+// AnswerCard is one question in the pane: its options to pick one of or to check, kept once its button is pressed, or
+// OK alone, kept as pressed; what was answered and when, to clear; an answer to the question as it was, to answer again. The question's and
 // options' words are text, never HTML
 export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps) {
   const sent = pickedOf(q);
@@ -31,9 +31,11 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
     void pressOnce(`answer:${q.id}`, to, act);
   };
   const choose = (i: number) => {
-    const next = checked.includes(i) ? checked.filter((x) => x !== i) : [...checked, i].sort((a, b) => a - b);
-    setChecks(next);
+    if (!q.many) setChecks([i]);
+    else setChecks(checked.includes(i) ? checked.filter((x) => x !== i) : [...checked, i].sort((a, b) => a - b));
   };
+  // What is picked and not sent yet: the button saves it, and the answer kept stays till then
+  const changed = checked.length > 0 && checked.join(',') !== sent.join(',');
   const legend = `ask-${q.id}-q`;
   const answered = q.answer && !q.answer.stale ? q.answer : null;
   const row =
@@ -43,6 +45,7 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
       id={`answer-${q.id}`}
       data-ask={q.id}
       data-answered={answered ? 'true' : 'false'}
+      data-changed={changed ? 'true' : undefined}
       data-stale={q.answer?.stale ? 'true' : undefined}
       aria-labelledby={legend}
       tabIndex={-1}
@@ -77,9 +80,9 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
                 <input
                   type="radio"
                   name={`ask-${q.id}`}
-                  checked={sent.includes(i)}
+                  checked={checked.includes(i)}
                   onChange={() => {
-                    press(String(i), () => onPick([i]));
+                    choose(i);
                   }}
                 />
               )}
@@ -97,26 +100,30 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
             <Button
               kind="primary"
               onClick={() => {
-                press('ok', () => onPick([]));
+                press('ok', async () => {
+                  await onPick([]);
+                });
               }}
             >
               {t('ui_answer_ok')}
             </Button>
           ) : null}
-          {q.many ? (
+          {q.options.length > 0 ? (
             <Button
               kind="primary"
+              disabled={!changed}
               onClick={() => {
                 press(checked.join(','), async () => {
-                  await onPick(checked);
-                  setChecks(null);
+                  if (await onPick(checked)) setChecks(null);
                 });
               }}
             >
               {t('ui_answer_send')}
             </Button>
           ) : null}
-          {answered ? (
+          {changed ? (
+            <span className="text-small text-chg">{t('ui_answer_unsaved')}</span>
+          ) : answered ? (
             <span className="text-small text-good">
               ✓ {t(q.options.length === 0 ? 'ui_answer_ok_done' : 'ui_answer_done', fmt(answered.at))}
             </span>

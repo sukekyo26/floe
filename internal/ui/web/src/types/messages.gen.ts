@@ -34,6 +34,7 @@ export type MessageKey =
   | 'ui_answer_strip'
   | 'ui_answer_strip_go'
   | 'ui_answer_title'
+  | 'ui_answer_unsaved'
   | 'ui_archive'
   | 'ui_archive_bulk_done'
   | 'ui_archive_bulk_failed'

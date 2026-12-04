@@ -19,7 +19,7 @@ const question = (change: Partial<Question> = {}): Question => ({
 const card = (q: Question) => {
   testBoot();
   return renderToString(
-    <AnswerCard q={q} held={false} onPick={() => Promise.resolve()} onClear={() => Promise.resolve()} />,
+    <AnswerCard q={q} held={false} onPick={() => Promise.resolve(true)} onClear={() => Promise.resolve()} />,
   );
 };
 
