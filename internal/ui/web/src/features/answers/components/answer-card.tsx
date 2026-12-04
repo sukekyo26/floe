@@ -55,7 +55,7 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
       data-stale={q.answer?.stale ? 'true' : undefined}
       aria-labelledby={legend}
       tabIndex={-1}
-      className="rounded-menu border border-line bg-panel p-3 focus-visible:outline-2 focus-visible:outline-new"
+      className="scroll-mt-3 rounded-menu border border-line bg-panel p-3 transition-[border-color,box-shadow] duration-500 focus-visible:outline-2 focus-visible:outline-new data-lit:border-new data-lit:ring-2 data-lit:ring-new"
     >
       <fieldset disabled={held} className="m-0 grid min-w-0 gap-2 border-0 p-0">
         {/* The legend holds the pill of the answer, so that whether the question is answered is read with it */}

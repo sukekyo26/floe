@@ -13,6 +13,20 @@ import { useWindowWidth } from '@/hooks/use-window-width';
 import { ONE_COLUMN } from '@/lib/platform';
 import { t } from '@/lib/t';
 
+// roomUnder pads the foot of the card's scrolled box by what the card lacks under it to come to the box's top, which a
+// card near the end would not; the pad stays till the pane closes
+function roomUnder(card: HTMLElement): void {
+  const box = card.parentElement;
+  const last = box?.lastElementChild;
+  if (!box || !last) return;
+  box.style.paddingBottom = '';
+  const pad = box.clientHeight - (last.getBoundingClientRect().bottom - card.getBoundingClientRect().top);
+  if (pad > parseFloat(getComputedStyle(box).paddingBottom)) box.style.paddingBottom = `${String(pad)}px`;
+}
+
+// How long a card asked for stays lit
+const LIT_MS = 1500;
+
 interface AnswerPaneProps {
   readonly answers: Answers;
   // answer: the page whole of the latest version is in the frame, which the pane answers
@@ -92,12 +106,26 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow }:
     if (held && !wasHeld.current) toFocus.current = 'answers-reread';
     wasHeld.current = held;
   }, [held]);
+  // A question's card asked for comes to the pane's top, where it is lit a moment, to tell which one it is
+  const unlit = useRef<(() => void) | null>(null);
   useEffect(() => {
     const to = toFocus.current === null ? null : document.getElementById(toFocus.current);
     if (!to) return;
     toFocus.current = null;
-    to.scrollIntoView({ block: 'nearest' });
-    to.focus();
+    const card = to.dataset['ask'] !== undefined;
+    if (card) roomUnder(to);
+    to.scrollIntoView({ block: card ? 'start' : 'nearest' });
+    to.focus({ preventScroll: true });
+    if (!card) return;
+    unlit.current?.();
+    to.dataset['lit'] = 'true';
+    const timer = setTimeout(() => {
+      delete to.dataset['lit'];
+    }, LIT_MS);
+    unlit.current = () => {
+      clearTimeout(timer);
+      delete to.dataset['lit'];
+    };
   });
   const close = () => {
     toFocus.current = 'answers-show';
