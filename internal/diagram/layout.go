@@ -148,6 +148,12 @@ type layout struct {
 	// Labels placed by their region that had none of it in the canvas, told sticking out by checkPlacement, once
 	// the canvas is known, as spanning the box of where the circles of the region all are.
 	strays []rect
+	// The trees and graphs (by laidBy) that a mistake told involves, by a thing of theirs or by sticking out: a spec
+	// drawn again with one moved is clear of mistakes of it when it is not here (tellMeets).
+	met map[string]bool
+	// The mistakes of two trees or graphs told at the one written later in laidKeys' words, which the final check
+	// tells in one line for each that a move written makes clear (tellMeets).
+	meets []meet
 }
 
 func (l *layout) problem(at, key string, args ...any) {
@@ -244,6 +250,7 @@ func blankLayout(s *spec, opts Options) *layout {
 		shares: nil, rules: nil, loose: nil, straightened: 0,
 		areaEls: nil, gridEls: nil, edgeEls: nil, boxEls: nil, labelEls: nil, markers: nil, iconDefs: nil,
 		iconIDs: map[string]int{}, stacks: nil, w: written(s.Width), h: written(s.Height), strays: nil, final: false,
+		met: nil, meets: nil,
 	}
 }
 
