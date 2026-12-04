@@ -33,8 +33,8 @@ const meetTries = 12
 // LIMIT: an edge written by hand may end at a tree's node and moves with it; that edge meeting a part written by hand
 // or sticking out once moved is no mistake of the tree (none of its things), so the move passes. Check the edges that
 // end at what moves if writers come to meet that.
-// LIMIT: each x or y tried draws the whole spec again: 20 trees of 6 nodes each meeting the next are told in 1.5 s,
-// 0.13 s with no move tried. Draw only what stands near if that comes to matter.
+// LIMIT: each x or y tried draws the whole spec again: 20 graphs of 6 boxes in a group, each meeting the next, are told
+// in 2.2 s, 0.13 s with no move tried (20 trees of 6 nodes: 1.5 s). Draw only what stands near if that comes to matter.
 func (l *layout) tellMeets() {
 	if len(l.meets) == 0 {
 		return
