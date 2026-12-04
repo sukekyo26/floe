@@ -118,3 +118,26 @@ func TestAskedInPageOrder(t *testing.T) {
 		t.Errorf("%s, want %s", told(err), want)
 	}
 }
+
+// A question to answer has an empty placeholder for the button the management page's frame has floe's script make, its
+// words the page's language's: a page drawn (render, a download) holds no button. A question decided and one without an
+// id have none.
+func TestAskPlaceholder(t *testing.T) {
+	t.Parallel()
+
+	for lang, words := range map[string]string{"en": "Answer in the side pane →", "ja": "右の欄で答える →"} {
+		src := "template: report\nlang: " + lang + "\ntitle: x\nsections:\n  - parts:\n      - asks:\n" +
+			"          - {id: copy, question: Copy?, options: [A, B]}\n" +
+			"          - {id: day, question: Day?, decided: Sunday}\n" +
+			"          - {question: No id?}\n"
+		page, _, err := tmpl.Draw(floeKit(t), "r.yaml", []byte(src), tmpl.Options{})
+		if err != nil {
+			t.Fatal(told(err))
+		}
+		got := string(page)
+		want := `<span data-floe-ask-open="copy" data-floe-ask-label="` + words + `" data-floe-tone="accent"></span>`
+		if !strings.Contains(got, want) || strings.Count(got, "data-floe-ask-open=") != 1 || strings.Contains(got, "<button") {
+			t.Errorf("%s: placeholders of\n%s", lang, got)
+		}
+	}
+}

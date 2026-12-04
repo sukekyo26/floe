@@ -1,0 +1,147 @@
+import { useState } from 'react';
+
+import { Button } from '@/components/button';
+import type { Question } from '@/features/answers/stores/answers';
+import { t } from '@/lib/t';
+import { fmt } from '@/lib/time';
+import { pressOnce } from '@/stores/press-once';
+
+interface AnswerCardProps {
+  readonly q: Question;
+  // held: the page has a newer version than the one read, answered once it is read again
+  readonly held: boolean;
+  readonly onPick: (picked: number[]) => Promise<void>;
+  readonly onClear: () => Promise<void>;
+  // onShow brings the question into sight in the page; left out where the page is not beside
+  readonly onShow?: (() => void) | undefined;
+}
+
+// picked is the indexes of the options an answer picked, of the question as it is (none for one stale)
+const pickedOf = (q: Question): number[] =>
+  q.answer && !q.answer.stale ? q.answer.picked.map((p) => q.options.indexOf(p)).filter((i) => i >= 0) : [];
+
+// AnswerCard is one question in the pane: its options to pick one of (picked as pressed), to check and send, or OK
+// alone; what was answered and when, to clear; an answer to the question as it was, to answer again. The question's and
+// options' words are text, never HTML
+export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps) {
+  const sent = pickedOf(q);
+  const [checks, setChecks] = useState<number[] | null>(null);
+  const checked = checks ?? sent;
+  const press = (to: string, act: () => Promise<void>) => {
+    void pressOnce(`answer:${q.id}`, to, act);
+  };
+  const choose = (i: number) => {
+    const next = checked.includes(i) ? checked.filter((x) => x !== i) : [...checked, i].sort((a, b) => a - b);
+    setChecks(next);
+  };
+  const legend = `ask-${q.id}-q`;
+  const answered = q.answer && !q.answer.stale ? q.answer : null;
+  const row =
+    'flex cursor-pointer items-center gap-2 rounded-small border px-2.5 py-1.5 text-small has-checked:border-new has-checked:bg-new-soft has-disabled:cursor-progress';
+  return (
+    <section
+      id={`answer-${q.id}`}
+      data-ask={q.id}
+      data-answered={answered ? 'true' : 'false'}
+      data-stale={q.answer?.stale ? 'true' : undefined}
+      aria-labelledby={legend}
+      tabIndex={-1}
+      className="rounded-menu border border-line bg-panel p-3 focus-visible:outline-2 focus-visible:outline-new"
+    >
+      <fieldset disabled={held} className="m-0 grid min-w-0 gap-2 border-0 p-0">
+        <legend id={legend} className="mb-2 p-0 text-small font-bold text-fg">
+          <span className="me-1 font-mono text-new">Q{q.number}</span>
+          {q.shown.question}
+        </legend>
+        {q.answer?.stale ? (
+          <p className="m-0 rounded-small bg-chg-soft px-2.5 py-1.5 text-small text-chg">
+            {q.answer.picked.length === 0
+              ? t('ui_answer_stale_ok', q.answer.version)
+              : t('ui_answer_stale', q.answer.version, q.answer.picked.join(' / '))}
+          </p>
+        ) : null}
+        {q.options.map((option, i) => {
+          const shown = q.shown.options[i] ?? option;
+          const recommended = q.recommended.includes(option);
+          return (
+            <label key={option} className={`${row} border-line`}>
+              {q.many ? (
+                <input
+                  type="checkbox"
+                  checked={checked.includes(i)}
+                  onChange={() => {
+                    choose(i);
+                  }}
+                />
+              ) : (
+                <input
+                  type="radio"
+                  name={`ask-${q.id}`}
+                  checked={sent.includes(i)}
+                  onChange={() => {
+                    press(String(i), () => onPick([i]));
+                  }}
+                />
+              )}
+              <span className="min-w-0 flex-1 wrap-anywhere">{shown}</span>
+              {recommended ? (
+                <span className="flex-none rounded-full bg-subtle px-1.5 text-label text-muted">
+                  {t('ui_answer_recommended')}
+                </span>
+              ) : null}
+            </label>
+          );
+        })}
+        <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">
+          {q.options.length === 0 && !answered ? (
+            <Button
+              kind="primary"
+              onClick={() => {
+                press('ok', () => onPick([]));
+              }}
+            >
+              {t('ui_answer_ok')}
+            </Button>
+          ) : null}
+          {q.many ? (
+            <Button
+              kind="primary"
+              onClick={() => {
+                press(checked.join(','), async () => {
+                  await onPick(checked);
+                  setChecks(null);
+                });
+              }}
+            >
+              {t('ui_answer_send')}
+            </Button>
+          ) : null}
+          {answered ? (
+            <span className="text-small text-good">
+              ✓ {t(q.options.length === 0 ? 'ui_answer_ok_done' : 'ui_answer_done', fmt(answered.at))}
+            </span>
+          ) : (
+            <span className="text-small text-muted">{t('ui_answer_none')}</span>
+          )}
+          <span className="ms-auto flex gap-1">
+            {answered ? (
+              <Button
+                quiet
+                onClick={() => {
+                  press('clear', onClear);
+                }}
+              >
+                {t('ui_answer_clear')}
+              </Button>
+            ) : null}
+            {onShow ? (
+              <Button quiet onClick={onShow}>
+                {t('ui_answer_show')}
+              </Button>
+            ) : null}
+          </span>
+        </div>
+      </fieldset>
+    </section>
+  );
+}

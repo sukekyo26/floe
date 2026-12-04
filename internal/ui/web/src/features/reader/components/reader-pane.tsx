@@ -8,7 +8,7 @@ import { pageReads as sharedReads, type PageReads } from '@/features/reader/stor
 import { t } from '@/lib/t';
 import { pageNote as sharedNote, type PageNote as Notes } from '@/stores/page-note';
 import type { OpenAt } from '@/stores/open-page';
-import type { Page } from '@/types/page';
+import type { Page, ReadMark } from '@/types/page';
 import { pageHref, rawHref } from '@/utils/page-urls';
 
 interface ReaderPaneProps {
@@ -30,6 +30,9 @@ interface ReaderPaneProps {
   readonly onTitle?: () => void;
   readonly reads?: PageReads;
   readonly note?: Notes;
+  // asks is the line of the page's questions (BesideAnswers), onServed told of the page served
+  readonly asks?: ReactNode;
+  readonly onServed?: (slug: string, mark: ReadMark) => void;
 }
 
 // ReaderPane is the page open beside the list: its head, its tags, and the page in an iframe loaded in place of its
@@ -48,6 +51,8 @@ export function ReaderPane({
   onTitle,
   reads = sharedReads,
   note = sharedNote,
+  asks = null,
+  onServed,
 }: ReaderPaneProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const open = a !== null && at !== null && !a.missing;
@@ -62,6 +67,7 @@ export function ReaderPane({
     onKey,
     onServed: (mark) => {
       if (at) void reads.served(at.slug, mark, unreadFocus);
+      if (at) onServed?.(at.slug, mark);
     },
   });
   // A folder's file open is named by its file, any other page by its title
@@ -93,6 +99,7 @@ export function ReaderPane({
       {tags}
       {versionNote}
       <PageNote slug={at?.slug} note={note} {...(onTitle ? { onGo: onTitle } : {})} />
+      {asks}
       {/* No sandbox attribute: the server sandboxes the page by its header, and allow lets its copy and
           fullscreen buttons work */}
       {/* oxlint-disable-next-line react/iframe-missing-sandbox -- sandboxed by the server's header */}

@@ -327,7 +327,8 @@ func TestDiffInPageTheme(t *testing.T) {
 // What the script floe adds to a page it serves tells its frame is told by the page's names, whatever the page is: a stored page's own
 // messages (open, keys, the version served, where it is), a diff's (its versions changed), and the diff of a key no longer the pair's,
 // which is not found. Each is looked for as the key it sends (pageKey: key, not pageKey, which pageKeysWanted holds too). None says
-// artifact, which these were called, whether or not it says the new name too.
+// artifact, which these were called, whether or not it says the new name too. Only a page floe drew shown whole makes the
+// buttons of its questions; a diff's page and the page downloaded do not.
 func TestServedScriptNames(t *testing.T) {
 	t.Parallel()
 
@@ -341,15 +342,25 @@ func TestServedScriptNames(t *testing.T) {
 	for _, c := range []struct {
 		path  string
 		names []string
+		none  []string
 	}{
-		{"/a/d/?raw", []string{"pageOpen:", "pageHash:", "pagePath:", "pageServed:", "pageKey: key", "pageKeysWanted === true"}},
-		{"/a/d/?raw&v=2&from=1&key=" + a.Key, []string{"pageChanged:", "pagePath:"}},
-		{"/a/d/?raw&v=2&from=1&key=other", []string{"pageChanged:", "pagePath:"}},
+		{"/a/d/?raw", []string{
+			"pageOpen:", "pageHash:", "pagePath:", "pageServed:", "pageKey: key", "pageKeysWanted === true",
+			"e.data?.askMarks", "askOpen: id", "e.data?.askShow",
+		}, nil},
+		{"/a/d/?raw&v=2&from=1&key=" + a.Key, []string{"pageChanged:", "pagePath:"}, []string{"askMarks"}},
+		{"/a/d/?raw&v=2&from=1&key=other", []string{"pageChanged:", "pagePath:"}, []string{"askMarks"}},
+		{"/api/pages/d/download", nil, []string{"askMarks", "pageServed"}},
 	} {
 		body := e.do(t, http.MethodGet, c.path, "").Body.String()
 		for _, name := range c.names {
 			if !strings.Contains(body, name) {
 				t.Errorf("%s does not tell %s: %q", c.path, name, body)
+			}
+		}
+		for _, name := range c.none {
+			if strings.Contains(body, name) {
+				t.Errorf("%s tells %s: %q", c.path, name, body)
 			}
 		}
 		if strings.Contains(strings.ToLower(body), "artifact") {

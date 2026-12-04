@@ -291,6 +291,15 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 /* Cards are parts in a card: --floe-room from the question and the lines under them, as between parts, never less
    than the card's gap, so that a theme's shadow on them reaches neither */
 :scope .cards, :scope .cards + * { margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+/* The button floe's script makes in the placeholder of a question to answer, in the management page's frame alone:
+   round, framed in the accent and filled when pointed at, so that it reads as one to press */
+:scope [data-floe-ask-open] { flex: none; }
+:scope [data-floe-ask-open] button {
+  padding: 0.15em 0.75em; border: 1px solid var(--tone); border-radius: var(--radius-pill); cursor: pointer;
+  background: var(--surface); color: var(--tone); font: inherit; font-size: var(--floe-text-small); font-weight: 700; line-height: 1.5; white-space: nowrap;
+}
+:scope [data-floe-ask-open] button:hover, :scope [data-floe-ask-open] button:focus-visible { background: var(--tone); color: var(--on-fill); }
+:scope [data-floe-ask-open] button:focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }
 }
 }
 </style>

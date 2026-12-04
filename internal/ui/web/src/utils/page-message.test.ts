@@ -77,4 +77,15 @@ describe(pageMessage, () => {
     const read = (pageServed: unknown) => pageMessage({ pagePath: '/a/p/', pageServed }, from());
     expect([read({ n: 2.5, at: 't' }), read({ n: 2, at: 3 }), read(null)]).toStrictEqual([[], [], []]);
   });
+
+  it('opens the pane at a question of the page whole alone, from the path it was given', () => {
+    expect.assertions(1);
+    const ask = { askOpen: 'layout', pagePath: '/a/p/' };
+    expect([
+      pageMessage(ask, from({ frame: 'whole' })),
+      pageMessage(ask, from()),
+      pageMessage({ ...ask, pagePath: '/a/p/?raw&v=1' }, from({ frame: 'whole' })),
+      pageMessage({ askOpen: 1, pagePath: '/a/p/' }, from({ frame: 'whole' })),
+    ]).toStrictEqual([[{ kind: 'askOpen', id: 'layout' }], [], [], []]);
+  });
 });
