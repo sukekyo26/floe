@@ -301,7 +301,7 @@ func TestUIAnswersOpen(t *testing.T) { //nolint:paralleltest // the browser test
 	b.until("the pane folded", "document.getElementById('answers') === null && "+shown+" === 'false'")
 	b.untilFocus("the pane folded", "answers-show")
 	// The page's buttons, of the same mark, show the pane folded as the bar's button does
-	b.untilInFrame("the page's buttons folded", "[...document.querySelectorAll('[data-floe-ask-open] > button')].every((b) => b.getAttribute('aria-expanded') === 'false' && b.querySelector('svg'))")
+	b.untilInFrame("the page's buttons folded", "[...document.querySelectorAll('[data-floe-ask-open] > button')].every((b) => !b.hasAttribute('data-floe-pane-open') && b.querySelector('svg'))")
 	if got := b.eval(controls); got != "null" {
 		t.Errorf("the bar's button of the pane folded controls %s, which is not there", got)
 	}
@@ -310,7 +310,7 @@ func TestUIAnswersOpen(t *testing.T) { //nolint:paralleltest // the browser test
 	}
 	b.eval("document.activeElement.click()")
 	b.untilFocus("the pane opened by the bar's button", "answers-title")
-	b.untilInFrame("the page's buttons expanded", "[...document.querySelectorAll('[data-floe-ask-open] > button')].every((b) => b.getAttribute('aria-expanded') === 'true')")
+	b.untilInFrame("the page's buttons expanded", "[...document.querySelectorAll('[data-floe-ask-open] > button')].every((b) => b.hasAttribute('data-floe-pane-open'))")
 	b.eval("document.getElementById('answers-show').focus()")
 	b.eval("document.getElementById('answers-show').click()")
 	b.until("the pane folded by the bar's button", "document.getElementById('answers') === null")

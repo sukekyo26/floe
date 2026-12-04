@@ -510,7 +510,8 @@ const askIcon = "M20 15a2 2 0 0 1-2 2H8l-4 3.5V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z
 
 // showAsk makes, in a page floe drew, the buttons of the questions the frame names (askMarks): one in each
 // placeholder asks' part.html draws for a question to answer, of the answers' mark and its words, which tells the
-// frame of the question pressed (askOpen) and is shown expanded while the frame's pane is open (askPane). It brings
+// frame of the question pressed (askOpen) and is shown pressed while the frame's pane is open (askPane): only marked
+// (data-floe-pane-open), not expanded, as it opens the pane at its card and never closes it. It brings
 // the question the frame names into sight (askShow). It takes the frame's word alone, of
 // this origin, so that a page downloaded, drawn by floe render, opened alone or framed by another site shows no
 // button. It reads no answer and writes none: the frame's pane does.
@@ -542,7 +543,7 @@ func showAsk(drawn bool) string {
 		"at.append(b); }" +
 		"const pane = e.data?.askPane;" +
 		"if (typeof pane === 'boolean') for (const b of window.document.querySelectorAll('[data-floe-ask-open] > button')) " +
-		"b.setAttribute('aria-expanded', String(pane));" +
+		"b.toggleAttribute('data-floe-pane-open', pane);" +
 		"const show = e.data?.askShow;" +
 		"if (typeof show === 'string') window.document.getElementById('ask:' + show)?.scrollIntoView({ block: 'start' });" +
 		"});" +
