@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import { testBoot } from '@/components/test-boot';
-import { answered, createAnswers, type AnswerPage, type Question } from '@/features/answers/stores/answers';
+import {
+  answered,
+  clampPane,
+  createAnswers,
+  keepOpen,
+  PANE_MIN,
+  takeOpen,
+  type AnswerPage,
+  type Question,
+} from '@/features/answers/stores/answers';
 import type { Client } from '@/lib/api-client';
 import type { Kept } from '@/lib/storage';
 
@@ -29,6 +38,17 @@ const json =
   (v: unknown, status = 200) =>
   () =>
     Promise.resolve(new Response(JSON.stringify(v), { status }));
+
+// A browser's storage held in held
+const keptIn = (held: Map<string, string>): Kept => ({
+  read: (key) => held.get(key) ?? null,
+  write: (key, value) => {
+    held.set(key, value);
+  },
+  remove: (key) => {
+    held.delete(key);
+  },
+});
 
 // A write that fails once fail is called
 function failing() {
@@ -59,7 +79,39 @@ describe(answered, () => {
   });
 });
 
+describe(clampPane, () => {
+  it('keeps the pane from 280 px to half the window, up to 640 px, never under 280', () => {
+    expect.assertions(4);
+    expect(clampPane(100, 1400)).toBe(PANE_MIN);
+    expect(clampPane(900, 1400)).toBe(640);
+    expect(clampPane(600, 1000)).toBe(500);
+    expect(clampPane(400, 400)).toBe(PANE_MIN);
+  });
+});
+
+describe(takeOpen, () => {
+  it('opens the pane once for the page a link kept, and not for another', () => {
+    expect.assertions(1);
+    const tab = keptIn(new Map());
+    keepOpen('asks', tab);
+    const first = [takeOpen('asks', tab), takeOpen('asks', tab)];
+    keepOpen('asks', tab);
+    expect([...first, takeOpen('other', tab), takeOpen('asks', tab)]).toStrictEqual([true, false, false, false]);
+  });
+});
+
 describe(createAnswers, () => {
+  it('keeps the pane folded with its width in one key, read again by the next page', () => {
+    expect.assertions(2);
+    const held = new Map<string, string>();
+    const memory = keptIn(held);
+    const a = createAnswers({ kept: memory, client: server([json(page(1))], json('', 500)) });
+    a.pane.setWidth(420);
+    a.fold(true);
+    expect(held.get('floe.answersPane')).toBe('{"width":420,"open":false}');
+    expect(createAnswers({ kept: memory }).pane.side().get()).toStrictEqual({ width: 420, open: false });
+  });
+
   it('reads the newer version once a write is refused as of an older one, shown once read again', async () => {
     expect.assertions(3);
     testBoot();

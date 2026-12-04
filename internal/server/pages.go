@@ -505,9 +505,14 @@ func tellKeys(drawn, diff bool) string {
 		"if (!key) return; e.preventDefault(); window.parent.postMessage({ pageKey: key }, here); });}"
 }
 
+// askIcon is the path of the answers' mark, in a box of 24, the management page's AnswerIcon's
+const askIcon = "M20 15a2 2 0 0 1-2 2H8l-4 3.5V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"
+
 // showAsk makes, in a page floe drew, the buttons of the questions the frame names (askMarks): one in each
-// placeholder asks' part.html draws for a question to answer, in its words, which tells the frame of the question
-// pressed (askOpen). It brings the question the frame names into sight (askShow). It takes the frame's word alone, of
+// placeholder asks' part.html draws for a question to answer, of the answers' mark and its words, which tells the
+// frame of the question pressed (askOpen) and is shown pressed while the frame's pane is open (askPane): only marked
+// (data-floe-pane-open), not expanded, as it opens the pane at its card and never closes it. It brings
+// the question the frame names into sight (askShow). It takes the frame's word alone, of
 // this origin, so that a page downloaded, drawn by floe render, opened alone or framed by another site shows no
 // button. It reads no answer and writes none: the frame's pane does.
 // LIMIT: the page's own script can make a button of its own and tell askOpen; the frame does no more than open its
@@ -527,9 +532,18 @@ func showAsk(drawn bool) string {
 		"const id = at.getAttribute('data-floe-ask-open');" +
 		"if (!marks.includes(id) || at.firstChild) continue;" +
 		"const b = window.document.createElement('button'); b.type = 'button';" +
-		"b.textContent = at.getAttribute('data-floe-ask-label');" +
+		"const svg = window.document.createElementNS('http://www.w3.org/2000/svg', 'svg');" +
+		"for (const [k, v] of [['viewBox', '0 0 24 24'], ['width', '1.1em'], ['height', '1.1em'], ['fill', 'none'], " +
+		"['stroke', 'currentColor'], ['stroke-width', '1.8'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round'], " +
+		"['aria-hidden', 'true']]) svg.setAttribute(k, v);" +
+		"const path = window.document.createElementNS('http://www.w3.org/2000/svg', 'path');" +
+		"path.setAttribute('d', '" + askIcon + "'); svg.append(path);" +
+		"b.append(svg, at.getAttribute('data-floe-ask-label'));" +
 		"b.addEventListener('click', () => window.parent.postMessage({ askOpen: id, pagePath: location.pathname }, here));" +
 		"at.append(b); }" +
+		"const pane = e.data?.askPane;" +
+		"if (typeof pane === 'boolean') for (const b of window.document.querySelectorAll('[data-floe-ask-open] > button')) " +
+		"b.toggleAttribute('data-floe-pane-open', pane);" +
 		"const show = e.data?.askShow;" +
 		"if (typeof show === 'string') window.document.getElementById('ask:' + show)?.scrollIntoView({ block: 'start' });" +
 		"});" +

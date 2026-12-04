@@ -21,6 +21,8 @@ export interface GripProps {
   // place: bar, down from the bar the whole height (the list's columns, the frame's tree); box, the height of the box it
   // stands in, gone as that box's columns fold into one under 56rem (the diff's contents)
   readonly place?: 'bar' | 'box';
+  // from: the side of the window its column stands on, the edge on the column's other side (the answer pane's: right)
+  readonly from?: 'left' | 'right';
 }
 
 // Grip is an edge to drag, or to move by keys, between columns: a line shows while it is dragged, pointed at or
@@ -38,6 +40,7 @@ export function Grip({
   onKeep,
   hidden,
   place = 'bar',
+  from = 'left',
 }: GripProps) {
   const [dragging, setDragging] = useState(false);
   return (
@@ -63,14 +66,15 @@ export function Grip({
         setDragging(true);
       }}
       onPointerMove={(e) => {
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) onSet(e.clientX - left());
+        if (e.currentTarget.hasPointerCapture(e.pointerId))
+          onSet(from === 'left' ? e.clientX - left() : window.innerWidth - e.clientX);
       }}
       onLostPointerCapture={() => {
         setDragging(false);
         onKeep();
       }}
       onKeyDown={(e) => {
-        const to = edgeStep(e.key, width, min, max);
+        const to = edgeStep(e.key, width, min, max, from);
         if (to === null) return;
         e.preventDefault();
         onSet(to);

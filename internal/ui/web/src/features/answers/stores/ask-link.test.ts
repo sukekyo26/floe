@@ -50,10 +50,22 @@ describe(createAskLink, () => {
     link.served('s', { n: 2, at: '' }, (d) => sent.push(d), true);
     await answers.done();
     link.show('c');
-    expect(sent).toStrictEqual([{ askMarks: ['a', 'c'] }, { askShow: 'c' }]);
+    link.pane(true);
+    expect(sent).toStrictEqual([{ askMarks: ['a', 'c'], askPane: false }, { askShow: 'c' }, { askPane: true }]);
     link.served('s', { n: 2, at: '' }, (d) => sent.push(d), false);
     link.show('c');
-    expect(sent).toHaveLength(2);
+    expect(sent).toHaveLength(3);
+  });
+
+  it('tells a page served whether the pane is open, as told before it was served', async () => {
+    expect.assertions(1);
+    const answers = slowAnswers(() => 2);
+    const link = createAskLink(answers);
+    const sent: object[] = [];
+    link.pane(true);
+    link.served('s', { n: 2, at: '' }, (d) => sent.push(d), true);
+    await answers.done();
+    expect(sent).toStrictEqual([{ askMarks: ['a', 'c'], askPane: true }]);
   });
 
   it('tells nothing to a page served while the latest was read, nor to one left', async () => {
@@ -72,6 +84,6 @@ describe(createAskLink, () => {
     await answers.done();
     link.left();
     link.show('a');
-    expect(latest).toStrictEqual([{ askMarks: ['a', 'c'] }]);
+    expect(latest).toStrictEqual([{ askMarks: ['a', 'c'], askPane: false }]);
   });
 });
