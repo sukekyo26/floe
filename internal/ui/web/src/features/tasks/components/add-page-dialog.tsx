@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent 
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { Dialog, DialogActions, DialogClose, DialogHead, useDialog } from '@/components/dialog';
-import { FIELD, TEXT } from '@/components/fields';
+import { Field, TEXT } from '@/components/field';
 import { focusOn } from '@/components/focus-places';
 import { HitRow } from '@/components/hit-row';
 import { PlusIcon } from '@/components/icons';
@@ -225,51 +225,53 @@ function AddPageBody({
           </span>
         }
       />
-      <div data-testid="field" className={FIELD}>
-        <label htmlFor="add-page-category">{t('ui_task_category')}</label>
-        <span className="flex flex-wrap items-center gap-2">
-          <select
-            id="add-page-category"
-            data-testid="text"
-            aria-describedby="add-page-fresh"
-            className={`${TEXT} min-w-32 flex-1`}
-            value={to.category}
-            onChange={(e) => {
-              setTo({ ...to, category: e.currentTarget.value });
-              setError('');
-            }}
-          >
-            {['', ...categories].map((category) => (
-              <option key={category} value={category}>
-                {groupName(category)}
-              </option>
-            ))}
-          </select>
-          <Button
-            id="add-category-plus"
-            label={t('ui_category_add')}
-            onClick={() => {
-              onAddCategory({
-                kind: 'category',
-                names: categories,
-                add: (name) => {
-                  setFresh(name);
-                  setTo((was) => ({ ...was, category: name }));
-                  setError('');
-                  // Enter pressed twice as it is added puts no page
-                  setReached(null);
-                },
-                back: (added) => focusOn(document.getElementById(added ? 'add-page-q' : 'add-category-plus')),
-              });
-            }}
-          >
-            {t('ui_category_add')}
-          </Button>
-        </span>
-        <p id="add-page-fresh" aria-live="polite" className="m-0 font-normal wrap-anywhere text-faint empty:sr-only">
-          {fresh !== '' && to.category === fresh ? t('ui_category_fresh', fresh) : ''}
-        </p>
-      </div>
+      <Field
+        id="add-page-category"
+        label={t('ui_task_category')}
+        note={fresh !== '' && to.category === fresh ? t('ui_category_fresh', fresh) : ''}
+      >
+        {(f) => (
+          <span className="flex flex-wrap items-center gap-2">
+            <select
+              id={f.id}
+              data-testid="text"
+              aria-describedby={f.describedBy}
+              className={`${TEXT} min-w-32 flex-1`}
+              value={to.category}
+              onChange={(e) => {
+                setTo({ ...to, category: e.currentTarget.value });
+                setError('');
+              }}
+            >
+              {['', ...categories].map((category) => (
+                <option key={category} value={category}>
+                  {groupName(category)}
+                </option>
+              ))}
+            </select>
+            <Button
+              id="add-category-plus"
+              label={t('ui_category_add')}
+              onClick={() => {
+                onAddCategory({
+                  kind: 'category',
+                  names: categories,
+                  add: (name) => {
+                    setFresh(name);
+                    setTo((was) => ({ ...was, category: name }));
+                    setError('');
+                    // Enter pressed twice as it is added puts no page
+                    setReached(null);
+                  },
+                  back: (added) => focusOn(document.getElementById(added ? 'add-page-q' : 'add-category-plus')),
+                });
+              }}
+            >
+              {t('ui_category_add')}
+            </Button>
+          </span>
+        )}
+      </Field>
       <input
         id="add-page-q"
         data-testid="text"

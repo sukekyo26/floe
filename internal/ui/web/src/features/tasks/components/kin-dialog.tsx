@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/button';
 import { Dialog, DialogActions, DialogClose, DialogHead } from '@/components/dialog';
-import { FIELD, TEXT } from '@/components/fields';
+import { Field, TEXT } from '@/components/field';
 import { focusRow, partButton } from '@/components/focus-places';
 import { PlusIcon } from '@/components/icons';
 import { useNameSuggest } from '@/components/name-suggest';
@@ -206,69 +206,75 @@ export function KinDialog({
           lead={form?.target(task, open?.ask ?? false) ?? ''}
           leadId="kin-target"
         />
-        <label data-testid="field" className={FIELD} hidden={!open?.ask}>
-          {t('ui_project')}
-          <select
-            id="kin-project"
-            data-testid="text"
-            className={TEXT}
-            value={asked}
-            data-autofocus={open?.ask ? '' : undefined}
-            onChange={(e) => {
-              setAsked(e.currentTarget.value);
-              // What was refused was of another project
-              setError('');
-            }}
-          >
-            {projects.map((p) => (
-              <option key={p} value={p}>
-                {projectWord(p)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label data-testid="field" className={FIELD}>
-          {t('ui_task_name')}
-          <input
-            id="kin-task"
-            data-testid="text"
-            className={TEXT}
-            required
-            autoComplete="off"
-            spellCheck={false}
-            placeholder={t('ui_task_id_example')}
-            data-autofocus={open?.ask ? undefined : ''}
-            value={name}
-            {...suggest.field}
-            onInput={(e) => {
-              clearMark(e);
-              suggest.field.onInput(e);
-              // What was refused was of another name: refused as stale, the catch says it after. On every input, as
-              // onChange skips the same name typed again
-              setError('');
-            }}
-            onChange={(e) => {
-              setName(e.currentTarget.value);
-            }}
-          />
-        </label>
+        <Field id="kin-project" label={t('ui_project')} hidden={!open?.ask}>
+          {(f) => (
+            <select
+              id={f.id}
+              aria-describedby={f.describedBy}
+              data-testid="text"
+              className={TEXT}
+              value={asked}
+              data-autofocus={open?.ask ? '' : undefined}
+              onChange={(e) => {
+                setAsked(e.currentTarget.value);
+                // What was refused was of another project
+                setError('');
+              }}
+            >
+              {projects.map((p) => (
+                <option key={p} value={p}>
+                  {projectWord(p)}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <Field id="kin-task" label={t('ui_task_name')}>
+          {(f) => (
+            <input
+              id={f.id}
+              aria-describedby={f.describedBy}
+              data-testid="text"
+              className={TEXT}
+              required
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={t('ui_task_id_example')}
+              data-autofocus={open?.ask ? undefined : ''}
+              value={name}
+              {...suggest.field}
+              onInput={(e) => {
+                clearMark(e);
+                suggest.field.onInput(e);
+                // What was refused was of another name: refused as stale, the catch says it after. On every input, as
+                // onChange skips the same name typed again
+                setError('');
+              }}
+              onChange={(e) => {
+                setName(e.currentTarget.value);
+              }}
+            />
+          )}
+        </Field>
         {suggest.box}
-        <label data-testid="field" className={FIELD} hidden={!titleShown}>
-          {t('ui_task_title')}
-          <input
-            ref={titleField}
-            id="kin-title"
-            data-testid="text"
-            className={TEXT}
-            required={titleShown && !failed}
-            autoComplete="off"
-            value={title}
-            onInput={clearMark}
-            onChange={(e) => {
-              setTitle(e.currentTarget.value);
-            }}
-          />
-        </label>
+        <Field id="kin-title" label={t('ui_task_title')} hidden={!titleShown}>
+          {(f) => (
+            <input
+              ref={titleField}
+              id={f.id}
+              aria-describedby={f.describedBy}
+              data-testid="text"
+              className={TEXT}
+              required={titleShown && !failed}
+              autoComplete="off"
+              value={title}
+              onInput={clearMark}
+              onChange={(e) => {
+                setTitle(e.currentTarget.value);
+              }}
+            />
+          )}
+        </Field>
         <p id="kin-note" hidden={!there?.note} className="m-0 text-small text-muted">
           {there?.note ?? ''}
         </p>

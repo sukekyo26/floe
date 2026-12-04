@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 
 import { Button } from '@/components/button';
 import { Dialog, DialogActions, DialogClose, DialogHead } from '@/components/dialog';
-import { FIELD, HINT, SAID, TEXT } from '@/components/fields';
+import { Field, TEXT } from '@/components/field';
 import { focusOn } from '@/components/focus-places';
 import { EditIcon } from '@/components/icons';
 import { NoteBox } from '@/components/note-box';
@@ -112,7 +112,7 @@ export function TaskEditDialog({
 
   // The words under a list's box once act is done to it. The same words again are emptied first, so that the live
   // region says them anew
-  // LIMIT: not tried with a screen reader. Emptied, the words are display:none a moment (SAID's empty:hidden), which a
+  // LIMIT: not tried with a screen reader. Emptied, the words are display:none a moment (the empty:hidden of Field's said), which a
   // reader may take as a region come anew rather than changed; give the words a region that stays shown if one is not
   // read twice
   const under = (set: (words: string) => void, was: string) => (act: BoxAct) => {
@@ -240,149 +240,155 @@ export function TaskEditDialog({
             lead={task?.name ?? ''}
             leadId="edit-task-target"
           />
-          <div data-testid="field" className={FIELD}>
-            <label htmlFor="edit-task-name">{t('ui_task_name')}</label>
-            <input
-              id="edit-task-name"
-              data-testid="text"
-              className={TEXT}
-              autoComplete="off"
-              aria-describedby="edit-task-name-hint"
-              value={name}
-              onChange={(e) => {
-                setName(e.currentTarget.value);
-              }}
-            />
-            <small id="edit-task-name-hint" className={HINT}>
-              {t('ui_task_rename_hint')}
-            </small>
-          </div>
-          <label data-testid="field" className={FIELD}>
-            {t('ui_task_title')}
-            <input
-              id="edit-task-title"
-              data-testid="text"
-              className={TEXT}
-              autoComplete="off"
-              data-autofocus=""
-              value={title}
-              onChange={(e) => {
-                setTitle(e.currentTarget.value);
-              }}
-            />
-          </label>
-          <div data-testid="field" className={FIELD}>
-            <span id="edit-urls-head">
-              {t('ui_task_url')} <small className={HINT}>{t('ui_optional')}</small>
-            </span>
-            <div className={ROW_BOX} hidden={urls.length === 0}>
-              <SortableList
-                id="edit-urls"
-                rows={urls}
-                kind="url"
-                labelledBy="edit-urls-head"
-                label={{
-                  up: (u) => t('ui_url_up_named', u),
-                  down: (u) => t('ui_url_down_named', u),
-                  drop: (u) => t('ui_url_drop_named', u),
-                }}
-                onMove={(next, u) => {
-                  setURLs(next);
-                  urlUnder({ act: 'moved' });
-                  setURLsSaid(t('ui_url_moved', u, next.indexOf(u) + 1, next.length));
-                }}
-                onDrop={(u) => {
-                  setURLs(urls.filter((x) => x !== u));
-                  urlUnder({ act: 'dropped' });
-                  setURLsSaid(t('ui_url_dropped', u));
-                }}
-                onNone={() => {
-                  focusOn(document.getElementById('edit-url-plus'));
+          <Field id="edit-task-name" label={t('ui_task_name')} hint={t('ui_task_rename_hint')}>
+            {(f) => (
+              <input
+                id={f.id}
+                data-testid="text"
+                className={TEXT}
+                autoComplete="off"
+                aria-describedby={f.describedBy}
+                value={name}
+                onChange={(e) => {
+                  setName(e.currentTarget.value);
                 }}
               />
-            </div>
-            <span className="justify-self-start">
-              <Button
-                id="edit-url-plus"
-                onClick={() => {
-                  // At the most, none more is added: said under the box, no modal opened to type in
-                  if (urlsFull(urls, max)) urlUnder({ act: 'full', max });
-                  else openAdd('url', 'edit-url-plus');
-                }}
-              >
-                {t('ui_url_add')}
-              </Button>
-            </span>
-            <p id="edit-url-said" aria-live="polite" className={SAID}>
-              {urlSaid}
-            </p>
-            <small id="edit-urls-hint" className={HINT}>
-              {t('ui_task_urls_hint', max)}
-            </small>
-            <p id="edit-urls-said" className="sr-only" aria-live="polite">
-              {urlsSaid}
-            </p>
-          </div>
-          <div data-testid="field" className={FIELD}>
-            <span id="edit-categories-head">{t('ui_task_categories')}</span>
-            <p id="edit-categories-none" hidden={categories.length > 0} className="m-0 font-normal text-muted">
-              {t('ui_task_categories_none')}
-            </p>
-            <div className={ROW_BOX} hidden={categories.length === 0}>
-              <SortableList
-                id="edit-categories"
-                rows={categories}
-                kind="category"
-                labelledBy="edit-categories-head"
-                describedBy="edit-categories-hint"
-                note={(name) => (noPages(name) ? t('ui_category_no_pages') : '')}
-                label={{
-                  up: (name) => t('ui_category_up_named', name),
-                  down: (name) => t('ui_category_down_named', name),
-                  drop: (name) => t(noPages(name) ? 'ui_category_drop_named' : 'ui_category_drop_paged', name),
-                }}
-                unpressable={(name) => !noPages(name)}
-                onMove={(next, name) => {
-                  setCategories(next);
-                  categoryUnder({ act: 'moved' });
-                  setCategoriesSaid(t('ui_category_moved', name, next.indexOf(name) + 1, next.length));
-                }}
-                onDrop={(name) => {
-                  // A category with pages is not deleted, as the store refuses to leave one out: its x says why
-                  if (!noPages(name)) {
-                    categoryUnder({ act: 'paged', name });
-                    return;
-                  }
-                  setCategories(categories.filter((x) => x !== name));
-                  categoryUnder({ act: 'dropped' });
-                  setCategoriesSaid(t('ui_category_dropped', name));
-                }}
-                onNone={() => {
-                  focusOn(document.getElementById('edit-category-plus'));
+            )}
+          </Field>
+          <Field id="edit-task-title" label={t('ui_task_title')}>
+            {(f) => (
+              <input
+                id={f.id}
+                data-testid="text"
+                className={TEXT}
+                autoComplete="off"
+                aria-describedby={f.describedBy}
+                data-autofocus=""
+                value={title}
+                onChange={(e) => {
+                  setTitle(e.currentTarget.value);
                 }}
               />
-            </div>
-            <span className="justify-self-start">
-              <Button
-                id="edit-category-plus"
-                label={t('ui_category_add')}
-                onClick={() => {
-                  openAdd('category', 'edit-category-plus');
-                }}
-              >
-                {t('ui_category_add')}
-              </Button>
-            </span>
-            <p id="edit-category-said" aria-live="polite" className={SAID}>
-              {categorySaid}
-            </p>
-            <small id="edit-categories-hint" hidden={categories.length === 0} className={HINT}>
-              {t('ui_task_categories_hint')}
-            </small>
-            <p id="edit-categories-said" className="sr-only" aria-live="polite">
-              {categoriesSaid}
-            </p>
-          </div>
+            )}
+          </Field>
+          <Field
+            id="edit-urls"
+            group
+            label={t('ui_task_url')}
+            optional
+            said={urlSaid}
+            hint={t('ui_task_urls_hint', max)}
+          >
+            {(f) => (
+              <>
+                <div className={ROW_BOX} hidden={urls.length === 0}>
+                  <SortableList
+                    id={f.id}
+                    rows={urls}
+                    kind="url"
+                    labelledBy={f.labelledBy}
+                    describedBy={f.describedBy}
+                    label={{
+                      up: (u) => t('ui_url_up_named', u),
+                      down: (u) => t('ui_url_down_named', u),
+                      drop: (u) => t('ui_url_drop_named', u),
+                    }}
+                    onMove={(next, u) => {
+                      setURLs(next);
+                      urlUnder({ act: 'moved' });
+                      setURLsSaid(t('ui_url_moved', u, next.indexOf(u) + 1, next.length));
+                    }}
+                    onDrop={(u) => {
+                      setURLs(urls.filter((x) => x !== u));
+                      urlUnder({ act: 'dropped' });
+                      setURLsSaid(t('ui_url_dropped', u));
+                    }}
+                    onNone={() => {
+                      focusOn(document.getElementById('edit-url-plus'));
+                    }}
+                  />
+                </div>
+                <span className="justify-self-start">
+                  <Button
+                    id="edit-url-plus"
+                    onClick={() => {
+                      // At the most, none more is added: said under the box, no modal opened to type in
+                      if (urlsFull(urls, max)) urlUnder({ act: 'full', max });
+                      else openAdd('url', 'edit-url-plus');
+                    }}
+                  >
+                    {t('ui_url_add')}
+                  </Button>
+                </span>
+                <p id="edit-urls-told" className="sr-only" aria-live="polite">
+                  {urlsSaid}
+                </p>
+              </>
+            )}
+          </Field>
+          <Field
+            id="edit-categories"
+            group
+            label={t('ui_task_categories')}
+            said={categorySaid}
+            hint={categories.length === 0 ? undefined : t('ui_task_categories_hint')}
+          >
+            {(f) => (
+              <>
+                <p id="edit-categories-none" hidden={categories.length > 0} className="m-0 font-normal text-muted">
+                  {t('ui_task_categories_none')}
+                </p>
+                <div className={ROW_BOX} hidden={categories.length === 0}>
+                  <SortableList
+                    id={f.id}
+                    rows={categories}
+                    kind="category"
+                    labelledBy={f.labelledBy}
+                    describedBy={f.describedBy}
+                    note={(name) => (noPages(name) ? t('ui_category_no_pages') : '')}
+                    label={{
+                      up: (name) => t('ui_category_up_named', name),
+                      down: (name) => t('ui_category_down_named', name),
+                      drop: (name) => t(noPages(name) ? 'ui_category_drop_named' : 'ui_category_drop_paged', name),
+                    }}
+                    unpressable={(name) => !noPages(name)}
+                    onMove={(next, name) => {
+                      setCategories(next);
+                      categoryUnder({ act: 'moved' });
+                      setCategoriesSaid(t('ui_category_moved', name, next.indexOf(name) + 1, next.length));
+                    }}
+                    onDrop={(name) => {
+                      // A category with pages is not deleted, as the store refuses to leave one out: its x says why
+                      if (!noPages(name)) {
+                        categoryUnder({ act: 'paged', name });
+                        return;
+                      }
+                      setCategories(categories.filter((x) => x !== name));
+                      categoryUnder({ act: 'dropped' });
+                      setCategoriesSaid(t('ui_category_dropped', name));
+                    }}
+                    onNone={() => {
+                      focusOn(document.getElementById('edit-category-plus'));
+                    }}
+                  />
+                </div>
+                <span className="justify-self-start">
+                  <Button
+                    id="edit-category-plus"
+                    label={t('ui_category_add')}
+                    onClick={() => {
+                      openAdd('category', 'edit-category-plus');
+                    }}
+                  >
+                    {t('ui_category_add')}
+                  </Button>
+                </span>
+                <p id="edit-categories-told" className="sr-only" aria-live="polite">
+                  {categoriesSaid}
+                </p>
+              </>
+            )}
+          </Field>
           <NoteBox id="edit-task-error" tone="mistake" alert hidden={!error}>
             {error}
           </NoteBox>
