@@ -313,10 +313,22 @@ $ floe answers design-notes
       "id": "layout",
       "number": 1,
       "question": "Which layout?",
-      "options": ["One column", "Two columns"],
+      "options": [
+        "One column",
+        "Two columns"
+      ],
       "many": false,
-      "recommended": ["One column"],
-      "answer": {"picked": ["One column"], "at": "2026-12-04T11:31:05Z", "version": 2, "stale": false}
+      "recommended": [
+        "One column"
+      ],
+      "answer": {
+        "picked": [
+          "One column"
+        ],
+        "at": "2026-12-04T15:31:13.840Z",
+        "version": 2,
+        "stale": false
+      }
     }
   ]
 }
