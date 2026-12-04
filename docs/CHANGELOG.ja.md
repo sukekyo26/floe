@@ -7,6 +7,11 @@ floe の主要な変更を記録します。フォーマットは
 
 ## [Unreleased]
 
+### 変更
+
+- **BREAKING**: 変更：部品 `asks` が、`options` に同じ選択肢が 2 度ある問いを断るようにした（`items at 0 and 1 are equal`）。選択肢は 1 度ずつ書いてください。
+- 変更：`floe part list` が、ある鍵を書けばほかの鍵も要る（`dependentRequired`）schema の部品の鍵を、`required` の部品と同じく出すようにした。組み込みの `stats` と自分の部品で、前は `-` と出ていた。
+
 ## [0.6.2] - 2026-12-04
 
 ### 変更
