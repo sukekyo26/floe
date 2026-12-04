@@ -96,8 +96,7 @@ lint:
 vet:
     go vet {{pkgs}}
 
-# The browser tests are left out: in one go test they pass the default 10 minutes. Run them by part with test-browser.
-# Run tests in shuffled order, but the browser tests
+# Run the tests in shuffled order, all but the browser tests (run those by part with test-browser: in one go test they pass the default 10 minutes)
 test:
     go test -shuffle=on $({{core_pkgs}})
 
