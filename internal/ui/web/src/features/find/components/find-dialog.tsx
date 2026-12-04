@@ -74,14 +74,16 @@ export function FindDialog({
   const toastBox = useRef<HTMLDivElement>(null);
   const foot = useRef<HTMLSpanElement>(null);
   useMovedOverlay(open, { toasts: toastBox, error: errorBox });
-  // Opened, the foot's menu left open last time shuts and the field takes the focus, whatever had it: a toast moved in
-  // with the focus loses it
+  // Opened, the field takes the focus, whatever had it: a toast moved in with the focus loses it
   const footFor = useRef<string | null>(null);
   useLayoutEffect(() => {
     if (!open) return;
-    menus.hide(FOOT_MENU);
     footFor.current = null;
     focusOn(field.current);
+    // Closed by any way, Ctrl+K too, the foot's menu shuts: a row pressed again reads the menu open as a press to close it
+    return () => {
+      menus.hide(FOOT_MENU);
+    };
   }, [open]);
 
   const hits = findHits(words, entries);
