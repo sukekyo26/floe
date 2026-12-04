@@ -131,7 +131,8 @@ func TestHelp(t *testing.T) {
 		"Simply type floe help [path to command] for full details.\n\nUsage:\n  floe help [command] [flags]\n") {
 		t.Errorf("floe help help = %d, %q", code, got)
 	}
-	want := "archive\tArchive pages in order, stopping at the first failure: off the lists, still served (--undo gives them back)\n" +
+	want := "answers\tPrint the questions a page asks and what the reader answered, as JSON\n" +
+		"archive\tArchive pages in order, stopping at the first failure: off the lists, still served (--undo gives them back)\n" +
 		"check\tCheck data files as their pages are drawn, without writing them\n" +
 		"completion\tGenerate the autocompletion script for the specified shell\n" +
 		"diagram\tDraw diagrams from specs of parts on a canvas\n" +

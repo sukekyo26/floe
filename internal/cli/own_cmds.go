@@ -431,6 +431,7 @@ func (a *app) drawExample(k *kit.Kit, store *icons.Store, name, dir string, x ki
 	defer images.Close() //nolint:errcheck // only read from
 	o := tmpl.Options{
 		Theme: "", Default: "", Untitled: name, Images: images, ImagesDir: "", ImageAt: nil, Icons: store, CutOff: false,
+		Asked: nil,
 	}
 	a.watchDrawing(x.File)
 	_, warnings, err := tmpl.Draw(k, x.File, x.Source, o)

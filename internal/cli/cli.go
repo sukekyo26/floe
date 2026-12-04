@@ -165,7 +165,7 @@ that points your agent to it (floe skill install --help lists the agents).`,
 		env: env, out: out, warnings: nil, told: nil, guard: nil, stopCode: 0, untimed: false, drawer: nil, repo: nil,
 	}
 	root.AddCommand(
-		a.archiveCmd(), a.checkCmd(), a.diagramCmd(), a.drawChildCmd(),
+		a.answersCmd(), a.archiveCmd(), a.checkCmd(), a.diagramCmd(), a.drawChildCmd(),
 		a.guideCmd(),
 		a.iconsCmd(), a.infoCmd(), a.listCmd(), a.partCmd(ownHelp{repository: false}), a.publishCmd(),
 		a.rebuildCmd(), a.renderCmd(), a.repositoryCmd(), a.rmCmd(), a.serveCmd(), a.skillCmd(), a.stopCmd(),

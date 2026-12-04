@@ -20,32 +20,39 @@ type asked struct {
 	at []string
 }
 
-// noteAsks keeps the questions of it, a value of the part asks as written: each item with an id.
+// noteAsks keeps the questions of it, a value of the part asks as written, which its schema checked: each item with
+// an id.
 func (s *items) noteAsks(it schema.Item) {
-	list, _ := it.Value.([]any)
+	list, ok := it.Value.([]any)
+	if !ok {
+		return
+	}
 	for i, v := range list {
-		item, _ := v.(map[string]any)
-		id, _ := item["id"].(string)
-		if id == "" {
+		item, ok := v.(map[string]any)
+		if !ok || text(item["id"]) == "" {
 			continue
 		}
 		q := ask.Question{
-			ID: id, Question: text(item["question"]), Options: []string{}, Many: item["many"] == true,
-			Decided: text(item["decided"]), Shown: ask.Shown{Question: kit.PlainLine(text(item["question"])), Options: []string{}},
+			ID: text(item["id"]), Question: text(item["question"]), Options: []string{}, Many: item["many"] == true,
+			Decided: text(item["decided"]),
+			Shown:   ask.Shown{Question: kit.PlainLine(text(item["question"])), Options: []string{}},
 		}
-		options, _ := item["options"].([]any)
-		for _, o := range options {
-			q.Options = append(q.Options, text(o))
-			q.Shown.Options = append(q.Shown.Options, kit.PlainLine(text(o)))
+		if options, ok := item["options"].([]any); ok {
+			for _, o := range options {
+				q.Options = append(q.Options, text(o))
+				q.Shown.Options = append(q.Shown.Options, kit.PlainLine(text(o)))
+			}
 		}
 		s.asked = append(s.asked, asked{q: q, at: append(append([]string{}, it.At...), strconv.Itoa(i), "id")})
 	}
 }
 
-// text is v, a value the schema holds to a string.
+// text is v, a value the schema holds to a string, "" for none.
 func text(v any) string {
-	t, _ := v.(string)
-	return t
+	if t, ok := v.(string); ok {
+		return t
+	}
+	return ""
 }
 
 // questions returns the page's questions, telling found of an id written twice, wherever on the page, at the second:

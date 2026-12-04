@@ -12,11 +12,33 @@ type Question struct {
 	Options  []string `json:"options"` // none for a question answered by OK
 	Many     bool     `json:"many"`
 	Decided  string   `json:"decided,omitzero"`
-	Shown    Shown    `json:"shown"`
+	Shown    Shown    `json:"shown,omitzero"` // left out of floe answers
 }
 
 // Shown is a question's words as text, its Markdown's marks left out: what the management page shows, as text.
 type Shown struct {
 	Question string   `json:"question"`
 	Options  []string `json:"options"`
+}
+
+// Page is a page's questions with their answers, as GET /api/pages/{slug}/answers answers: the version they are of,
+// the page's last (0 for a link, which asks none).
+type Page struct {
+	Version   int     `json:"version"`
+	Questions []Asked `json:"questions"`
+}
+
+// Asked is a question with its answer, nil for none yet.
+type Asked struct {
+	Question
+	Answer *Answer `json:"answer"`
+}
+
+// Answer is what the reader answered a question: the options picked, as written (none for a question answered by
+// OK), when, on which version of the page, and whether the question has changed since (stale).
+type Answer struct {
+	Picked  []string `json:"picked"`
+	At      string   `json:"at"`
+	Version int      `json:"version"`
+	Stale   bool     `json:"stale"`
 }

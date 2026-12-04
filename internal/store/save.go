@@ -301,6 +301,7 @@ func newMeta(opts Options, o Owner, project string, base *Meta, own, slug string
 		Tags:          base.Tags,
 		Task:          base.Task,
 		Versions:      base.Versions,
+		Questions:     nil, // the page drawn's, which settle sets
 		CreatedAt:     cmp.Or(base.CreatedAt, now),
 		UpdatedAt:     now,
 	}

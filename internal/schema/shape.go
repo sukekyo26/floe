@@ -27,10 +27,10 @@ var shapeFields = map[string]fieldUse{
 	"WriteOnly": fieldSkipped, "Examples": fieldSkipped, "Deprecated": fieldSkipped,
 
 	"Ref": fieldAllowed, "Types": fieldAllowed, "Format": fieldAllowed, "Properties": fieldAllowed,
-	"Required": fieldAllowed, "DependentRequired": fieldAllowed, "AdditionalProperties": fieldAllowed, "MaxProperties": fieldAllowed,
-	"MinProperties": fieldAllowed, "Items": fieldAllowed, "Items2020": fieldAllowed, "MinItems": fieldAllowed,
-	"MaxItems": fieldAllowed, "UniqueItems": fieldAllowed, "MinLength": fieldAllowed, "MaxLength": fieldAllowed,
-	"Pattern": fieldAllowed,
+	"Required": fieldAllowed, "DependentRequired": fieldAllowed, "AdditionalProperties": fieldAllowed,
+	"MaxProperties": fieldAllowed, "MinProperties": fieldAllowed, "Items": fieldAllowed, "Items2020": fieldAllowed,
+	"MinItems": fieldAllowed, "MaxItems": fieldAllowed, "UniqueItems": fieldAllowed, "MinLength": fieldAllowed,
+	"MaxLength": fieldAllowed, "Pattern": fieldAllowed,
 
 	"Bool": fieldRefused, "RecursiveRef": fieldRefused, "DynamicRef": fieldRefused, "Enum": fieldRefused,
 	"Const": fieldRefused, "Not": fieldRefused, "AllOf": fieldRefused, "AnyOf": fieldRefused, "OneOf": fieldRefused,
@@ -152,8 +152,8 @@ func (c *Compiled) keysShape(st Step, through []*jsonschema.Schema, more []strin
 	if !slices.ContainsFunc(through, func(s *jsonschema.Schema) bool { return s.MaxProperties != nil }) {
 		return keys
 	}
-	if len(more) > 0 || len(st.closed) == 0 ||
-		slices.ContainsFunc(through, func(s *jsonschema.Schema) bool { return len(s.Required)+len(s.DependentRequired) > 0 }) {
+	requires := func(s *jsonschema.Schema) bool { return len(s.Required) > 0 || len(s.DependentRequired) > 0 }
+	if len(more) > 0 || len(st.closed) == 0 || slices.ContainsFunc(through, requires) {
 		return "-"
 	}
 	return "one of " + keys

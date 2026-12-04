@@ -27,10 +27,14 @@ func TestDrawAsked(t *testing.T) {
 		t.Fatal(told(err))
 	}
 	want := []ask.Question{
-		{ID: "copy", Question: "Copy in **one** go?", Options: []string{"One go", "By `space`"}, Many: true, Decided: "",
-			Shown: ask.Shown{Question: "Copy in one go?", Options: []string{"One go", "By space"}}},
-		{ID: "day", Question: "Which day?", Options: []string{}, Many: false, Decided: "Sunday",
-			Shown: ask.Shown{Question: "Which day?", Options: []string{}}},
+		{
+			ID: "copy", Question: "Copy in **one** go?", Options: []string{"One go", "By `space`"}, Many: true, Decided: "",
+			Shown: ask.Shown{Question: "Copy in one go?", Options: []string{"One go", "By space"}},
+		},
+		{
+			ID: "day", Question: "Which day?", Options: []string{}, Many: false, Decided: "Sunday",
+			Shown: ask.Shown{Question: "Which day?", Options: []string{}},
+		},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("asked\n%+v\nwant\n%+v", got, want)
@@ -46,8 +50,10 @@ func TestAskedRefused(t *testing.T) {
 	t.Parallel()
 
 	for _, tt := range []struct{ data, want string }{
-		{"  - parts: [{asks: [{id: a, question: x}]}]\n  - parts: [{asks: [{id: b, question: y}, {id: a, question: z}]}]\n",
-			`r.yaml:6:48: the id "a" is on another question of this page already`},
+		{
+			"  - parts: [{asks: [{id: a, question: x}]}]\n  - parts: [{asks: [{id: b, question: y}, {id: a, question: z}]}]\n",
+			`r.yaml:6:48: the id "a" is on another question of this page already`,
+		},
 		{"  - parts: [{asks: [{id: A, question: x}]}]\n", "r.yaml:5:26: 'A' does not match pattern"},
 		{"  - parts: [{asks: [{many: true, question: x}]}]\n", "r.yaml:5:21: properties 'options' required, if 'many' exists"},
 		{"  - parts: [{asks: [{question: x, options: [p, p]}]}]\n", "r.yaml:5:35: items at 0 and 1 are equal"},
