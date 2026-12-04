@@ -27,7 +27,7 @@ describe(AddNameDialog, () => {
     );
     // The refusal is in the field, under the input
     expect(html).toMatch(
-      /<div data-testid="field"[^>]*>(?:(?!<\/div>).)*<p id="edit-add-new-said" aria-live="polite"/s,
+      /<div data-testid="input-block"[^>]*>(?:(?!<\/div>).)*<p id="edit-add-new-said" aria-live="polite"/s,
     );
     expect(html).toMatch(
       /ui_cancel:undefined<\/button>.*<button[^>]*type="submit"[^>]*id="edit-add-submit"[^>]*>ui_add:undefined/s,

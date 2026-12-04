@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { Button } from '@/components/button';
 import { Dialog, DialogActions, DialogClose, DialogHead } from '@/components/dialog';
-import { Field, TEXT } from '@/components/field';
+import { InputBlock, TEXT } from '@/components/input-block';
 import { LinkMark } from '@/components/icons';
 import { NoteBox } from '@/components/note-box';
 import { addLink as pageAddLink, type AddLink, type AddValues } from '@/features/page-list/stores/add-link';
@@ -47,7 +47,7 @@ export function AddDialog({ open, onClosed, add = pageAddLink }: AddDialogProps)
         }}
       >
         <DialogHead icon={<LinkMark />} titleId="add-title" title={t('ui_add_link')} lead={t('ui_add_lead')} />
-        <Field id="add-path" label={t('ui_add_path')}>
+        <InputBlock id="add-path" label={t('ui_add_path')}>
           {(f) => (
             <input
               id={f.id}
@@ -62,8 +62,8 @@ export function AddDialog({ open, onClosed, add = pageAddLink }: AddDialogProps)
               {...field('path')}
             />
           )}
-        </Field>
-        <Field id="add-slug" label={t('ui_slug')} optional hint={t('ui_add_slug_hint')}>
+        </InputBlock>
+        <InputBlock id="add-slug" label={t('ui_slug')} optional hint={t('ui_add_slug_hint')}>
           {(f) => (
             <input
               id={f.id}
@@ -77,8 +77,8 @@ export function AddDialog({ open, onClosed, add = pageAddLink }: AddDialogProps)
               {...field('slug')}
             />
           )}
-        </Field>
-        <Field id="add-desc" label={t('ui_description')} optional>
+        </InputBlock>
+        <InputBlock id="add-desc" label={t('ui_description')} optional>
           {(f) => (
             <input
               id={f.id}
@@ -88,7 +88,7 @@ export function AddDialog({ open, onClosed, add = pageAddLink }: AddDialogProps)
               {...field('description')}
             />
           )}
-        </Field>
+        </InputBlock>
         <NoteBox id="add-error" tone="mistake" alert hidden={!error}>
           {error}
         </NoteBox>

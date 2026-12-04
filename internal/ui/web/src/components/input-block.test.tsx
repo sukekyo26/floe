@@ -1,21 +1,21 @@
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { Field } from '@/components/field';
+import { InputBlock } from '@/components/input-block';
 import { testBoot } from '@/components/test-boot';
 
-type Under = Pick<Parameters<typeof Field>[0], 'hint' | 'said' | 'note'>;
+type Under = Pick<Parameters<typeof InputBlock>[0], 'hint' | 'said' | 'note'>;
 
-// The field drawn with an input, and what the input was told it is described by
+// The block drawn with an input, and what the input was told it is described by
 const draw = (under: Under, group = false) => {
   let told: string | undefined = 'not drawn';
   const html = renderToString(
-    <Field id="x" label="Name" group={group} {...under}>
+    <InputBlock id="x" label="Name" group={group} {...under}>
       {(f) => {
         told = f.describedBy;
         return <input id={f.id} aria-labelledby={group ? f.labelledBy : undefined} />;
       }}
-    </Field>,
+    </InputBlock>,
   );
   return { html, told };
 };
@@ -24,7 +24,7 @@ const draw = (under: Under, group = false) => {
 const under = (html: string) =>
   [...(html.split('<input')[1] ?? '').matchAll(/ id="([^"]+)"/g)].map((m) => m[1]).slice(1);
 
-describe(Field, () => {
+describe(InputBlock, () => {
   it('describes the control by what is drawn under it, in the order drawn', () => {
     expect.assertions(5);
     testBoot();
@@ -49,29 +49,29 @@ describe(Field, () => {
     expect.assertions(3);
     testBoot();
     expect(draw({}).html).toMatch(
-      /^<div data-testid="field"[^>]*><label id="x-head" for="x">Name<\/label><input id="x"/,
+      /^<div data-testid="input-block"[^>]*><label id="x-head" for="x">Name<\/label><input id="x"/,
     );
     const group = draw({}, true).html;
     expect(group).toMatch(/<span id="x-head">Name<\/span><input id="x" aria-labelledby="x-head"/);
     expect(group).not.toContain('<label');
   });
 
-  it('marks a field optional after its words, hides it whole and places it by its margins alone', () => {
+  it('marks a block optional after its words, hides it whole and places it by its margins alone', () => {
     expect.assertions(2);
     testBoot();
     expect(
       renderToString(
-        <Field id="x" label="Name" optional>
+        <InputBlock id="x" label="Name" optional>
           {(f) => <input id={f.id} />}
-        </Field>,
+        </InputBlock>,
       ),
     ).toMatch(/<label id="x-head" for="x">Name<!-- --> <small class="[^"]*">ui_optional:undefined<\/small><\/label>/);
     expect(
       renderToString(
-        <Field id="x" label="Name" hidden place="mt-1.5">
+        <InputBlock id="x" label="Name" hidden place="mt-1.5">
           {(f) => <input id={f.id} />}
-        </Field>,
+        </InputBlock>,
       ),
-    ).toMatch(/^<div data-testid="field" class="grid gap-1.5 text-small font-semibold mt-1.5" hidden="">/);
+    ).toMatch(/^<div data-testid="input-block" class="grid gap-1.5 text-small font-semibold mt-1.5" hidden="">/);
   });
 });

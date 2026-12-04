@@ -2,20 +2,20 @@ import type { ReactNode } from 'react';
 
 import { t } from '@/lib/t';
 
-// The class of a field's own box: an input or a select
+// The class of a control's own box: an input or a select
 export const TEXT =
   'h-9 w-full min-w-0 rounded-small border border-line bg-panel px-3 text-body font-normal text-fg shadow-sm placeholder:text-faint';
 
 const HINT = 'font-normal text-faint';
 
-// What the field's control is drawn with: its id, the id of the field's words, and the ids of what is under it
+// What an input block's control is drawn with: its id, the id of the block's words, and the ids of what is under it
 interface Control {
   readonly id: string;
   readonly labelledBy: string;
   readonly describedBy: string | undefined;
 }
 
-interface FieldProps {
+interface InputBlockProps {
   // The control's id, or a group's (a list); the ids of the words, the hint, the refusal and the note are made of it
   readonly id: string;
   readonly label: ReactNode;
@@ -29,14 +29,14 @@ interface FieldProps {
   // A group of controls is named by its words, which are no label of one control
   readonly group?: boolean;
   readonly hidden?: boolean;
-  // place is the field's margins where it stands, nothing of its look
+  // place is the block's margins where it stands, nothing of its look
   readonly place?: string;
   readonly children: (control: Control) => ReactNode;
 }
 
-// Field is a modal's field: its words over the control, and under it a refusal, a note and a hint, each described by
-// the control
-export function Field({ id, label, optional, hint, said, note, group, hidden, place, children }: FieldProps) {
+// InputBlock is a modal's input: its words over one control (an input, a select or a list), and under it a refusal, a
+// note and a hint, each describing the control
+export function InputBlock({ id, label, optional, hint, said, note, group, hidden, place, children }: InputBlockProps) {
   const words = (
     <>
       {label}
@@ -56,7 +56,7 @@ export function Field({ id, label, optional, hint, said, note, group, hidden, pl
   const describedBy = under.filter(Boolean).join(' ') || undefined;
   return (
     <div
-      data-testid="field"
+      data-testid="input-block"
       className={`grid gap-1.5 text-small font-semibold${place ? ` ${place}` : ''}`}
       hidden={hidden}
     >

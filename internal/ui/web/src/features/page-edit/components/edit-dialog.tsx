@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/button';
 import { Dialog, DialogActions, DialogClose, DialogHead } from '@/components/dialog';
-import { Field, TEXT } from '@/components/field';
+import { InputBlock, TEXT } from '@/components/input-block';
 import { ChevronIcon, EditIcon } from '@/components/icons';
 import { NoteBox } from '@/components/note-box';
 import { saveEdit as pageSave, type EditSaved, type EditValues } from '@/features/page-edit/stores/save-edit';
@@ -126,7 +126,7 @@ export function EditDialog({ target, onClosed, save = pageSave }: EditDialogProp
           title={t('ui_edit')}
           lead={<span id="edit-target">{a ? (a.path ?? pageHref({ slug: a.slug })) : ''}</span>}
         />
-        <Field id="edit-name" label={t('ui_title')}>
+        <InputBlock id="edit-name" label={t('ui_title')}>
           {(f) => (
             <input
               id={f.id}
@@ -137,7 +137,7 @@ export function EditDialog({ target, onClosed, save = pageSave }: EditDialogProp
               {...field('title')}
             />
           )}
-        </Field>
+        </InputBlock>
         <details
           id="edit-more"
           ref={fold}
@@ -154,7 +154,7 @@ export function EditDialog({ target, onClosed, save = pageSave }: EditDialogProp
               {editNow(values)}
             </small>
           </summary>
-          <Field id="edit-slug" label={t('ui_slug')} hint={t('ui_edit_slug_hint')} place="mt-1.5">
+          <InputBlock id="edit-slug" label={t('ui_slug')} hint={t('ui_edit_slug_hint')} place="mt-1.5">
             {(f) => (
               <input
                 id={f.id}
@@ -169,8 +169,8 @@ export function EditDialog({ target, onClosed, save = pageSave }: EditDialogProp
                 {...field('slug')}
               />
             )}
-          </Field>
-          <Field id="edit-project" label={t('ui_project')} hint={t('ui_project_hint')} place="mt-3.5 mb-3.5">
+          </InputBlock>
+          <InputBlock id="edit-project" label={t('ui_project')} hint={t('ui_project_hint')} place="mt-3.5 mb-3.5">
             {(f) => (
               <input
                 id={f.id}
@@ -182,9 +182,9 @@ export function EditDialog({ target, onClosed, save = pageSave }: EditDialogProp
                 {...field('project')}
               />
             )}
-          </Field>
+          </InputBlock>
         </details>
-        <Field id="edit-desc" label={t('ui_description')} optional>
+        <InputBlock id="edit-desc" label={t('ui_description')} optional>
           {(f) => (
             <input
               id={f.id}
@@ -194,7 +194,7 @@ export function EditDialog({ target, onClosed, save = pageSave }: EditDialogProp
               {...field('description')}
             />
           )}
-        </Field>
+        </InputBlock>
         <NoteBox id="edit-error" tone="mistake" alert hidden={!error}>
           {error}
         </NoteBox>

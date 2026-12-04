@@ -184,7 +184,7 @@ func TestUIList(t *testing.T) { //nolint:paralleltest // the browser tests share
 	b.navigate("/")
 	b.size(400, 860, true)
 	b.eval("document.getElementById('add-link').click()")
-	out = append(out, b.eval("(() => { const l = document.querySelector('#add [data-testid=lead]').getBoundingClientRect(), f = document.querySelector('#add [data-testid=field]').getBoundingClientRect(); const e = document.querySelector('#add [data-testid=lead]'); return [l.bottom <= f.top && e.scrollHeight <= e.clientHeight + 1, getComputedStyle(e).display].join(' '); })()"))
+	out = append(out, b.eval("(() => { const l = document.querySelector('#add [data-testid=lead]').getBoundingClientRect(), f = document.querySelector('#add [data-testid=input-block]').getBoundingClientRect(); const e = document.querySelector('#add [data-testid=lead]'); return [l.bottom <= f.top && e.scrollHeight <= e.clientHeight + 1, getComputedStyle(e).display].join(' '); })()"))
 	b.eval("document.getElementById('add-cancel').click()")
 	// In the dialog of the rest of the shelf, its headings are the shelf's, under the dialog's own.
 	b.eval("document.getElementById('narrow-filter').click()")

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 
 import { Button } from '@/components/button';
 import { Dialog, DialogActions, DialogClose, DialogHead } from '@/components/dialog';
-import { Field, TEXT } from '@/components/field';
+import { InputBlock, TEXT } from '@/components/input-block';
 import { focusOn } from '@/components/focus-places';
 import { PlusIcon } from '@/components/icons';
 import { t } from '@/lib/t';
@@ -89,7 +89,7 @@ function AddNameBody({
         lead={name}
         leadId={`${id}-target`}
       />
-      <Field id={`${id}-new`} label={t(url ? 'ui_task_url' : 'ui_category_name')} said={said}>
+      <InputBlock id={`${id}-new`} label={t(url ? 'ui_task_url' : 'ui_category_name')} said={said}>
         {(f) => (
           <input
             id={f.id}
@@ -110,7 +110,7 @@ function AddNameBody({
             }}
           />
         )}
-      </Field>
+      </InputBlock>
       <DialogActions>
         <DialogClose words="ui_cancel" />
         <Button id={`${id}-submit`} kind="primary" type="submit">

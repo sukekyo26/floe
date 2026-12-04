@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 
 import { Button } from '@/components/button';
 import { Dialog, DialogActions, DialogClose, DialogHead } from '@/components/dialog';
-import { Field, TEXT } from '@/components/field';
+import { InputBlock, TEXT } from '@/components/input-block';
 import { focusOn } from '@/components/focus-places';
 import { EditIcon } from '@/components/icons';
 import { NoteBox } from '@/components/note-box';
@@ -112,7 +112,7 @@ export function TaskEditDialog({
 
   // The words under a list's box once act is done to it. The same words again are emptied first, so that the live
   // region says them anew
-  // LIMIT: not tried with a screen reader. Emptied, the words are display:none a moment (the empty:hidden of Field's said), which a
+  // LIMIT: not tried with a screen reader. Emptied, the words are display:none a moment (the empty:hidden of InputBlock's said), which a
   // reader may take as a region come anew rather than changed; give the words a region that stays shown if one is not
   // read twice
   const under = (set: (words: string) => void, was: string) => (act: BoxAct) => {
@@ -240,7 +240,7 @@ export function TaskEditDialog({
             lead={task?.name ?? ''}
             leadId="edit-task-target"
           />
-          <Field id="edit-task-name" label={t('ui_task_name')} hint={t('ui_task_rename_hint')}>
+          <InputBlock id="edit-task-name" label={t('ui_task_name')} hint={t('ui_task_rename_hint')}>
             {(f) => (
               <input
                 id={f.id}
@@ -254,8 +254,8 @@ export function TaskEditDialog({
                 }}
               />
             )}
-          </Field>
-          <Field id="edit-task-title" label={t('ui_task_title')}>
+          </InputBlock>
+          <InputBlock id="edit-task-title" label={t('ui_task_title')}>
             {(f) => (
               <input
                 id={f.id}
@@ -270,8 +270,8 @@ export function TaskEditDialog({
                 }}
               />
             )}
-          </Field>
-          <Field
+          </InputBlock>
+          <InputBlock
             id="edit-urls"
             group
             label={t('ui_task_url')}
@@ -325,8 +325,8 @@ export function TaskEditDialog({
                 </p>
               </>
             )}
-          </Field>
-          <Field
+          </InputBlock>
+          <InputBlock
             id="edit-categories"
             group
             label={t('ui_task_categories')}
@@ -388,7 +388,7 @@ export function TaskEditDialog({
                 </p>
               </>
             )}
-          </Field>
+          </InputBlock>
           <NoteBox id="edit-task-error" tone="mistake" alert hidden={!error}>
             {error}
           </NoteBox>

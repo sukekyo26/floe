@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/button';
 import { Dialog, DialogActions, DialogClose, DialogHead } from '@/components/dialog';
-import { Field, TEXT } from '@/components/field';
+import { InputBlock, TEXT } from '@/components/input-block';
 import { focusRow, partButton } from '@/components/focus-places';
 import { PlusIcon } from '@/components/icons';
 import { useNameSuggest } from '@/components/name-suggest';
@@ -206,7 +206,7 @@ export function KinDialog({
           lead={form?.target(task, open?.ask ?? false) ?? ''}
           leadId="kin-target"
         />
-        <Field id="kin-project" label={t('ui_project')} hidden={!open?.ask}>
+        <InputBlock id="kin-project" label={t('ui_project')} hidden={!open?.ask}>
           {(f) => (
             <select
               id={f.id}
@@ -228,8 +228,8 @@ export function KinDialog({
               ))}
             </select>
           )}
-        </Field>
-        <Field id="kin-task" label={t('ui_task_name')}>
+        </InputBlock>
+        <InputBlock id="kin-task" label={t('ui_task_name')}>
           {(f) => (
             <input
               id={f.id}
@@ -255,9 +255,9 @@ export function KinDialog({
               }}
             />
           )}
-        </Field>
+        </InputBlock>
         {suggest.box}
-        <Field id="kin-title" label={t('ui_task_title')} hidden={!titleShown}>
+        <InputBlock id="kin-title" label={t('ui_task_title')} hidden={!titleShown}>
           {(f) => (
             <input
               ref={titleField}
@@ -274,7 +274,7 @@ export function KinDialog({
               }}
             />
           )}
-        </Field>
+        </InputBlock>
         <p id="kin-note" hidden={!there?.note} className="m-0 text-small text-muted">
           {there?.note ?? ''}
         </p>

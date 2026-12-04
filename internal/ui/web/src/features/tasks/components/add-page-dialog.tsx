@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent 
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { Dialog, DialogActions, DialogClose, DialogHead, useDialog } from '@/components/dialog';
-import { Field, TEXT } from '@/components/field';
+import { InputBlock, TEXT } from '@/components/input-block';
 import { focusOn } from '@/components/focus-places';
 import { HitRow } from '@/components/hit-row';
 import { PlusIcon } from '@/components/icons';
@@ -225,7 +225,7 @@ function AddPageBody({
           </span>
         }
       />
-      <Field
+      <InputBlock
         id="add-page-category"
         label={t('ui_task_category')}
         note={fresh !== '' && to.category === fresh ? t('ui_category_fresh', fresh) : ''}
@@ -271,7 +271,7 @@ function AddPageBody({
             </Button>
           </span>
         )}
-      </Field>
+      </InputBlock>
       <input
         id="add-page-q"
         data-testid="text"

@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 
 import { Button } from '@/components/button';
 import { Dialog, DialogActions, DialogClose, DialogHead } from '@/components/dialog';
-import { Field, TEXT } from '@/components/field';
+import { InputBlock, TEXT } from '@/components/input-block';
 import { focusOn, prepareTaskOut } from '@/components/focus-places';
 import { TaskSetIcon } from '@/components/icons';
 import { useNameSuggest } from '@/components/name-suggest';
@@ -193,7 +193,7 @@ export function TaskSetDialog({ open, onClosed, pages = pagePages, acts = acts0,
           lead={page?.title ?? page?.slug ?? ''}
           leadId="set-target"
         />
-        <Field id="set-task" label={t('ui_task_name')}>
+        <InputBlock id="set-task" label={t('ui_task_name')}>
           {(f) => (
             <input
               id={f.id}
@@ -216,9 +216,9 @@ export function TaskSetDialog({ open, onClosed, pages = pagePages, acts = acts0,
               }}
             />
           )}
-        </Field>
+        </InputBlock>
         {suggestTask.box}
-        <Field id="set-task-title" label={t('ui_task_title')} hidden={!titleShown}>
+        <InputBlock id="set-task-title" label={t('ui_task_title')} hidden={!titleShown}>
           {(f) => (
             <input
               ref={titleField}
@@ -235,8 +235,8 @@ export function TaskSetDialog({ open, onClosed, pages = pagePages, acts = acts0,
               }}
             />
           )}
-        </Field>
-        <Field id="set-category" label={t('ui_task_category')} optional>
+        </InputBlock>
+        <InputBlock id="set-category" label={t('ui_task_category')} optional>
           {(f) => (
             <input
               id={f.id}
@@ -256,7 +256,7 @@ export function TaskSetDialog({ open, onClosed, pages = pagePages, acts = acts0,
               }}
             />
           )}
-        </Field>
+        </InputBlock>
         {suggestCategory.box}
         <NoteBox id="set-error" tone="mistake" alert hidden={!error}>
           {error}

@@ -248,7 +248,7 @@ func TestUITaskChildren(t *testing.T) { //nolint:paralleltest // the browser tes
 	}
 	// A name typed whole closes the names, which would cover what is said; no title goes with a task that has one.
 	field("#4")
-	const said = "[document.getElementById('kin-task-names').matches(':popover-open'), document.getElementById('kin-note').hidden ? '' : document.getElementById('kin-note').textContent, document.getElementById('kin-submit').textContent, document.getElementById('kin-title').closest('[data-testid=field]').hidden].join(' | ')"
+	const said = "[document.getElementById('kin-task-names').matches(':popover-open'), document.getElementById('kin-note').hidden ? '' : document.getElementById('kin-note').textContent, document.getElementById('kin-submit').textContent, document.getElementById('kin-title').closest('[data-testid=input-block]').hidden].join(' | ')"
 	if got := b.eval(said); got != "false | #4 doing child becomes a child, moving from its parent #1 | Make it a child | true" {
 		t.Errorf("#4 typed: %q", got)
 	}
@@ -331,7 +331,7 @@ func TestUITaskChildren(t *testing.T) { //nolint:paralleltest // the browser tes
 	task("proj", "#106", "--parent", "#1", "--new")
 	press("kin-submit")
 	b.until("refused", "!document.getElementById('kin-error').hidden")
-	if got := b.eval("document.getElementById('kin-error').textContent + '|' + document.getElementById('kin-note').textContent + '|' + document.getElementById('kin-title').closest('[data-testid=field]').hidden"); got != "Failed to save: task #106 is there already; the tasks are read again, so check and save again|#106 becomes a child, moving from its parent #1|true" {
+	if got := b.eval("document.getElementById('kin-error').textContent + '|' + document.getElementById('kin-note').textContent + '|' + document.getElementById('kin-title').closest('[data-testid=input-block]').hidden"); got != "Failed to save: task #106 is there already; the tasks are read again, so check and save again|#106 becomes a child, moving from its parent #1|true" {
 		t.Errorf("made meanwhile: %q", got)
 	}
 	press("kin-submit")
@@ -356,7 +356,7 @@ func TestUITaskChildren(t *testing.T) { //nolint:paralleltest // the browser tes
 	b.untilRead(b.reread(), "#107 gone", "true")
 	press("kin-submit")
 	b.until("refused", "!document.getElementById('kin-error').hidden")
-	if got := b.eval("document.getElementById('kin-error').textContent + '|' + document.getElementById('kin-title').closest('[data-testid=field]').hidden"); got != "Failed to save: task #107 is no longer there; the tasks are read again, so check and save again|false" {
+	if got := b.eval("document.getElementById('kin-error').textContent + '|' + document.getElementById('kin-title').closest('[data-testid=input-block]').hidden"); got != "Failed to save: task #107 is no longer there; the tasks are read again, so check and save again|false" {
 		t.Errorf("gone meanwhile: %q", got)
 	}
 	closeKin(b)
@@ -551,7 +551,7 @@ func TestUITaskSetTitle(t *testing.T) { //nolint:paralleltest // the browser tes
 
 	// The fields' words, and the example the catalog gives.
 	dialog("a")
-	if got := b.eval("[document.getElementById('set-task').placeholder, document.getElementById('set-task').closest('[data-testid=field]').textContent.trim(), document.getElementById('set-task-title').closest('[data-testid=field]').textContent.trim(), document.getElementById('set-category').placeholder, document.querySelectorAll('#set-dialog input').length].join('|')"); got != "e.g. #128|Task ID|Title|e.g. proposals, designs, samples|3" {
+	if got := b.eval("[document.getElementById('set-task').placeholder, document.getElementById('set-task').closest('[data-testid=input-block]').textContent.trim(), document.getElementById('set-task-title').closest('[data-testid=input-block]').textContent.trim(), document.getElementById('set-category').placeholder, document.querySelectorAll('#set-dialog input').length].join('|')"); got != "e.g. #128|Task ID|Title|e.g. proposals, designs, samples|3" {
 		t.Errorf("the fields: %q", got)
 	}
 	closeSet(b)
