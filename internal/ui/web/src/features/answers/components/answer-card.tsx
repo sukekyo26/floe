@@ -21,7 +21,7 @@ const pickedOf = (q: Question): number[] =>
   q.answer && !q.answer.stale ? q.answer.picked.map((p) => q.options.indexOf(p)).filter((i) => i >= 0) : [];
 
 // AnswerCard is one question in the pane: its options to pick one of or to check, kept once its button is pressed, or
-// OK alone, kept as pressed; a pill by the question once answered, to clear; an answer to the question as it was, to answer again. The
+// OK alone, kept as pressed and not pressed again till cleared; a pill by the question once answered, to clear; an answer to the question as it was, to answer again. The
 // question's and options' words are text, never HTML. A press that takes its button away or disables it leaves the
 // focus on the card, not on the page's body
 export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps) {
@@ -112,9 +112,10 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
         {/* The buttons stay together; Show in page alone goes to the next line where they do not fit */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="flex items-center gap-2">
-            {q.options.length === 0 && !answered ? (
+            {q.options.length === 0 ? (
               <Button
                 kind="primary"
+                disabled={answered !== null}
                 onClick={() => {
                   press('ok', async () => {
                     if (await onPick([])) settle();

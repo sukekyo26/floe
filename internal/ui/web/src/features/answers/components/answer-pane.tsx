@@ -163,7 +163,8 @@ export function AnswerPane({ answers, mode, asked, onShow }: AnswerPaneProps) {
         <NoteBox id="answers-error" tone="mistake" alert hidden={!error}>
           {error ? said : ''}
         </NoteBox>
-        <p id="answers-said" aria-live="polite" className="m-0 text-small text-good">
+        {/* What a write did is read out alone: the pill shows it */}
+        <p id="answers-said" aria-live="polite" className="sr-only">
           {error ? '' : said}
         </p>
         <p className="m-0 text-label text-muted">{t('ui_answer_foot')}</p>
