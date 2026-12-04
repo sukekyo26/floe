@@ -2,6 +2,7 @@ package tmpl_test
 
 import (
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -9,8 +10,8 @@ import (
 	"floe/internal/tmpl"
 )
 
-// The page's questions are the items of asks with an id, in the order written, the part used in any section; each
-// li of one is named ask:<id>.
+// The page's questions are the items of asks with an id, the part used in any section, numbered as the page numbers
+// them, from 1 in each part; each li of one is named ask:<id>.
 func TestDrawAsked(t *testing.T) {
 	t.Parallel()
 
@@ -28,11 +29,11 @@ func TestDrawAsked(t *testing.T) {
 	}
 	want := []ask.Question{
 		{
-			ID: "copy", Question: "Copy in **one** go?", Options: []string{"One go", "By `space`"}, Many: true, Decided: "",
+			ID: "copy", Number: 1, Question: "Copy in **one** go?", Options: []string{"One go", "By `space`"}, Many: true, Decided: "",
 			Shown: ask.Shown{Question: "Copy in one go?", Options: []string{"One go", "By space"}},
 		},
 		{
-			ID: "day", Question: "Which day?", Options: []string{}, Many: false, Decided: "Sunday",
+			ID: "day", Number: 1, Question: "Which day?", Options: []string{}, Many: false, Decided: "Sunday",
 			Shown: ask.Shown{Question: "Which day?", Options: []string{}},
 		},
 	}
@@ -64,5 +65,31 @@ func TestAskedRefused(t *testing.T) {
 		if got := told(err); !strings.Contains(got, tt.want) || asked {
 			t.Errorf("%q: %s (asked %v), want %s", tt.data, got, asked, tt.want)
 		}
+	}
+}
+
+// The questions go in the order the page shows them, which the template's keys decide, not the order written: handoff
+// draws asks first and more last. An id written twice is refused at the one written later.
+func TestAskedInPageOrder(t *testing.T) {
+	t.Parallel()
+
+	head := "template: handoff\nlang: en\ndate: d\n"
+	more := "more:\n  - heading: h\n    parts:\n      - asks: [{question: x}, {id: b, question: later}]\n"
+	asks := "asks:\n  - {id: a, question: first}\n"
+	var got []string
+	_, _, err := tmpl.Draw(floeKit(t), "h.yaml", []byte(head+more+asks), tmpl.Options{Asked: func(qs []ask.Question) {
+		for _, q := range qs {
+			got = append(got, q.ID+strconv.Itoa(q.Number))
+		}
+	}})
+	if err != nil {
+		t.Fatal(told(err))
+	}
+	if strings.Join(got, " ") != "a1 b2" {
+		t.Errorf("questions %v, want a1 b2", got)
+	}
+	_, _, err = tmpl.Draw(floeKit(t), "h.yaml", []byte(head+strings.Replace(more, "id: b", "id: a", 1)+asks), tmpl.Options{})
+	if want := `h.yaml:9:10: the id "a" is on another question of this page already`; !strings.Contains(told(err), want) {
+		t.Errorf("%s, want %s", told(err), want)
 	}
 }

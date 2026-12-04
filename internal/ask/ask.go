@@ -3,11 +3,12 @@
 // with floe answers. It is the one shape of a question that the drawing, the store, the server and the CLI share.
 package ask
 
-// Question is a question of a page: its id, its question and options as the data file writes them (Markdown), whether
-// any number of the options may be picked, what was decided ("" for nothing yet), and the words the management page
-// shows of it.
+// Question is a question of a page: its id, its number as the page shows it (Q1, from 1 in each part asks), its
+// question and options as the data file writes them (Markdown), whether any number of the options may be picked, what
+// was decided ("" for nothing yet), and the words the management page shows of it.
 type Question struct {
 	ID       string   `json:"id"`
+	Number   int      `json:"number"`
 	Question string   `json:"question"`
 	Options  []string `json:"options"` // none for a question answered by OK
 	Many     bool     `json:"many"`

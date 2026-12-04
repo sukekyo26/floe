@@ -27,6 +27,7 @@ func TestAnswers(t *testing.T) {
   "questions": [
     {
       "id": "pick",
+      "number": 1,
       "question": "Pick **one**",
       "options": [
         "a",
@@ -37,6 +38,7 @@ func TestAnswers(t *testing.T) {
     },
     {
       "id": "day",
+      "number": 2,
       "question": "Which day?",
       "options": [],
       "many": false,

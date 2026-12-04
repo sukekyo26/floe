@@ -18,7 +18,7 @@ func TestAnswersAPI(t *testing.T) {
 	asks := "lang: en\ntemplate: report\ntitle: T\nsections:\n  - parts:\n      - asks:\n" +
 		"          - {id: pick, question: 'Pick **one**', options: [a, b]}\n          - {question: no id}\n"
 	e.publish(t, "q", asks, nil)
-	const first = `{"version":1,"questions":[{"id":"pick","question":"Pick **one**","options":["a","b"],"many":false,` +
+	const first = `{"version":1,"questions":[{"id":"pick","number":1,"question":"Pick **one**","options":["a","b"],"many":false,` +
 		`"shown":{"question":"Pick one","options":["a","b"]},"answer":null}]}`
 	if w := e.do(t, http.MethodGet, "/api/pages/q/answers", ""); w.Code != http.StatusOK || w.Body.String() != first {
 		t.Errorf("answers %d %s, want %s", w.Code, w.Body, first)
