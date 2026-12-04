@@ -9,8 +9,8 @@ import (
 	"floe/internal/yamlpos"
 )
 
-// Two trees or graphs meeting are told in one line at the one written later, with what it meets, its mistakes counted,
-// and the x or y, on each axis, that leaves none, 24 apart from what it passes: drawn again at either, nothing is told.
+// Two trees or graphs meeting are told in one line at the one written later, with what it meets and the x or y, on each
+// axis, that leaves no mistake of it, 24 apart from what it passes: drawn again at either, nothing is told.
 // Sticking out too, it is told in that line, from where it is brought inside the canvas.
 func TestMeetsTold(t *testing.T) {
 	t.Parallel()
@@ -31,38 +31,44 @@ func TestMeetsTold(t *testing.T) {
 	}{
 		{
 			"two trees", open + ab + de,
-			`s.yaml:4:5: the tree meets tree 40,20 120x98 (mistakes: 6): write x: 208, or y: 142`,
+			`s.yaml:4:5: the tree meets tree 40,20 120x98: write x: 208, or y: 142`,
 			[]string{open + ab + strings.Replace(de, "x: 120", "x: 208", 1), open + ab + strings.Replace(de, "y: 30", "y: 142", 1)},
 		},
 		{
 			// Each x or y takes it past the other's whole area: 600, where 547 would do.
 			"two trees of five children", open + five,
-			`s.yaml:4:5: the tree meets tree 12,20 376x98 (mistakes: 12): write x: 600, or y: 142`,
+			`s.yaml:4:5: the tree meets tree 12,20 376x98: write x: 600, or y: 142`,
 			[]string{open + strings.Replace(five, "x: 260", "x: 600", 1), open + strings.Replace(five, "y: 60", "y: 142", 1)},
 		},
 		{
 			// The x that brings it inside is the base the y is tried from: x 116 alone leaves it meeting the other.
 			"sticking out too", open + out,
-			`s.yaml:4:5: the tree meets tree 8,20 184x98 (mistakes: 6) and sticks out of the 212x158 canvas: write x: 332, or x: 116, y: 142`,
+			`s.yaml:4:5: the tree meets tree 8,20 184x98 and sticks out of the 212x158 canvas: write x: 332, or x: 116, y: 142`,
 			[]string{open + strings.Replace(out, "x: 30,", "x: 332,", 1), open + strings.Replace(strings.Replace(out, "x: 30,", "x: 116,", 1), "y: 40", "y: 142", 1)},
 		},
 		{
 			// x 208 would leave the tree over the box written by hand, told at the box: it is passed by.
 			"a box written by hand where one move goes", open + ab + de + "  - box: { x: 170, y: 40, w: 60, h: 40, rows: [H] }\n",
-			`s.yaml:4:5: the tree meets tree 40,20 120x98 (mistakes: 6): write x: 278, or y: 142`,
+			`s.yaml:4:5: the tree meets tree 40,20 120x98: write x: 278, or y: 142`,
 			[]string{open + ab + strings.Replace(de, "x: 120", "x: 278", 1) + "  - box: { x: 170, y: 40, w: 60, h: 40, rows: [H] }\n"},
+		},
+		{
+			// The x alone is tried from where the tree is brought inside the canvas, within where it stands inside.
+			"x alone past sticking out", open + "  - tree: { x: 30, y: 20, root: { rows: [A] } }\n" + strings.Replace(out, "  - tree: { x: 100, y: 20, root: { rows: [Gateway], children: [{ rows: [Auth] }, { rows: [Orders] }] } }\n", "", 1),
+			`s.yaml:4:5: the tree meets tree 6,20 48x29 and sticks out of the 166x158 canvas: write x: 194, or x: 116, y: 73`,
+			[]string{open + "  - tree: { x: 30, y: 20, root: { rows: [A] } }\n" + strings.Replace(strings.Replace(out, "  - tree: { x: 100, y: 20, root: { rows: [Gateway], children: [{ rows: [Auth] }, { rows: [Orders] }] } }\n", "", 1), "x: 30,", "x: 194,", 1)},
 		},
 		{
 			// With no room for it 24 apart (the height written), the y touching the other is told.
 			"no room apart", "width: 160\nheight: 230\n" + open + strings.Replace(ab, "x: 100", "x: 80", 1) + strings.Replace(de, "x: 120", "x: 100", 1),
-			`s.yaml:6:5: the tree meets tree 20,20 120x98 (mistakes: 6): write y: 118`,
+			`s.yaml:6:5: the tree meets tree 20,20 120x98: write y: 118`,
 			[]string{"width: 160\nheight: 230\n" + open + strings.Replace(ab, "x: 100", "x: 80", 1) + strings.Replace(strings.Replace(de, "x: 120", "x: 100", 1), "y: 30", "y: 118", 1)},
 		},
 		{
 			// Each tree or graph it meets, in the order written; the graph meets the first tree too.
 			"a tree and a graph", open + ab + graph + strings.Replace(de, "x: 120", "x: 150", 1),
-			`s.yaml:4:5: the graph meets tree 40,20 120x98 (mistakes: 1): write x: 184, or y: 142` + "\n" +
-				`s.yaml:5:5: the tree meets tree 40,20 120x98, graph 150,20 56x82 (mistakes: 4): write x: 254, or y: 126`,
+			`s.yaml:4:5: the graph meets tree 40,20 120x98: write x: 184, or y: 142` + "\n" +
+				`s.yaml:5:5: the tree meets tree 40,20 120x98, graph 150,20 56x82: write x: 254, or y: 126`,
 			nil,
 		},
 	} {
@@ -102,20 +108,6 @@ func TestMeetsNoMove(t *testing.T) {
 	}
 }
 
-// The places counted are the lines they would be told in: the edges to two nodes of one text through the same node
-// are one.
-func TestMeetsCountsLines(t *testing.T) {
-	t.Parallel()
-
-	src := "title: T\nparts:\n" +
-		"  - tree: { x: 100, y: 20, root: { rows: [A], children: [{ rows: [X] }, { rows: [X] }] } }\n" +
-		"  - tree: { x: 100, y: 52, root: { rows: [D] } }\n"
-	_, got := draw(t, src, inspect)
-	if want := `s.yaml:4:5: the tree meets tree 40,20 120x98 (mistakes: 1): `; !strings.HasPrefix(got, want) {
-		t.Errorf("told\n%s\nwant it to begin %q", got, want)
-	}
-}
-
 // The words of the line in Japanese, each piece in its language.
 func TestMeetsJapanese(t *testing.T) {
 	t.Parallel()
@@ -123,7 +115,7 @@ func TestMeetsJapanese(t *testing.T) {
 	src := "title: T\nparts:\n" +
 		"  - tree: { x: 100, y: 20, root: { rows: [Gateway], children: [{ rows: [Auth] }, { rows: [Orders] }] } }\n" +
 		"  - tree: { x: 30, y: 40, root: { rows: [Billing service], children: [{ rows: [Invoices] }, { rows: [Payments] }] } }\n"
-	want := `s.yaml:4:5: その tree が tree 8,20 184x98 とぶつかり（誤り 6 個）、212×158 のキャンバスからはみ出しています。x: 332 か x: 116, y: 142 と書いてください`
+	want := `s.yaml:4:5: その tree が tree 8,20 184x98 とぶつかり、212×158 のキャンバスからはみ出しています。x: 332 か x: 116, y: 142 と書いてください`
 	if got := toldInJapanese(t, src); got != want {
 		t.Errorf("told\n%s\nwant\n%s", got, want)
 	}

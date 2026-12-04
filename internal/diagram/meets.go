@@ -2,7 +2,6 @@ package diagram
 
 import (
 	"cmp"
-	"fmt"
 	"math"
 	"slices"
 	"strings"
@@ -26,8 +25,8 @@ var outsideKeys = []string{
 const meetTries = 12
 
 // tellMeets tells the mistakes of two trees or graphs, for each told at one of them, in one line with its sticking out
-// of the canvas, when a move of it is found that leaves no mistake of it anywhere, drawn again: which it meets and in
-// how many places, and the x or y to write, for each axis the nearest found. With none found they stay as they are.
+// of the canvas, when a move of it is found that leaves no mistake of it anywhere, drawn again: which it meets, and the
+// x or y to write, for each axis the nearest found. With none found they stay as they are.
 // LIMIT: each move is checked with the other trees and graphs where they are: two told a move each may meet once both
 // are moved (B meeting A, and C meeting B). Check them moved in turn if writers come to meet that.
 // LIMIT: an edge written by hand may end at a tree's node and moves with it; that edge meeting a part written by hand
@@ -130,9 +129,8 @@ func (l *layout) meetLine(s *laidSpan, at [2]float64, moves [][2]float64, spans 
 		}
 		sets = append(sets, strings.Join(xy, ", "))
 	}
-	met, n := meetsWith(spans, mine)
 	key := "diagram_laid_meets"
-	args := []any{s.kind, met, n}
+	args := []any{s.kind, meetsWith(spans, mine)}
 	if len(outsideOn(s.shown, canvas)) > 0 {
 		key += "_out"
 		args = append(args, num(l.w), num(l.h))
@@ -175,7 +173,7 @@ func (l *layout) base(s *laidSpan, at [2]float64, canvas rect) ([2]float64, bool
 func (l *layout) firstClear(part int, s *laidSpan, base, at [2]float64, axis int, m rect, others []rect,
 	canvas rect,
 ) (float64, bool) {
-	in := l.inside(s, base, canvas, axis)
+	in := l.inside(s, at, canvas, axis)
 	if in.long {
 		return 0, false
 	}
@@ -236,22 +234,13 @@ func (l *layout) clears(part int, by string, xy [2]float64) bool {
 	return again.failure == nil && !again.met[by]
 }
 
-// meetsWith are the trees and graphs mine meet, in the order spans are, each named as inspect names its area, and in
-// how many places in all: the lines they would be told in, those of the same words one.
-func meetsWith(spans []*laidSpan, mine []meet) (string, int) {
+// meetsWith are the trees and graphs mine meet, in the order spans are, each named as inspect names its area.
+func meetsWith(spans []*laidSpan, mine []meet) string {
 	var names []string
-	n := 0
 	for _, s := range spans {
-		seen := map[string]bool{}
-		for _, m := range mine {
-			if m.with == s.at {
-				seen[m.told.Key+fmt.Sprint(m.told.Args)] = true
-			}
-		}
-		if len(seen) > 0 {
+		if slices.ContainsFunc(mine, func(m meet) bool { return m.with == s.at }) {
 			names = append(names, s.kind+" "+placeOf(s.shown))
-			n += len(seen)
 		}
 	}
-	return strings.Join(names, ", "), n
+	return strings.Join(names, ", ")
 }

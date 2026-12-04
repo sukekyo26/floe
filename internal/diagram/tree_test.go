@@ -317,7 +317,7 @@ func TestTreeMistakes(t *testing.T) {
 		{
 			"  - tree: { x: 300, y: 20, root: { rows: [A], children: [{ rows: [B] }] } }\n" +
 				"  - tree: { x: 242, y: 54.5, direction: right, root: { rows: [C], children: [{ rows: [D] }] } }\n",
-			`s.yaml:6:5: the tree meets tree 276,20 48x98 (mistakes: 1): write x: 116, or y: 142`,
+			`s.yaml:6:5: the tree meets tree 276,20 48x98: write x: 116, or y: 142`,
 		},
 		{
 			"  - tree:\n      x: 20\n      y: 10\n      root:\n        rows: [A]\n        children:\n          - rows: [B]\n          - rows: [Wide child]\n",
