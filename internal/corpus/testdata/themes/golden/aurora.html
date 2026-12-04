@@ -566,6 +566,14 @@ blockquote { border: 1px solid var(--line); border-radius: var(--radius); paddin
   min-width: auto; font-family: var(--mono);
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
+/* On paper nothing cuts the table to its box's round corners, as the box's scrolling does on screen: a corner cell is
+   rounded as the box. Without weight, so that a theme rounding its own cells has its way */
+@media print {
+  :where(:scope > table > :first-child > tr:first-child > :first-child) { border-start-start-radius: var(--radius); }
+  :where(:scope > table > :first-child > tr:first-child > :last-child) { border-start-end-radius: var(--radius); }
+  :where(:scope > table > :last-child > tr:last-child > :first-child) { border-end-start-radius: var(--radius); }
+  :where(:scope > table > :last-child > tr:last-child > :last-child) { border-end-end-radius: var(--radius); }
+}
 }
 }
 </style>

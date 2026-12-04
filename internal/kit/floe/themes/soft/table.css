@@ -7,3 +7,6 @@
 :scope tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--soft-tray) 55%, var(--surface)); }
 :scope tbody tr:nth-child(even) td:first-child { border-start-start-radius: var(--radius-small); border-end-start-radius: var(--radius-small); }
 :scope tbody tr:nth-child(even) td:last-child { border-start-end-radius: var(--radius-small); border-end-end-radius: var(--radius-small); }
+/* A striped last row meets the box's corners: rounded as the box, as nothing cuts it on paper */
+:scope tbody tr:nth-child(even):last-child td:first-child { border-end-start-radius: var(--radius); }
+:scope tbody tr:nth-child(even):last-child td:last-child { border-end-end-radius: var(--radius); }

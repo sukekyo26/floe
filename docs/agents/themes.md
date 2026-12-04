@@ -197,6 +197,7 @@ In `cards.css`, `:scope` is the cards as a whole (the part's root) and `.card` i
 
 - Set the head's background with `--table-head-bg` (it is painted on the head's row, so a gradient runs once across it; a head of a gradient or of layers of background, placed and sized, cannot be a `--face`).
 - Write a heading's rule and its type (typeface, size, weight) on `:scope thead th` in `table.css`.
+- Round a cell you paint and round yourself by `var(--radius)` where it meets the table's corner: on paper nothing cuts it to the frame.
 
 ### tabs
 
