@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"maps"
 	"path/filepath"
 	"slices"
 
@@ -234,25 +233,13 @@ func (s *Store) changeAnswers(slug, id string, version int, change func(ask.Ques
 	return s.writeAnswers(slug, got)
 }
 
-// keepAnswers keeps, of was, the answers the page slug held before m was saved (nil for none), those to a question m
-// asks: all go when m is another page than theirs. Those to an id m no longer has go for good, so that answers.json
-// keeps no answer to a question gone; the id written again brings none back. A failure leaves them, which no reader
-// shows (Answers), for the next publish to tidy: the page is saved.
+// keepAnswers removes was, the answers the page slug held before m was saved (nil for none), when m is another page
+// than theirs. Those to an id m no longer asks stay, shown nowhere (Answers), for the id written again to bring them
+// back. A failure leaves them, which no reader shows, for the next publish to tidy: the page is saved.
+// LIMIT: answers.json grows by every id a page has asked and answered; prune them if a page's file grows large.
 func (s *Store) keepAnswers(slug string, m *Meta, was *answers) {
-	if was == nil {
+	if was == nil || was.Page == m.ID {
 		return
 	}
-	asked := map[string]bool{}
-	for _, q := range m.Questions {
-		asked[q.ID] = true
-	}
-	kept := &answers{Page: was.Page, Answers: maps.Clone(was.Answers)}
-	if was.Page != m.ID {
-		kept.Answers = nil
-	}
-	maps.DeleteFunc(kept.Answers, func(id string, _ *ask.Kept) bool { return !asked[id] })
-	if len(kept.Answers) == len(was.Answers) {
-		return
-	}
-	_ = s.writeAnswers(slug, kept) //nolint:errcheck // the answers left are shown nowhere
+	_ = s.writeAnswers(slug, &answers{Page: was.Page, Answers: nil}) //nolint:errcheck // shown nowhere
 }
