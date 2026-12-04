@@ -27,6 +27,7 @@ func bodyWrites() []bodyWrite {
 		{http.MethodPatch, "/api/pages/d", small},
 		{http.MethodPost, "/api/pages/d/read", small},
 		{http.MethodPut, "/api/pages/d/theme", small},
+		{http.MethodPut, "/api/pages/d/answers/x", small},
 		{http.MethodPatch, "/api/tasks", small},
 		{http.MethodPost, "/api/rebuild", small},
 		{http.MethodPut, "/api/settings", small},
@@ -59,6 +60,7 @@ func TestWritesOfOthers(t *testing.T) {
 	for _, c := range append([]sentWrite{
 		{http.MethodDelete, "/api/pages/none", "", ""},
 		{http.MethodDelete, "/api/pages/none/read", "", ""},
+		{http.MethodDelete, "/api/pages/none/answers/x?version=1", "", ""},
 		{http.MethodDelete, "/api/tasks?taskProject=p&task=none", "", ""},
 		{http.MethodPost, "/api/stop", `{"pid":1}`, jsonType},
 		{http.MethodPatch, "/api/pages/d", "{", jsonType},
