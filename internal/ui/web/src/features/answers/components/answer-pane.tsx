@@ -6,7 +6,7 @@ import { CloseIcon } from '@/components/icons';
 import { NoteBox } from '@/components/note-box';
 import { AnswerCard } from '@/features/answers/components/answer-card';
 import { AnswerStrip } from '@/features/answers/components/answer-strip';
-import { open, unanswered, type Answers } from '@/features/answers/stores/answers';
+import { answered, open, type Answers } from '@/features/answers/stores/answers';
 import { useMedia } from '@/hooks/use-media';
 import { useStore } from '@/hooks/use-store';
 import { ONE_COLUMN } from '@/lib/platform';
@@ -90,12 +90,12 @@ export function AnswerPane({ answers, mode, asked, onShow }: AnswerPaneProps) {
       </p>
     );
   if (!there) return null;
-  const left = unanswered(questions);
+  const count = answered(questions);
   const strip = (
     <AnswerStrip
       id="answer-strip"
       count={questions.length}
-      left={left}
+      answered={count}
       controls="answers"
       onOpen={() => {
         show(true);
@@ -118,8 +118,8 @@ export function AnswerPane({ answers, mode, asked, onShow }: AnswerPaneProps) {
         >
           {t('ui_answer_title')}
         </h2>
-        <span id="answers-left" className="text-label text-muted">
-          {t('ui_answer_left', left, questions.length)}
+        <span id="answers-answered" className="text-label text-muted">
+          {t('ui_answer_answered', count, questions.length)}
         </span>
         <IconButton
           id="answers-hide"

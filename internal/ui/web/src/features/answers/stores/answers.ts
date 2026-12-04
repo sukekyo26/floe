@@ -66,9 +66,9 @@ const FOLDED = 'floe.answersFolded';
 // open is the questions to answer: those not decided
 export const open = (page: AnswerPage | null): Question[] => page?.questions.filter((q) => !q.decided) ?? [];
 
-// unanswered is the questions to answer that have no answer, or one to the question as it was
-export const unanswered = (questions: readonly Question[]): number =>
-  questions.filter((q) => !q.answer || q.answer.stale).length;
+// answered is the questions to answer that have an answer to the question as it is (none stale)
+export const answered = (questions: readonly Question[]): number =>
+  questions.filter((q) => q.answer && !q.answer.stale).length;
 
 export function createAnswers({ client = pageClient, kept = local }: { client?: Client; kept?: Kept } = {}): Answers {
   const state = createStore<AnswersState>(empty);

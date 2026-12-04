@@ -226,6 +226,9 @@ func TestUIAnswers(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	}
 	submit("layout")
 	submit("screens")
+	if got := b.eval("document.getElementById('answers-answered').textContent"); got != "Answered 2 / 3" {
+		t.Errorf("the pane's count is %q, want Answered 2 / 3", got)
+	}
 	// Picked anew, the answer kept stays until Send
 	press("#answer-layout label:nth-of-type(1)")
 	b.until("the choice changed", "document.querySelector('#answer-layout').dataset.changed === 'true'")

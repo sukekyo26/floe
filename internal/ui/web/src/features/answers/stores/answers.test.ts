@@ -1,25 +1,21 @@
 import { describe, expect, it } from 'vitest';
 
 import { testBoot } from '@/components/test-boot';
-import { createAnswers, type AnswerPage } from '@/features/answers/stores/answers';
+import { answered, createAnswers, type AnswerPage, type Question } from '@/features/answers/stores/answers';
 import type { Client } from '@/lib/api-client';
 import type { Kept } from '@/lib/storage';
 
-const page = (version: number): AnswerPage => ({
-  version,
-  questions: [
-    {
-      id: 'q',
-      number: 1,
-      question: 'Q?',
-      options: ['A', 'B'],
-      many: false,
-      recommended: [],
-      shown: { question: 'Q?', options: ['A', 'B'] },
-      answer: null,
-    },
-  ],
-});
+const asked: Question = {
+  id: 'q',
+  number: 1,
+  question: 'Q?',
+  options: ['A', 'B'],
+  many: false,
+  recommended: [],
+  shown: { question: 'Q?', options: ['A', 'B'] },
+  answer: null,
+};
+const page = (version: number): AnswerPage => ({ version, questions: [asked] });
 
 // A server answering the reads in turn, the last again once all are given, and every write with write
 function server(reads: (() => Promise<Response>)[], write: () => Promise<Response>): Client {
@@ -48,6 +44,20 @@ function failing() {
     },
   };
 }
+
+describe(answered, () => {
+  it('counts the questions answered as they are, none stale', () => {
+    expect.assertions(1);
+    const at = { picked: ['A'], at: '', version: 1 };
+    expect(
+      answered([
+        { ...asked, answer: { ...at, stale: false } },
+        { ...asked, answer: { ...at, stale: true } },
+        { ...asked, answer: null },
+      ]),
+    ).toBe(1);
+  });
+});
 
 describe(createAnswers, () => {
   it('reads the newer version once a write is refused as of an older one, shown once read again', async () => {
