@@ -341,6 +341,7 @@ A word is text alone, and the spaces of a quoted word are kept: build a sentence
 - Write `overflow-x: auto` and `contain: inline-size` in one rule under `@media screen`, in a box of yours that scrolls sideways, and fold what it holds on paper (without `contain: inline-size`, the box tells its content's width outside, and a grid or flex item around it widens to its longest line, and the page with it).
 - Keep such a box out of a place whose width its content sets (an inline-block, a float, an absolute or other shrink-to-fit box, a width of `min-content`, `max-content` or `fit-content`, a table's cell of auto width, `justify-self: start`, an item of a flex row on `flex-basis: auto`), where it shrinks to its border and padding (`floe part guide`, *Scrolling boxes*).
 - `chart`, `keys` and `timeline`, which lay out by their own width, shrink so in such a place too.
+- On paper (`@media print`), stack parts or sections in a column of flex, not in a grid that stands in a grid: Chrome grows no row of such a grid for a box sent on to the next page, and prints what follows over it.
 
 ### The column
 

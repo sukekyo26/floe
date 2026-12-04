@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 
 import { Button } from '@/components/button';
 import { Dialog, DialogActions, DialogClose, DialogHead } from '@/components/dialog';
-import { FIELD, HINT, TEXT } from '@/components/fields';
+import { InputBlock, TEXT } from '@/components/input-block';
 import { focusOn, prepareTaskOut } from '@/components/focus-places';
 import { TaskSetIcon } from '@/components/icons';
 import { useNameSuggest } from '@/components/name-suggest';
@@ -193,66 +193,70 @@ export function TaskSetDialog({ open, onClosed, pages = pagePages, acts = acts0,
           lead={page?.title ?? page?.slug ?? ''}
           leadId="set-target"
         />
-        <label data-testid="field" className={FIELD}>
-          {t('ui_task_name')}
-          <input
-            id="set-task"
-            data-testid="text"
-            className={TEXT}
-            required
-            autoComplete="off"
-            spellCheck={false}
-            placeholder={t('ui_task_id_example')}
-            data-autofocus=""
-            value={name}
-            {...suggestTask.field}
-            onInput={(e) => {
-              clearMark(e);
-              suggestTask.field.onInput(e);
-            }}
-            onChange={(e) => {
-              setName(e.currentTarget.value);
-            }}
-          />
-        </label>
+        <InputBlock id="set-task" label={t('ui_task_name')}>
+          {(f) => (
+            <input
+              id={f.id}
+              aria-describedby={f.describedBy}
+              data-testid="text"
+              className={TEXT}
+              required
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={t('ui_task_id_example')}
+              data-autofocus=""
+              value={name}
+              {...suggestTask.field}
+              onInput={(e) => {
+                clearMark(e);
+                suggestTask.field.onInput(e);
+              }}
+              onChange={(e) => {
+                setName(e.currentTarget.value);
+              }}
+            />
+          )}
+        </InputBlock>
         {suggestTask.box}
-        <label id="set-name-title-field" data-testid="field" className={FIELD} hidden={!titleShown}>
-          {t('ui_task_title')}
-          <input
-            ref={titleField}
-            id="set-task-title"
-            data-testid="text"
-            className={TEXT}
-            required={titleShown && !failed}
-            autoComplete="off"
-            value={title}
-            onInput={clearMark}
-            onChange={(e) => {
-              setTitle(e.currentTarget.value);
-            }}
-          />
-        </label>
-        <label data-testid="field" className={FIELD}>
-          <span>
-            {t('ui_task_category')} <small className={HINT}>{t('ui_optional')}</small>
-          </span>
-          <input
-            id="set-category"
-            data-testid="text"
-            className={TEXT}
-            autoComplete="off"
-            placeholder={t('ui_task_category_example')}
-            value={category}
-            {...suggestCategory.field}
-            onInput={(e) => {
-              clearMark(e);
-              suggestCategory.field.onInput(e);
-            }}
-            onChange={(e) => {
-              setCategory(e.currentTarget.value);
-            }}
-          />
-        </label>
+        <InputBlock id="set-task-title" label={t('ui_task_title')} hidden={!titleShown}>
+          {(f) => (
+            <input
+              ref={titleField}
+              id={f.id}
+              aria-describedby={f.describedBy}
+              data-testid="text"
+              className={TEXT}
+              required={titleShown && !failed}
+              autoComplete="off"
+              value={title}
+              onInput={clearMark}
+              onChange={(e) => {
+                setTitle(e.currentTarget.value);
+              }}
+            />
+          )}
+        </InputBlock>
+        <InputBlock id="set-category" label={t('ui_task_category')} optional>
+          {(f) => (
+            <input
+              id={f.id}
+              aria-describedby={f.describedBy}
+              data-testid="text"
+              className={TEXT}
+              autoComplete="off"
+              placeholder={t('ui_task_category_example')}
+              value={category}
+              {...suggestCategory.field}
+              onInput={(e) => {
+                clearMark(e);
+                suggestCategory.field.onInput(e);
+              }}
+              onChange={(e) => {
+                setCategory(e.currentTarget.value);
+              }}
+            />
+          )}
+        </InputBlock>
         {suggestCategory.box}
         <NoteBox id="set-error" tone="mistake" alert hidden={!error}>
           {error}

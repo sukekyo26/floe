@@ -17,3 +17,5 @@ section > h2 { font-size: 1.15rem; }
 .lessons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 1rem; }
 .lessons h3 { border-left: 4px solid var(--tone); padding-left: 0.6rem; font-size: 1rem; }
 .ref { display: block; font-family: var(--mono); font-size: 0.85rem; color: var(--muted); }
+/* What stacks parts or sections is a column of flex on paper, no grid in a grid: see base.css */
+@media print { main, section, .side { display: flex; flex-direction: column; } }

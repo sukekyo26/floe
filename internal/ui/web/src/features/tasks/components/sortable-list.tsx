@@ -10,7 +10,7 @@ export interface SortableListProps {
   // kind names a row by its URL (data-url) or its category (data-category), and its x (url-drop, category-drop)
   readonly kind: 'url' | 'category';
   readonly labelledBy: string;
-  readonly describedBy?: string;
+  readonly describedBy?: string | undefined;
   // note is the words after a row's name, small ('' for none: a category with pages)
   readonly note?: (name: string) => string;
   readonly label: Record<Step | 'drop', (name: string) => string>;

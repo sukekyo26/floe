@@ -82,6 +82,8 @@ var looks = []look{
 	{name: "markdown-headings", fix: lookMarkdownHeadingsFix, floe: lookMarkdownHeadings, broken: brokenMarkdownHeadings},
 	{name: "marks", fix: lookMarksFix, floe: lookMarks, broken: brokenMarks},
 	{name: "nesting", fix: lookNestingFix, floe: lookNesting, broken: brokenNesting},
+	{name: "paper-break", fix: lookPaperBreakFix, floe: lookPaperBreak, broken: brokenPaperBreak},
+	{name: "paper-corner", fix: lookPaperCornerFix, floe: lookPaperCorner, broken: brokenPaperCorner},
 	{name: "paper-ground", fix: lookPaperGroundFix, floe: lookPaperGround, broken: brokenPaperGround},
 	{name: "paper-wrap", fix: lookPaperWrapFix, floe: lookPaperWrap, broken: brokenPaperWrap},
 	{name: "print-tabs", fix: lookPrintTabsFix, floe: lookPrintTabs, broken: brokenPrintTabs},

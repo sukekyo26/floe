@@ -52,6 +52,8 @@ paths:
 - **部品は狭い画面でも自分の場所に収まる** [scroll-wrap]：狭い画面で、部品の箱は自分の場所からはみ出さず、狭い列の語は途中で折れない。`TestLookRule/scroll-wrap`
 - **横に流れる箱は幅の決まった所に置く** [scroll-place]：横に流れる箱を、中身で幅が決まる所（inline-block・fit-content・flex の auto など）に置かない。置くと画面で潰れる（例は base.css）。（判断）
 - **紙では中身を折り返す** [paper-wrap]：紙では横に流れる箱も中身を折り返し、紙の幅からはみ出さない。`TestLookRule/paper-wrap`
+- **紙では部品を grid の中の grid で積まない** [paper-break]：紙では、部品や節を積む列の無い grid が grid の中にあると、Chrome は次のページへ送った箱の分だけ行を伸ばさず、後ろを上に描く。テンプレートは積む所を `@media print` で flex の縦並びにする（部品の中は `LIMIT:`。base.css）。`TestLookRule/paper-break`
+- **紙で表の角の地は枠の丸さに収まる** [paper-corner]：紙では箱が表を角で切らないので、箱の角に来るセルの地は、セルの丸さで枠の内に収める。部品 table が `:where` で角のセルを `var(--radius)` で丸め、自分でセルを丸めるテーマはその角を `var(--radius)` にする。`TestLookRule/paper-corner`
 - **印刷で地を落とさない** [paper-ground]：印刷の地は base.css の `print-color-adjust` 1 か所が残し、ほかで替えない。`TestLookRule/paper-ground`
 - **紙ではタブの札を同じに描く** [print-tabs]：紙ではどのタブも札の下に出るので、選んだ札だけを違う形に描かない（画面だけの形は `@media screen` に）。`TestLookRule/print-tabs`
 - **部品の間は `--floe-room`** [room]：部品が並ぶ所と Markdown のブロックの間は `var(--floe-room)` で、数で書かない。部品の根は margin を書かない。部品の中の Markdown は `MarkdownFlow`、テンプレート自身のものは `kit.Markdown` が包むので、部品は流れの中の間を書かない。`TestLookRule/room`

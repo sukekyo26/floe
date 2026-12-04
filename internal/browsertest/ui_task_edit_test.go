@@ -96,7 +96,7 @@ func TestUITaskEdit(t *testing.T) { //nolint:paralleltest // the browser tests s
 	refuseURL := func(url string) {
 		t.Helper()
 		enterURL(url)
-		b.until("refused "+url, "document.getElementById('edit-add-said').textContent !== ''")
+		b.until("refused "+url, "document.getElementById('edit-add-new-said').textContent !== ''")
 	}
 	escapeAdd := func() {
 		t.Helper()
@@ -150,7 +150,7 @@ func TestUITaskEdit(t *testing.T) { //nolint:paralleltest // the browser tests s
 	b.eval("document.getElementById('task-edit').click()")
 	b.until("the dialog", "document.getElementById('edit-task-dialog').open")
 	press("レビュー", "up")
-	say("moved up", categories+" + ' / ' + document.activeElement.getAttribute('aria-label') + ' / ' + document.getElementById('edit-categories-said').textContent")
+	say("moved up", categories+" + ' / ' + document.activeElement.getAttribute('aria-label') + ' / ' + document.getElementById('edit-categories-told').textContent")
 	press("レビュー", "down")
 	save("closed moved back")
 	out = append(out, "moved back: "+row("S300"))
@@ -227,10 +227,10 @@ func TestUITaskEdit(t *testing.T) { //nolint:paralleltest // the browser tests s
 	open("S300")
 	addURL("https://example.com/pull/9")
 	refuseURL("https://example.com/pull/9")
-	say("added twice", urls+" + ' / ' + document.getElementById('edit-add-said').textContent + ' / ' + document.activeElement.id")
+	say("added twice", urls+" + ' / ' + document.getElementById('edit-add-new-said').textContent + ' / ' + document.activeElement.id")
 	escapeAdd()
 	refuseURL("ftp://x")
-	say("not a link", urls+" + ' / ' + document.getElementById('edit-add-said').textContent")
+	say("not a link", urls+" + ' / ' + document.getElementById('edit-add-new-said').textContent")
 	escapeAdd()
 	// A URL's row and a category's are taken off by one icon, drawn alike
 	say("one x", `(() => {
@@ -239,7 +239,7 @@ func TestUITaskEdit(t *testing.T) { //nolint:paralleltest // the browser tests s
 		return [d('#edit-urls li:first-child [data-testid=url-drop]') === d('#edit-categories li:first-child [data-testid=category-drop]'), url.getAttribute('stroke-width') === category.getAttribute('stroke-width')].join(' ');
 	})()`)
 	dropURL("https://example.com/489")
-	say("dropped", urls+" + ' / ' + document.activeElement.getAttribute('aria-label') + ' / ' + document.getElementById('edit-urls-said').textContent")
+	say("dropped", urls+" + ' / ' + document.activeElement.getAttribute('aria-label') + ' / ' + document.getElementById('edit-urls-told').textContent")
 	addURL("https://example.com/489")
 	save("saved the URLs")
 	closed("closed")
@@ -265,7 +265,7 @@ func TestUITaskEdit(t *testing.T) { //nolint:paralleltest // the browser tests s
 	// URLs are reordered as the categories are, by their buttons and by a drag of the grip, the ends moving no further; saving sends the
 	// order whole, and the task's page shows them in it (the list's row, as tasks.json has them: TestUITaskList). A row of one list dropped on the other moves nothing.
 	const urlRows = "[...document.querySelectorAll('#edit-urls li')].map((li) => li.dataset.url.slice(20) + (li.querySelector('[data-testid=category-up]').matches(':disabled') ? '^' : '') + (li.querySelector('[data-testid=category-down]').matches(':disabled') ? 'v' : '')).join(',')"
-	const urlSaid = "document.getElementById('edit-urls-said').textContent"
+	const urlSaid = "document.getElementById('edit-urls-told').textContent"
 	urlRow := func(url string) string {
 		return "[...document.querySelectorAll('#edit-urls li')].find((li) => li.dataset.url === " + js(url) + ")"
 	}
@@ -342,8 +342,8 @@ func TestUITaskEdit(t *testing.T) { //nolint:paralleltest // the browser tests s
 		addURL("https://example.com/more/" + strconv.Itoa(i))
 	}
 	b.eval("document.getElementById('edit-url-plus').click()")
-	b.until("said at 10", "document.getElementById('edit-url-said').textContent !== ''")
-	say("an 11th", "document.querySelectorAll('#edit-urls li').length + ' / ' + document.getElementById('edit-add-dialog').open + ' / ' + document.getElementById('edit-url-said').textContent + ' / ' + document.getElementById('edit-urls-hint').textContent")
+	b.until("said at 10", "document.getElementById('edit-urls-said').textContent !== ''")
+	say("an 11th", "document.querySelectorAll('#edit-urls li').length + ' / ' + document.getElementById('edit-add-dialog').open + ' / ' + document.getElementById('edit-urls-said').textContent + ' / ' + document.getElementById('edit-urls-hint').textContent")
 	b.pressKey(kb.Escape)
 	closed("closed")
 
@@ -436,7 +436,7 @@ func TestUITaskEdit(t *testing.T) { //nolint:paralleltest // the browser tests s
 		"button: Edit S300 / Edit",
 		"opened: Edit the task / https://example.com/489 / 案^,設計,実装,リリース no page,レビューv",
 		"no page: リリース",
-		"described: edit-categories-hint alert",
+		"described: edit-categories-said edit-categories-hint alert",
 		"unchanged: 5 Edit the task https://example.com/489 [案,設計,実装,リリース,レビュー]",
 		"moved up: 案^,設計,実装,レビュー,リリース no pagev / Move レビュー up / Moved レビュー to 4 of 5",
 		"moved back: 5 Edit the task https://example.com/489 [案,設計,実装,リリース,レビュー]",

@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/button';
 import { Dialog, DialogActions, DialogClose, DialogHead } from '@/components/dialog';
-import { FIELD, HINT, TEXT } from '@/components/fields';
+import { InputBlock, TEXT } from '@/components/input-block';
 import { ChevronIcon, EditIcon } from '@/components/icons';
 import { NoteBox } from '@/components/note-box';
 import { saveEdit as pageSave, type EditSaved, type EditValues } from '@/features/page-edit/stores/save-edit';
@@ -126,16 +126,18 @@ export function EditDialog({ target, onClosed, save = pageSave }: EditDialogProp
           title={t('ui_edit')}
           lead={<span id="edit-target">{a ? (a.path ?? pageHref({ slug: a.slug })) : ''}</span>}
         />
-        <label data-testid="field" className={FIELD}>
-          {t('ui_title')}
-          <input
-            id="edit-name"
-            data-testid="text"
-            className={TEXT}
-            placeholder={t(a?.path ? 'ui_title_from_file' : 'ui_title_from_html')}
-            {...field('title')}
-          />
-        </label>
+        <InputBlock id="edit-name" label={t('ui_title')}>
+          {(f) => (
+            <input
+              id={f.id}
+              data-testid="text"
+              className={TEXT}
+              placeholder={t(a?.path ? 'ui_title_from_file' : 'ui_title_from_html')}
+              aria-describedby={f.describedBy}
+              {...field('title')}
+            />
+          )}
+        </InputBlock>
         <details
           id="edit-more"
           ref={fold}
@@ -152,40 +154,47 @@ export function EditDialog({ target, onClosed, save = pageSave }: EditDialogProp
               {editNow(values)}
             </small>
           </summary>
-          <label data-testid="field" className={`${FIELD} mt-1.5`}>
-            {t('ui_slug')}
+          <InputBlock id="edit-slug" label={t('ui_slug')} hint={t('ui_edit_slug_hint')} place="mt-1.5">
+            {(f) => (
+              <input
+                id={f.id}
+                ref={slugField}
+                data-testid="path"
+                className={`${TEXT} font-mono`}
+                required
+                spellCheck={false}
+                pattern="[a-z0-9]([a-z0-9\-]{0,62}[a-z0-9])?"
+                title={t('ui_slug_rule')}
+                aria-describedby={f.describedBy}
+                {...field('slug')}
+              />
+            )}
+          </InputBlock>
+          <InputBlock id="edit-project" label={t('ui_project')} hint={t('ui_project_hint')} place="mt-3.5 mb-3.5">
+            {(f) => (
+              <input
+                id={f.id}
+                ref={projectField}
+                data-testid="text"
+                className={TEXT}
+                spellCheck={false}
+                aria-describedby={f.describedBy}
+                {...field('project')}
+              />
+            )}
+          </InputBlock>
+        </details>
+        <InputBlock id="edit-desc" label={t('ui_description')} optional>
+          {(f) => (
             <input
-              id="edit-slug"
-              ref={slugField}
-              data-testid="path"
-              className={`${TEXT} font-mono`}
-              required
-              spellCheck={false}
-              pattern="[a-z0-9]([a-z0-9\-]{0,62}[a-z0-9])?"
-              title={t('ui_slug_rule')}
-              {...field('slug')}
-            />
-            <small className={HINT}>{t('ui_edit_slug_hint')}</small>
-          </label>
-          <label data-testid="field" className={`${FIELD} mt-3.5 mb-3.5`}>
-            {t('ui_project')}
-            <input
-              id="edit-project"
-              ref={projectField}
+              id={f.id}
               data-testid="text"
               className={TEXT}
-              spellCheck={false}
-              {...field('project')}
+              aria-describedby={f.describedBy}
+              {...field('description')}
             />
-            <small className={HINT}>{t('ui_project_hint')}</small>
-          </label>
-        </details>
-        <label data-testid="field" className={FIELD}>
-          <span>
-            {t('ui_description')} <small className={HINT}>{t('ui_optional')}</small>
-          </span>
-          <input id="edit-desc" data-testid="text" className={TEXT} {...field('description')} />
-        </label>
+          )}
+        </InputBlock>
         <NoteBox id="edit-error" tone="mistake" alert hidden={!error}>
           {error}
         </NoteBox>

@@ -65,8 +65,12 @@ code { font-family: var(--mono); font-size: 0.86em; background: var(--face, var(
    the whole page smaller. In a grid's column of a fixed least width (cards side by side, columns) it reaches past its
    card or column instead, over the next or out of the theme's frame, the page no wider until it reaches past the paper
    there, when the whole page prints smaller again.
-   LIMIT: a box a grid's item holds (cards', or columns' long code or table), sent on to the next page at a page's end,
-   leaves the item as short as before, and what follows is drawn over it; a grid's fragmentation, not a box's scrolling.
+   On paper Chrome grows no row of a grid that is an item of a grid for a box its item sends on to the next page or
+   breaks there, and draws what follows over that box: the templates and tabs stack parts and sections in a column of
+   flex on paper, so that no grid stands in a grid there. TestLookRule/paper-break
+   LIMIT: within a part a grid still stands in a grid (a card's in its cards, in cards and the parts that take it; checks'
+   items in their list): a box breaking there may be drawn over. A card of flex moves its number on paper; rebuild them
+   when one is seen drawn over.
    LIMIT: such a box shrinks to its border and padding (code's pre, which leaves its padding to its lines, to its border
    alone) on screen where its content sets the width; give the place a width if floe places one so.
    Such places: an inline-block, a float, an absolute or other shrink-to-fit box, a width of min-content, max-content
@@ -717,6 +721,14 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
   min-width: auto; font-family: var(--mono);
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
+/* On paper nothing cuts the table to its box's round corners, as the box's scrolling does on screen: a corner cell is
+   rounded as the box. Without weight, so that a theme rounding its own cells has its way */
+@media print {
+  :where(:scope > table > :first-child > tr:first-child > :first-child) { border-start-start-radius: var(--radius); }
+  :where(:scope > table > :first-child > tr:first-child > :last-child) { border-start-end-radius: var(--radius); }
+  :where(:scope > table > :last-child > tr:last-child > :first-child) { border-end-start-radius: var(--radius); }
+  :where(:scope > table > :last-child > tr:last-child > :last-child) { border-end-end-radius: var(--radius); }
+}
 }
 }
 </style>
@@ -745,6 +757,14 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 :scope td.num {
   min-width: auto; font-family: var(--mono);
   font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+/* On paper nothing cuts the table to its box's round corners, as the box's scrolling does on screen: a corner cell is
+   rounded as the box. Without weight, so that a theme rounding its own cells has its way */
+@media print {
+  :where(:scope > table > :first-child > tr:first-child > :first-child) { border-start-start-radius: var(--radius); }
+  :where(:scope > table > :first-child > tr:first-child > :last-child) { border-start-end-radius: var(--radius); }
+  :where(:scope > table > :last-child > tr:last-child > :first-child) { border-end-start-radius: var(--radius); }
+  :where(:scope > table > :last-child > tr:last-child > :last-child) { border-end-end-radius: var(--radius); }
 }
 }
 }
@@ -959,6 +979,8 @@ main { display: grid; gap: 2.6rem; align-content: start; min-width: 0; }
   .rail { position: static; border-right: 0; padding-right: 0; border-bottom: 1px solid var(--line); padding-bottom: 1rem; }
 }
 @media (max-width: 760px) { .fields { grid-template-columns: 1fr; } }
+/* What stacks parts or sections is a column of flex on paper, no grid in a grid: see base.css */
+@media print { main, .head, .verdict, .block, .decision, .group, .card { display: flex; flex-direction: column; } }
 }
 }
 </style>

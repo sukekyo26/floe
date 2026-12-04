@@ -55,7 +55,7 @@ func TestUITaskAddCategory(t *testing.T) { //nolint:paralleltest // the browser 
 		return strconv.Itoa(r.Rev) + " " + strings.Join(r.Categories, ",")
 	}
 	const chosen = "[...document.getElementById('add-page-category').options].map((o) => (o.selected ? '*' : '') + o.textContent).join(',')"
-	const fresh = "document.getElementById('add-page-fresh').textContent"
+	const fresh = "document.getElementById('add-page-category-note').textContent"
 	const at = "document.activeElement.id"
 	const reached = "document.getElementById('add-page-q').getAttribute('aria-activedescendant')"
 	const isOpen = "[...document.querySelectorAll('dialog:open')].map((d) => d.id).join(' over ')"
@@ -150,8 +150,8 @@ func TestUITaskAddCategory(t *testing.T) { //nolint:paralleltest // the browser 
 	for _, name := range []string{"", "  ", "設計", "  設計 ", "Add"} {
 		b.fill("#add-category-new", name)
 		b.pressKey(kb.Enter)
-		b.until("refused "+name, "document.getElementById('add-category-said').textContent !== ''")
-		say("refused "+strconv.Quote(name), "document.getElementById('add-category-said').textContent + ' / ' + "+isOpen)
+		b.until("refused "+name, "document.getElementById('add-category-new-said').textContent !== ''")
+		say("refused "+strconv.Quote(name), "document.getElementById('add-category-new-said').textContent + ' / ' + "+isOpen)
 	}
 	b.fill("#add-category-new", "ADD")
 	b.pressKey(kb.Enter)

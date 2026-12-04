@@ -399,6 +399,8 @@ func TestUIFindToastEscape(t *testing.T) { //nolint:paralleltest // the browser 
 	}
 	// Held: its repeats go nowhere. Pressed again, on the field, it closes the search. The row reached is the archived
 	// one, moved to the end: the one before it is not.
+	// The list is read again after the toast: until then the archived row has not moved, and ↑ would reach another
+	b.until("the archived row at the end", "(() => { const l = document.querySelector('#find-list > li:last-child'); return l?.getAttribute('aria-selected') === 'true' && l.querySelector('[data-testid=title]')?.title === 'T c'; })()")
 	keyDown(b, "key: 'ArrowUp'")
 	b.eval(footArchive)
 	undoFocused("#find")
@@ -1411,6 +1413,25 @@ func TestUIFindCloseFocus(t *testing.T) { //nolint:paralleltest // the browser t
 			t.Errorf("%s from the foot's star: the focus is on %s, want the row's title", w.name, b.eval("document.activeElement.outerHTML.slice(0, 120)"))
 		}
 	}
+}
+
+// TestUIFindMenuLetGo: the search shut by Ctrl+K with its foot's menu open leaves no menu open, so the row picked pressed again opens
+// its page whole at once (S468).
+func TestUIFindMenuLetGo(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
+	s := asideSite(t)
+	b := s.b
+	asideList(b)
+	x, y := rowPoint(t, b, "#list li[data-slug=a2]", false)
+	b.click(x, y)
+	b.until("picked", besideSlug+" === 'a2'")
+	b.pressKey("k", kb.ModifierCtrl)
+	b.until("the search", "document.getElementById('find').open")
+	b.eval("document.querySelector('#find-actions [data-testid=more] summary').click()")
+	b.until("the foot's menu open", "document.querySelector('#find-actions [data-testid=more]').open")
+	b.pressKey("k", kb.ModifierCtrl)
+	b.until("the search shut", "!document.getElementById('find').open")
+	b.click(x, y)
+	b.until("the page whole", "location.pathname === '/a/a2/'")
 }
 
 // TestUIRowSelect starts a selection from a row's menu, with no keys and on a touch screen, where the boxes then show for the rest;

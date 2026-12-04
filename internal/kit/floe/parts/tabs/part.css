@@ -31,5 +31,5 @@
 /* On paper every tab shows, each under its title */
 @media print {
   :scope > label { flex-basis: 100%; padding-inline: 0; color: var(--tabs-print); }
-  :scope > div { display: grid; order: 0; }
+  :scope > div { display: flex; flex-direction: column; order: 0; }
 }

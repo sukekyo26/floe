@@ -59,3 +59,5 @@ main section > h2 { font-size: 1.3rem; }
 @media (max-width: 860px) {
   .flow li, .spec { grid-template-columns: minmax(0, 1fr); }
 }
+/* What stacks parts or sections is a column of flex on paper, no grid in a grid: see base.css */
+@media print { main, main section, .side { display: flex; flex-direction: column; } }

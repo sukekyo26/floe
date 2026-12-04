@@ -365,6 +365,7 @@ A part or look sets these where the Set in column says, and a part or look that 
 - Name `@keyframes`, `@counter-style` and `@font-face` with your part's name, `mypart-fade` (the names are the page's, not held by the scope).
 - Expect, of two files that make one such name, the one of the higher layer to win wherever it is used: a part's over the template's, the outer part's over the inner's. `@font-face` replaces only a face whose descriptors (`font-weight`, `font-style`, `font-stretch`, `unicode-range` and the rest) are all the same; one that differs joins the same family.
 - Paint a state that paper leaves out, such as the picked tab, under `@media screen` (on paper every tab shows under its title).
+- On paper (`@media print`), stack parts or sections in a column of flex, not in a grid that stands in a grid: Chrome grows no row of such a grid for a box sent on to the next page, and prints what follows over it.
 
 ### Space
 

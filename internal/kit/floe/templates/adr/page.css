@@ -20,3 +20,5 @@ section > h2 { font-size: 1.1rem; }
 .consequences { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 1rem; }
 .consequences > div { border-radius: var(--radius-small); background: var(--tone-soft); padding: var(--floe-pad-block) var(--floe-pad-inline); }
 .consequences h3 { border-left: 4px solid var(--tone); padding-left: 0.6rem; }
+/* What stacks parts or sections is a column of flex on paper, no grid in a grid: see base.css */
+@media print { article, section, .alternatives { display: flex; flex-direction: column; } }

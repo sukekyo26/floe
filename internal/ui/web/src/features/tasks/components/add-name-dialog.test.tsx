@@ -23,9 +23,12 @@ describe(AddNameDialog, () => {
     const html = draw('url');
     expect(html).toMatch(/<h2 id="edit-add-title"[^>]*>ui_url_add:undefined<\/h2>/);
     expect(html).toMatch(
-      /<form[^>]*>.*<input id="edit-add-new" data-testid="path" class="[^"]*font-mono"[^>]*spellCheck="false"[^>]*placeholder="https:\/\/" aria-describedby="edit-add-said"/s,
+      /<form[^>]*>.*<input id="edit-add-new" data-testid="path" class="[^"]*font-mono"[^>]*spellCheck="false"[^>]*placeholder="https:\/\/" aria-describedby="edit-add-new-said"/s,
     );
-    expect(html).toMatch(/<p id="edit-add-said" aria-live="polite"/);
+    // The refusal is in the field, under the input
+    expect(html).toMatch(
+      /<div data-testid="input-block"[^>]*>(?:(?!<\/div>).)*<p id="edit-add-new-said" aria-live="polite"/s,
+    );
     expect(html).toMatch(
       /ui_cancel:undefined<\/button>.*<button[^>]*type="submit"[^>]*id="edit-add-submit"[^>]*>ui_add:undefined/s,
     );
@@ -37,7 +40,7 @@ describe(AddNameDialog, () => {
     const html = draw('category');
     expect(html).toMatch(/<h2 id="edit-add-title"[^>]*>ui_category_add:undefined<\/h2>/);
     expect(html).toMatch(
-      /ui_category_name:undefined<input id="edit-add-new" data-testid="text" class="[^"]*"(?![^>]*font-mono)/,
+      /ui_category_name:undefined<\/label><input id="edit-add-new" data-testid="text" class="[^"]*"(?![^>]*font-mono)/,
     );
   });
 
@@ -49,10 +52,11 @@ describe(AddNameDialog, () => {
       'other-dialog',
       'other-title',
       'other-target',
+      'other-new-head',
       'other-new',
-      'other-said',
+      'other-new-said',
       'other-submit',
     ]);
-    expect(html).toMatch(/aria-labelledby="other-title".*aria-describedby="other-said"/s);
+    expect(html).toMatch(/aria-labelledby="other-title".*aria-describedby="other-new-said"/s);
   });
 });

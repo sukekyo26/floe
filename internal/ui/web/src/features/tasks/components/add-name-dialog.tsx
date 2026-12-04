@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 
 import { Button } from '@/components/button';
 import { Dialog, DialogActions, DialogClose, DialogHead } from '@/components/dialog';
-import { FIELD, SAID, TEXT } from '@/components/fields';
+import { InputBlock, TEXT } from '@/components/input-block';
 import { focusOn } from '@/components/focus-places';
 import { PlusIcon } from '@/components/icons';
 import { t } from '@/lib/t';
@@ -89,30 +89,28 @@ function AddNameBody({
         lead={name}
         leadId={`${id}-target`}
       />
-      <label data-testid="field" className={FIELD}>
-        {t(url ? 'ui_task_url' : 'ui_category_name')}
-        <input
-          id={`${id}-new`}
-          data-testid={url ? 'path' : 'text'}
-          className={url ? `${TEXT} font-mono` : TEXT}
-          autoComplete="off"
-          spellCheck={url ? false : undefined}
-          placeholder={url ? 'https://' : undefined}
-          aria-describedby={`${id}-said`}
-          data-autofocus=""
-          value={typed}
-          onChange={(e) => {
-            setTyped(e.currentTarget.value);
-          }}
-          // On every input, as onChange skips the same words typed again
-          onInput={() => {
-            setSaid('');
-          }}
-        />
-      </label>
-      <p id={`${id}-said`} aria-live="polite" className={SAID}>
-        {said}
-      </p>
+      <InputBlock id={`${id}-new`} label={t(url ? 'ui_task_url' : 'ui_category_name')} said={said}>
+        {(f) => (
+          <input
+            id={f.id}
+            data-testid={url ? 'path' : 'text'}
+            className={url ? `${TEXT} font-mono` : TEXT}
+            autoComplete="off"
+            spellCheck={url ? false : undefined}
+            placeholder={url ? 'https://' : undefined}
+            aria-describedby={f.describedBy}
+            data-autofocus=""
+            value={typed}
+            onChange={(e) => {
+              setTyped(e.currentTarget.value);
+            }}
+            // On every input, as onChange skips the same words typed again
+            onInput={() => {
+              setSaid('');
+            }}
+          />
+        )}
+      </InputBlock>
       <DialogActions>
         <DialogClose words="ui_cancel" />
         <Button id={`${id}-submit`} kind="primary" type="submit">

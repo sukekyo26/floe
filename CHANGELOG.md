@@ -8,6 +8,18 @@ entry that breaks says **BREAKING**.
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-04
+
+### Changed
+
+- Change a diagram's mistakes of two trees or graphs meeting (parts overlapping, an edge running through a part, edges crossing, a part across a frame) to be told in one line at the tree or graph written last, with what it meets and the `x` or `y` to write that leaves none of its mistakes, sticking out of the canvas too, 24 apart from what it meets where the canvas has room, each checked by drawing the diagram again: `the tree meets tree 8,20 184x98 and sticks out of the 212x158 canvas: write x: 332, or x: 116, y: 142`. Each mistake was told in a line of its own, saying only to move one of them, and the number that brought the tree inside the canvas could leave it meeting the other. With no such move found, the mistakes are told as before.
+
+### Fixed
+
+- Fix a table's head, or its last striped row, printing square past the table's round frame at its corners (themes `ink`, `notebook` and `soft`): on paper a corner cell is now rounded as the frame, as on screen.
+- Fix a part printed over the box before it: when a box was sent on to the next page at a page's end (code or a quote in a card, Markdown's code in a text or a note), the part after it stayed where it was, in every template and among a tab's parts on paper. A box that breaks inside a part (a card, a checks item) may still be drawn over.
+- Fix a page picked in the management page's list or a task's page not opening whole when pressed again, after the search was closed by Ctrl+K with the "…" menu of its foot open: the press did nothing and a second press was needed. The search now closes that menu however it is closed.
+
 ## [0.6.1] - 2026-12-04
 
 ### Added
@@ -264,7 +276,8 @@ entry that breaks says **BREAKING**.
 - Add a page's CSP and sandbox, which keep its scripts to floe's own.
 - Add `floe licenses`, which prints the licenses of floe and of what is built into it.
 
-[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.6.2...HEAD
+[0.6.2]: https://github.com/sukekyo26/floe/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/sukekyo26/floe/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/sukekyo26/floe/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/sukekyo26/floe/compare/v0.4.0...v0.5.0
