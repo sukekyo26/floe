@@ -228,7 +228,7 @@ func TestUIDialogTwice(t *testing.T) { //nolint:paralleltest // the browser test
 		focus(c.sel)
 		b.holdKey(c.key, 5)
 		say("held: " + c.name)
-		out = append(out, "said: "+b.eval("document.getElementById('edit-add-said').textContent"))
+		out = append(out, "said: "+b.eval("document.getElementById('edit-add-new-said').textContent"))
 		shut()
 	}
 	// Not dropped: a key of its own after an opening one (the same key, another, Escape), and one held after it
@@ -236,7 +236,7 @@ func TestUIDialogTwice(t *testing.T) { //nolint:paralleltest // the browser test
 	focus("#edit-add-new")
 	b.pressKey(kb.Enter)
 	say("then enter again")
-	out = append(out, "said: "+b.eval("document.getElementById('edit-add-said').textContent"))
+	out = append(out, "said: "+b.eval("document.getElementById('edit-add-new-said').textContent"))
 	shut()
 	focus("#task-add-page")
 	b.holdKey(kb.Enter, 3)

@@ -61,8 +61,8 @@ func TestUITaskEditCategories(t *testing.T) { //nolint:paralleltest // the brows
 	}
 	// Each category, d when its remove button may be pressed, x when not
 	const categories = "[...document.querySelectorAll('#edit-categories li')].map((li) => li.dataset.category + (li.querySelector('[data-testid=category-drop]').getAttribute('aria-disabled') === 'true' ? 'x' : 'd')).join(',')"
-	const said = "document.getElementById('edit-category-said').textContent"
-	const addSaid = "document.getElementById('edit-add-said').textContent"
+	const said = "document.getElementById('edit-categories-said').textContent"
+	const addSaid = "document.getElementById('edit-add-new-said').textContent"
 	const last = "(document.getElementById('edit-add-dialog').open ? 'adding' : 'shut') + ' / ' + document.activeElement.id"
 	open := func(task string) {
 		t.Helper()
@@ -130,7 +130,7 @@ func TestUITaskEditCategories(t *testing.T) { //nolint:paralleltest // the brows
 	say("pressed", last+" + ' / ' + "+said)
 	add("  公開 ")
 	b.until("the focus back", "document.activeElement.id === 'edit-category-plus'")
-	say("added", categories+" + ' / ' + "+last+" + ' / ' + document.getElementById('edit-categories-said').textContent + ' / ' + document.getElementById('edit-task-dialog').open")
+	say("added", categories+" + ' / ' + "+last+" + ' / ' + document.getElementById('edit-categories-told').textContent + ' / ' + document.getElementById('edit-task-dialog').open")
 	// Not added: a name there already, or of spaces, said under the add modal's field, the modal open.
 	refused("設計")
 	say("there", categories+" + ' / ' + "+addSaid+" + ' / ' + document.getElementById('edit-add-new').getAttribute('aria-describedby') + ' / ' + "+last)
@@ -144,7 +144,7 @@ func TestUITaskEditCategories(t *testing.T) { //nolint:paralleltest // the brows
 	say("escape", last+" + ' / ' + document.getElementById('edit-task-dialog').open")
 	// Removed: the focus on a button of the row after that can be pressed, or of the row before; said.
 	drop("リリース")
-	say("dropped", categories+" + ' / ' + document.activeElement.getAttribute('aria-label') + ' / ' + document.getElementById('edit-categories-said').textContent")
+	say("dropped", categories+" + ' / ' + document.activeElement.getAttribute('aria-label') + ' / ' + document.getElementById('edit-categories-told').textContent")
 	drop("公開")
 	say("dropped last", categories+" + ' / ' + document.activeElement.getAttribute('aria-label')")
 	save("saved")
@@ -209,7 +209,7 @@ func TestUITaskEditCategories(t *testing.T) { //nolint:paralleltest // the brows
 		"paged pressed: 案 has pages, so it cannot be deleted / 案x,設計x,実装x,リリースd,レビューx / 案 has pages, so it cannot be deleted",
 		"pressed: adding / edit-add-new / ",
 		"added: 案x,設計x,実装x,リリースd,レビューx,公開d / shut / edit-category-plus / Added 公開 at 6 of 6 / true",
-		"there: 案x,設計x,実装x,リリースd,レビューx,公開d / The category 設計 is already there / edit-add-said / adding / edit-add-new",
+		"there: 案x,設計x,実装x,リリースd,レビューx,公開d / The category 設計 is already there / edit-add-new-said / adding / edit-add-new",
 		"blank: Write the category's name",
 		"escape: shut / edit-category-plus / true",
 		"dropped: 案x,設計x,実装x,レビューx,公開d / Move レビュー up / Deleted リリース",
