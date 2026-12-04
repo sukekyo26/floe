@@ -640,7 +640,7 @@ Some points cannot be left out: without them the edge runs another way, and noth
 
 floe refuses a diagram that holds any of these, mostly at the line of the part to change; a refusal of the whole diagram (the ranks of a graph, icons not kept) may have no line. A refusal of the shape of the spec (a key that is missing, one no part takes, a value out of range) is told in the words of the JSON Schema library.
 
-A mistake of two parts names both, at the line of the one written later; of a part a graph or a tree laid out and one written by hand, at the one written by hand; of parts that two trees or graphs laid out, at the line of the tree or graph written later (`tree:` or `graph:`), to move one of them by its `x` and `y`.
+A mistake of two parts names both, at the line of the one written later; of a part a graph or a tree laid out and one written by hand, at the one written by hand; of parts that two trees or graphs laid out, at the line of the tree or graph written later (`tree:` or `graph:`), to move one of them by its `x` and `y`. When floe finds an `x` or `y` for it that leaves none of its mistakes (sticking out of the canvas too), drawing the diagram again, those are told in one line with what it meets and that `x` or `y` (`the tree meets tree 8,20 184x98 in 6 places: set the tree's x to 184, or its y to 118`): write one of them. Each is checked with the other trees and graphs where they are, so after moving two at once, run `floe diagram inspect` again.
 
 - Text too wide or too tall for its box (a frame's label for the frame's width).
 - A part (an edge, a line or an axis too) sticking out of the canvas: left of or above 0, 0, or past a `width` or `height` written.

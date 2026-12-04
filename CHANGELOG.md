@@ -8,6 +8,10 @@ entry that breaks says **BREAKING**.
 
 ## [Unreleased]
 
+### Changed
+
+- Change a diagram's mistakes of two trees or graphs meeting (parts overlapping, an edge running through a part, edges crossing, a part across a frame) to be told in one line at the tree or graph written last, with what it meets, in how many places, and the `x` or `y` to write that leaves none of its mistakes, sticking out of the canvas too, each checked by drawing the diagram again: `the tree meets tree 8,20 184x98 in 6 places and sticks out of the 212x158 canvas: set the tree's x to 308, or its x to 116 and its y to 118`. Each mistake was told in a line of its own, saying only to move one of them, and the number that brought the tree inside the canvas could leave it meeting the other. With no such move found, the mistakes are told as before.
+
 ### Fixed
 
 - Fix a table's head, or its last striped row, printing square past the table's round frame at its corners (themes `ink`, `notebook` and `soft`): on paper a corner cell is now rounded as the frame, as on screen.
