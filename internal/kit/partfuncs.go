@@ -86,7 +86,9 @@ var copyScripts = sync.OnceValues(func() (map[i18n.Lang]template.HTML, error) {
 })
 
 // copyButton returns the function copyButton of a part.html drawn in a page of the language tag: the script of
-// copyScripts in the first of the tag's fallbacks with a catalog, English at the last.
+// copyScripts in the first of the tag's fallbacks with a catalog, English at the last. A part draws its copy button by
+// {{copyButton}} alone and marks what it copies with data-floe-copy, with no script, button or words of its own: its
+// part.css places the button, and defaults.css's --floe-copy-* size and space it.
 func copyButton(tag string) func() (template.HTML, error) {
 	return func() (template.HTML, error) {
 		scripts, err := copyScripts()

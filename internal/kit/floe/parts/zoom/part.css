@@ -1,5 +1,6 @@
 /* The frame clips what it zooms. It takes a finger's pan and pinch only while it may zoom (can-zoom): one that may
-   not leaves the page to pinch */
+   not leaves the page to pinch. A part that zooms writes the frame's size and the shape of what it holds alone: no
+   script, toolbar or words of its own */
 .floe-zoom { position: relative; overflow: hidden; }
 .floe-zoom.can-zoom { touch-action: pan-y; }
 .floe-zoom:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

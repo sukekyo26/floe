@@ -43,7 +43,8 @@ func (o Owner) owns(m *Meta) bool {
 // when its entry is o's (owns), else the first of the file's entries by slug, else base, which a link takes when free,
 // else base-2, base-3 … so that two index.html files never take over each other. base is checked only then: a file
 // whose name makes no slug still finds its page. It only reads, taking no lock: a publish calls it outside the lock,
-// and Save again inside it (pickAgain).
+// and Save again inside it (pickAgain). It is the one place that picks the slug a publish leaves out: neither the CLI
+// nor a handler picks one.
 // LIMIT: unless base is the file's, every meta.json is read, under the store's lock too when Save picks again. Keep the
 // slugs of the files apart if publishing slows.
 // LIMIT: of two pages of one file (a publish with --slug, or one before publishes found the file's page), base's is
