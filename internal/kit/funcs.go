@@ -215,8 +215,9 @@ func Fenced(text string) int {
 }
 
 // PlainLine returns text, a line of Markdown as markdownLine reads it, as the words it shows: its marks (emphasis,
-// code, links) left out, an autolink as its text and raw HTML as written, as markdownLine draws them; for a place that
-// shows text alone, as the questions on the management page.
+// code, links) left out, and the rest as markdownLine draws it: an escape and an entity resolved but in code, which
+// keeps them and its spaces as written, an autolink as its text, raw HTML as written, a line break as a space. It is
+// for a place that shows text alone, as the questions on the management page.
 func PlainLine(text string) string {
 	src := []byte(text)
 	doc := markdownLine.Parser().Parse(gmtext.NewReader(src))
@@ -226,6 +227,9 @@ func PlainLine(text string) string {
 			return ast.WalkContinue, nil
 		}
 		switch n := n.(type) {
+		case *ast.CodeSpan:
+			writeCode(&b, n, src)
+			return ast.WalkSkipChildren, nil
 		case *ast.Text:
 			b.Write(util.UnescapePunctuations(util.ResolveNumericReferences(util.ResolveEntityNames(n.Segment.Value(src)))))
 			if n.SoftLineBreak() || n.HardLineBreak() {
@@ -244,7 +248,20 @@ func PlainLine(text string) string {
 		}
 		return ast.WalkContinue, nil
 	})
-	return strings.Join(strings.Fields(b.String()), " ")
+	return b.String()
+}
+
+// writeCode writes code, a code span of src, as goldmark's renderCodeSpan draws it: as written, a line's end a space.
+func writeCode(b *strings.Builder, code *ast.CodeSpan, src []byte) {
+	for c := code.FirstChild(); c != nil; c = c.NextSibling() {
+		if t, ok := c.(*ast.Text); ok {
+			value, cut := bytes.CutSuffix(t.Segment.Value(src), []byte("\n"))
+			b.Write(value)
+			if cut {
+				b.WriteByte(' ')
+			}
+		}
+	}
 }
 
 // ErrFunc marks floe's own failure in a function of page.html or part.html: text/template wraps what a function
