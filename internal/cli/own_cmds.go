@@ -490,8 +490,7 @@ func (a *app) show(entries []kit.Entry, args []string, unknown string, themes []
 		return usererr.New(unknown, args[0], strings.Join(names, ", "))
 	}
 	e := entries[i]
-	// The files floe reads only for the help's samples (kit.ShowsFile) are left out: the user decided that agents see
-	// the English examples alone.
+	// The files floe reads only for the help's samples (kit.ShowsFile) are left out, for the reason kit.ShowsFile gives.
 	shown := slices.DeleteFunc(slices.Clone(e.Files), func(f kit.Source) bool { return !kit.ShowsFile(f.Name) })
 	files := make([]string, len(shown))
 	for i, f := range shown {

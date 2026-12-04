@@ -60,6 +60,8 @@ func findRoot(dir string) (string, bool) {
 
 // openRepository finds the repository of the working directory and reads its setting: the version first, so that
 // a setting of another floe's tells that rather than the keys this one does not know, then the rest by its schema.
+// Another version is refused, never read as far as this floe can: drawn by this floe, the documents of another's
+// would change their pages unsaid.
 func (a *app) openRepository() (*repository, error) {
 	cwd := a.env.Dir
 	if cwd == "" {
