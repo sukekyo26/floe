@@ -47,4 +47,6 @@ body { line-height: 1.6; }
   :scope { scroll-snap-type: none; }
   .slide { min-height: 100vh; break-after: page; border: none; }
   .hint { display: none; }
+  /* What stacks parts is a column of flex on paper, no grid in a grid: see base.css */
+  .content { display: flex; flex-direction: column; }
 }

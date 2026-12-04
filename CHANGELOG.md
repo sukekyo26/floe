@@ -10,6 +10,7 @@ entry that breaks says **BREAKING**.
 
 ### Fixed
 
+- Fix a part printed over the box before it: when a box was sent on to the next page at a page's end (code or a quote in a card, Markdown's code in a text or a note), the part after it stayed where it was, in every template and among a tab's parts on paper. A box that breaks inside a card may still be drawn over.
 - Fix a page picked in the management page's list or a task's page not opening whole when pressed again, after the search was closed by Ctrl+K with the "…" menu of its foot open: the press did nothing and a second press was needed. The search now closes that menu however it is closed.
 
 ## [0.6.1] - 2026-12-04
