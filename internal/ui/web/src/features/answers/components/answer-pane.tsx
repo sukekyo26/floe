@@ -25,7 +25,7 @@ function roomUnder(card: HTMLElement): void {
 }
 
 // How long a card asked for stays lit
-const LIT_MS = 1500;
+const LIT_MS = 700;
 
 interface AnswerPaneProps {
   readonly answers: Answers;
