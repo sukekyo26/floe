@@ -125,7 +125,7 @@ func TestAskedInPageOrder(t *testing.T) {
 func TestAskPlaceholder(t *testing.T) {
 	t.Parallel()
 
-	for lang, words := range map[string]string{"en": "Answer in the side pane →", "ja": "右の欄で答える →"} {
+	for lang, words := range map[string]string{"en": "Answer →", "ja": "回答する →"} {
 		src := "template: report\nlang: " + lang + "\ntitle: x\nsections:\n  - parts:\n      - asks:\n" +
 			"          - {id: copy, question: Copy?, options: [A, B]}\n" +
 			"          - {id: day, question: Day?, decided: Sunday}\n" +
