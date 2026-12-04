@@ -214,6 +214,39 @@ func Fenced(text string) int {
 	return line
 }
 
+// PlainLine returns text, a line of Markdown as markdownLine reads it, as the words it shows: its marks (emphasis,
+// code, links) left out, an autolink as its text and raw HTML as written, as markdownLine draws them; for a place that
+// shows text alone, as the questions on the management page.
+func PlainLine(text string) string {
+	src := []byte(text)
+	doc := markdownLine.Parser().Parse(gmtext.NewReader(src))
+	var b strings.Builder
+	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) { //nolint:errcheck // fn fails nothing
+		if !entering {
+			return ast.WalkContinue, nil
+		}
+		switch n := n.(type) {
+		case *ast.Text:
+			b.Write(util.UnescapePunctuations(util.ResolveNumericReferences(util.ResolveEntityNames(n.Segment.Value(src)))))
+			if n.SoftLineBreak() || n.HardLineBreak() {
+				b.WriteByte(' ')
+			}
+		case *ast.String:
+			b.Write(n.Value)
+		case *ast.AutoLink:
+			b.Write(n.Label(src))
+			return ast.WalkSkipChildren, nil
+		case *ast.RawHTML:
+			for i := range n.Segments.Len() {
+				seg := n.Segments.At(i)
+				b.Write(seg.Value(src))
+			}
+		}
+		return ast.WalkContinue, nil
+	})
+	return strings.Join(strings.Fields(b.String()), " ")
+}
+
 // ErrFunc marks floe's own failure in a function of page.html or part.html: text/template wraps what a function
 // returns as it wraps a template's mistake (index out of range), and drawing tells this one as floe's.
 var ErrFunc = errors.New("a function of floe failed")
