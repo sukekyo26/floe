@@ -66,6 +66,8 @@ func fake(list string) string {
 			return Promise.resolve(new Response('{"dirs":["guide"],"files":[{"file":"index.html","updatedAt":"' + at(3) + '"}],"more":1200}'));
 		}
 		if (!init.method && String(url).includes('/api/tasks')) return Promise.resolve(new Response('{}'));
+		// A page's questions: none, so that the pane beside the page stays closed
+		if (!init.method && /\/answers$/.test(String(url))) return Promise.resolve(new Response('{"version":0,"questions":[]}'));
 		if (!init.method) {
 			window.gets++;
 			return Promise.resolve(new Response(window.list));
