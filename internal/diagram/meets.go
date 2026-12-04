@@ -7,7 +7,6 @@ import (
 	"slices"
 	"strings"
 
-	"floe/internal/i18n"
 	"floe/internal/usererr"
 )
 
@@ -105,7 +104,7 @@ func (l *layout) movesOf(s *laidSpan, spans []*laidSpan, hand []rect, canvas rec
 		others = append(others, shownRect(r))
 	}
 	for axis := range 2 {
-		if v, ok := l.firstClear(part, s.at, base, at, axis, m, others); ok {
+		if v, ok := l.firstClear(part, s, base, at, axis, m, others, canvas); ok {
 			moved := base
 			moved[axis] = v
 			moves = append(moves, moved)
@@ -115,27 +114,33 @@ func (l *layout) movesOf(s *laidSpan, spans []*laidSpan, hand []rect, canvas rec
 }
 
 // meetLine is the line telling s's mistakes with other trees and graphs (mine), and its sticking out of canvas, with
-// the moves of it, laid out from at, that leave none.
+// the moves of it, laid out from at, that leave none. Its arguments are words and numbers alone, as floe __draw copies
+// them (usererr.Copy): the trees and graphs and the moves are written as inspect and the spec write them.
 func (l *layout) meetLine(s *laidSpan, at [2]float64, moves [][2]float64, spans []*laidSpan, mine []meet,
 	canvas rect,
 ) *usererr.Error {
-	sets := make([]i18n.Phrase, 0, len(moves))
+	sets := make([]any, 0, len(moves))
 	for _, mv := range moves {
-		switch {
-		case mv[0] != at[0] && mv[1] != at[1]:
-			sets = append(sets, phrase{"diagram_laid_set_xy", []any{num(mv[0]), num(mv[1])}})
-		case mv[0] != at[0]:
-			sets = append(sets, phrase{"diagram_laid_set_x", []any{num(mv[0])}})
-		default:
-			sets = append(sets, phrase{"diagram_laid_set_y", []any{num(mv[1])}})
+		var xy []string
+		if mv[0] != at[0] {
+			xy = append(xy, "x: "+num(mv[0]))
 		}
+		if mv[1] != at[1] {
+			xy = append(xy, "y: "+num(mv[1]))
+		}
+		sets = append(sets, strings.Join(xy, ", "))
 	}
-	met := wordList{"diagram_laid_meets_and", meetsWith(spans, mine)}
-	set := wordList{"diagram_laid_set_or", sets}
+	met, n := meetsWith(spans, mine)
+	key := "diagram_laid_meets"
+	args := []any{s.kind, met, n}
 	if len(outsideOn(s.shown, canvas)) > 0 {
-		return usererr.NewIn("", s.at, "diagram_laid_meets_out", s.kind, met, num(l.w), num(l.h), s.kind, set)
+		key += "_out"
+		args = append(args, num(l.w), num(l.h))
 	}
-	return usererr.NewIn("", s.at, "diagram_laid_meets", s.kind, met, s.kind, set)
+	if len(sets) > 1 {
+		key += "_or"
+	}
+	return usererr.NewIn("", s.at, key, append(args, sets...)...)
 }
 
 // base is the x and y from which moves of s, laid out from at, are tried: at, but on each axis s sticks out of canvas
@@ -160,32 +165,46 @@ func (l *layout) base(s *laidSpan, at [2]float64, canvas rect) ([2]float64, bool
 	return base, true
 }
 
-// firstClear is the x or y, on axis, nearest at of those that take m, the area of the tree or graph at by as laid
-// out from base, past one of others, that leaves no mistake of it, drawn again with the other at base's; false when
-// none of the first meetTries does. Each is a whole number, rounded away from where it moves from.
+// firstClear is the x or y, on axis, of the tree or graph at by (of part, laid out from at, its area m as laid out from
+// base) that leaves no mistake of it, drawn again with the other at base's; false when none of the first meetTries
+// does. Those tried take m past one of others, nearest at first: each first treeGapAcross past it, as a tree's boxes
+// stand apart, then touching it. Each is a whole number, rounded away from where it moves from; those that would leave
+// it out of the canvas written (inside) are not tried.
 // LIMIT: each takes it past the whole area of another, so a less move into a gap within that area is not told (two
-// trees of five children: x 576, where 547 parts them). Try the ends of the parts too if writers come to need it.
-func (l *layout) firstClear(part int, by string, base, at [2]float64, axis int, m rect, others []rect) (float64,
-	bool,
-) {
-	var tries []float64
+// trees of five children: x 600, where 547 parts them). Try the ends of the parts too if writers come to need it.
+func (l *layout) firstClear(part int, s *laidSpan, base, at [2]float64, axis int, m rect, others []rect,
+	canvas rect,
+) (float64, bool) {
+	in := l.inside(s, base, canvas, axis)
+	if in.long {
+		return 0, false
+	}
+	type pair struct{ apart, touching float64 }
+	var pairs []pair
 	for _, r := range others {
 		if d := r.lo(axis) + r.size(axis) - m.lo(axis); d > eps {
-			tries = append(tries, math.Ceil(base[axis]+d-1e-9))
+			pairs = append(pairs, pair{math.Ceil(base[axis] + d + treeGapAcross - 1e-9), math.Ceil(base[axis] + d - 1e-9)})
 		}
 		if d := r.lo(axis) - m.lo(axis) - m.size(axis); d < -eps {
-			tries = append(tries, math.Floor(base[axis]+d+1e-9))
+			pairs = append(pairs, pair{math.Floor(base[axis] + d - treeGapAcross + 1e-9), math.Floor(base[axis] + d + 1e-9)})
 		}
 	}
-	slices.SortFunc(tries, func(a, b float64) int {
-		da, db := math.Abs(a-at[axis]), math.Abs(b-at[axis])
-		return cmp.Or(cmp.Compare(da, db), cmp.Compare(a, b))
+	slices.SortFunc(pairs, func(a, b pair) int {
+		da, db := math.Abs(a.apart-at[axis]), math.Abs(b.apart-at[axis])
+		return cmp.Or(cmp.Compare(da, db), cmp.Compare(a.apart, b.apart))
 	})
-	tries = slices.Compact(tries)
+	var tries []float64
+	for _, p := range pairs {
+		for _, v := range []float64{p.apart, p.touching} {
+			if v >= in.least-eps && v <= in.most+eps && !slices.Contains(tries, v) {
+				tries = append(tries, v)
+			}
+		}
+	}
 	for _, v := range tries[:min(len(tries), meetTries)] {
 		moved := base
 		moved[axis] = v
-		if l.clears(part, by, moved) {
+		if l.clears(part, s.at, moved) {
 			return v, true
 		}
 	}
@@ -217,10 +236,11 @@ func (l *layout) clears(part int, by string, xy [2]float64) bool {
 	return again.failure == nil && !again.met[by]
 }
 
-// meetsWith are the trees and graphs mine meet, in the order spans are, each named as inspect names its area, with
-// in how many places: the lines they would be told in, those of the same words one.
-func meetsWith(spans []*laidSpan, mine []meet) []i18n.Phrase {
-	var out []i18n.Phrase
+// meetsWith are the trees and graphs mine meet, in the order spans are, each named as inspect names its area, and in
+// how many places in all: the lines they would be told in, those of the same words one.
+func meetsWith(spans []*laidSpan, mine []meet) (string, int) {
+	var names []string
+	n := 0
 	for _, s := range spans {
 		seen := map[string]bool{}
 		for _, m := range mine {
@@ -228,34 +248,10 @@ func meetsWith(spans []*laidSpan, mine []meet) []i18n.Phrase {
 				seen[m.told.Key+fmt.Sprint(m.told.Args)] = true
 			}
 		}
-		switch n := len(seen); {
-		case n == 1:
-			out = append(out, phrase{"diagram_laid_meets_one", []any{s.kind + " " + placeOf(s.shown)}})
-		case n > 1:
-			out = append(out, phrase{"diagram_laid_meets_many", []any{s.kind + " " + placeOf(s.shown), n}})
+		if len(seen) > 0 {
+			names = append(names, s.kind+" "+placeOf(s.shown))
+			n += len(seen)
 		}
 	}
-	return out
-}
-
-// phrase is the words of key with args, in the language they are told in.
-type phrase struct {
-	key  string
-	args []any
-}
-
-func (w phrase) Phrase(c *i18n.Catalog) string { return c.Msg(w.key, w.args...) }
-
-// wordList are phrases told one after another, joined by the words of sep.
-type wordList struct {
-	sep   string
-	items []i18n.Phrase
-}
-
-func (w wordList) Phrase(c *i18n.Catalog) string {
-	all := make([]string, 0, len(w.items))
-	for _, p := range w.items {
-		all = append(all, p.Phrase(c))
-	}
-	return strings.Join(all, c.Msg(w.sep))
+	return strings.Join(names, ", "), n
 }

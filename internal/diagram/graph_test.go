@@ -287,7 +287,7 @@ func TestGraphBlame(t *testing.T) {
 	// An icon's label across the frame of another graph is told at the graph written last, in one line with a move.
 	const across = "title: T\nparts:\n  - graph:\n      x: 20\n      y: 20\n      nodes:\n        - group: { name: g1, label: g1, nodes: [{ box: { name: a, rows: [A] } }] }\n" +
 		"  - graph:\n      x: 30\n      y: 34\n      nodes:\n        - icon: { name: l, icon: aws/aws-lambda, label: A long Lambda function name that is wide }\n"
-	if _, got := draw(t, across, inspect); got != `s.yaml:8:5: the graph meets graph 20,20 72x71 in 2 places: set the graph's x to 92, or its y to 91` {
+	if _, got := draw(t, across, inspect); got != `s.yaml:8:5: the graph meets graph 20,20 72x71 (mistakes: 2): write x: 116, or y: 115` {
 		t.Errorf("an icon's label across another graph's frame:\n  told %q", got)
 	}
 
@@ -295,7 +295,7 @@ func TestGraphBlame(t *testing.T) {
 	// last, in one line with a move.
 	second := strings.NewReplacer("x: 20", "x: 100", "y: 20", "y: 125", "write", "write2", "check", "check2", "show", "show2").
 		Replace(strings.TrimPrefix(g2, "title: T\nparts:\n"))
-	if _, got := draw(t, g2+second, inspect); got != `s.yaml:14:5: the graph meets graph 20,20 168x171 in 2 places: set the graph's x to 188, or its y to 191` {
+	if _, got := draw(t, g2+second, inspect); got != `s.yaml:14:5: the graph meets graph 20,20 168x171 (mistakes: 2): write x: 212, or y: 215` {
 		t.Errorf("two graphs: told %q", got)
 	}
 
