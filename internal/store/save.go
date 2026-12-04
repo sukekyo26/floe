@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 
+	"floe/internal/ask"
 	"floe/internal/doc"
 	"floe/internal/files"
 	"floe/internal/kit"
@@ -111,6 +112,8 @@ type Entry struct {
 	OffTask string
 	// Warnings are those of the page drawn, which Save does not keep.
 	Warnings []*usererr.Error
+	// Questions are what the page drawn asks, which Save writes to meta.json; none for a link.
+	Questions []ask.Question
 
 	// What NewEntry fills from its Seed and settle builds Meta from, with the data's title: and the theme of the Meta it
 	// replaces: the publish's options, the project published from (a new page's), and the file it is of. settle and
@@ -171,7 +174,7 @@ func (s *Store) NewEntry(in Seed) (*Entry, error) {
 	e := &Entry{
 		Slug: in.Slug, Source: src,
 		Meta: seedMeta(in.Owner.Path, cmp.Or(in.Owner.Path, in.File), in.Data, in.Options, in.Themes),
-		Page: nil, Images: nil, Prev: nil, OffTask: "", Warnings: nil, opts: in.Options, project: in.Project,
+		Page: nil, Images: nil, Prev: nil, OffTask: "", Warnings: nil, Questions: nil, opts: in.Options, project: in.Project,
 		owner: in.Owner, named: named, file: in.File, seen: in.Themes.Seen,
 	}
 	if in.Owner.link() {
@@ -226,6 +229,7 @@ func (e *Entry) settle(prev *Meta) error {
 	e.OffTask = offTaskOf(&e.Meta, ProjectKey(base.Project)).Name
 	e.Meta.Theme, e.Meta.GivenTheme = was.Theme, was.GivenTheme
 	e.Meta.Template = was.Template
+	e.Meta.Questions = e.Questions
 	// A folder's link lost its folder would serve its parent's files.
 	e.Meta.Folder = was.Folder
 	e.Prev = prev

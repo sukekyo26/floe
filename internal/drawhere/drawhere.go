@@ -9,6 +9,7 @@ import (
 	"testing/fstest"
 	"time"
 
+	"floe/internal/ask"
 	"floe/internal/diagram"
 	"floe/internal/drawproc"
 	"floe/internal/files"
@@ -21,7 +22,7 @@ import (
 func One(k *kit.Kit, icons diagram.Icons, job drawproc.Job) drawproc.Result {
 	o := tmpl.Options{
 		Theme: job.Theme, Default: job.Default, Untitled: job.Untitled, Images: nil, ImagesDir: job.ImagesDir,
-		ImageAt: nil, Icons: icons, CutOff: job.CutOff,
+		ImageAt: nil, Icons: icons, CutOff: job.CutOff, Asked: nil,
 	}
 	var sent *recorder
 	switch {
@@ -37,8 +38,10 @@ func One(k *kit.Kit, icons diagram.Icons, job drawproc.Job) drawproc.Result {
 		sent = newRecorder(fsys)
 		o.Images, o.ImageAt = sent, sent.at
 	}
+	var questions []ask.Question
+	o.Asked = func(qs []ask.Question) { questions = qs }
 	page, warnings, err := tmpl.Draw(k, job.File, job.Source, o)
-	r := drawproc.Result{Page: page, Warnings: warnings, Err: err, Read: nil, Places: nil}
+	r := drawproc.Result{Page: page, Warnings: warnings, Err: err, Read: nil, Places: nil, Questions: questions}
 	if sent != nil {
 		r.Read, r.Places = sent.names, sent.places
 	}
@@ -67,7 +70,7 @@ type hereSession struct {
 
 func (s *hereSession) Draw(job drawproc.Job) drawproc.Result {
 	if err := s.ctx.Err(); err != nil {
-		return drawproc.Result{Page: nil, Warnings: nil, Err: err, Read: nil, Places: nil}
+		return drawproc.Result{Page: nil, Warnings: nil, Err: err, Read: nil, Places: nil, Questions: nil}
 	}
 	return One(s.h.k, s.h.icons, job)
 }

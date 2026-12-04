@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 
+	"floe/internal/ask"
 	"floe/internal/guard"
 	"floe/internal/usererr"
 	"floe/internal/yamlpos"
@@ -36,6 +37,8 @@ type Result struct {
 	Err      error
 	Read     []string
 	Places   map[string][]yamlpos.Pos
+	// Questions are what the page asks (tmpl.Options.Asked), none for a page refused.
+	Questions []ask.Question
 }
 
 // Drawer draws pages, a Session at a time.
@@ -62,7 +65,7 @@ const memoryLimit = guard.Limit
 
 // failed is a Result of floe's failure err.
 func failed(err error) Result {
-	return Result{Page: nil, Warnings: nil, Err: err, Read: nil, Places: nil}
+	return Result{Page: nil, Warnings: nil, Err: err, Read: nil, Places: nil, Questions: nil}
 }
 
 // errEnded is the failure of a session whose context ended.
