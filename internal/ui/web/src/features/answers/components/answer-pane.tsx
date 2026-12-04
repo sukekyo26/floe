@@ -160,7 +160,7 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
         className={`fixed top-bar right-0 bottom-0 z-2 flex flex-col border-line bg-bg print:hidden ${over ? 'left-0' : 'border-l'}`}
         style={over ? undefined : { width }}
       >
-        <div className="flex flex-none items-center gap-2 px-4 pt-3 pb-2">
+        <div className="flex flex-none items-center gap-2 px-4 pt-3">
           <h2
             id="answers-title"
             tabIndex={-1}
@@ -173,7 +173,7 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
             <CloseIcon />
           </IconButton>
         </div>
-        <div className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto px-4 pb-4">
+        <div className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto px-4 pt-2 pb-4">
           {newer ? (
             <div id="answers-newer" className="grid gap-2 rounded-small bg-chg-soft px-3 py-2 text-small text-chg">
               <p className="m-0">{t('ui_answer_newer', newer.version)}</p>

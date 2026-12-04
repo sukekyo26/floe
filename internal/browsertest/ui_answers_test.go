@@ -323,8 +323,8 @@ func TestUIAnswersOpen(t *testing.T) { //nolint:paralleltest // the browser test
 	b.until("the pane at screens", "document.activeElement.id === 'answer-screens'")
 	// Its card comes to the top of the pane's scrolled box, lit a moment
 	atTop := "(() => { const c = document.getElementById('answer-screens'), box = c.parentElement.getBoundingClientRect(), top = c.getBoundingClientRect().top; return [Math.round(top - box.top), c.dataset.lit].join(' '); })()"
-	if got := b.eval(atTop); got != "12 true" {
-		t.Errorf("the card of screens is (px under the pane's top, lit) %s, want 12 (its scroll margin) and lit", got)
+	if got := b.eval(atTop); got != "8 true" {
+		t.Errorf("the card of screens is (px under the pane's top, lit) %s, want 8 (its scroll margin, the box's top padding) and lit", got)
 	}
 
 	// Its edge widens it by the left arrow, the page narrowing by as much, kept for the next page
