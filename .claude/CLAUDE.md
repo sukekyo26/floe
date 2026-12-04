@@ -2,7 +2,7 @@
 
 floe はエージェントが書いたページをローカルサーバー（`http://127.0.0.1:7325`）で表示・管理する Go の単一バイナリです。データ（YAML）とテンプレートから文書を組み立て、検査付きの inline SVG 図を描きます。
 
-- 検証は `just ci`（CI と同じ内容）。golangci-lint は `just setup` で入る。
+- 検証は `just ci`。ブラウザのテスト・race・web・Windows は CI だけが走らせる。golangci-lint は `just setup` で入る。
 - **worktree は本体の中に作る**：`~/work/floe` で起動し、ブランチの worktree は `.claude/worktrees/<branch>` に作る。ここでは、決まりは本体の `.claude/CLAUDE.md` と `.claude/rules/` だけが届き、ブランチのものは届かない。本体に無い決まりと、外の worktree では、誤りも警告も出ずに届かないので、worktree を作る前に本体の develop を pull する。
 - 対応 OS は linux・darwin・windows（amd64・arm64）。OS で違うコードは `.claude/rules/os.md` に従う。
 - **版の上げ方**：リリースはふつう末尾を上げる（0.6.0 → 0.6.1。小さな追加や壊す変更も）。真ん中は大きな機能が入ったときに上げ、上げるかはユーザーが決める
