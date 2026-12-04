@@ -1,0 +1,254 @@
+package store
+
+import (
+	"encoding/json"
+	jsonv2 "encoding/json/v2"
+	"errors"
+	"fmt"
+	"io/fs"
+	"maps"
+	"path/filepath"
+	"slices"
+
+	"floe/internal/ask"
+	"floe/internal/files"
+	"floe/internal/usererr"
+)
+
+// answersName is the file of a page's answers, in its directory: it goes with the page when it is removed or renamed.
+const answersName = "answers.json"
+
+// answers is answers.json: the page it is of (Meta.ID), so that a page that replaced another of its slug reads none
+// of the other's, and the answers by their question's id.
+type answers struct {
+	Page    string               `json:"page"`
+	Answers map[string]*ask.Kept `json:"answers"`
+}
+
+// readStrict reads b, a file of the store, into v, refusing a key v has no field for, a key twice and keys that differ
+// in case alone: a key it does not know would be lost at the next write.
+func readStrict(b []byte, v any) error {
+	return jsonv2.Unmarshal(b, v, jsonv2.RejectUnknownMembers(true)) //nolint:wrapcheck // the library's words
+}
+
+// answersFile is the answers.json of the page slug; false for a slug that cannot be one.
+func (s *Store) answersFile(slug string) (string, bool) {
+	dir, ok := s.dir(slug)
+	return filepath.Join(dir, answersName), ok
+}
+
+// readAnswers reads the answers of the page slug, nil for none. One that holds what no write makes is refused, and
+// not written over: it holds the reader's decisions, which a file made again would lose.
+func (s *Store) readAnswers(slug string) (*answers, error) {
+	file, ok := s.answersFile(slug)
+	if !ok {
+		return nil, ErrNotFound
+	}
+	b, _, err := files.Read(file)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil //nolint:nilnil // no answers yet
+	}
+	if err != nil {
+		return nil, usererr.CannotRead(file, err) //nolint:wrapcheck // the system's words, at the file
+	}
+	broken := func(format string, args ...any) error {
+		return usererr.NewAt(file, 0, 0, "store_answers_broken", fmt.Sprintf(format, args...))
+	}
+	var got *answers
+	if err := readStrict(b, &got); err != nil {
+		return nil, broken("%s", err.Error())
+	}
+	if got == nil || got.Answers == nil {
+		return nil, broken("it holds null, not the page and its answers")
+	}
+	if got.Page == "" {
+		return nil, broken("it names no page")
+	}
+	for id, a := range got.Answers {
+		if what := unwritable(a); what != "" {
+			return nil, broken("the answer to %s has %s", id, what)
+		}
+	}
+	return got, nil
+}
+
+// unwritable says what of a no write may hold, "" for nothing.
+func unwritable(a *ask.Kept) string {
+	switch {
+	case a == nil:
+		return "null, not the answer"
+	case a.Picked == nil || a.Asked.Options == nil:
+		return "no list of options"
+	case timeOf(a.At).IsZero():
+		return fmt.Sprintf("the time %q, not one like 2026-01-02T15:04:05Z", a.At)
+	case a.Version < 1:
+		return fmt.Sprintf("the version %d", a.Version)
+	}
+	switch ask.Check(a.Asked, a.Picked) {
+	case ask.Fits:
+		return ""
+	case ask.NotAnOption:
+		return "an option picked that its question has not"
+	case ask.Twice:
+		return "an option picked twice"
+	case ask.NotOne:
+		return "other than one option picked, of a question that takes one"
+	case ask.NotNone:
+		return "an option picked, of a question answered by OK"
+	}
+	return "what no answer holds"
+}
+
+// writeAnswers writes got as the answers of the page slug, or removes the file when it holds none.
+func (s *Store) writeAnswers(slug string, got *answers) error {
+	file, _ := s.answersFile(slug)
+	if len(got.Answers) == 0 {
+		if err := files.Remove(file); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return usererr.CannotWrite(file, err) //nolint:wrapcheck // the system's words, at the file
+		}
+		return nil
+	}
+	b, err := json.MarshalIndent(got, "", "  ")
+	if err != nil {
+		return fmt.Errorf("encode %s: %w", answersName, err)
+	}
+	if err := files.WriteAtomic(file, append(b, '\n'), 0o600, nil); err != nil {
+		return usererr.CannotWrite(file, err) //nolint:wrapcheck // the system's words, at the file
+	}
+	return nil
+}
+
+// Answers returns the questions the page slug asks, of its last version, each with its answer: one of another page
+// that had the slug is none.
+func (s *Store) Answers(slug string) (ask.Page, error) {
+	m := s.ReadMeta(slug)
+	if m == nil {
+		return ask.Page{}, ErrNotFound
+	}
+	got, err := s.readAnswers(slug)
+	if err != nil {
+		return ask.Page{}, err
+	}
+	page := ask.Page{Version: m.LastNumber(), Questions: make([]ask.Asked, 0, len(m.Questions))}
+	for _, q := range m.Questions {
+		page.Questions = append(page.Questions, ask.Asked{Question: q, Answer: answerOf(got, m, q)})
+	}
+	return page, nil
+}
+
+// answerOf is the answer got holds to q of the page m, nil for none.
+func answerOf(got *answers, m *Meta, q ask.Question) *ask.Answer {
+	if got == nil || got.Page != m.ID {
+		return nil
+	}
+	a, ok := got.Answers[q.ID]
+	if !ok {
+		return nil
+	}
+	return &ask.Answer{Picked: a.Picked, At: a.At, Version: a.Version, Stale: ask.Stale(a.Asked, q)}
+}
+
+// Answer keeps picked, the indexes of the options picked, as the answer to the question id of the page slug, on its
+// version version, which must be its last (else Conflict): the options are those of that version. It refuses a
+// question decided, and picked that is no answer to it (ask.Check).
+func (s *Store) Answer(slug, id string, picked []int, version int) (ask.Answer, error) {
+	var kept ask.Kept
+	err := s.changeAnswers(slug, id, version, func(q ask.Question, got *answers) error {
+		texts := make([]string, 0, len(picked))
+		for _, i := range picked {
+			if i < 0 || i >= len(q.Options) {
+				return usererr.New("answer_pick_range", i, len(q.Options))
+			}
+			texts = append(texts, q.Options[i])
+		}
+		switch ask.Check(q.Words(), texts) {
+		case ask.Fits, ask.NotAnOption:
+		case ask.Twice:
+			return usererr.New("answer_pick_twice")
+		case ask.NotOne:
+			return usererr.New("answer_pick_one", len(texts))
+		case ask.NotNone:
+			return usererr.New("answer_pick_none")
+		}
+		kept = ask.Kept{Picked: texts, At: Now(), Version: version, Asked: q.Words()}
+		got.Answers[id] = &kept
+		return nil
+	})
+	if err != nil {
+		return ask.Answer{}, err
+	}
+	return ask.Answer{Picked: kept.Picked, At: kept.At, Version: kept.Version, Stale: false}, nil
+}
+
+// Unanswer removes the answer to the question id of the page slug, as Answer checks it: none is nothing to remove.
+func (s *Store) Unanswer(slug, id string, version int) error {
+	return s.changeAnswers(slug, id, version, func(_ ask.Question, got *answers) error {
+		delete(got.Answers, id)
+		return nil
+	})
+}
+
+// changeAnswers changes, under the lock, the answers of the page slug by change, given its question id, on its
+// version version: not found for no page or no question of id, a Conflict for a version not its last, refused for a
+// question decided and answers.json broken.
+func (s *Store) changeAnswers(slug, id string, version int, change func(ask.Question, *answers) error) error {
+	if _, ok := s.dir(slug); !ok {
+		return ErrNotFound
+	}
+	unlock, err := s.lock(false)
+	if errors.Is(err, fs.ErrNotExist) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	m := s.ReadMeta(slug)
+	if m == nil {
+		return ErrNotFound
+	}
+	if last := m.LastNumber(); version != last {
+		return conflict(usererr.New("answer_version", slug, version, last))
+	}
+	at := slices.IndexFunc(m.Questions, func(q ask.Question) bool { return q.ID == id })
+	if at < 0 {
+		return ErrNotFound
+	}
+	q := m.Questions[at]
+	if q.Decided != "" {
+		return usererr.New("answer_decided", id)
+	}
+	got, err := s.readAnswers(slug)
+	if err != nil {
+		return err
+	}
+	if got == nil || got.Page != m.ID {
+		got = &answers{Page: m.ID, Answers: map[string]*ask.Kept{}}
+	}
+	if err = change(q, got); err != nil {
+		return err
+	}
+	return s.writeAnswers(slug, got)
+}
+
+// keepAnswers keeps, of was, the answers the page slug held before m was saved (nil for none), those to a question m
+// asks: all go when m is another page than theirs. A failure leaves them, which no reader shows (Answers), for the
+// next publish to tidy: the page is saved.
+func (s *Store) keepAnswers(slug string, m *Meta, was *answers) {
+	if was == nil {
+		return
+	}
+	asked := map[string]bool{}
+	for _, q := range m.Questions {
+		asked[q.ID] = true
+	}
+	kept := &answers{Page: was.Page, Answers: maps.Clone(was.Answers)}
+	if was.Page != m.ID {
+		kept.Answers = nil
+	}
+	maps.DeleteFunc(kept.Answers, func(id string, _ *ask.Kept) bool { return !asked[id] })
+	if len(kept.Answers) == len(was.Answers) {
+		return
+	}
+	_ = s.writeAnswers(slug, kept) //nolint:errcheck // the answers left are shown nowhere
+}
