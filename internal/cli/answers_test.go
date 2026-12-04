@@ -13,7 +13,7 @@ func TestAnswers(t *testing.T) {
 
 	env, home := served(t)
 	src := "lang: en\ntemplate: report\ntitle: T\nsections:\n  - parts:\n      - asks:\n" +
-		"          - {id: pick, question: 'Pick **one**', options: [a, b], many: true}\n" +
+		"          - {id: pick, question: 'Pick **one**', options: [a, b], many: true, recommend: a}\n" +
 		"          - {id: day, question: Which day?, decided: Sunday}\n"
 	if err := os.WriteFile(filepath.Join(home, "q.yaml"), []byte(src), 0o600); err != nil {
 		t.Fatal(err)
@@ -34,6 +34,9 @@ func TestAnswers(t *testing.T) {
         "b"
       ],
       "many": true,
+      "recommended": [
+        "a"
+      ],
       "answer": null
     },
     {
@@ -42,6 +45,7 @@ func TestAnswers(t *testing.T) {
       "question": "Which day?",
       "options": [],
       "many": false,
+      "recommended": [],
       "decided": "Sunday",
       "answer": null
     }
