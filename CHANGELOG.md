@@ -10,7 +10,7 @@ entry that breaks says **BREAKING**.
 
 ### Added
 
-- Add answers to a page's questions in the management page: an item of the part `asks` with an `id` is answered in a pane beside the page whole, by one option, by checks with `many: true`, or by OK, the option picked kept once Send is pressed. In the frame, a button by each question to answer opens the pane at it; a page downloaded or drawn by `floe render` has none. An `asks` item takes `cards` in place of `options`, an option to a card, its `pick` recommending it. `floe answers <slug>` prints the questions and their answers as JSON for the agent, with what is recommended and decided, and `stale: true` for an answer to a question changed since.
+- Add answers to a page's questions in the management page: an item of the part `asks` with an `id` is answered in a pane beside the page whole, by one option, by checks with `many: true`, or by OK, the option picked kept once Send is pressed. The pane's head counts the questions answered (Answered 1 / 3), a question answered is marked Answered and may be cleared, and one changed since its answer is asked again; a line over the page beside the list, and under the page while the pane is folded, tells how many are answered and leads to the pane. In the frame, a button by each question to answer opens the pane at it; a page downloaded or drawn by `floe render` has none. An `asks` item takes `cards` in place of `options`, an option to a card, its `pick` recommending it. `floe answers <slug>` prints the questions and their answers as JSON for the agent, with what is recommended and decided, and `stale: true` for an answer to a question changed since.
 
 ### Changed
 
