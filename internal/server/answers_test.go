@@ -1,7 +1,12 @@
 package server_test
 
 import (
+	"encoding/json"
+	"errors"
+	"io/fs"
 	"net/http"
+	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -35,5 +40,202 @@ func TestAnswersAPI(t *testing.T) {
 	want(t, e.do(t, http.MethodGet, "/api/pages/none/answers", ""), http.StatusNotFound, "not found")
 	if w := e.do(t, http.MethodGet, "/api/pages", ""); w.Code != http.StatusOK || strings.Contains(w.Body.String(), `"questions"`) {
 		t.Errorf("the list carries questions: %s", w.Body)
+	}
+}
+
+// asking is a page of four questions: one to pick one of a and b, one answered by OK, one of many, one decided.
+const asking = "lang: en\ntemplate: report\ntitle: T\nsections:\n  - parts:\n      - asks:\n" +
+	"          - {id: one, question: Pick one, options: [a, b]}\n" +
+	"          - {id: ok, question: Fine?}\n" +
+	"          - {id: many, question: Mark, options: [x, y, z], many: true}\n" +
+	"          - {id: done, question: Done, options: [p, q], decided: p}\n"
+
+// An answer is kept as the texts of the options picked, on the page's last version alone, to a question not decided,
+// and shown with the page's questions; it is removed on the same terms. What no answer is, is refused.
+func TestAnswerWrites(t *testing.T) {
+	t.Parallel()
+
+	e := newEnv(t)
+	e.publish(t, "q", asking, nil)
+	put := func(id, body string) *httptest.ResponseRecorder {
+		t.Helper()
+		return e.do(t, http.MethodPut, "/api/pages/q/answers/"+id, body, "Origin", origin, "Content-Type", jsonType,
+			"Accept", jsonType)
+	}
+	want(t, put("one", `{"picked":[1],"version":1}`), http.StatusOK, `"picked":["b"]`)
+	want(t, put("ok", `{"picked":[],"version":1}`), http.StatusOK, `"picked":[]`)
+	want(t, put("many", `{"picked":[2,0],"version":1}`), http.StatusOK, `"picked":["z","x"]`)
+	for _, c := range []struct {
+		id, body string
+		status   int
+		told     string
+	}{
+		{"one", `{"picked":[0],"version":2}`, http.StatusConflict, "is at version 1 now, not 2"},
+		{"one", `{"picked":[2],"version":1}`, http.StatusBadRequest, "no option 2: the question has 2 options"},
+		{"one", `{"picked":[-1],"version":1}`, http.StatusBadRequest, "no option -1"},
+		{"one", `{"picked":[0,1],"version":1}`, http.StatusBadRequest, "pick one option of this question, not 2"},
+		{"one", `{"picked":[],"version":1}`, http.StatusBadRequest, "pick one option of this question, not 0"},
+		{"many", `{"picked":[1,1],"version":1}`, http.StatusBadRequest, "an option is picked twice"},
+		{"ok", `{"picked":[0],"version":1}`, http.StatusBadRequest, "answered by OK, with no option picked"},
+		{"done", `{"picked":[0],"version":1}`, http.StatusBadRequest, "is decided already"},
+		{"one", `{"picked":[0],"version":1,"x":1}`, http.StatusBadRequest, "unknown"},
+		{"none", `{"picked":[0],"version":1}`, http.StatusNotFound, "not found"},
+	} {
+		want(t, put(c.id, c.body), c.status, c.told)
+	}
+	got := e.do(t, http.MethodGet, "/api/pages/q/answers", "").Body.String()
+	for _, part := range []string{`"id":"one"`, `"answer":{"picked":["b"],"at":"`, `"version":1,"stale":false}`, `"picked":["z","x"]`} {
+		if !strings.Contains(got, part) {
+			t.Errorf("answers %s, want %s in it", got, part)
+		}
+	}
+	want(t, e.do(t, http.MethodDelete, "/api/pages/q/answers/one?version=2", "", "Origin", origin), http.StatusConflict, "")
+	want(t, e.do(t, http.MethodDelete, "/api/pages/q/answers/one?version=x", "", "Origin", origin), http.StatusBadRequest, "version must be")
+	want(t, e.do(t, http.MethodDelete, "/api/pages/q/answers/one?version=1", "", "Origin", origin), http.StatusNoContent, "")
+	if got := e.do(t, http.MethodGet, "/api/pages/q/answers", "").Body.String(); !strings.Contains(got, `"id":"one","number":1,"question":"Pick one","options":["a","b"],"many":false,"shown":{"question":"Pick one","options":["a","b"]},"answer":null`) {
+		t.Errorf("answers after the removal %s", got)
+	}
+}
+
+// A publish keeps the answers to the questions the page still asks, stale where their words changed, drops the
+// others, and removes the file with the last; another page of the slug reads none of the last one's.
+func TestAnswersPublishedAgain(t *testing.T) {
+	t.Parallel()
+
+	e := newEnv(t)
+	e.publish(t, "q", asking, nil)
+	for id, body := range map[string]string{"one": `{"picked":[0],"version":1}`, "ok": `{"picked":[],"version":1}`} {
+		want(t, e.write(t, http.MethodPut, "/api/pages/q/answers/"+id, json.RawMessage(body)), http.StatusOK, "picked")
+	}
+	file := filepath.Join(e.root, "q", "answers.json")
+	e.publish(t, "q", strings.Replace(strings.Replace(asking, "Pick one", "Pick one now", 1), "{id: ok, question: Fine?}", "{question: Fine?}", 1), nil)
+	got := e.do(t, http.MethodGet, "/api/pages/q/answers", "").Body.String()
+	if !strings.Contains(got, `"version":2`) || !strings.Contains(got, `"version":1,"stale":true}`) {
+		t.Errorf("answers after the words changed %s", got)
+	}
+	b, err := os.ReadFile(file) //nolint:gosec // G304: the test's own store
+	if err != nil || strings.Contains(string(b), `"ok"`) || !strings.Contains(string(b), `"one"`) {
+		t.Errorf("answers.json kept %s (%v), want one alone", b, err)
+	}
+	e.publish(t, "q", report, nil)
+	if _, err := os.Stat(file); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("answers.json of a page of no questions: %v", err)
+	}
+	// Of another page than the one the slug holds now: read as none, and a write starts it again.
+	e.publish(t, "q", asking, nil)
+	if err := os.WriteFile(file, []byte(`{"page":"other","answers":{"one":{"picked":["a"],"at":"2026-01-02T15:04:05Z","version":1,"asked":{"question":"Pick one","options":["a","b"],"many":false}}}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.do(t, http.MethodGet, "/api/pages/q/answers", "").Body.String(); strings.Contains(got, `"picked"`) {
+		t.Errorf("answers of another page shown: %s", got)
+	}
+}
+
+// answers.json that holds what no write makes is refused wherever it is read, a publish too, and left as it is.
+func TestAnswersBroken(t *testing.T) {
+	t.Parallel()
+
+	const answer = `"at":"2026-01-02T15:04:05Z","version":1,"asked":{"question":"Pick one","options":["a","b"],"many":false}`
+	for _, c := range []struct{ name, body, told string }{
+		{"not JSON", `{`, "mend it by hand"},
+		{"null", `null`, "it holds null"},
+		{"a key unknown", `{"page":"x","answers":{},"more":1}`, "unknown"},
+		{"no page", `{"answers":{}}`, "it names no page"},
+		{"a null answer", `{"page":"x","answers":{"one":null}}`, "the answer to one has null"},
+		{"an option not asked", `{"page":"x","answers":{"one":{"picked":["c"],` + answer + `}}}`, "an option picked that its question has not"},
+		{"two of one", `{"page":"x","answers":{"one":{"picked":["a","b"],` + answer + `}}}`, "other than one option picked"},
+		{"no time", `{"page":"x","answers":{"one":{"picked":["a"],"at":"now","version":1,"asked":{"question":"q","options":["a"],"many":false}}}}`, "not one like 2026-01-02T15:04:05Z"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+
+			e := newEnv(t)
+			e.publish(t, "q", asking, nil)
+			file := filepath.Join(e.root, "q", "answers.json")
+			if err := os.WriteFile(file, []byte(c.body), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			want(t, e.do(t, http.MethodGet, "/api/pages/q/answers", "", "Accept", jsonType), http.StatusBadRequest, c.told)
+			want(t, e.write(t, http.MethodPut, "/api/pages/q/answers/one", json.RawMessage(`{"picked":[0],"version":1}`)), http.StatusBadRequest, c.told)
+			want(t, e.publish(t, "q", asking+"          - {id: two, question: Two?}\n", nil), http.StatusBadRequest, c.told)
+			if b, err := os.ReadFile(file); err != nil || string(b) != c.body { //nolint:gosec // G304: the test's own store
+				t.Errorf("answers.json now %q (%v)", b, err)
+			}
+			if got := e.do(t, http.MethodGet, "/api/pages/q/answers", "", "Accept", jsonType).Body.String(); strings.Contains(got, `"two"`) {
+				t.Errorf("the publish refused was saved: %s", got)
+			}
+		})
+	}
+}
+
+// An answer is stale where the words it answered changed alone: not for why, a rebuild or a theme. It moves with the
+// page's slug, stays when a publish fails after it is read, and goes when another file replaces the page.
+func TestAnswersKept(t *testing.T) {
+	t.Parallel()
+
+	e := newEnv(t)
+	e.publish(t, "q", asking, nil)
+	want(t, e.write(t, http.MethodPut, "/api/pages/q/answers/many", json.RawMessage(`{"picked":[0],"version":1}`)), http.StatusOK, "picked")
+	want(t, e.write(t, http.MethodPut, "/api/pages/q/answers/ok", json.RawMessage(`{"picked":[],"version":1}`)), http.StatusOK, "picked")
+	stale := func(slug, when string, many, ok bool) {
+		t.Helper()
+		var got struct {
+			Questions []struct {
+				ID     string `json:"id"`
+				Answer *struct {
+					Stale bool `json:"stale"`
+				} `json:"answer"`
+			} `json:"questions"`
+		}
+		if err := json.Unmarshal(e.do(t, http.MethodGet, "/api/pages/"+slug+"/answers", "").Body.Bytes(), &got); err != nil {
+			t.Fatal(err)
+		}
+		for _, q := range got.Questions {
+			if want := map[string]bool{"many": many, "ok": ok}; q.ID == "many" || q.ID == "ok" {
+				if q.Answer == nil || q.Answer.Stale != want[q.ID] {
+					t.Errorf("%s: answer to %s %+v, want stale %v", when, q.ID, q.Answer, want[q.ID])
+				}
+			}
+		}
+	}
+	withWhy := strings.Replace(asking, "{id: ok, question: Fine?}", "{id: ok, question: Fine?, why: For the colors}", 1)
+	e.publish(t, "q", withWhy, nil)
+	stale("q", "why written", false, false)
+	want(t, e.write(t, http.MethodPost, "/api/rebuild", json.RawMessage(`{}`)), http.StatusOK, "")
+	want(t, e.write(t, http.MethodPut, "/api/pages/q/theme", server.ThemePick{Theme: "ink"}), http.StatusOK, "ink")
+	stale("q", "rebuilt and of another theme", false, false)
+	e.publish(t, "q", strings.Replace(withWhy, "many: true", "many: false", 1), nil)
+	stale("q", "many changed", true, false)
+
+	want(t, e.write(t, http.MethodPatch, "/api/pages/q", map[string]any{"slug": "r"}), http.StatusOK, `"slug":"r"`)
+	stale("r", "renamed", true, false)
+
+	// A save that fails after answers.json is read (versions/ a file) leaves the answers to a question it drops.
+	dir := filepath.Join(e.root, "r")
+	before, err := os.ReadFile(filepath.Join(dir, "answers.json")) //nolint:gosec // G304: the test's own store
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(filepath.Join(dir, "versions")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "versions"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	slug := "r"
+	if w := e.write(t, http.MethodPost, "/api/pages/data", server.Upload{File: "q.yaml", Source: []byte(report), Project: "p", Repo: "p", Place: "q.yaml", Slug: &slug}); w.Code < http.StatusBadRequest { //nolint:exhaustruct // the rest not given
+		t.Fatalf("a save into versions/ a file: %d %s", w.Code, w.Body)
+	}
+	if got, err := os.ReadFile(filepath.Join(dir, "answers.json")); err != nil || string(got) != string(before) { //nolint:gosec // G304: the test's own store
+		t.Errorf("answers.json after a failed save %s (%v), before %s", got, err, before)
+	}
+
+	// Another file put in its place, of another page, removes them.
+	if err := os.Remove(filepath.Join(dir, "versions")); err != nil {
+		t.Fatal(err)
+	}
+	want(t, e.write(t, http.MethodPost, "/api/pages/data", server.Upload{File: "o.yaml", Source: []byte(asking), Project: "p", Repo: "p", Place: "o.yaml", Slug: &slug, Force: true}), http.StatusOK, `"slug":"r"`) //nolint:exhaustruct // the rest not given
+	if _, err := os.Stat(filepath.Join(dir, "answers.json")); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("answers.json of a page another file replaced: %v", err)
 	}
 }

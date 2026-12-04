@@ -442,6 +442,11 @@ func (s *Store) commit(e *Entry, mark string, pre *pressed) error {
 	if err = e.settle(prev); err != nil {
 		return err
 	}
+	// Read before anything is written: answers.json broken stops the publish, the page and its answers as they were.
+	answered, err := s.readAnswers(e.Slug)
+	if err != nil {
+		return err
+	}
 	if prev != nil && prev.ID != e.Meta.ID {
 		if err = s.forgetRead(prev); err != nil {
 			return err
@@ -464,6 +469,9 @@ func (s *Store) commit(e *Entry, mark string, pre *pressed) error {
 	// does not list it. One that was there (its meta.json unreadable) stays.
 	if err != nil && made {
 		_ = files.RemoveAll(dir) //nolint:errcheck // the error is the save's
+	}
+	if err == nil {
+		s.keepAnswers(e.Slug, &e.Meta, answered)
 	}
 	return err
 }
