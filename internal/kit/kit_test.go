@@ -843,7 +843,7 @@ func TestShapes(t *testing.T) {
 
 	want := map[string]string{
 		"part any":            "one of asks,bars,chart,checklist,checks,code,columns,decision,details,diagram,diff,entries,facts,fields,html,image,keys,links,note,options,script,stats,steps,table,tabs,terminal,text,timeline,tree",
-		"part asks":           "[] by,decided,options,question,recommend,why",
+		"part asks":           "[] by,decided,id,many,options,question,recommend,why",
 		"part band":           "-",
 		"part bars":           "[] label,of,tone,unit,value",
 		"part cards":          "-",
@@ -871,7 +871,7 @@ func TestShapes(t *testing.T) {
 		"part rows":           "-",
 		"part script":         "data,js",
 		"part stack":          "[] one of asks,bars,chart,checklist,checks,code,decision,details,diagram,diff,entries,facts,fields,image,keys,links,note,options,script,stats,steps,table,terminal,text,timeline,tree",
-		"part stats":          "-",
+		"part stats":          "[] better,from,label,note,tone,unit,value",
 		"part steps":          "[] state,tags,text,title",
 		"part table":          "columns,rows",
 		"part tabs":           "[] parts,title",

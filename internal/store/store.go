@@ -25,6 +25,7 @@ import (
 	"sync"
 	"time"
 
+	"floe/internal/ask"
 	"floe/internal/dirs"
 	"floe/internal/doc"
 	"floe/internal/drawproc"
@@ -99,9 +100,12 @@ type Meta struct {
 	// Task is its place on the task list; its task's state is in tasks.json.
 	Task *PageTask `json:"task,omitempty"`
 	// Versions are a stored page's versions, oldest first: a publish of other content than the last's adds one.
-	Versions  []Version `json:"versions,omitempty"`
-	CreatedAt string    `json:"createdAt"`
-	UpdatedAt string    `json:"updatedAt"`
+	Versions []Version `json:"versions,omitempty"`
+	// Questions are what a stored page's last version asks (ask.Question), written by publish alone: they come of its
+	// data file, which a rebuild or a theme picked draws again unchanged.
+	Questions []ask.Question `json:"questions,omitempty"`
+	CreatedAt string         `json:"createdAt"`
+	UpdatedAt string         `json:"updatedAt"`
 }
 
 // Version is a version of a stored page: its number, never going back within the page; when the publish that made it
@@ -499,6 +503,8 @@ func (s *Store) listed(slug string, m *Meta, r *reader) Listed {
 	l.Path, l.PublishedFile = dirs.Shown(m.Path), dirs.Shown(m.PublishedFile)
 	// The list is read every few seconds: versions are asked for a page at a time.
 	l.Versions = nil
+	// The questions are read with the page's answers (GET /api/pages/{slug}/answers), not with the list.
+	l.Questions = nil
 	if !m.IsLink() {
 		l.News = r.news(m)
 		l.Version = m.LastNumber()

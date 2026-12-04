@@ -16,6 +16,7 @@ import (
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 
+	"floe/internal/ask"
 	"floe/internal/diagram"
 	"floe/internal/doc"
 	"floe/internal/kit"
@@ -33,11 +34,12 @@ import (
 // inner ones out, then page.html. The mistakes of the items are told together, a part holding one that failed
 // left undrawn. It checks the page drawn, its items of format html first (items.check),
 // and returns it as the parser read it, with its styles in its head and its headings given ids, when cut with the
-// CSP of a page opened without the headers (withCutOff) too, written anew, and the warnings of its items.
+// CSP of a page opened without the headers (withCutOff) too, written anew, the warnings of its items, and the
+// questions it asks (an item of asks with an id each), refusing an id written twice.
 func Page(
 	k *kit.Kit, t *kit.Template, theme string, d *doc.Data, calc map[string]any, title string,
 	images fs.FS, imagesDir string, imageAt func(name string, line, column int), icons diagram.Icons, cut bool,
-) ([]byte, []*usererr.Error, error) {
+) ([]byte, []*usererr.Error, []ask.Question, error) {
 	s := newItems(images, imagesDir, imageAt, icons)
 	var found usererr.List
 	var failed [][]string
@@ -55,27 +57,29 @@ func Page(
 		return drawn, nil
 	})
 	if err != nil {
-		return nil, nil, err //nolint:wrapcheck // floe's failure
+		return nil, nil, nil, err //nolint:wrapcheck // floe's failure
 	}
+	questions := s.questions(d, &found)
 	if found != nil {
-		return nil, nil, found.Sorted().Err()
+		return nil, nil, nil, found.Sorted().Err()
 	}
 	page, err := t.Page(d.Lang)
 	if err != nil {
-		return nil, nil, err //nolint:wrapcheck // floe's failure, which says what failed
+		return nil, nil, nil, err //nolint:wrapcheck // floe's failure, which says what failed
 	}
 	var b bytes.Buffer
 	if err = page.Execute(&b, map[string]any{"Title": title, "Lang": d.Lang, "Data": data, "Calc": calc}); err != nil {
-		return nil, nil, s.pageMistakes(t, err)
+		return nil, nil, nil, s.pageMistakes(t, err)
 	}
 	tree, named, err := readPage(k, d, s, b.Bytes())
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	sheets, err := pageStyle(k, theme, named, t.CSS())
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
+	inPageOrder(tree, questions)
 	withStyles(tree, sheets)
 	withHeadingIDs(tree)
 	if cut {
@@ -86,9 +90,9 @@ func Page(
 	// form-action 'none' sends none anyway).
 	out, err := writePage(d.File, tree)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
-	return out, s.warnings, nil
+	return out, s.warnings, questions, nil
 }
 
 // parsePage reads src, a page of file ("" for one kept without a name), as a browser does. The parser refuses a page
@@ -229,6 +233,9 @@ func (s *items) pageMistakes(t *kit.Template, err error) error {
 // s to check in the page drawn, an image as the data URI of the file it names, read by s.
 func drawItem(k *kit.Kit, d *doc.Data, it schema.Item, ready any, s *items) (any, error) {
 	if it.Part != "" {
+		if it.Part == askPart {
+			s.noteAsks(it)
+		}
 		if text, ok := it.Value.(string); ok && it.Part == kit.TextPart {
 			if line := kit.Fenced(text); line > 0 {
 				s.warnings = append(s.warnings, yamlpos.New(d.File, d.PosOf(it.At), "draw_text_fence", line))

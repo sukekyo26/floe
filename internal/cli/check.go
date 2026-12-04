@@ -73,6 +73,7 @@ func drawFile(k *kit.Kit, store diagram.Icons, p arg) ([]byte, []*usererr.Error,
 	defer images.Close() //nolint:errcheck // only read from
 	o := tmpl.Options{
 		Theme: "", Default: "", Untitled: untitled, Images: images, ImagesDir: "", ImageAt: nil, Icons: store, CutOff: true,
+		Asked: nil,
 	}
 	return tmpl.Draw(k, p.name, src, o) //nolint:wrapcheck // its mistakes, or what failed
 }

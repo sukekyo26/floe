@@ -270,6 +270,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/pages/{slug}/download", s.download)
 	mux.HandleFunc("GET /api/pages/{slug}/files", s.files)
 	mux.HandleFunc("GET /api/pages/{slug}/versions", s.versions)
+	mux.HandleFunc("GET /api/pages/{slug}/answers", s.answers)
 	mux.HandleFunc("GET /api/pages/{slug}/diff", s.diff)
 	mux.HandleFunc("GET /api/changed/{slug}", s.changed)
 	mux.HandleFunc("GET /api/changed/{slug}/{rest...}", s.changed)

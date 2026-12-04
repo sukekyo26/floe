@@ -7,14 +7,17 @@
   "items": {
     "type": "object",
     "properties": {
+      "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$", "description": "Lets the reader answer it on floe's management page, beside the page, as floe answers reads: a name of lower case letters, digits and -, other than any other id of the page" },
       "question": { "type": "string", "minLength": 1, "description": "A line of Markdown" },
-      "options": { "type": "array", "minItems": 2, "items": { "type": "string", "minLength": 1, "description": "A line of Markdown" } },
+      "options": { "type": "array", "minItems": 2, "uniqueItems": true, "items": { "type": "string", "minLength": 1, "description": "A line of Markdown" } },
       "recommend": { "type": "string", "minLength": 1, "description": "The option recommended, marked among the options when written the same, else on a line of its own; a line of Markdown" },
       "why": { "type": "string", "minLength": 1, "description": "Why it is recommended; a line of Markdown" },
       "by": { "type": "string", "minLength": 1, "description": "Who is to decide" },
-      "decided": { "type": "string", "minLength": 1, "description": "What was decided, marked among the options when written the same, else on a line of its own; a line of Markdown" }
+      "decided": { "type": "string", "minLength": 1, "description": "What was decided, marked among the options when written the same, else on a line of its own; a line of Markdown" },
+      "many": { "type": "boolean", "description": "With options and an id: any number of the options may be picked, not one" }
     },
     "required": ["question"],
+    "dependentRequired": { "many": ["options"] },
     "additionalProperties": false
   }
 }
