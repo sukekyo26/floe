@@ -1413,6 +1413,25 @@ func TestUIFindCloseFocus(t *testing.T) { //nolint:paralleltest // the browser t
 	}
 }
 
+// TestUIFindMenuLetGo: the search shut by Ctrl+K with its foot's menu open leaves no menu open, so the row picked pressed again opens
+// its page whole at once (S468).
+func TestUIFindMenuLetGo(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
+	s := asideSite(t)
+	b := s.b
+	asideList(b)
+	x, y := rowPoint(t, b, "#list li[data-slug=a2]", false)
+	b.click(x, y)
+	b.until("picked", besideSlug+" === 'a2'")
+	b.pressKey("k", kb.ModifierCtrl)
+	b.until("the search", "document.getElementById('find').open")
+	b.eval("document.querySelector('#find-actions [data-testid=more] summary').click()")
+	b.until("the foot's menu open", "document.querySelector('#find-actions [data-testid=more]').open")
+	b.pressKey("k", kb.ModifierCtrl)
+	b.until("the search shut", "!document.getElementById('find').open")
+	b.click(x, y)
+	b.until("the page whole", "location.pathname === '/a/a2/'")
+}
+
 // TestUIRowSelect starts a selection from a row's menu, with no keys and on a touch screen, where the boxes then show for the rest;
 // the menus of the pages' bars and the search modal have no such item.
 func TestUIRowSelect(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time

@@ -8,6 +8,10 @@ entry that breaks says **BREAKING**.
 
 ## [Unreleased]
 
+### Fixed
+
+- Fix a page picked in the management page's list or a task's page not opening whole when pressed again, after the search was closed by Ctrl+K with the "…" menu of its foot open: the press did nothing and a second press was needed. The search now closes that menu however it is closed.
+
 ## [0.6.1] - 2026-12-04
 
 ### Added
