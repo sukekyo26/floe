@@ -10,6 +10,7 @@ entry that breaks says **BREAKING**.
 
 ### Fixed
 
+- Fix a table's head, or its last striped row, printing square past the table's round frame at its corners (themes `ink`, `notebook` and `soft`): on paper a corner cell is now rounded as the frame, as on screen.
 - Fix a part printed over the box before it: when a box was sent on to the next page at a page's end (code or a quote in a card, Markdown's code in a text or a note), the part after it stayed where it was, in every template and among a tab's parts on paper. A box that breaks inside a part (a card, a checks item) may still be drawn over.
 - Fix a page picked in the management page's list or a task's page not opening whole when pressed again, after the search was closed by Ctrl+K with the "…" menu of its foot open: the press did nothing and a second press was needed. The search now closes that menu however it is closed.
 
