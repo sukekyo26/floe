@@ -43,6 +43,7 @@
 | `floe theme default` | 管理ページの設定で選んだ既定のテーマを出す |
 | `floe list` | ページを新しい順に並べる |
 | `floe info <slug>` | ページのプロジェクト・タスク・データファイルなど、floe が持つものを出す |
+| `floe answers <slug>` | ページの問いと、読み手が管理ページで付けた答えを JSON で出す |
 | `floe rm <slug>...` | ページを消す |
 | `floe archive <slug>...` | ページを消さずに一覧から外す。あとで戻せる |
 | `floe tag <slug>...` | ページにタグを付ける・外す |
@@ -285,6 +286,52 @@ repository	"floe"
 source	"docs/design-notes.yaml"
 version	3
 updated	2026-11-15 10:20
+```
+
+## `floe answers <slug>`
+
+ページの最新の版の問いと、その答えを JSON で出します。何も書きません（サーバーが動いていなければ起こす）。問いは、部品 `asks` の `id` を書いた項目で、ページに見える順に並びます。読み手は、管理ページでページの右の欄から答えます。無い slug は断り、手で壊れた `answers.json` を持つページも断ります（そのファイルを直すか消す。消すと、そのページの答えが全部無くなります）。
+
+| 鍵 | 値 |
+|---|---|
+| `slug`・`version` | ページと、その最新の版 |
+| `id`・`number` | 問いの `id` と、ページでの番号（Q1 なら `1`） |
+| `question`・`options` | データファイルに書いたまま（Markdown の印も残る）。`cards` の問いでは各カードの `title`。OK で答える問いでは空 |
+| `many` | 案に幾つでも印を付ける問いか |
+| `recommended` | 勧めの案：`recommend` と同じ字の案か、`pick` のあるカード。無ければ空 |
+| `decided` | 問いの `decided`。無ければ鍵ごと出ない |
+| `answer` | まだ答えが無ければ `null`。あれば `picked`（選んだ案の字。OK なら空）、`at`（答えた時刻、UTC）、`version`（答えたときのページの版） |
+| `answer.stale` | 答えた後に、問い・案・`many` のどれかが変わったら `true`。その答えは前の問いへのもので、欄は答え直しを求めます |
+
+```text
+$ floe answers design-notes
+{
+  "slug": "design-notes",
+  "version": 2,
+  "questions": [
+    {
+      "id": "layout",
+      "number": 1,
+      "question": "Which layout?",
+      "options": [
+        "One column",
+        "Two columns"
+      ],
+      "many": false,
+      "recommended": [
+        "One column"
+      ],
+      "answer": {
+        "picked": [
+          "One column"
+        ],
+        "at": "2026-12-04T15:31:13.840Z",
+        "version": 2,
+        "stale": false
+      }
+    }
+  ]
+}
 ```
 
 ## `floe rm <slug>...`

@@ -6,6 +6,9 @@ import { appKeys, frameRows, pressDiff, pressStar, pressUp } from '@/app/keys';
 import { useScreenModals } from '@/app/modals';
 import { BackLink } from '@/components/back-link';
 import { focusOn } from '@/components/focus-places';
+import { AnswerPane } from '@/features/answers/components/answer-pane';
+import { answers } from '@/features/answers/stores/answers';
+import { createAskLink } from '@/features/answers/stores/ask-link';
 import { backWords } from '@/components/back-words';
 import { BarActions } from '@/components/page-actions';
 import { TextLink } from '@/components/text-link';
@@ -14,7 +17,7 @@ import { SearchBox } from '@/features/page-list/components/search-box';
 import { frameMoves } from '@/features/page-tree/stores/frame-moves';
 import { SideTree } from '@/features/page-tree/components/side-tree';
 import { FrameHead } from '@/features/reader/components/frame-head';
-import { FramePage } from '@/features/reader/components/frame-page';
+import { FramePage, type FrameAsk } from '@/features/reader/components/frame-page';
 import { NotFound } from '@/features/reader/components/not-found';
 import { PageNote } from '@/features/reader/components/page-note';
 import { TagLine } from '@/features/tags/components/tag-line';
@@ -111,6 +114,24 @@ export function FrameRoute() {
     keys[key]?.();
   };
 
+  // The pane answers the latest version of the page whole; the page is told its questions to answer (askMarks) once it
+  // says it was served at that version, so that a page the iframe was moved to is told nothing (ui.md)
+  const answerable = found && !diff && at.v === 0 && !at.file;
+  useEffect(() => {
+    void answers.load(found ? at.slug : '');
+  }, [found, at.slug]);
+  const [link] = useState(() => createAskLink(answers));
+  const [asked, setAsked] = useState<{ id: string; n: number } | null>(null);
+  const ask: FrameAsk = {
+    served: (mark, to) => {
+      link.served(at.slug, mark, to, answerable);
+    },
+    open: (id) => {
+      setAsked((was) => ({ id, n: (was?.n ?? 0) + 1 }));
+    },
+    left: link.left,
+  };
+
   const name = (at.file || a?.title) ?? framed;
   useEffect(() => {
     document.title = `${name} · floe`;
@@ -159,7 +180,13 @@ export function FrameRoute() {
           <PageNote slug={page ? at.slug : undefined} />
         </div>
       ) : null}
-      <FramePage at={at} found={found} diff={diff} name={name} keys={keyNames} onKey={onKey} />
+      <FramePage at={at} found={found} diff={diff} name={name} keys={keyNames} onKey={onKey} ask={ask} />
+      <AnswerPane
+        answers={answers}
+        mode={!found || at.file ? 'none' : answerable ? 'answer' : 'latest'}
+        asked={asked}
+        onShow={link.show}
+      />
       <DiffView page={diffOf} hidden={!found || !diff} keys={keyNames} onKey={onKey} />
       <NotFound page={a} slug={framed} back={list} hidden={!seeking} />
       {/* Printed in place of the page, which an iframe prints one screen of, but where the page is not found: that

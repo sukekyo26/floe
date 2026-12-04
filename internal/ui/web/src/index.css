@@ -53,6 +53,9 @@
      frame, a scroll bar's thumb */
   --color-down-line: color-mix(in srgb, var(--color-danger) 40%, var(--color-line));
   --color-ink-hover: color-mix(in srgb, var(--color-ink) 82%, var(--color-bg));
+  /* A pill of what is done (an answer sent): good's ground, and its words dark enough to read on it */
+  --color-good-soft: color-mix(in srgb, var(--color-good) 14%, var(--color-panel));
+  --color-good-ink: color-mix(in srgb, var(--color-good) 55%, var(--color-fg));
   --color-box-line: color-mix(in srgb, var(--color-faint) 80%, transparent);
   --color-armed-line: color-mix(in srgb, var(--color-danger) 50%, transparent);
   --color-thumb: color-mix(in srgb, var(--color-faint) 55%, transparent);

@@ -8,6 +8,10 @@ entry that breaks says **BREAKING**.
 
 ## [Unreleased]
 
+### Added
+
+- Add answers to a page's questions in the management page: an item of the part `asks` with an `id` is answered in a pane beside the page whole, by one option, by checks with `many: true`, or by OK, the option picked kept once Send is pressed. In the frame, a button by each question to answer opens the pane at it; a page downloaded or drawn by `floe render` has none. An `asks` item takes `cards` in place of `options`, an option to a card, its `pick` recommending it. `floe answers <slug>` prints the questions and their answers as JSON for the agent, with what is recommended and decided, and `stale: true` for an answer to a question changed since.
+
 ### Changed
 
 - **BREAKING**: Change the part `asks` to refuse a question whose `options` holds the same option twice (`items at 0 and 1 are equal`): write each option once.

@@ -1,0 +1,356 @@
+package browsertest_test
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/chromedp/cdproto/target"
+	"github.com/chromedp/chromedp"
+	"github.com/chromedp/chromedp/kb"
+)
+
+// answersPage asks four questions, one decided, and its script tells the frame what only the pane may: an answer, and
+// the pane opened at a question it does not show. A place for a button the frame does not name gets none.
+const answersPage = `template: report
+lang: en
+title: Asks
+sections:
+  - parts:
+      - asks:
+          - {id: layout, question: Which layout?, options: [One, Two], recommend: One}
+          - {id: screens, question: Which screens?, options: [Wide, Narrow], many: true}
+          - {id: colors, question: These colours?}
+          - {id: day, question: Which day?, options: [Mon, Wed], decided: Wed}
+      - html: |
+          <span data-floe-ask-open="ghost" data-floe-ask-label="ghost"></span>
+          <div style="height: 3000px"></div>
+          <script>
+            const to = (data) => parent.postMessage({ ...data, pagePath: location.pathname }, '*');
+            addEventListener('load', () => {
+              to({ answer: { id: 'layout', picked: [1] }, pageAnswer: { id: 'colors' } });
+              to({ askOpen: 'day' });
+            });
+          </script>
+`
+
+// answersSite is a site with answersPage published as asks, its tab as wide as the pane goes beside the page.
+func answersSite(t *testing.T) *site {
+	t.Helper()
+
+	s := newSite(t)
+	s.floe(t, "publish", s.write(t, "asks.yaml", answersPage), "--slug", "asks")
+	s.b.size(1280, 800, false)
+	return s
+}
+
+// framed holds the frames' targets attached by inFrame, until the test ends: cancelling one's context closes it.
+var framed = map[target.ID]context.Context{}
+
+// inFrame is expr evaluated in the document of the page in the frame (?raw), "" while there is no such page. A page of
+// floe is sandboxed, of an origin of its own: Chrome puts it in a target of its own, out of the tab's frame tree.
+func (b *browser) inFrame(expr string) string {
+	b.t.Helper()
+
+	targets, err := chromedp.Targets(b.ctx)
+	if err != nil {
+		return ""
+	}
+	// Chrome is shared: the frames of other tests' tabs are among its targets, in browser contexts of their own.
+	own := chromedp.FromContext(b.ctx).BrowserContextID
+	for _, info := range targets {
+		if info.Type != "iframe" || info.BrowserContextID != own || !strings.Contains(info.URL, "?raw") {
+			continue
+		}
+		ctx, ok := framed[info.TargetID]
+		if !ok {
+			var cancel context.CancelFunc
+			ctx, cancel = chromedp.NewContext(b.ctx, chromedp.WithTargetID(info.TargetID))
+			// Attached first on its own context: the first run's context is the one whose end detaches it
+			if _, err := chromedp.Run(ctx, chromedp.Evaluate[bool]("true")); err != nil {
+				cancel()
+				return ""
+			}
+			framed[info.TargetID] = ctx
+			b.t.Cleanup(func() {
+				cancel()
+				delete(framed, info.TargetID)
+			})
+		}
+		wait, stop := context.WithTimeout(ctx, time.Second)
+		got, err := chromedp.Run(wait, chromedp.Evaluate[string]("String("+expr+")"))
+		stop()
+		if err != nil {
+			return ""
+		}
+		return got
+	}
+	return ""
+}
+
+// untilInFrame waits until inFrame(expr) is true, and returns it.
+func (b *browser) untilInFrame(what, expr string) string {
+	b.t.Helper()
+
+	var last string
+	for deadline := time.Now().Add(waitLimit); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
+		if last = b.inFrame(expr); truthy(last) {
+			return last
+		}
+	}
+	b.t.Fatalf("timed out waiting for %s in the frame: last %q", what, last)
+	return ""
+}
+
+// askButtons is the ids of the questions whose button the page in the frame shows.
+const askButtons = "[...document.querySelectorAll('[data-floe-ask-open]')].filter((e) => e.querySelector('button'))" +
+	".map((e) => e.dataset.floeAskOpen).join(',')"
+
+// untilFocus waits until the element of id has the focus, after what.
+func (b *browser) untilFocus(what, id string) {
+	b.t.Helper()
+
+	for deadline := time.Now().Add(waitLimit); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
+		if b.eval("document.activeElement.id") == id {
+			return
+		}
+	}
+	b.t.Errorf("after %s the focus is on %s, want #%s", what, b.eval("document.activeElement.tagName + '#' + document.activeElement.id"), id)
+}
+
+// pressIn focuses the button of words in the element of id and presses it, as a keyboard does.
+func (b *browser) pressIn(id, words string) {
+	b.t.Helper()
+
+	b.until(words+" in "+id, "[...document.querySelectorAll('#"+id+" button')].some((e) => e.textContent === '"+words+"' && !e.disabled)")
+	b.eval("(() => { const e = [...document.querySelectorAll('#" + id + " button')].find((e) => e.textContent === '" + words + "'); e.focus(); e.click(); })()")
+}
+
+// refuseAnswers makes the server refuse every write of an answer as of an older version (409), until the returned
+// func is called: what a publish between the pane's read and a press does.
+func (b *browser) refuseAnswers() func() {
+	b.t.Helper()
+
+	b.eval(`(() => {
+		const f = window.fetch;
+		window.fetch = (url, init) => init?.method && String(url).includes('/answers/') && window.refusing !== false
+			? Promise.resolve(new Response('{}', { status: 409 }))
+			: f(url, init);
+	})()`)
+	return func() { b.eval("window.refusing = false") }
+}
+
+// pressAsk clicks the button of the question id in the page in the frame, as a mouse does.
+func (b *browser) pressAsk(id string) {
+	b.t.Helper()
+
+	button := "document.querySelector('[data-floe-ask-open=\"" + id + "\"] button')"
+	b.untilInFrame("the button of "+id, button+" !== null")
+	b.inFrame(button + ".scrollIntoView({ block: 'center' })")
+	var r rect
+	if err := json.Unmarshal([]byte(b.inFrame("JSON.stringify("+button+".getBoundingClientRect())")), &r); err != nil {
+		b.t.Fatal(err)
+	}
+	box := b.rect("document.getElementById('frame')")
+	b.click(box.X+r.X+r.Width/2, box.Y+r.Y+r.Height/2)
+}
+
+// answers is the answer floe answers prints to each question of asks, "-" for none, "~" before a stale one.
+func (s *site) answers(t *testing.T) string {
+	t.Helper()
+
+	var got struct {
+		Questions []struct {
+			ID     string
+			Answer *struct {
+				Picked []string
+				Stale  bool
+			}
+		}
+	}
+	if err := json.Unmarshal([]byte(s.floe(t, "answers", "asks")), &got); err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	for _, q := range got.Questions {
+		switch {
+		case q.Answer == nil:
+			out = append(out, q.ID+"=-")
+		case q.Answer.Stale:
+			out = append(out, q.ID+"=~"+strings.Join(q.Answer.Picked, "+"))
+		default:
+			out = append(out, q.ID+"="+strings.Join(q.Answer.Picked, "+"))
+		}
+	}
+	return strings.Join(out, " ")
+}
+
+// TestUIAnswers answers in the pane beside the page whole: a choice and checks once sent, OK as pressed, and a
+// clear. The
+// page shows a button by each question to answer, none by the one decided; what its script tells (an answer, the pane at
+// a question it does not show) does nothing. A publish since the pane read the page is read again without a reload,
+// the answer to a question changed then stale.
+func TestUIAnswers(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
+	s := answersSite(t)
+	b := s.b
+	b.navigate("/a/asks/")
+	b.until("the pane's cards", "document.querySelectorAll('#answers [data-ask]').length === 3")
+	if got := b.untilInFrame("the page's buttons", askButtons+" === 'layout,screens,colors' && "+askButtons); got != "layout,screens,colors" {
+		t.Errorf("buttons by %s", got)
+	}
+	if got := b.eval("document.activeElement.id"); strings.HasPrefix(got, "answer-") {
+		t.Errorf("the page's askOpen of a question not shown moved the focus to %s", got)
+	}
+
+	press := func(sel string) {
+		b.until(sel, "document.querySelector("+js(sel)+") !== null")
+		r := b.rect("document.querySelector(" + js(sel) + ")")
+		b.click(r.X+r.Width/2, r.Y+r.Height/2)
+	}
+	submit := func(id string) {
+		b.pressIn("answer-"+id, "Send")
+		b.until(id+" kept", "document.querySelector('#answer-"+id+"').dataset.answered === 'true' && !document.querySelector('#answer-"+id+"').dataset.changed")
+		if got := b.eval("document.querySelector('#answer-" + id + " [data-done]')?.textContent"); got != "Answered" {
+			t.Errorf("%s answered shows %q", id, got)
+		}
+		b.untilFocus("Send of "+id, "answer-"+id)
+	}
+	press("#answer-layout label:nth-of-type(2)")
+	press("#answer-screens label:nth-of-type(1)")
+	press("#answer-screens label:nth-of-type(2)")
+	b.until("the choices not kept", "document.querySelectorAll('#answers [data-changed=true]').length === 2")
+	if got := s.answers(t); got != "layout=- screens=- colors=- day=-" {
+		t.Errorf("kept before Send: %s", got)
+	}
+	submit("layout")
+	submit("screens")
+	if got := b.eval("document.getElementById('answers-answered').textContent"); got != "Answered 2 / 3" {
+		t.Errorf("the pane's count is %q, want Answered 2 / 3", got)
+	}
+	// Picked anew, the answer kept stays until Send
+	press("#answer-layout label:nth-of-type(1)")
+	b.until("the choice changed", "document.querySelector('#answer-layout').dataset.changed === 'true'")
+	if got := s.answers(t); got != "layout=Two screens=Wide+Narrow colors=- day=-" {
+		t.Errorf("answered %s", got)
+	}
+	b.pressIn("answer-colors", "OK")
+	b.until("the OK", "document.querySelector('#answer-colors').dataset.answered === 'true'")
+	b.untilFocus("OK", "answer-colors")
+	okDisabled := "[...document.querySelectorAll('#answer-colors button')].find((e) => e.textContent === 'OK')?.disabled"
+	if got := b.eval("String(" + okDisabled + ")"); got != "true" {
+		t.Errorf("OK once answered is disabled: %s, want true", got)
+	}
+	b.pressIn("answer-colors", "Clear")
+	b.until("the OK cleared", "document.querySelector('#answer-colors').dataset.answered === 'false'")
+	b.untilFocus("Clear", "answer-colors")
+	if got := b.eval("String(" + okDisabled + ")"); got != "false" {
+		t.Errorf("OK once cleared is disabled: %s, want false", got)
+	}
+	if got := b.eval("document.getElementById('answers-said').getBoundingClientRect().width"); got != "1" {
+		t.Errorf("the words of a write are %s pixels wide, want read out alone", got)
+	}
+	b.until("the words read out", "document.getElementById('answers-said').textContent === 'Cleared.'")
+	if got := s.answers(t); got != "layout=Two screens=Wide+Narrow colors=- day=-" {
+		t.Errorf("after OK and Clear %s", got)
+	}
+
+	// Show in page brings the question into sight in the page, the focus left in the pane
+	b.pressIn("answer-colors", "Show in page")
+	b.untilInFrame("the question in sight", "Math.abs(document.getElementById('ask:colors').getBoundingClientRect().top) < 2")
+	if got := b.eval("document.activeElement.textContent"); got != "Show in page" {
+		t.Errorf("the focus went to %q", got)
+	}
+
+	// A write refused as of an older version holds the cards: the focus goes to the button that reads the newer one, and
+	// from it to the pane's title
+	stop := b.refuseAnswers()
+	b.pressIn("answer-layout", "Send")
+	b.until("the newer version told", "document.getElementById('answers-newer') !== null")
+	b.untilFocus("a write refused", "answers-reread")
+	b.eval("document.activeElement.click()")
+	b.until("the newer version read", "document.getElementById('answers-newer') === null")
+	b.untilFocus("the newer version read", "answers-title")
+	stop()
+
+	s.floe(t, "publish", s.write(t, "asks.yaml", strings.Replace(answersPage, "[One, Two]", "[One, Two, Three]", 1)), "--slug", "asks")
+	b.until("the pane read again", "document.querySelector('#answer-layout').dataset.stale === 'true'")
+	if got := s.answers(t); got != "layout=~Two screens=Wide+Narrow colors=- day=-" {
+		t.Errorf("after the publish %s", got)
+	}
+}
+
+// TestUIAnswersOpen presses a question's button in the page, with the mouse and with the keyboard: the folded pane
+// opens at its card, which takes the focus; in a narrow window, the pane over the page from below.
+func TestUIAnswersOpen(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
+	s := answersSite(t)
+	b := s.b
+	b.navigate("/a/asks/")
+	b.until("the pane", "document.getElementById('answers') !== null")
+	b.eval("document.getElementById('answers-hide').focus()")
+	b.eval("document.getElementById('answers-hide').click()")
+	b.until("the pane folded", "document.getElementById('answers') === null && document.getElementById('answer-strip') !== null")
+	b.untilFocus("the pane folded", "answer-strip-open")
+	b.eval("document.activeElement.click()")
+	b.untilFocus("the pane opened from the strip", "answers-title")
+	b.eval("document.getElementById('answers-hide').click()")
+	b.until("the pane folded again", "document.getElementById('answers') === null")
+	// The page is laid out anew as wide as the pane leaves it: its buttons move
+	b.until("the page widened", "document.getElementById('frame').getBoundingClientRect().width === document.documentElement.clientWidth")
+	b.untilInFrame("the page widened", "innerWidth === "+b.eval("document.documentElement.clientWidth"))
+
+	b.pressAsk("screens")
+	b.until("the pane at screens", "document.activeElement.id === 'answer-screens'")
+
+	b.eval("document.getElementById('answers-hide').click()")
+	b.until("the pane folded", "document.getElementById('answers') === null")
+	b.untilInFrame("the button of colors", "document.querySelector('[data-floe-ask-open=\"colors\"] button') !== null")
+	b.eval("document.getElementById('frame').focus()")
+	b.inFrame("document.querySelector('[data-floe-ask-open=\"colors\"] button').focus()")
+	b.pressKey(kb.Enter)
+	b.until("the pane at colors", "document.activeElement.id === 'answer-colors'")
+
+	b.size(390, 800, false)
+	b.until("the strip of a narrow window", "document.getElementById('answers') === null && document.getElementById('answer-strip') !== null")
+	b.pressAsk("layout")
+	b.until("the pane over the page at layout", "document.activeElement.id === 'answer-layout'")
+	if got := b.eval("getComputedStyle(document.getElementById('answers')).left"); got != "0px" {
+		t.Errorf("the narrow pane starts at %s, want over the page from its left", got)
+	}
+}
+
+// TestUIAnswersNoButtons opens the page where nothing is answered: an older version (a line tells the latest is
+// answered), the page alone, and the frame moved by the page to an older version of itself. None shows a button.
+func TestUIAnswersNoButtons(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
+	s := answersSite(t)
+	b := s.b
+	s.floe(t, "publish", s.write(t, "asks.yaml", strings.Replace(answersPage, "Which day?", "What day?", 1)), "--slug", "asks")
+
+	b.navigate("/a/asks/?v=1")
+	b.until("the line of the latest", "document.getElementById('answers-latest') !== null")
+	b.untilInFrame("the page", "document.readyState === 'complete'")
+	never(t, "a button in an older version", func() bool { return b.inFrame(askButtons) != "" })
+
+	b.navigate("/a/asks/?raw")
+	b.until("the page alone", "document.readyState === 'complete'")
+	never(t, "a button in the page alone", func() bool { return b.eval(askButtons) != "" })
+
+	b.navigate("/a/asks/")
+	b.untilInFrame("the buttons", askButtons+" !== ''")
+	b.inFrame("location.replace('/a/asks/?raw&v=1')")
+	b.untilInFrame("the frame moved", "location.search.includes('v=1') && document.readyState === 'complete'")
+	never(t, "a button in the page the frame moved to", func() bool { return b.inFrame(askButtons) != "" })
+}
+
+// never fails when happened comes true within half a second: what a message sent late would show.
+func never(t *testing.T, what string, happened func() bool) {
+	t.Helper()
+
+	for end := time.Now().Add(500 * time.Millisecond); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
+		if happened() {
+			t.Errorf("%s", what)
+			return
+		}
+	}
+}

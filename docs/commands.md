@@ -43,6 +43,7 @@ Flags are in each command's section below.
 | `floe theme default` | Print the default theme chosen in the management page's settings |
 | `floe list` | List pages, newest first |
 | `floe info <slug>` | Print a page's project, task, data file and the rest floe keeps of it |
+| `floe answers <slug>` | Print, as JSON, the questions of a page and what the reader answered each in the management page |
 | `floe rm <slug>...` | Delete pages |
 | `floe archive <slug>...` | Take pages off the lists, keeping them; they can be given back |
 | `floe tag <slug>...` | Put tags on pages and take them off |
@@ -285,6 +286,52 @@ repository	"floe"
 source	"docs/design-notes.yaml"
 version	3
 updated	2026-11-15 10:20
+```
+
+## `floe answers <slug>`
+
+Print, as JSON, the questions of the page's last version and their answers, and write nothing (the server is started when it is not running). A question is an item of the part `asks` with an `id`, in the order the page shows them; the reader answers it in the pane beside the page in the management page. A slug of no page is refused, and so is a page whose `answers.json` was broken by hand: mend that file or delete it (deleting it drops the page's answers).
+
+| Key | Value |
+|---|---|
+| `slug`, `version` | The page and its last version |
+| `id`, `number` | The question's `id`, and its number on the page (Q1 is `1`) |
+| `question`, `options` | As the data file writes them, Markdown kept; `options` is the `title` of each card for a question of `cards`, none for a question answered by OK |
+| `many` | Whether the reader checks any number of options |
+| `recommended` | The options recommended: the option written as `recommend`, or the cards with a `pick`; none for no such option |
+| `decided` | The question's `decided`, left out when it has none |
+| `answer` | `null` for no answer yet; else `picked` (the options picked, as written, none for OK), `at` (when, UTC) and `version` (the page's version it was given on) |
+| `answer.stale` | `true` when the question, its options or `many` have changed since: the answer was to the question as it was, and the pane asks for it again |
+
+```text
+$ floe answers design-notes
+{
+  "slug": "design-notes",
+  "version": 2,
+  "questions": [
+    {
+      "id": "layout",
+      "number": 1,
+      "question": "Which layout?",
+      "options": [
+        "One column",
+        "Two columns"
+      ],
+      "many": false,
+      "recommended": [
+        "One column"
+      ],
+      "answer": {
+        "picked": [
+          "One column"
+        ],
+        "at": "2026-12-04T15:31:13.840Z",
+        "version": 2,
+        "stale": false
+      }
+    }
+  ]
+}
 ```
 
 ## `floe rm <slug>...`

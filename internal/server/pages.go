@@ -505,6 +505,38 @@ func tellKeys(drawn, diff bool) string {
 		"if (!key) return; e.preventDefault(); window.parent.postMessage({ pageKey: key }, here); });}"
 }
 
+// showAsk makes, in a page floe drew, the buttons of the questions the frame names (askMarks): one in each
+// placeholder asks' part.html draws for a question to answer, in its words, which tells the frame of the question
+// pressed (askOpen). It brings the question the frame names into sight (askShow). It takes the frame's word alone, of
+// this origin, so that a page downloaded, drawn by floe render, opened alone or framed by another site shows no
+// button. It reads no answer and writes none: the frame's pane does.
+// LIMIT: the page's own script can make a button of its own and tell askOpen; the frame does no more than open its
+// pane at a question it shows.
+// It tells the frame the page is left (askLeft), not when the frame is kept with it (bfcache), which the frame does
+// not tell the page again. LIMIT: the page's own script can stop askLeft and move the frame to another site, which is
+// then told askMarks and askShow: the ids of the page's own questions alone.
+func showAsk(drawn bool) string {
+	if !drawn {
+		return ""
+	}
+	return "{const here = location.protocol + '//' + location.host;" +
+		"window.addEventListener('message', (e) => {" +
+		"if (window.parent === window || e.source !== window.parent || e.origin !== here) return;" +
+		"const marks = e.data?.askMarks;" +
+		"if (window.Array.isArray(marks)) for (const at of window.document.querySelectorAll('[data-floe-ask-open]')) {" +
+		"const id = at.getAttribute('data-floe-ask-open');" +
+		"if (!marks.includes(id) || at.firstChild) continue;" +
+		"const b = window.document.createElement('button'); b.type = 'button';" +
+		"b.textContent = at.getAttribute('data-floe-ask-label');" +
+		"b.addEventListener('click', () => window.parent.postMessage({ askOpen: id, pagePath: location.pathname }, here));" +
+		"at.append(b); }" +
+		"const show = e.data?.askShow;" +
+		"if (typeof show === 'string') window.document.getElementById('ask:' + show)?.scrollIntoView({ block: 'start' });" +
+		"});" +
+		"if (window.parent !== window) window.addEventListener('pagehide', (e) => { if (!e.persisted) " +
+		"window.parent.postMessage({ askLeft: true, pagePath: location.pathname }, here); });}"
+}
+
 // askEvery is how often a page shown asks whether it changed: about as often as the drawing is watched, and set
 // apart from it so that the page's asking does not follow a test's shorter watching.
 const askEvery = time.Second
@@ -520,7 +552,7 @@ const tellChanged = "window.parent.postMessage({ pageChanged: true, pagePath: lo
 // after 5 s so that one left hanging (a connection half open after sleep) does not stop the asking, and once more
 // when it is shown again. A tab not shown asks nothing, and reloads when shown.
 // A version v of a stored page (0 for none) asks of that version. read is what it tells the frame it served (tellRead).
-// drawn tells a page floe drew (tellKeys).
+// drawn tells a page floe drew (tellKeys, showAsk).
 // LIMIT: that a tab not shown asks nothing is not checked in a browser: headless Chrome showed no tab hidden. Were it
 // broken, a tab not shown asks every second, holding nothing.
 func servedScript(slug, rest, version string, v int, read *Read, drawn bool, diff diffOf) string {
@@ -552,7 +584,7 @@ func servedScript(slug, rest, version string, v int, read *Read, drawn bool, dif
 		"busy = false; };" +
 		"window.setInterval(look, " + strconv.FormatInt(askEvery.Milliseconds(), 10) + ");" +
 		"window.document.addEventListener('visibilitychange', look); look();" +
-		leaveFrame + tellRead(read) + tellKeys(drawn, diff.from > 0) + "}</script>\n"
+		leaveFrame + tellRead(read) + tellKeys(drawn, diff.from > 0) + showAsk(drawn && diff.from == 0) + "}</script>\n"
 }
 
 // changed answers whether the page of slug (of rest under a link) is no longer of the version since: "changed" or
