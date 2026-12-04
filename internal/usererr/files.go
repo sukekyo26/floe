@@ -45,7 +45,8 @@ func CannotRead(name string, err error) error {
 
 // CannotWrite is err, of writing the file or the directory named so, at it: floe's words that it cannot be
 // written, the system's words of why in them, and what to look at; ErrNotLocal as CannotRead tells it; any other
-// error is floe's failure.
+// error is floe's failure. floe's words, the system's in brackets: they tell not what to mend (a directory, a
+// permission, a name's length), and alone would leave the user to guess.
 func CannotWrite(name string, err error) error {
 	if errors.Is(err, ErrNotLocal) {
 		return CannotRead(name, err)

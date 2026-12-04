@@ -864,7 +864,8 @@ func TestParseComments(t *testing.T) {
 		{"- |\n    a\n  # h\n", "1:3 yaml_comment_after_block"},
 		{"m:\n  t: |\n      a\n    # h\n    # i\n  b: 1\n", "2:6 yaml_comment_after_block"},
 		{"a: |\n\n# c\nb: 1\n", "1:4 yaml_comment_after_block"},
-		// LIMIT: the right place of a comment after a text, the next item's -, and after --- (the user decided).
+		// LIMIT: the right place of a comment after a text, the next item's -, and after --- (refused alike, as
+		// comments' LIMIT says).
 		{"a: |\n  text\n# c\nb: 1\n", "1:4 yaml_comment_after_block"},
 		{"- t: |\n    x\n- # c\n  t: y\n", "1:6 yaml_comment_after_block"},
 		{"a: |\n  t\n---\n# c\n", "1:4 yaml_comment_after_block"},

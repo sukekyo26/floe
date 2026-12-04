@@ -105,7 +105,8 @@ func imageStat(fsys fs.FS, name, dir, of string) (string, error) {
 	return typ, nil
 }
 
-// imageUnread is err, of reading the image name, a mistake of the name in the system's words.
+// imageUnread is err, of reading the image name, a mistake of the name in the system's words. Not CannotRead: the
+// mistake is placed where the image is named, at the item or the asset's path, not at a path of the command line.
 func imageUnread(name string, err error) error {
 	return usererr.InSystemWordsOf("kit_image_unread", name, err) //nolint:wrapcheck // the system's words, of the name
 }
