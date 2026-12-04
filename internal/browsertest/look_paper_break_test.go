@@ -2,6 +2,7 @@ package browsertest_test
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -17,9 +18,10 @@ const slidesHeight = 793
 // measurePaperBreak lays the page, drawn for print, in columns of a sheet's text (width by height), which Chrome breaks
 // as it breaks pages, and moves it down by an empty block from 0 to a sheet's height, 20px a step. At each step it
 // tells each element that lies over its sibling before it in the same column further than it does unbroken (where a
-// part draws one over another by design). It returns {seen, amiss}: the pairs of siblings it measured, and the part
-// each one lain over is in, with how far, the most of every step.
-func measurePaperBreak(width, height int) string {
+// part draws one over another by design), but in a card (cards, any of the elements it picks), as base.css's LIMIT
+// tells. It returns {seen, amiss}: the pairs of siblings it measured, and the part each one lain over is in, with how
+// far, the most of every step.
+func measurePaperBreak(width, height int, cards string) string {
 	return fmt.Sprintf(`(() => {
   `+partOfJS+`
   const name = (e) => e.tagName.toLowerCase() + (e.dataset.floePart ? '[' + e.dataset.floePart + ']' : e.classList.length ? '.' + e.classList[0] : '');
@@ -27,6 +29,7 @@ func measurePaperBreak(width, height int) string {
   const over = (want) => {
     const found = new Map();
     for (const parent of document.querySelectorAll('body, body *')) {
+      if (parent.closest(%[3]q)) continue;
       const kids = [...parent.children].filter((e) => e.id !== 'floe-test-spacer' && shown(e));
       for (let i = 1; i < kids.length; i++) {
         const a = [...kids[i - 1].getClientRects()].at(-1), b = kids[i].getClientRects()[0];
@@ -56,7 +59,25 @@ func measurePaperBreak(width, height int) string {
   style.remove();
   const amiss = [...worst].map(([key, v]) => ({ at: v.at, text: key + ' by ' + v.by + 'px at a page break' }));
   return JSON.stringify({ seen, amiss });
-})()`, width, height)
+})()`, width, height, cards)
+}
+
+// cardsIn returns a selector of the cards of the parts of k that take the look cards.
+func cardsIn(t *testing.T, k *kit.Kit) string {
+	t.Helper()
+
+	parts, _, _, _ := k.Names()
+	var in []string
+	for _, name := range parts {
+		p, _ := k.Part(name)
+		if slices.Contains(p.Looks(), "cards") {
+			in = append(in, `[data-floe-part="`+name+`"] .card`)
+		}
+	}
+	if len(in) == 0 {
+		t.Fatal("no part takes the look cards: what measurePaperBreak leaves out is renamed or gone")
+	}
+	return strings.Join(in, ", ")
 }
 
 // breakPage holds what S184 found drawn over at a page's end: code in a card (options sends a card whole to the next
@@ -101,8 +122,8 @@ const lookPaperBreakFix = "on paper (print), stack parts and sections in a colum
 
 // lookPaperBreak measures, on paper (measurePaperBreak), breakPage in every theme and the example of every template
 // in every theme (slides on its landscape sheet).
-// LIMIT: every-part is not measured: a box breaking in a card (cards and the parts that take it) is drawn over, as
-// base.css tells.
+// LIMIT: every-part is not measured: within a part, a grid in a grid draws over a box breaking in it (checks' items),
+// as in a card; measure it when parts stack so on paper too.
 func lookPaperBreak(t *testing.T, s *site) measured {
 	t.Helper()
 
@@ -114,10 +135,11 @@ func lookPaperBreak(t *testing.T, s *site) measured {
 		t.Fatal(err)
 	}
 	_, _, themes, _ := k.Names()
+	cards := cardsIn(t, k)
 	for _, theme := range themes {
 		s.floe(t, "publish", page, "--slug", "break-"+theme, "--theme", theme)
 		s.b.navigate("/a/break-" + theme + "/?raw")
-		m.add(s.b.measure("breakPage in "+theme, measurePaperBreak(paperWidth, paperHeight)))
+		m.add(s.b.measure("breakPage in "+theme, measurePaperBreak(paperWidth, paperHeight, cards)))
 	}
 	s.floePages(t, func(what string) {
 		if !strings.Contains(what, " in ") {
@@ -126,10 +148,10 @@ func lookPaperBreak(t *testing.T, s *site) measured {
 		if strings.HasPrefix(what, "slides in ") {
 			s.b.size(slidesWidth, 1000, false)
 			defer s.b.size(paperWidth, 1000, false)
-			m.add(s.b.measure(what, measurePaperBreak(slidesWidth, slidesHeight)))
+			m.add(s.b.measure(what, measurePaperBreak(slidesWidth, slidesHeight, cards)))
 			return
 		}
-		m.add(s.b.measure(what, measurePaperBreak(paperWidth, paperHeight)))
+		m.add(s.b.measure(what, measurePaperBreak(paperWidth, paperHeight, cards)))
 	})
 	return m
 }
@@ -143,5 +165,5 @@ func brokenPaperBreak(t *testing.T, s *site) (string, measured) {
 	css := ":scope, .in { display: grid; gap: 1rem; }\npre { height: 8rem; break-inside: avoid; }\n"
 	onPaper(t, s)
 	s.brokenPage(t, ownPart("stacked", html, css), htmlPage(html))
-	return "stacked", s.b.measure("broken", measurePaperBreak(paperWidth, paperHeight))
+	return "stacked", s.b.measure("broken", measurePaperBreak(paperWidth, paperHeight, ".card"))
 }
