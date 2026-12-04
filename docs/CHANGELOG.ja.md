@@ -7,6 +7,8 @@ floe の主要な変更を記録します。フォーマットは
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-04
+
 ### 変更
 
 - 変更：図で、2 つの tree や graph がぶつかる断り（部品の重なり・線が部品を通る・線の交わり・枠のまたぎ）を、後に書いた tree か graph の行に 1 行でまとめ、何とぶつかるかと、その tree か graph に言う断り（キャンバスからのはみ出しも）が残らない `x` か `y` を言うようにした。数は、キャンバスに場所があれば相手から 24 空けたもので、図を描き直して確かめたもの：`the tree meets tree 8,20 184x98 and sticks out of the 212x158 canvas: write x: 332, or x: 116, y: 142`。これまでは断りごとに 1 行で「どちらかを動かす」とだけ言い、はみ出しを消す数に従ってもぶつかりが残ることがあった。そのような数が見つからないときは、これまでどおりに言う。
@@ -273,7 +275,8 @@ floe の主要な変更を記録します。フォーマットは
 - 追加：ページの CSP とサンドボックス。ページの script を floe のものだけにする。
 - 追加：`floe licenses`。floe と、floe に入っているもののライセンスを出す。
 
-[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.6.2...HEAD
+[0.6.2]: https://github.com/sukekyo26/floe/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/sukekyo26/floe/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/sukekyo26/floe/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/sukekyo26/floe/compare/v0.4.0...v0.5.0
