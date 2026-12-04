@@ -96,9 +96,10 @@ lint:
 vet:
     go vet {{pkgs}}
 
-# Run tests in shuffled order
+# The browser tests are left out: in one go test they pass the default 10 minutes. Run them by part with test-browser.
+# Run tests in shuffled order, but the browser tests
 test:
-    go test -shuffle=on {{pkgs}}
+    go test -shuffle=on $({{core_pkgs}})
 
 # Run tests with the race detector (needs CGO and a C compiler); the heaviest random tests of internal/diagram run a fifth of their graphs
 test-race:
@@ -311,10 +312,10 @@ web-build-check: web-install
     cmp -s node_modules/tailwindcss/LICENSE tailwindcss.LICENSE \
         || { echo "error: tailwindcss.LICENSE is not the installed tailwindcss's license: copy node_modules/tailwindcss/LICENSE to it and run just licenses" >&2; exit 1; }
 
-# LIMIT: test runs every package without the race detector; a race is told by CI alone (test-race-core and the
-# browser jobs, all with -race).
+# LIMIT: the browser tests, the race detector, the web checks and Windows are CI's alone (test-browser, test-race-core,
+# web-check, web-build-check). cover-check runs the tests of test, so test is not here.
 # Pre-push gate of CI's checks
-ci: fmt-check vet lint fix-check test cover-check vuln mod-verify mod-tidy-check shellcheck shfmt-check
+ci: fmt-check vet lint fix-check cover-check vuln mod-verify mod-tidy-check shellcheck shfmt-check
 
 # Serve the gallery of the management page's shared components on 127.0.0.1:<port>, in lang (ja or en), for a person to
 # try them: go test writes its boot values, and Vite's dev server serves it. It is never built into dist
