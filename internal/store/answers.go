@@ -235,8 +235,9 @@ func (s *Store) changeAnswers(slug, id string, version int, change func(ask.Ques
 }
 
 // keepAnswers keeps, of was, the answers the page slug held before m was saved (nil for none), those to a question m
-// asks: all go when m is another page than theirs. A failure leaves them, which no reader shows (Answers), for the
-// next publish to tidy: the page is saved.
+// asks: all go when m is another page than theirs. Those to an id m no longer has go for good, so that answers.json
+// keeps no answer to a question gone; the id written again brings none back. A failure leaves them, which no reader
+// shows (Answers), for the next publish to tidy: the page is saved.
 func (s *Store) keepAnswers(slug string, m *Meta, was *answers) {
 	if was == nil {
 		return
