@@ -31,3 +31,5 @@ main h2 { font-size: 1.15rem; }
 .state { justify-self: start; }
 .notes { display: grid; gap: 0.6rem; }
 main > section { display: grid; gap: var(--floe-room); }
+/* What stacks parts or sections is a column of flex on paper, no grid in a grid: see base.css */
+@media print { main, .asks, .board section, .board ul, .notes, main > section { display: flex; flex-direction: column; } }

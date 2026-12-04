@@ -17,3 +17,5 @@ h2 { font-size: 1.15rem; }
 .who { font-size: 0.75rem; font-weight: 700; padding: 0 0.6rem; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent); }
 .rollback { border: 2px dashed var(--tone); border-radius: var(--radius); padding: var(--floe-pad-block) var(--floe-pad-inline); }
 .rollback h2 { color: var(--on-face, var(--tone)); }
+/* What stacks parts or sections is a column of flex on paper, no grid in a grid: see base.css */
+@media print { .floe-column, section, section > ol { display: flex; flex-direction: column; } }
