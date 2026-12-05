@@ -3,7 +3,11 @@
 // with floe answers. It is the one shape of a question that the drawing, the store, the server and the CLI share.
 package ask
 
-import "slices"
+import (
+	"slices"
+	"strings"
+	"unicode/utf8"
+)
 
 // Question is a question of a page: its id, its number as the page shows it (Q1, from 1 in each part asks), its
 // question and options as the data file writes them (Markdown, a card's title for a question of cards), whether any
@@ -40,9 +44,11 @@ type Asked struct {
 }
 
 // Answer is what the reader answered a question: the options picked, as written (none for a question answered by
-// OK), when, on which version of the page, and whether the question has changed since (stale).
+// OK), the words written under Other ("" for none), when, on which version of the page, and whether the question has
+// changed since (stale).
 type Answer struct {
 	Picked  []string `json:"picked"`
+	Text    string   `json:"text"`
 	At      string   `json:"at"`
 	Version int      `json:"version"`
 	Stale   bool     `json:"stale"`
@@ -60,10 +66,12 @@ func (q Question) Words() Words {
 	return Words{Question: q.Question, Options: q.Options, Many: q.Many}
 }
 
-// Kept is an answer as the store keeps it: the options picked, as written, when, on which version of the page, and
-// the words of the question it answered.
+// Kept is an answer as the store keeps it: the options picked, as written, the words written under Other, when, on
+// which version of the page, and the words of the question it answered. A file kept before the words has none, read
+// as "".
 type Kept struct {
 	Picked  []string `json:"picked"`
+	Text    string   `json:"text"`
 	At      string   `json:"at"`
 	Version int      `json:"version"`
 	Asked   Words    `json:"asked"`
@@ -76,7 +84,10 @@ func Stale(asked Words, q Question) bool {
 	return asked.Question != now.Question || asked.Many != now.Many || !slices.Equal(asked.Options, now.Options)
 }
 
-// Fault is what makes options picked no answer to a question.
+// TextMax is the most characters the words of an answer hold: the size of one answer, which the agent reads whole.
+const TextMax = 2000
+
+// Fault is what makes options picked, with words written, no answer to a question.
 type Fault int
 
 // The faults Check tells.
@@ -84,13 +95,23 @@ const (
 	Fits        Fault = iota // an answer
 	NotAnOption              // a text that is none of the options
 	Twice                    // an option picked twice
-	NotOne                   // other than one option, of a question that takes one
+	NotOne                   // other than one option or the words in place of them, of a question that takes one
 	NotNone                  // an option, of a question answered by OK
+	TooLong                  // words of more than TextMax characters
+	Untrimmed                // words with blanks before or after them, which a write takes off
 )
 
-// Check tells what makes picked, the options picked as written, no answer to a question of w, Fits for none: each
-// is one of its options, once; one for a question of options, any number with many, none for one answered by OK.
-func Check(w Words, picked []string) Fault {
+// Check tells what makes picked, the options picked as written, with text, the words written under Other, no answer
+// to a question of w, Fits for none. Each option is one of its options, once; a question of options takes one, or
+// the words in place of them; one of many takes any number beside the words; one answered by OK none, the words in
+// place of OK. The words are trimmed, and TextMax characters at most.
+func Check(w Words, picked []string, text string) Fault {
+	if utf8.RuneCountInString(text) > TextMax {
+		return TooLong
+	}
+	if text != strings.TrimSpace(text) {
+		return Untrimmed
+	}
 	if len(w.Options) == 0 && len(picked) > 0 {
 		return NotNone
 	}
@@ -102,8 +123,16 @@ func Check(w Words, picked []string) Fault {
 			return Twice
 		}
 	}
-	if len(w.Options) > 0 && !w.Many && len(picked) != 1 {
+	if len(w.Options) > 0 && !w.Many && Count(picked, text) != 1 {
 		return NotOne
 	}
 	return Fits
+}
+
+// Count is how many answers picked with text holds: the options, and the words as one more.
+func Count(picked []string, text string) int {
+	if text == "" {
+		return len(picked)
+	}
+	return len(picked) + 1
 }

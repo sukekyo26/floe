@@ -8,6 +8,8 @@ import (
 	"io/fs"
 	"path/filepath"
 	"slices"
+	"strings"
+	"unicode/utf8"
 
 	"floe/internal/ask"
 	"floe/internal/files"
@@ -83,15 +85,19 @@ func unwritable(a *ask.Kept) string {
 	case a.Version < 1:
 		return fmt.Sprintf("the version %d", a.Version)
 	}
-	switch ask.Check(a.Asked, a.Picked) {
+	switch ask.Check(a.Asked, a.Picked, a.Text) {
 	case ask.Fits:
 		return ""
+	case ask.TooLong:
+		return fmt.Sprintf("words of more than %d characters", ask.TextMax)
+	case ask.Untrimmed:
+		return "words with blanks before or after them"
 	case ask.NotAnOption:
 		return "an option picked that its question has not"
 	case ask.Twice:
 		return "an option picked twice"
 	case ask.NotOne:
-		return "other than one option picked, of a question that takes one"
+		return "other than one option picked or the words in place of them, of a question that takes one"
 	case ask.NotNone:
 		return "an option picked, of a question answered by OK"
 	}
@@ -144,13 +150,15 @@ func answerOf(got *answers, m *Meta, q ask.Question) *ask.Answer {
 	if !ok {
 		return nil
 	}
-	return &ask.Answer{Picked: a.Picked, At: a.At, Version: a.Version, Stale: ask.Stale(a.Asked, q)}
+	return &ask.Answer{Picked: a.Picked, Text: a.Text, At: a.At, Version: a.Version, Stale: ask.Stale(a.Asked, q)}
 }
 
-// Answer keeps picked, the indexes of the options picked, as the answer to the question id of the page slug, on its
-// version version, which must be its last (else Conflict): the options are those of that version. It refuses a
-// question decided, and picked that is no answer to it (ask.Check).
-func (s *Store) Answer(slug, id string, picked []int, version int) (ask.Answer, error) {
+// Answer keeps picked, the indexes of the options picked, with text, the words written under Other, trimmed, as the
+// answer to the question id of the page slug, on its version version, which must be its last (else Conflict): the
+// options are those of that version. It refuses a question decided, and picked with text that is no answer to it
+// (ask.Check).
+func (s *Store) Answer(slug, id string, picked []int, text string, version int) (ask.Answer, error) {
+	text = strings.TrimSpace(text)
 	var kept ask.Kept
 	err := s.changeAnswers(slug, id, version, func(q ask.Question, got *answers) error {
 		texts := make([]string, 0, len(picked))
@@ -163,23 +171,25 @@ func (s *Store) Answer(slug, id string, picked []int, version int) (ask.Answer, 
 			}
 			texts = append(texts, q.Options[i])
 		}
-		switch ask.Check(q.Words(), texts) {
-		case ask.Fits, ask.NotAnOption:
+		switch ask.Check(q.Words(), texts, text) {
+		case ask.Fits, ask.NotAnOption, ask.Untrimmed:
+		case ask.TooLong:
+			return usererr.New("answer_text_long", utf8.RuneCountInString(text), ask.TextMax)
 		case ask.Twice:
 			return usererr.New("answer_pick_twice")
 		case ask.NotOne:
-			return usererr.New("answer_pick_one", len(texts))
+			return usererr.New("answer_pick_one", ask.Count(texts, text))
 		case ask.NotNone:
 			return usererr.New("answer_pick_none")
 		}
-		kept = ask.Kept{Picked: texts, At: Now(), Version: version, Asked: q.Words()}
+		kept = ask.Kept{Picked: texts, Text: text, At: Now(), Version: version, Asked: q.Words()}
 		got.Answers[id] = &kept
 		return nil
 	})
 	if err != nil {
 		return ask.Answer{}, err
 	}
-	return ask.Answer{Picked: kept.Picked, At: kept.At, Version: kept.Version, Stale: false}, nil
+	return ask.Answer{Picked: kept.Picked, Text: kept.Text, At: kept.At, Version: kept.Version, Stale: false}, nil
 }
 
 // Unanswer removes the answer to the question id of the page slug, as Answer checks it: none is nothing to remove.

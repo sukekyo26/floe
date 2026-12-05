@@ -50,8 +50,9 @@ const asking = "lang: en\ntemplate: report\ntitle: T\nsections:\n  - parts:\n   
 	"          - {id: many, question: Mark, options: [x, y, z], many: true}\n" +
 	"          - {id: done, question: Done, options: [p, q], decided: p}\n"
 
-// An answer is kept as the texts of the options picked, on the page's last version alone, to a question not decided,
-// and shown with the page's questions; it is removed on the same terms. What no answer is, is refused.
+// An answer is kept as the texts of the options picked, with the words written under Other, trimmed, on the page's last
+// version alone, to a question not decided, and shown with the page's questions; it is removed on the same terms. A
+// write is the whole answer: words left out are gone. What no answer is, is refused.
 func TestAnswerWrites(t *testing.T) {
 	t.Parallel()
 
@@ -62,9 +63,14 @@ func TestAnswerWrites(t *testing.T) {
 		return e.do(t, http.MethodPut, "/api/pages/q/answers/"+id, body, "Origin", origin, "Content-Type", jsonType,
 			"Accept", jsonType)
 	}
-	want(t, put("one", `{"picked":[1],"version":1}`), http.StatusOK, `"picked":["b"]`)
-	want(t, put("ok", `{"picked":[],"version":1}`), http.StatusOK, `"picked":[]`)
-	want(t, put("many", `{"picked":[2,0],"version":1}`), http.StatusOK, `"picked":["z","x"]`)
+	want(t, put("one", `{"picked":[],"text":"  black\n","version":1}`), http.StatusOK, `"picked":[],"text":"black",`)
+	want(t, put("one", `{"picked":[1],"version":1}`), http.StatusOK, `"picked":["b"],"text":"",`)
+	want(t, put("ok", `{"picked":[],"text":"wait","version":1}`), http.StatusOK, `"picked":[],"text":"wait",`)
+	want(t, put("ok", `{"picked":[],"text":"   ","version":1}`), http.StatusOK, `"picked":[],"text":"",`)
+	for _, text := range []string{strings.Repeat("あ", 2000), " " + strings.Repeat("😀", 2000) + " "} {
+		want(t, put("many", `{"picked":[],"text":"`+text+`","version":1}`), http.StatusOK, `"text":"`+strings.TrimSpace(text)+`"`)
+	}
+	want(t, put("many", `{"picked":[2,0],"text":"corners too","version":1}`), http.StatusOK, `"picked":["z","x"],"text":"corners too"`)
 	for _, c := range []struct {
 		id, body string
 		status   int
@@ -73,8 +79,11 @@ func TestAnswerWrites(t *testing.T) {
 		{"one", `{"picked":[0],"version":2}`, http.StatusConflict, "is at version 1 now, not 2"},
 		{"one", `{"picked":[2],"version":1}`, http.StatusBadRequest, "no option 2: the question has 2 options"},
 		{"one", `{"picked":[-1],"version":1}`, http.StatusBadRequest, "no option -1"},
-		{"one", `{"picked":[0,1],"version":1}`, http.StatusBadRequest, "pick one option of this question, not 2"},
-		{"one", `{"picked":[],"version":1}`, http.StatusBadRequest, "pick one option of this question, not 0"},
+		{"one", `{"picked":[0,1],"version":1}`, http.StatusBadRequest, "one of them, not 2"},
+		{"one", `{"picked":[],"version":1}`, http.StatusBadRequest, "one of them, not 0"},
+		{"one", `{"picked":[0],"text":"but","version":1}`, http.StatusBadRequest, "by one option, or by text in place of the options: one of them, not 2"},
+		{"one", `{"picked":[],"text":" \n ","version":1}`, http.StatusBadRequest, "one of them, not 0"},
+		{"ok", `{"picked":[],"text":"` + strings.Repeat("あ", 2001) + `","version":1}`, http.StatusBadRequest, "the text is 2001 characters long: write 2000 at most"},
 		{"many", `{"picked":[1,1],"version":1}`, http.StatusBadRequest, "an option is picked twice"},
 		{"ok", `{"picked":[0],"version":1}`, http.StatusBadRequest, "answered by OK, with no option picked"},
 		{"done", `{"picked":[0],"version":1}`, http.StatusBadRequest, "is decided already"},
@@ -84,7 +93,7 @@ func TestAnswerWrites(t *testing.T) {
 		want(t, put(c.id, c.body), c.status, c.told)
 	}
 	got := e.do(t, http.MethodGet, "/api/pages/q/answers", "").Body.String()
-	for _, part := range []string{`"id":"one"`, `"answer":{"picked":["b"],"at":"`, `"version":1,"stale":false}`, `"picked":["z","x"]`} {
+	for _, part := range []string{`"id":"one"`, `"answer":{"picked":["b"],"text":"","at":"`, `"version":1,"stale":false}`, `"picked":["z","x"],"text":"corners too"`} {
 		if !strings.Contains(got, part) {
 			t.Errorf("answers %s, want %s in it", got, part)
 		}
@@ -108,6 +117,20 @@ func TestAnswersPublishedAgain(t *testing.T) {
 		want(t, e.write(t, http.MethodPut, "/api/pages/q/answers/"+id, json.RawMessage(body)), http.StatusOK, "picked")
 	}
 	file := filepath.Join(e.root, "q", "answers.json")
+	// A file kept before the words of Other has no text: read as none.
+	kept, err := os.ReadFile(file) //nolint:gosec // G304: the test's own store
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(kept), `"text": "",`) {
+		t.Fatalf("answers.json %s", kept)
+	}
+	if err := os.WriteFile(file, []byte(strings.ReplaceAll(string(kept), `"text": "",`, "")), 0o600); err != nil { //nolint:gosec // G703: the test's own store
+		t.Fatal(err)
+	}
+	if got := e.do(t, http.MethodGet, "/api/pages/q/answers", "").Body.String(); !strings.Contains(got, `"picked":["a"],"text":"",`) {
+		t.Errorf("answers kept with no text %s", got)
+	}
 	e.publish(t, "q", strings.Replace(strings.Replace(asking, "Pick one", "Pick one now", 1), "{id: ok, question: Fine?}", "{question: Fine?}", 1), nil)
 	got := e.do(t, http.MethodGet, "/api/pages/q/answers", "").Body.String()
 	if !strings.Contains(got, `"version":2`) || !strings.Contains(got, `"version":1,"stale":true}`) || strings.Contains(got, `"ok"`) {
@@ -146,6 +169,9 @@ func TestAnswersBroken(t *testing.T) {
 		{"a null answer", `{"page":"x","answers":{"one":null}}`, "the answer to one has null"},
 		{"an option not asked", `{"page":"x","answers":{"one":{"picked":["c"],` + answer + `}}}`, "an option picked that its question has not"},
 		{"two of one", `{"page":"x","answers":{"one":{"picked":["a","b"],` + answer + `}}}`, "other than one option picked"},
+		{"an option and words", `{"page":"x","answers":{"one":{"picked":["a"],"text":"but",` + answer + `}}}`, "other than one option picked or the words"},
+		{"words untrimmed", `{"page":"x","answers":{"one":{"picked":[],"text":" black",` + answer + `}}}`, "words with blanks before or after them"},
+		{"words too long", `{"page":"x","answers":{"one":{"picked":[],"text":"` + strings.Repeat("a", 2001) + `",` + answer + `}}}`, "words of more than 2000 characters"},
 		{"no time", `{"page":"x","answers":{"one":{"picked":["a"],"at":"now","version":1,"asked":{"question":"q","options":["a"],"many":false}}}}`, "not one like 2026-01-02T15:04:05Z"},
 	} {
 		t.Run(c.name, func(t *testing.T) {

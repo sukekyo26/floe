@@ -8,10 +8,12 @@ import (
 )
 
 // Pick is the body of PUT /api/pages/{slug}/answers/{id}: the indexes of the options picked, from 0, none for a
-// question answered by OK, and the version of the page they are options of, its last.
+// question answered by OK, the words written under Other ("" or left out for none: the answer is written whole, so
+// they replace the words written before), and the version of the page they are options of, its last.
 type Pick struct {
-	Picked  []int `json:"picked"`
-	Version int   `json:"version"`
+	Picked  []int  `json:"picked"`
+	Text    string `json:"text"`
+	Version int    `json:"version"`
 }
 
 // answers answers the questions the page slug asks, those of its last version, each with its answer: not found for
@@ -41,7 +43,7 @@ func (s *Server) answer(w http.ResponseWriter, r *http.Request) {
 		send(w, http.StatusBadRequest, "picked must be the list of the indexes picked, [] for none")
 		return
 	}
-	got, err := s.cfg.Store.Answer(slug, id, in.Picked, in.Version)
+	got, err := s.cfg.Store.Answer(slug, id, in.Picked, in.Text, in.Version)
 	if err != nil {
 		refuse(w, r, err)
 		return
