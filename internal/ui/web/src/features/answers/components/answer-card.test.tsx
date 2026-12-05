@@ -82,7 +82,7 @@ describe(AnswerCard, () => {
   it('tells an answer to the question as it was by what it held, in a note after the question that the card names', () => {
     expect.assertions(3);
     expect(stale(['Two'], '')).toMatch(
-      /^<section [^>]*aria-describedby="answer-layout-stale"[^]*<\/legend><div id="answer-layout-stale" data-testid="stale-note" role="note"[^>]*>[^]*ui_answer_stale:/,
+      /^<section [^>]*aria-describedby="answer-layout-stale"[^>]*><fieldset [^>]*aria-describedby="answer-layout-stale"[^]*<\/legend><div id="answer-layout-stale" data-testid="stale-note" role="note"[^>]*>[^]*ui_answer_stale:/,
     );
     expect(stale([], '')).toContain('ui_answer_stale_ok:');
     expect(stale([], 'Black')).toContain('ui_answer_stale_text:');

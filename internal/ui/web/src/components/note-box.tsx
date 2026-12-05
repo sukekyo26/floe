@@ -31,7 +31,7 @@ const TONES = {
   mistake: { box: 'border-danger/40 bg-danger-soft [&>svg]:text-danger', title: 'text-danger', Icon: AlertIcon },
 } as const;
 
-// NoteBox is a note to read before going on, or a mistake: its title, if it has one, over what it says, by its mark
+// NoteBox is a note to read before going on, what changed since, or a mistake: its title, if it has one, over what it says, by its mark
 export function NoteBox({
   id,
   hidden,

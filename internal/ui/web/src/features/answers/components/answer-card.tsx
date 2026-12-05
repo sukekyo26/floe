@@ -133,8 +133,13 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
       tabIndex={-1}
       className="scroll-mt-2 rounded-menu border border-line bg-panel p-3 transition-[border-color,box-shadow] duration-300 focus-visible:outline-2 focus-visible:outline-new data-lit:border-new data-lit:ring-2 data-lit:ring-new"
     >
-      <fieldset disabled={held} className="m-0 grid min-w-0 gap-2 border-0 p-0">
-        {/* The legend holds the pill of the answer, so that whether the question is answered is read with it */}
+      <fieldset
+        disabled={held}
+        aria-describedby={stale ? `answer-${q.id}-stale` : undefined}
+        className="m-0 grid min-w-0 gap-2 border-0 p-0"
+      >
+        {/* The legend holds the pill of the answer, so that whether the question is answered is read with it; the note of
+            an answer to the question as it was, a div after it, is read by the describedby of the card and the fieldset */}
         <legend id={legend} className="mb-1 flex w-full flex-wrap items-start gap-x-2 gap-y-1.5 p-0">
           <span className="min-w-[12em] flex-1 text-small font-bold text-fg">
             <span className="me-1 font-mono text-new">Q{q.number}</span>
