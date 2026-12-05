@@ -38,18 +38,20 @@ interface AnswerStateProps {
 }
 
 // AnswerState is a state of the answers in one line, its mark, its name in bold and what is at its end, with words
-// under it only when there is something to do. The name is read out once it changes, not as the pane opens
+// under it only when there is something to do. A name that leaves no room for the end puts the end on a line of its
+// own, at the right, and breaks only when it is wider than the line alone. The name is read out once it changes, not
+// as the pane opens
 export function AnswerState({ mark, name, side, about, box }: AnswerStateProps) {
   return (
     <>
-      <div className="flex min-h-icon-btn items-center gap-2">
+      <div className="flex min-h-icon-btn flex-wrap items-center gap-x-2">
         <span aria-hidden="true" className="relative grid size-5 flex-none place-items-center">
           {MARKS[mark]}
         </span>
-        <span aria-live="polite" className="min-w-0 flex-1 text-small font-bold text-fg">
+        <span aria-live="polite" className="max-w-[calc(100%-1.75rem)] flex-[1_0_auto] text-small font-bold text-fg">
           {name}
         </span>
-        {side}
+        {side === undefined ? null : <span className="ms-auto">{side}</span>}
       </div>
       {about === undefined ? null : <p className="m-0 mt-0.5 ps-7 text-label text-muted">{about}</p>}
       {box === undefined ? null : (

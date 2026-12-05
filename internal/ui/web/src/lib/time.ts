@@ -36,6 +36,8 @@ export const fmt = (iso: string): string => {
 };
 
 // clock is a time as the reader writes it, its time alone when it is of today, else its date too as fmt writes it
+// LIMIT: a time shown as of today stays without its date once the day changes while it is shown; drawn again, it
+// gets one
 export const clock = (iso: string): string => {
   const ms = Date.parse(iso);
   if (Number.isNaN(ms)) return '';

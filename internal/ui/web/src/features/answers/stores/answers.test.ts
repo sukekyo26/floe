@@ -385,6 +385,63 @@ describe(createAnswers, () => {
     vi.useRealTimers();
   });
 
+  it('reads once as the tab shows again though nothing is left to read, the setting changed meanwhile', async () => {
+    expect.assertions(2);
+    testBoot();
+    vi.useFakeTimers();
+    const tab = testTab();
+    let n = 0;
+    const read = {
+      ...page(1),
+      waitAnswers: false,
+      read: 'read' as const,
+      questions: [{ ...asked, answer: { picked: ['A'], text: '', at: 'now', version: 1, stale: false } }],
+    };
+    const a = createAnswers({
+      kept,
+      shown: () => tab.doc as unknown as Document,
+      pollMs: 3000,
+      client: server(
+        [
+          json(read),
+          () => {
+            n++;
+            return json({ ...read, waitAnswers: true, read: '' })();
+          },
+        ],
+        json('', 500),
+      ),
+    });
+    await a.load('s');
+    const stop = a.watch();
+    await vi.advanceTimersByTimeAsync(9000);
+    tab.show();
+    await vi.advanceTimersByTimeAsync(0);
+    expect([n, a.state.get().page?.waitAnswers]).toStrictEqual([1, true]);
+    stop();
+    vi.useRealTimers();
+    expect(n).toBe(1);
+  });
+
+  it('keeps the read while the user tells the agent, from a write till the server tells it again', async () => {
+    expect.assertions(2);
+    testBoot();
+    const kept1 = { picked: ['A'], text: '', at: 'now', version: 1, stale: false };
+    const told = { ...page(1), waitAnswers: false, read: 'read' as const };
+    let answerRead: (r: Response) => void = () => undefined;
+    const a = createAnswers({
+      kept,
+      client: server([json(told), () => new Promise<Response>((ok) => (answerRead = ok))], json(kept1)),
+    });
+    await a.load('s');
+    await a.pick('q', [0], '');
+    const between = a.state.get().page?.read;
+    answerRead(new Response(JSON.stringify({ ...told, read: 'changed' })));
+    await vi.waitUntil(() => a.state.get().page?.read === 'changed');
+    expect(between).toBe('read');
+    expect(a.state.get().page?.read).toBe('changed');
+  });
+
   it('takes the setting of waiting for answers from each read, so that a setting changed shows in the pane open', async () => {
     expect.assertions(1);
     testBoot();

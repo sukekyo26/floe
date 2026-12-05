@@ -238,7 +238,9 @@ export function createAnswers({
         ...page,
         answered: false,
         confirmed: false,
-        read: '' as const,
+        // While the user tells the agent, the read stays as it was till look reads it again, so that no state between
+        // is said aloud
+        read: page.waitAnswers === true ? ('' as const) : (page.read ?? ''),
         questions: page.questions.map((q) => (q.id === id ? { ...q, answer: answer(body) } : q)),
       },
       done: page.confirmed ? t('ui_answer_unconfirmed_said') : saved,
@@ -293,18 +295,25 @@ export function createAnswers({
       // poll reads the answers again while the agent is to read them: some answered, not read as they are, and, while
       // it waits for them, confirmed
       // LIMIT: a pane left open while the user tells the agent nothing reads on every pollMs till it is closed
-      const poll = () => {
+      // A tab shown again reads once whatever it waits for: the setting may have changed in another tab meanwhile
+      const poll = (always: boolean) => {
         const { page, newer } = state.get();
         const toRead =
           page !== null &&
-          page.read !== 'read' &&
-          (page.waitAnswers === true ? page.confirmed : page.questions.some((q) => q.answer !== null));
+          (always ||
+            (page.read !== 'read' &&
+              (page.waitAnswers === true ? page.confirmed : page.questions.some((q) => q.answer !== null))));
         if (!shown().hidden && toRead && newer === null) void look();
       };
-      shown().addEventListener('visibilitychange', poll);
-      const timer = setInterval(poll, pollMs);
+      const back = () => {
+        poll(true);
+      };
+      shown().addEventListener('visibilitychange', back);
+      const timer = setInterval(() => {
+        poll(false);
+      }, pollMs);
       return () => {
-        shown().removeEventListener('visibilitychange', poll);
+        shown().removeEventListener('visibilitychange', back);
         clearInterval(timer);
       };
     },
