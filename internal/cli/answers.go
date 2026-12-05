@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -42,13 +43,16 @@ question not answered yet; picked holds the options picked, as written, none for
 by OK; text holds what the reader wrote under Other, in their own words, "" for none: the answer in
 place of the options, or of OK, and beside the options checked of a question with many.
 
-With --wait, it reads the answers again each second until every question without decided has an
-answer that is not stale, then prints them. It waits only while the management page's settings
-have agents wait for answers, and for --timeout at most (10m by default, 0 for no limit).
+confirmed is whether the reader confirmed the answers on the page's last version, with the button
+the management page shows only while its settings have agents wait for answers: false otherwise.
 
-Exit codes: 0 answered; 1 failed; 2 usage error; 3 --timeout passed before every question was
-answered, the answers so far printed; 4 the settings have the user tell you when they answered, the
-answers so far printed.`,
+With --wait, it reads the answers again each second until the reader confirms them, then prints
+them; a page with no question but those decided is printed at once. It waits only while the
+settings have agents wait for answers, and for --timeout at most (10m by default, 0 for no limit).
+
+Exit codes: 0 printed, confirmed with --wait; 1 failed; 2 usage error; 3 --timeout passed before the
+answers were confirmed, the answers so far printed; 4 the settings have the user tell you when they
+answered, the answers so far printed.`,
 		Args: usage(cobra.ExactArgs(1)),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if cmd.Flags().Changed("timeout") && !wait || timeout < 0 {
@@ -76,7 +80,7 @@ answers so far printed.`,
 		},
 	}
 	cmd.Flags().BoolVar(&wait, "wait", false, "wait until every question not decided is answered")
-	cmd.Flags().DurationVar(&timeout, "timeout", defaultAnswersWait, "how long --wait waits, as 90s or 10m; 0 for no limit")
+	cmd.Flags().DurationVar(&timeout, "timeout", defaultAnswersWait, "how long --wait waits, as 90s or 10m; 0 for none")
 	return cmd
 }
 
@@ -92,6 +96,7 @@ func (c client) answers(ctx context.Context, slug string) (ask.Page, error) {
 
 // printAnswers prints got as floe answers does, without the words the management page shows.
 func (a *app) printAnswers(slug string, got ask.Page) error {
+	got.WaitAnswers = false
 	for i := range got.Questions {
 		got.Questions[i].Shown = ask.Shown{Question: "", Options: nil}
 	}
@@ -106,10 +111,12 @@ func (a *app) printAnswers(slug string, got ask.Page) error {
 	return nil
 }
 
-// waitAnswers reads the answers of slug again, got the last read, until every question without decided has an answer
-// that is not stale, and returns the last read: with exitError past timeout (0 for none) or once the settings stop
+// waitAnswers reads the answers of slug again, got the last read, until the reader confirms them, or none is left to
+// answer, and returns the last read: with exitError past timeout (0 for none) or once the settings stop
 // agents waiting. A server that does not answer is read again for serverGone before it is told.
-func (a *app) waitAnswers(ctx context.Context, c client, slug string, got ask.Page, timeout time.Duration) (ask.Page, error) {
+func (a *app) waitAnswers(
+	ctx context.Context, c client, slug string, got ask.Page, timeout time.Duration,
+) (ask.Page, error) {
 	if timeout > 0 {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, timeout)
@@ -117,8 +124,7 @@ func (a *app) waitAnswers(ctx context.Context, c client, slug string, got ask.Pa
 	}
 	var silentSince time.Time
 	for {
-		left := unanswered(got)
-		if left == 0 {
+		if got.Confirmed || !toAnswer(got) {
 			return got, nil
 		}
 		set, err := a.settings()
@@ -128,7 +134,7 @@ func (a *app) waitAnswers(ctx context.Context, c client, slug string, got ask.Pa
 		if !set.WaitAnswers {
 			return got, exitError{code: exitNotWaiting, err: usererr.New("cli_answers_not_waiting")}
 		}
-		notYet := exitError{code: exitNotYet, err: usererr.New("cli_answers_not_yet", left, timeout, slug)}
+		notYet := exitError{code: exitNotYet, err: usererr.New("cli_answers_not_yet", timeout, slug)}
 		select {
 		case <-ctx.Done():
 			return got, notYet
@@ -140,9 +146,7 @@ func (a *app) waitAnswers(ctx context.Context, c client, slug string, got ask.Pa
 			got, silentSince = now, time.Time{}
 		case ctx.Err() != nil:
 			return got, notYet
-		case errors.As(err, new(*remoteError)) || errors.As(err, new(*usererr.Error)):
-			return got, err
-		case daemon.Probe(ctx, c.base).State == daemon.Ours:
+		case !silent(ctx, c, err):
 			return got, err
 		case silentSince.IsZero():
 			silentSince = time.Now()
@@ -152,13 +156,14 @@ func (a *app) waitAnswers(ctx context.Context, c client, slug string, got ask.Pa
 	}
 }
 
-// unanswered is how many questions of got without decided have no answer, or one to the question before it changed.
-func unanswered(got ask.Page) int {
-	n := 0
-	for _, q := range got.Questions {
-		if q.Decided == "" && (q.Answer == nil || q.Answer.Stale) {
-			n++
-		}
-	}
-	return n
+// silent reports whether err, of a read of c, is of no server of floe answering there: neither an answer nor floe's
+// words of one.
+func silent(ctx context.Context, c client, err error) bool {
+	return !errors.As(err, new(*remoteError)) && !errors.As(err, new(*usererr.Error)) &&
+		daemon.Probe(ctx, c.base).State != daemon.Ours
+}
+
+// toAnswer reports whether got has a question without decided, which the reader may answer and confirm.
+func toAnswer(got ask.Page) bool {
+	return slices.ContainsFunc(got.Questions, func(q ask.Asked) bool { return q.Decided == "" })
 }

@@ -20,10 +20,18 @@ import (
 const answersName = "answers.json"
 
 // answers is answers.json: the page it is of (Meta.ID), so that a page that replaced another of its slug reads none
-// of the other's, and the answers by their question's id.
+// of the other's, the answers by their question's id, and when the reader confirmed them, nil for not since an answer
+// changed.
 type answers struct {
-	Page    string               `json:"page"`
-	Answers map[string]*ask.Kept `json:"answers"`
+	Page      string               `json:"page"`
+	Answers   map[string]*ask.Kept `json:"answers"`
+	Confirmed *confirmed           `json:"confirmed,omitzero"`
+}
+
+// confirmed is the reader's confirming of the answers: on the page's version, which it holds for alone, and when.
+type confirmed struct {
+	Version int    `json:"version"`
+	At      string `json:"at"`
 }
 
 // readStrict reads b, a file of the store, into v, refusing a key v has no field for, a key twice and keys that differ
@@ -70,6 +78,9 @@ func (s *Store) readAnswers(slug string) (*answers, error) {
 			return nil, broken("the answer to %s has %s", id, what)
 		}
 	}
+	if c := got.Confirmed; c != nil && (c.Version < 1 || timeOf(c.At).IsZero()) {
+		return nil, broken("confirmed has the version %d and the time %q", c.Version, c.At)
+	}
 	return got, nil
 }
 
@@ -104,10 +115,10 @@ func unwritable(a *ask.Kept) string {
 	return "what no answer holds"
 }
 
-// writeAnswers writes got as the answers of the page slug, or removes the file when it holds none.
+// writeAnswers writes got as the answers of the page slug, or removes the file when it holds none and no confirming.
 func (s *Store) writeAnswers(slug string, got *answers) error {
 	file, _ := s.answersFile(slug)
-	if len(got.Answers) == 0 {
+	if len(got.Answers) == 0 && got.Confirmed == nil {
 		if err := files.Remove(file); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return usererr.CannotWrite(file, err) //nolint:wrapcheck // the system's words, at the file
 		}
@@ -134,7 +145,10 @@ func (s *Store) Answers(slug string) (ask.Page, error) {
 	if err != nil {
 		return ask.Page{}, err
 	}
-	page := ask.Page{Version: m.LastNumber(), Questions: make([]ask.Asked, 0, len(m.Questions))}
+	page := ask.Page{
+		Version: m.LastNumber(), Confirmed: false, WaitAnswers: false, Questions: make([]ask.Asked, 0, len(m.Questions)),
+	}
+	page.Confirmed = got != nil && got.Page == m.ID && got.Confirmed != nil && got.Confirmed.Version == page.Version
 	for _, q := range m.Questions {
 		page.Questions = append(page.Questions, ask.Asked{Question: q, Answer: answerOf(got, m, q)})
 	}
@@ -192,6 +206,15 @@ func (s *Store) Answer(slug, id string, picked []int, text string, version int) 
 	return ask.Answer{Picked: kept.Picked, Text: kept.Text, At: kept.At, Version: kept.Version, Stale: false}, nil
 }
 
+// Confirm keeps that the reader confirmed the answers of the page slug on its version version, its last (else
+// Conflict), with none answered too: the button to confirm by is shown only beside an answer.
+func (s *Store) Confirm(slug string, version int) error {
+	return s.withAnswers(slug, version, func(_ *Meta, got *answers) error {
+		got.Confirmed = &confirmed{Version: version, At: Now()}
+		return nil
+	})
+}
+
 // Unanswer removes the answer to the question id of the page slug, as Answer checks it: none is nothing to remove.
 func (s *Store) Unanswer(slug, id string, version int) error {
 	return s.changeAnswers(slug, id, version, func(_ ask.Question, got *answers) error {
@@ -201,9 +224,26 @@ func (s *Store) Unanswer(slug, id string, version int) error {
 }
 
 // changeAnswers changes, under the lock, the answers of the page slug by change, given its question id, on its
-// version version: not found for no page or no question of id, a Conflict for a version not its last, refused for a
-// question decided and answers.json broken.
+// version version, and takes the confirming away, as the answers confirmed are no more: not found for no question of
+// id, refused for a question decided, else as withAnswers.
 func (s *Store) changeAnswers(slug, id string, version int, change func(ask.Question, *answers) error) error {
+	return s.withAnswers(slug, version, func(m *Meta, got *answers) error {
+		at := slices.IndexFunc(m.Questions, func(q ask.Question) bool { return q.ID == id })
+		if at < 0 {
+			return ErrNotFound
+		}
+		q := m.Questions[at]
+		if q.Decided != "" {
+			return usererr.New("answer_decided", id)
+		}
+		got.Confirmed = nil
+		return change(q, got)
+	})
+}
+
+// withAnswers changes, under the lock, the answers of the page slug by change, on its version version, and writes
+// them: not found for no page, a Conflict for a version not its last, refused for answers.json broken.
+func (s *Store) withAnswers(slug string, version int, change func(*Meta, *answers) error) error {
 	if _, ok := s.dir(slug); !ok {
 		return ErrNotFound
 	}
@@ -222,22 +262,14 @@ func (s *Store) changeAnswers(slug, id string, version int, change func(ask.Ques
 	if last := m.LastNumber(); version != last {
 		return conflict(usererr.New("answer_version", slug, version, last))
 	}
-	at := slices.IndexFunc(m.Questions, func(q ask.Question) bool { return q.ID == id })
-	if at < 0 {
-		return ErrNotFound
-	}
-	q := m.Questions[at]
-	if q.Decided != "" {
-		return usererr.New("answer_decided", id)
-	}
 	got, err := s.readAnswers(slug)
 	if err != nil {
 		return err
 	}
 	if got == nil || got.Page != m.ID {
-		got = &answers{Page: m.ID, Answers: map[string]*ask.Kept{}}
+		got = &answers{Page: m.ID, Answers: map[string]*ask.Kept{}, Confirmed: nil}
 	}
-	if err = change(q, got); err != nil {
+	if err = change(m, got); err != nil {
 		return err
 	}
 	return s.writeAnswers(slug, got)
@@ -251,5 +283,5 @@ func (s *Store) keepAnswers(slug string, m *Meta, was *answers) {
 	if was == nil || was.Page == m.ID {
 		return
 	}
-	_ = s.writeAnswers(slug, &answers{Page: was.Page, Answers: nil}) //nolint:errcheck // shown nowhere
+	_ = s.writeAnswers(slug, &answers{Page: was.Page, Answers: nil, Confirmed: nil}) //nolint:errcheck // shown nowhere
 }

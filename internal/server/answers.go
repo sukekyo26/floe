@@ -16,15 +16,45 @@ type Pick struct {
 	Version int    `json:"version"`
 }
 
-// answers answers the questions the page slug asks, those of its last version, each with its answer: not found for
-// no page.
+// Confirm is the body of PUT /api/pages/{slug}/confirmed: the version of the page whose answers the reader confirms,
+// its last.
+type Confirm struct {
+	Version int `json:"version"`
+}
+
+// answers answers the questions the page slug asks, those of its last version, each with its answer, and whether
+// agents wait for answers in settings.json, false when it cannot be read (the settings tell why): not found for no
+// page.
+// LIMIT: a pane open as the setting changes shows its button as before until it reads the answers again. Tell the
+// pane of the change if that comes to mislead someone.
 func (s *Server) answers(w http.ResponseWriter, r *http.Request) {
 	got, err := s.cfg.Store.Answers(r.PathValue("slug"))
 	if err != nil {
 		refuse(w, r, err)
 		return
 	}
+	if set, err := s.cfg.Store.ReadSettings(); err == nil {
+		got.WaitAnswers = set.WaitAnswers
+	}
 	sendJSON(w, http.StatusOK, got)
+}
+
+// confirm keeps that the reader confirmed the answers of the page slug, on the version Confirm names.
+func (s *Server) confirm(w http.ResponseWriter, r *http.Request) {
+	slug := r.PathValue("slug")
+	if !store.ValidSlug(slug) {
+		notFound(w)
+		return
+	}
+	in := decodeStrict[Confirm](w, r, maxBody)
+	if in == nil {
+		return
+	}
+	if err := s.cfg.Store.Confirm(slug, in.Version); err != nil {
+		refuse(w, r, err)
+		return
+	}
+	noContent(w)
 }
 
 // answer keeps the answer Pick to the question id of the page slug, and answers it.

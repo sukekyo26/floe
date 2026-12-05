@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -32,6 +31,7 @@ func TestAnswers(t *testing.T) {
 	const want = `{
   "slug": "q",
   "version": 1,
+  "confirmed": false,
   "questions": [
     {
       "id": "pick",
@@ -82,20 +82,19 @@ func TestAnswers(t *testing.T) {
 	}
 }
 
-// floe answers --wait prints the answers once every question without decided has one that is not stale, at once when
-// they all have; past --timeout, it prints those so far and ends with 3, and while the settings have the user tell when
-// they answered, with 4. A page removed while it waits and a settings.json it cannot read are refused.
+// floe answers --wait prints the answers once the reader confirms them on the page's last version, at once when they are
+// confirmed already or nothing is left to answer; past --timeout, it prints those so far and ends with 3, and while the
+// settings have the user tell when they answered, with 4. A page removed while it waits and a settings.json it cannot
+// read are refused.
 func TestAnswersWait(t *testing.T) {
 	cli.SetAnswersWait(10*time.Millisecond, 300*time.Millisecond)
 	t.Parallel()
 
 	s := servetest.Start(t, nil)
 	env, home := s.Env, filepath.Join(s.Dir, "home")
-	publish := func(options string) {
+	publish := func(questions string) {
 		t.Helper()
-		src := "lang: en\ntemplate: report\ntitle: T\nsections:\n  - parts:\n      - asks:\n" +
-			"          - {id: pick, question: Pick, options: [" + options + "]}\n" +
-			"          - {id: day, question: Which day?, decided: Sunday}\n"
+		src := "lang: en\ntemplate: report\ntitle: T\nsections:\n  - parts:\n      - asks:\n" + questions
 		if err := os.WriteFile(filepath.Join(home, "q.yaml"), []byte(src), 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -109,10 +108,9 @@ func TestAnswersWait(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	answer := func(version int) {
+	put := func(path, body string) {
 		t.Helper()
-		body := strings.NewReader(`{"picked":[0],"version":` + strconv.Itoa(version) + `}`)
-		req, err := http.NewRequestWithContext(t.Context(), http.MethodPut, s.Base+"/api/pages/q/answers/pick", body)
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodPut, s.Base+path, strings.NewReader(body))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -123,8 +121,8 @@ func TestAnswersWait(t *testing.T) {
 			t.Fatal(err)
 		}
 		_ = res.Body.Close()
-		if res.StatusCode != http.StatusOK {
-			t.Fatalf("PUT the answer: %d", res.StatusCode)
+		if res.StatusCode >= http.StatusMultipleChoices {
+			t.Fatalf("PUT %s: %d", path, res.StatusCode)
 		}
 	}
 	type ran struct {
@@ -142,32 +140,37 @@ func TestAnswersWait(t *testing.T) {
 	}
 	check := func(what string, got ran, code int, out, errs string) {
 		t.Helper()
-		if got.code != code || !strings.Contains(got.out, out) || !strings.Contains(got.errs, errs) {
+		if got.code != code || !strings.Contains(got.out, out) || !strings.Contains(got.errs, errs) || strings.Contains(got.out, "waitAnswers") {
 			t.Errorf("%s: floe answers = %d, %q, %q", what, got.code, got.out, got.errs)
 		}
 	}
+	const pick = "          - {id: pick, question: Pick, options: [a, b]}\n"
+	const day = "          - {id: day, question: Which day?, decided: Sunday}\n"
 
-	publish("a, b")
+	publish(pick + day)
 	check("--timeout alone", run("--timeout", "1s"), 2, "", "give --timeout with --wait only")
-	check("the user tells", run("--wait"), 4, `"answer": null`, "the management page's settings have the user tell you")
+	check("the user tells", run("--wait"), 4, `"confirmed": false`, "the management page's settings have the user tell you")
 	settings(`{"waitAnswers":true}`)
-	check("past --timeout", run("--wait", "--timeout", "100ms"), 3, `"answer": null`, "1 questions are not answered yet after 100ms")
+	put("/api/pages/q/answers/pick", `{"picked":[0],"version":1}`)
+	check("answered, not confirmed, past --timeout", run("--wait", "--timeout", "100ms"), 3, `"picked": [`, "the answers are not confirmed yet after 100ms")
 	waiting := later("--wait", "--timeout", "1m")
-	answer(1)
-	check("answered while it waits", <-waiting, 0, `"picked": [`, "")
-	check("answered before", run("--wait"), 0, `"picked": [`, "")
-	publish("a, c")
-	check("a stale answer", run("--wait", "--timeout", "100ms"), 3, `"stale": true`, "1 questions are not answered yet")
+	put("/api/pages/q/confirmed", `{"version":1}`)
+	check("confirmed while it waits", <-waiting, 0, `"confirmed": true`, "")
+	check("confirmed before", run("--wait"), 0, `"confirmed": true`, "")
+	publish(pick + "          - {id: day, question: Which day?, decided: Monday}\n")
+	check("a version since", run("--wait", "--timeout", "100ms"), 3, `"confirmed": false`, "not confirmed yet")
 	waiting = later("--wait", "--timeout", "0")
 	settings(`{}`)
-	check("the settings changed while it waits", <-waiting, 4, `"stale": true`, "stop here")
+	check("the settings changed while it waits", <-waiting, 4, `"confirmed": false`, "stop here")
 	settings(`{"waitAnswers":1}`)
 	check("a broken settings.json", run("--wait"), 1, "", "settings.json: ")
 	settings(`{"waitAnswers":true}`)
+	publish(day)
+	check("nothing to answer", run("--wait"), 0, `"confirmed": false`, "")
+	publish(pick)
 	waiting = later("--wait", "--timeout", "1m")
 	if code, out, errs := runIn(home, env, "rm", "q"); code != 0 {
 		t.Fatalf("rm = %d, %q, %q", code, out, errs)
 	}
 	check("the page removed while it waits", <-waiting, 1, "", `no page "q"`)
-
 }

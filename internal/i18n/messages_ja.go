@@ -187,7 +187,7 @@ var messagesJA = map[string]string{
 	"cli_task_page_moved":      "タスク %[1]s から移しました",
 	"cli_task_page_left":       "タスク %[1]s から外しました",
 	"cli_answers_timeout":      "--timeout は --wait と一緒にだけ、待つ長さとして付けてください（0 は限り無し）",
-	"cli_answers_not_yet":      "%d 問がまだ答えられていません（%s 待ちました）。待ち続けるなら floe answers %s --wait をもう一度実行し、そうでなければ出した答えで進めてください",
+	"cli_answers_not_yet":      "答えはまだ確定されていません（%s 待ちました）。待ち続けるなら floe answers %s --wait をもう一度実行し、そうでなければ出した答えで進めてください",
 	"cli_answers_not_waiting":  "管理ページの設定は、エージェントが待たず、ユーザーが答えたと伝える形です。ここで止まり、ユーザーが伝えるのを待ってください",
 	"cli_answers_no_server":    "%s のサーバーが %s 答えませんでした。floe answers をもう一度実行する（サーバーを起こします）か、floe serve を実行して誤りを確かめてください",
 	"cli_task_no_task":         "--task でタスクを、または --slug でページを名指してください。着手前・作業中のタスクを見るには、--project 以外のフラグを付けません",

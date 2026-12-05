@@ -78,16 +78,20 @@ func agentsNamed() string {
 }
 
 // guideCmd is floe guide: guide.md, without its Tasks section's Ask after publishing unless the task mode is on in the
-// management page's settings. With no store to be had (no HOME to put it under), it is off, so that an agent reads the
-// guide anyway.
+// management page's settings, and without Wait for answers unless agents wait for answers there. With no store to be
+// had (no HOME to put it under), both are off, so that an agent reads the guide anyway.
+// LIMIT: an agent reads the guide as its session starts, and a setting changed since reaches its next session. The
+// settings say so; tell a session running if that comes to mislead someone.
 func (a *app) guideCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "guide",
 		Short: "Print the guide for agents: how to write, check and publish a page",
 		Long: `Print the guide for agents: how to write, check and publish a page. Its Tasks section points to floe task
 guide; the part of it that has the agent ask which task to put each new page on, and under which category, is printed
-only when the task mode is on in the management page's settings, read from the store the other commands send to
-(FLOE_DIR) without starting the server.`,
+only when the task mode is on in the management page's settings, and its Wait for answers section, which has the
+agent wait for the user to confirm their answers with floe answers --wait, only when the settings have agents wait
+for answers; the settings are read from the store the other commands send to (FLOE_DIR) without starting the
+server.`,
 		RunE: func(_ *cobra.Command, _ []string) error {
 			set, err := a.settings()
 			if e, ok := errors.AsType[*usererr.Error](err); ok && e.Key == "store_no_dir" {
@@ -97,8 +101,11 @@ only when the task mode is on in the management page's settings, read from the s
 				return err
 			}
 			guide := docs.Guide
-			if !set.TaskMode {
-				if guide, err = kit.WithoutSection(docs.Guide, "Ask after publishing"); err != nil {
+			for heading, on := range map[string]bool{"Ask after publishing": set.TaskMode, "Wait for answers": set.WaitAnswers} {
+				if on {
+					continue
+				}
+				if guide, err = kit.WithoutSection(guide, heading); err != nil {
 					return err //nolint:wrapcheck // floe's failure, which says what failed
 				}
 			}

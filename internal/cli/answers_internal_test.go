@@ -1,0 +1,52 @@
+package cli
+
+import (
+	"bytes"
+	"errors"
+	"net"
+	"os"
+	"path/filepath"
+	"strconv"
+	"testing"
+	"time"
+
+	"floe/internal/ask"
+	"floe/internal/daemon"
+	"floe/internal/usererr"
+)
+
+// floe answers --wait reads a server that stopped answering again for serverGone, and then tells it, starting none in
+// its place: only the first read starts a server.
+func TestAnswersWaitServerGone(t *testing.T) {
+	SetAnswersWait(10*time.Millisecond, 300*time.Millisecond)
+	t.Parallel()
+
+	var lc net.ListenConfig
+	ln, err := lc.Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	port := ln.Addr().(*net.TCPAddr).Port //nolint:forcetypeassert,errcheck // a TCP listener's
+	if err = ln.Close(); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if err = os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"waitAnswers":true}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	vars := homeVars(dir)
+	vars["FLOE_DIR"], vars["FLOE_PORT"] = dir, strconv.Itoa(port)
+	var out bytes.Buffer
+	_, a := newRoot(Env{Stdout: &out, Stderr: &out, Dir: dir, Getenv: func(key string) string { return vars[key] }}, &out)
+	got := ask.Page{Version: 1, Confirmed: false, WaitAnswers: false, Questions: []ask.Asked{{
+		Question: ask.Question{ID: "pick", Number: 1, Question: "Pick", Options: []string{"a", "b"}, Recommended: ""},
+	}}}
+	began := time.Now()
+	_, err = a.waitAnswers(t.Context(), client{base: daemon.Base(port)}, "q", got, 0)
+	if e, ok := errors.AsType[*usererr.Error](err); !ok || e.Key != "cli_answers_no_server" || time.Since(began) < serverGone {
+		t.Errorf("waited %s: %v", time.Since(began), err)
+	}
+	if p := daemon.Probe(t.Context(), daemon.Base(port)); p.State != daemon.Down {
+		t.Errorf("a server was started on the port: %+v", p)
+	}
+}

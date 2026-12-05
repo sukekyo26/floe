@@ -195,7 +195,7 @@ var messagesEN = map[string]string{
 	"cli_task_page_moved":      "moved from task %[1]s",
 	"cli_task_page_left":       "off task %[1]s",
 	"cli_answers_timeout":      "give --timeout with --wait only, as how long it waits, 0 for no limit",
-	"cli_answers_not_yet":      "%d questions are not answered yet after %s; run floe answers %s --wait again to wait on, or go on with the answers printed",
+	"cli_answers_not_yet":      "the answers are not confirmed yet after %s; run floe answers %s --wait again to wait on, or go on with the answers printed",
 	"cli_answers_not_waiting":  "the management page's settings have the user tell you when they answered, not agents wait; stop here, and wait for the user to tell you",
 	"cli_answers_no_server":    "the server at %s did not answer for %s; run floe answers again, which starts it, or run floe serve to see the error",
 	"cli_task_no_task":         "name a task with --task, or pages with --slug; to tell the open tasks, give no flag but --project",

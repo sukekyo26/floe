@@ -125,17 +125,26 @@ func TestGuidesInHelp(t *testing.T) {
 	}
 }
 
-// floe guide prints guide.md as it is when the task mode is on in settings.json, and without its Tasks section's Ask
-// after publishing when it is off, there is no settings.json, or no store can be had (HOME not absolute, no FLOE_DIR); a settings.json that
-// cannot be read, or a FLOE_DIR that cannot be used, is refused as floe theme default refuses it.
+// floe guide prints guide.md as it is when the task mode is on in settings.json and agents wait for answers, without
+// its Tasks section's Ask after publishing when the task mode is off, and without Wait for answers when agents do not
+// wait: both are off when there is no settings.json, or no store can be had (HOME not absolute, no FLOE_DIR); a
+// settings.json that cannot be read, or a FLOE_DIR that cannot be used, is refused as floe theme default refuses it.
 func TestGuide(t *testing.T) {
 	t.Parallel()
 
 	whole := readGuide(t, guidePath)
-	off, err := kit.WithoutSection([]byte(whole), "Ask after publishing")
-	if err != nil {
-		t.Fatal(err)
+	without := func(headings ...string) string {
+		t.Helper()
+		guide := []byte(whole)
+		for _, h := range headings {
+			var err error
+			if guide, err = kit.WithoutSection(guide, h); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return string(guide)
 	}
+	off := without("Ask after publishing", "Wait for answers")
 	env := guideEnv(t, t.TempDir())
 	settings := func(text string) {
 		t.Helper()
@@ -149,16 +158,20 @@ func TestGuide(t *testing.T) {
 	guide := func(what string, e Env, want string) {
 		t.Helper()
 		if code, out, errs := runIn(e, "guide"); code != 0 || out != want || errs != "" {
-			t.Errorf("%s: floe guide = %d, stderr %q, stdout the guide: %t, without Tasks: %t", what, code, errs, out == whole, out == string(off))
+			t.Errorf("%s: floe guide = %d, stderr %q, stdout the guide: %t, without both: %t", what, code, errs, out == whole, out == off)
 		}
 	}
-	guide("no settings.json", env, string(off))
+	guide("no settings.json", env, off)
 	settings(`{"theme":"app"}`)
-	guide("off", env, string(off))
+	guide("off", env, off)
 	settings(`{"theme":"app","taskMode":true}`)
-	guide("on", env, whole)
+	guide("the task mode on", env, without("Wait for answers"))
+	settings(`{"waitAnswers":true}`)
+	guide("waiting for answers", env, without("Ask after publishing"))
+	settings(`{"taskMode":true,"waitAnswers":true}`)
+	guide("both on", env, whole)
 	vars := homeVars("relative")
-	guide("no store", Env{Stdout: nil, Stderr: nil, Dir: env.Dir, Getenv: func(key string) string { return vars[key] }}, string(off))
+	guide("no store", Env{Stdout: nil, Stderr: nil, Dir: env.Dir, Getenv: func(key string) string { return vars[key] }}, off)
 	settings(`{"taskMode":1}`)
 	if code, _, errs := runIn(env, "guide"); code != 1 || !strings.Contains(errs, "settings.json: ") || !strings.Contains(errs, "ask the user to choose a setting again") {
 		t.Errorf("a broken settings.json: floe guide = %d, %q", code, errs)
