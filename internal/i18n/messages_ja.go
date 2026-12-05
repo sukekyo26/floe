@@ -1078,7 +1078,7 @@ var messagesJA = map[string]string{
 	"ui_wait_answers_wait":         "エージェントが待つ",
 	"ui_wait_answers_wait_about":   "回答の欄で答えて「確定」を押すと、待っていたエージェントが進みます。",
 	"ui_wait_answers_tell":         "ユーザーが伝える",
-	"ui_wait_answers_tell_about":   "答えたら、エージェントのターミナルで伝えます。",
+	"ui_wait_answers_tell_about":   "全て回答したら、エージェントにターミナルで伝えてください。",
 	"ui_wait_answers_set":          "回答の待ち方を「%s」にしました",
 	"ui_wait_answers_failed":       "回答の待ち方の保存に失敗しました：%s",
 	"ui_answer_confirm":            "確定",
