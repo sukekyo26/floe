@@ -2,6 +2,8 @@ package store
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	jsonv2 "encoding/json/v2"
 	"errors"
@@ -21,20 +23,27 @@ import (
 const answersName = "answers.json"
 
 // answers is answers.json: the page it is of (Meta.ID), so that a page that replaced another of its slug reads none
-// of the other's, the answers by their question's id, and when the reader confirmed them, nil for not since an answer
-// changed.
+// of the other's, the answers by their question's id, when the reader confirmed them, nil for not since an answer
+// changed, and floe answers' last read of them.
 type answers struct {
 	Page      string               `json:"page"`
 	Answers   map[string]*ask.Kept `json:"answers"`
 	Confirmed *confirmed           `json:"confirmed,omitzero"`
+	Read      *read                `json:"read,omitzero"`
 }
 
 // confirmed is the reader's confirming of the answers: on the page's version, which it holds for alone, and when.
 type confirmed struct {
 	Version int    `json:"version"`
 	At      string `json:"at"`
-	// Read is when floe answers first read the answers confirmed, "" before
-	Read string `json:"read,omitzero"`
+}
+
+// read is floe answers' read of the answers: on the page's version, which it holds for alone, when, and the mark of
+// the answers it printed (seenOf), which tells whether they changed since.
+type read struct {
+	Version int    `json:"version"`
+	At      string `json:"at"`
+	Seen    string `json:"seen"`
 }
 
 // readStrict reads b, a file of the store, into v, refusing a key v has no field for, a key twice and keys that differ
@@ -81,23 +90,57 @@ func (s *Store) readAnswers(slug string) (*answers, error) {
 			return nil, broken("the answer to %s has %s", id, what)
 		}
 	}
-	if what := unconfirmable(got.Confirmed); what != "" {
-		return nil, broken("confirmed has %s", what)
+	if what := unkept(got); what != "" {
+		return nil, broken("%s", what)
 	}
 	return got, nil
 }
 
-// unconfirmable says what of a confirming no write may hold, "" for nothing (none among it).
-func unconfirmable(c *confirmed) string {
-	switch {
-	case c == nil:
-		return ""
-	case c.Version < 1 || timeOf(c.At).IsZero():
-		return fmt.Sprintf("the version %d and the time %q", c.Version, c.At)
-	case c.Read != "" && timeOf(c.Read).IsZero():
-		return fmt.Sprintf("the read time %q", c.Read)
+// unkept says what of the confirming and the read of got no write may hold, "" for nothing.
+func unkept(got *answers) string {
+	if c := got.Confirmed; c != nil && (c.Version < 1 || timeOf(c.At).IsZero()) {
+		return fmt.Sprintf("confirmed has the version %d and the time %q", c.Version, c.At)
+	}
+	if r := got.Read; r != nil && (r.Version < 1 || timeOf(r.At).IsZero() || !isSeen(r.Seen)) {
+		return fmt.Sprintf("read has the version %d, the time %q and the mark %q", r.Version, r.At, r.Seen)
 	}
 	return ""
+}
+
+// seenOf is the mark of the answers got holds to the questions of the page m, as floe answers prints them: each
+// question's id, its options picked, in their order on the question, and the words written, as kept. The time and
+// the version an answer was given on are left out, so that one sent again the same is no change.
+func seenOf(got *answers, m *Meta) string {
+	type seen struct {
+		ID     string   `json:"id"`
+		Picked []string `json:"picked"`
+		Text   string   `json:"text"`
+	}
+	sum := sha256.New()
+	enc := json.NewEncoder(sum)
+	for _, q := range m.Questions {
+		a := answerOf(got, m, q)
+		if a == nil {
+			continue
+		}
+		picked := slices.Clone(a.Picked)
+		slices.SortFunc(picked, func(x, y string) int { return slices.Index(q.Options, x) - slices.Index(q.Options, y) })
+		// A hash takes every write, and strings encode
+		_ = enc.Encode(seen{ID: q.ID, Picked: picked, Text: a.Text}) //nolint:errcheck // as above
+	}
+	return hex.EncodeToString(sum.Sum(nil))
+}
+
+// noneSeen is the mark of no answer: a read of none is no read, so that answers given after it are told of as usual.
+var noneSeen = func() string {
+	sum := sha256.Sum256(nil)
+	return hex.EncodeToString(sum[:])
+}()
+
+// isSeen is whether s is a mark seenOf makes.
+func isSeen(s string) bool {
+	b, err := hex.DecodeString(s)
+	return err == nil && len(b) == sha256.Size && s == strings.ToLower(s)
 }
 
 // unwritable says what of a no write may hold, "" for nothing.
@@ -163,7 +206,8 @@ func (s *Store) Answers(slug string) (ask.Page, error) {
 		return ask.Page{}, err
 	}
 	page := ask.Page{
-		Version: m.LastNumber(), Confirmed: false, Read: false, WaitAnswers: false, Answered: false,
+		Version: m.LastNumber(), Confirmed: false, ConfirmedAt: "", Read: "", ReadAt: "", Seen: seenOf(got, m),
+		WaitAnswers: false, Answered: false,
 		Questions: make([]ask.Asked, 0, len(m.Questions)),
 	}
 	left, open := unanswered(got, m)
@@ -175,11 +219,38 @@ func (s *Store) Answers(slug string) (ask.Page, error) {
 	page.WaitAnswers = set.WaitAnswers
 	page.Confirmed = set.WaitAnswers && got != nil && got.Page == m.ID && got.Confirmed != nil &&
 		got.Confirmed.Version == page.Version
-	page.Read = page.Confirmed && got.Confirmed.Read != ""
+	page.Read = readOf(got, page)
+	if page.Confirmed {
+		page.ConfirmedAt = got.Confirmed.At
+	}
+	if page.Read != "" {
+		page.ReadAt = got.Read.At
+	}
 	for _, q := range m.Questions {
 		page.Questions = append(page.Questions, ask.Asked{Question: q, Answer: answerOf(got, m, q)})
 	}
 	return page, nil
+}
+
+// readOf is what the management page tells of floe answers' read of the answers of page, got holding them: "read"
+// when it read them as they are, "changed" when they changed since, "" for no read on page's version, or of none.
+// While agents wait for answers it tells of a read of the answers confirmed alone, after the confirming: one changed
+// since takes the confirming away, and the question before it tells the reader.
+func readOf(got *answers, page ask.Page) string {
+	if got == nil || got.Read == nil || got.Read.Version != page.Version || got.Read.Seen == noneSeen {
+		return ""
+	}
+	same := got.Read.Seen == page.Seen
+	if page.WaitAnswers {
+		if page.Confirmed && same && !timeOf(got.Read.At).Before(timeOf(got.Confirmed.At)) {
+			return ask.Read
+		}
+		return ""
+	}
+	if same {
+		return ask.Read
+	}
+	return ask.Changed
 }
 
 // unanswered is the first question of the page m left to answer (not decided) that got holds no answer to as it is
@@ -271,18 +342,23 @@ func (s *Store) Confirm(slug string, version int) error {
 		if left != "" {
 			return usererr.New("answer_unanswered", left)
 		}
-		got.Confirmed = &confirmed{Version: version, At: Now(), Read: ""}
+		got.Confirmed = &confirmed{Version: version, At: Now()}
 		return nil
 	})
 }
 
-// ConfirmRead keeps that floe answers read the answers of the page slug confirmed on its version version, the first
-// time alone. It writes nothing, and answers no mistake, when they are confirmed on no such version: a version
-// published or an answer changed since took the confirming away, and nothing is left to tell.
-func (s *Store) ConfirmRead(slug string, version int) error {
+// ReadBy keeps that floe answers read the answers of the page slug on its version version, seen their mark as it
+// printed them (Answers' Seen), so that a change between its read and this is told of. The same read again keeps
+// the first's time, but for one before a confirming, which the confirming is read after. A version not the last
+// writes nothing, and answers no mistake: one published since takes the read away, and nothing is left to tell.
+func (s *Store) ReadBy(slug string, version int, seen string) error {
+	if !isSeen(seen) {
+		return usererr.New("answer_seen", seen)
+	}
 	err := s.withAnswers(slug, version, func(_ *Meta, got *answers) error {
-		if c := got.Confirmed; c != nil && c.Version == version && c.Read == "" {
-			c.Read = Now()
+		r, c := got.Read, got.Confirmed
+		if r == nil || r.Version != version || r.Seen != seen || c != nil && timeOf(r.At).Before(timeOf(c.At)) {
+			got.Read = &read{Version: version, At: Now(), Seen: seen}
 		}
 		return nil
 	})
@@ -345,7 +421,7 @@ func (s *Store) withAnswers(slug string, version int, change func(*Meta, *answer
 		return err
 	}
 	if got == nil || got.Page != m.ID {
-		got = &answers{Page: m.ID, Answers: map[string]*ask.Kept{}, Confirmed: nil}
+		got = &answers{Page: m.ID, Answers: map[string]*ask.Kept{}, Confirmed: nil, Read: nil}
 	}
 	before, err := json.Marshal(got)
 	if err != nil {
@@ -369,5 +445,6 @@ func (s *Store) keepAnswers(slug string, m *Meta, was *answers) {
 	if was == nil || was.Page == m.ID {
 		return
 	}
-	_ = s.writeAnswers(slug, &answers{Page: was.Page, Answers: nil, Confirmed: nil}) //nolint:errcheck // shown nowhere
+	gone := &answers{Page: was.Page, Answers: nil, Confirmed: nil, Read: nil}
+	_ = s.writeAnswers(slug, gone) //nolint:errcheck // shown nowhere
 }

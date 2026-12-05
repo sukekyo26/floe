@@ -1,6 +1,7 @@
 package cli_test
 
 import (
+	"encoding/json"
 	"io"
 	"maps"
 	"net"
@@ -16,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"floe/internal/ask"
 	"floe/internal/cli"
 	"floe/internal/servetest"
 )
@@ -133,8 +135,8 @@ func TestAnswersWait(t *testing.T) {
 			t.Fatalf("PUT %s: %d", path, res.StatusCode)
 		}
 	}
-	// read is whether the server has the answers confirmed read by floe answers
-	read := func() bool {
+	// read is what the server tells of floe answers' read of the answers
+	read := func() string {
 		t.Helper()
 		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, s.Base+"/api/pages/q/answers", nil)
 		if err != nil {
@@ -149,7 +151,11 @@ func TestAnswersWait(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return strings.Contains(string(b), `"read":true`)
+		var got ask.Page
+		if err = json.Unmarshal(b, &got); err != nil {
+			t.Fatal(err)
+		}
+		return got.Read
 	}
 	type ran struct {
 		code      int
@@ -196,7 +202,7 @@ func TestAnswersWait(t *testing.T) {
 	}
 	check := func(what string, got ran, code int, out, errs string) {
 		t.Helper()
-		if got.code != code || !strings.Contains(got.out, out) || !strings.Contains(got.errs, errs) || strings.Contains(got.out, "waitAnswers") || strings.Contains(got.out, `"answered"`) {
+		if got.code != code || !strings.Contains(got.out, out) || !strings.Contains(got.errs, errs) || strings.Contains(got.out, "waitAnswers") || strings.Contains(got.out, `"answered"`) || strings.Contains(got.out, `"seen"`) {
 			t.Errorf("%s: floe answers = %d, %q, %q", what, got.code, got.out, got.errs)
 		}
 	}
@@ -210,13 +216,13 @@ func TestAnswersWait(t *testing.T) {
 	put("/api/pages/q/answers/pick", `{"picked":[0],"version":1}`)
 	check("answered, not confirmed, past --timeout", run("--wait", "--timeout", "100ms"), 3, `"picked": [`, "the answers are not confirmed yet after 100ms")
 	waiting := later("--wait", "--timeout", "1m")
-	if read() {
-		t.Error("read before the answers are confirmed")
+	if got := read(); got != "" {
+		t.Errorf("read %q before the answers are confirmed", got)
 	}
 	put("/api/pages/q/confirmed", `{"version":1}`)
 	check("confirmed while it waits", <-waiting, 0, `"confirmed": true`, "")
-	if !read() {
-		t.Error("the answers confirmed printed, not told read")
+	if got := read(); got != ask.Read {
+		t.Errorf("the answers confirmed printed, read %q", got)
 	}
 	check("confirmed before", run("--wait"), 0, `"confirmed": true`, "")
 	publish(pick + "          - {id: day, question: Which day?, decided: Monday}\n")
@@ -224,6 +230,9 @@ func TestAnswersWait(t *testing.T) {
 	waiting = later("--wait", "--timeout", "0")
 	settings(`{}`)
 	check("the settings changed while it waits", <-waiting, 4, `"confirmed": false`, "stop here")
+	if got := read(); got != ask.Read {
+		t.Errorf("the answers printed while the user tells, read %q", got)
+	}
 	settings(`{"waitAnswers":1}`)
 	check("a broken settings.json", run("--wait"), 1, "", "settings.json: ")
 	settings(`{"waitAnswers":true}`)

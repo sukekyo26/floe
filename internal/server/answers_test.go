@@ -8,9 +8,11 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
+	"floe/internal/ask"
 	"floe/internal/server"
 	"floe/internal/store"
 )
@@ -26,16 +28,16 @@ func TestAnswersAPI(t *testing.T) {
 	e.publish(t, "q", asks, nil)
 	const first = `{"version":1,"confirmed":false,"questions":[{"id":"pick","number":1,"question":"Pick **one**","options":["a","b"],"many":false,` +
 		`"recommend":"","shown":{"question":"Pick one","options":["a","b"]},"answer":null}]}`
-	if w := e.do(t, http.MethodGet, "/api/pages/q/answers", ""); w.Code != http.StatusOK || w.Body.String() != first {
+	if w := e.do(t, http.MethodGet, "/api/pages/q/answers", ""); w.Code != http.StatusOK || unseen(w.Body.String()) != first {
 		t.Errorf("answers %d %s, want %s", w.Code, w.Body, first)
 	}
 	e.publish(t, "q", report, nil)
-	if w := e.do(t, http.MethodGet, "/api/pages/q/answers", ""); w.Body.String() != `{"version":2,"confirmed":false,"questions":[]}` {
+	if w := e.do(t, http.MethodGet, "/api/pages/q/answers", ""); unseen(w.Body.String()) != `{"version":2,"confirmed":false,"questions":[]}` {
 		t.Errorf("answers after the questions went %s", w.Body)
 	}
 	writeFiles(t, filepath.Join(e.home, "proj"), map[string]string{"h.html": "<title>h</title>"})
 	want(t, e.write(t, http.MethodPost, "/api/pages", server.Link{Path: filepath.Join(e.home, "proj", "h.html")}), http.StatusCreated, `"slug":"h"`) //nolint:exhaustruct // the rest not given
-	if w := e.do(t, http.MethodGet, "/api/pages/h/answers", ""); w.Body.String() != `{"version":0,"confirmed":false,"questions":[]}` {
+	if w := e.do(t, http.MethodGet, "/api/pages/h/answers", ""); unseen(w.Body.String()) != `{"version":0,"confirmed":false,"questions":[]}` {
 		t.Errorf("a link's answers %s", w.Body)
 	}
 	want(t, e.do(t, http.MethodGet, "/api/pages/none/answers", ""), http.StatusNotFound, "not found")
@@ -124,7 +126,7 @@ func TestAnswersConfirmed(t *testing.T) {
 	wait(true)
 	confirmed := func(what, want string) {
 		t.Helper()
-		if got := e.do(t, http.MethodGet, "/api/pages/q/answers", "").Body.String(); !strings.Contains(got, want) {
+		if got := unseen(e.do(t, http.MethodGet, "/api/pages/q/answers", "").Body.String()); !strings.Contains(got, want) {
 			t.Errorf("%s: answers %s, want %s in it", what, got, want)
 		}
 	}
@@ -148,9 +150,14 @@ func TestAnswersConfirmed(t *testing.T) {
 	answer("1", "many")
 	confirmed("every one answered", `"confirmed":false,"waitAnswers":true,"answered":true,`)
 	want(t, confirm("1"), http.StatusNoContent, "")
-	confirmed("confirmed, read by the pane alone", `"confirmed":true,"waitAnswers":true,"answered":true,`)
-	want(t, e.do(t, http.MethodPut, "/api/pages/q/confirmed/read", `{"version":1}`, "Origin", origin, "Content-Type", jsonType), http.StatusNoContent, "")
-	confirmed("read by the agent", `"confirmed":true,"read":true,"waitAnswers":true,"answered":true,`)
+	confirmed("confirmed, read by the pane alone", `"confirmed":true,"confirmedAt":"…","waitAnswers":true,"answered":true,`)
+	var got ask.Page
+	if err := json.Unmarshal(e.do(t, http.MethodGet, "/api/pages/q/answers", "").Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	want(t, e.do(t, http.MethodPut, "/api/pages/q/answers-read", `{"version":1,"seen":"`+got.Seen+`"}`, "Origin", origin, "Content-Type", jsonType), http.StatusNoContent, "")
+	confirmed("read by the agent", `"confirmed":true,"confirmedAt":"…","read":"read","readAt":"…","waitAnswers":true,"answered":true,`)
+	want(t, e.do(t, http.MethodPut, "/api/pages/q/answers-read", `{"version":1,"seen":"x"}`, "Origin", origin, "Content-Type", jsonType), http.StatusBadRequest, "is no mark of the answers")
 	answer("1", "one")
 	confirmed("an answer since", `"confirmed":false`)
 	want(t, confirm("1"), http.StatusNoContent, "")
@@ -235,7 +242,7 @@ func TestAnswersBroken(t *testing.T) {
 		{"no time", `{"page":"x","answers":{"one":{"picked":["a"],"at":"now","version":1,"asked":{"question":"q","options":["a"],"many":false}}}}`, "not one like 2026-01-02T15:04:05Z"},
 		{"confirmed on no version", `{"page":"x","answers":{},"confirmed":{"version":0,"at":"2026-01-02T15:04:05Z"}}`, "confirmed has the version 0"},
 		{"confirmed at no time", `{"page":"x","answers":{},"confirmed":{"version":1,"at":""}}`, "confirmed has the version 1 and the time"},
-		{"read at no time", `{"page":"x","answers":{},"confirmed":{"version":1,"at":"2026-01-02T15:04:05Z","read":"soon"}}`, `confirmed has the read time \"soon\"`},
+		{"read at no time", `{"page":"x","answers":{},"read":{"version":1,"at":"soon","seen":""}}`, `read has the version 1, the time \"soon\" and the mark \"\"`},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -329,4 +336,10 @@ func TestAnswersKept(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "answers.json")); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("answers.json of a page another file replaced: %v", err)
 	}
+}
+
+// unseen is body without the mark of the answers, and its times as …: neither is checked by eye.
+func unseen(body string) string {
+	body = regexp.MustCompile(`,"(confirmedAt|readAt)":"[^"]+"`).ReplaceAllString(body, `,"$1":"…"`)
+	return regexp.MustCompile(`,"seen":"[0-9a-f]{64}"`).ReplaceAllString(body, "")
 }

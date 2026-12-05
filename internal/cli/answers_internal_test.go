@@ -103,7 +103,7 @@ func TestAnswersReadUntold(t *testing.T) {
 	dir := t.TempDir()
 	vars := homeVars(dir)
 	_, a := newRoot(Env{Stdout: &out, Stderr: &out, Dir: dir, Getenv: func(key string) string { return vars[key] }}, &out)
-	a.confirmRead(t.Context(), client{base: daemon.Base(port)}, "q", 1)
+	a.tellRead(t.Context(), client{base: daemon.Base(port)}, "q", ask.Page{Version: 1, Seen: "x"}) //nolint:exhaustruct // the rest unread
 	if got := out.String(); !strings.HasPrefix(got, "could not tell floe the answers were read (") ||
 		!strings.HasSuffix(got, "the answers are as printed above\n") {
 		t.Errorf("told %q", got)

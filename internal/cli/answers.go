@@ -83,9 +83,7 @@ user tells you when they answered, the answers so far printed.`,
 			if failed := a.printAnswers(slug, got); failed != nil {
 				return failed
 			}
-			if got.Confirmed {
-				a.confirmRead(cmd.Context(), c, slug, got.Version)
-			}
+			a.tellRead(cmd.Context(), c, slug, got)
 			return err
 		},
 	}
@@ -104,16 +102,14 @@ func (c client) answers(ctx context.Context, slug string) (ask.Page, error) {
 	return got, err
 }
 
-// confirmRead tells the server the answers of slug confirmed on version were read, after they are printed: one that
-// fails, or takes longer than a read while waiting, is told, and changes nothing else, as the answers are printed
-// already.
-// LIMIT: an answer changed between the read and this is taken as read: the agent holds the one before, and the pane
-// takes the confirming away unasked. Make the read and this one request if that comes to mislead someone.
-func (a *app) confirmRead(ctx context.Context, c client, slug string, version int) {
-	path := "/api/pages/" + url.PathEscape(slug) + "/confirmed/read"
+// tellRead tells the server the answers of slug, got, were read, after they are printed, by the mark of them as read,
+// so that a change since is told of: one that fails, or takes longer than a read while waiting, is told, and changes
+// nothing else, as the answers are printed already.
+func (a *app) tellRead(ctx context.Context, c client, slug string, got ask.Page) {
+	path := "/api/pages/" + url.PathEscape(slug) + "/answers-read"
 	ctx, cancel := context.WithTimeout(ctx, answersRead)
 	defer cancel()
-	err := c.do(ctx, http.MethodPut, path, server.Confirm{Version: version}, nil)
+	err := c.do(ctx, http.MethodPut, path, server.ReadAnswers{Version: got.Version, Seen: got.Seen}, nil)
 	if err != nil {
 		a.warn("cli_answers_read_untold", err)
 	}
@@ -121,7 +117,7 @@ func (a *app) confirmRead(ctx context.Context, c client, slug string, version in
 
 // printAnswers prints got as floe answers does, without the words the management page shows.
 func (a *app) printAnswers(slug string, got ask.Page) error {
-	got.WaitAnswers, got.Answered, got.Read = false, false, false
+	got.WaitAnswers, got.Answered, got.Read, got.Seen, got.ReadAt, got.ConfirmedAt = false, false, "", "", "", ""
 	for i := range got.Questions {
 		got.Questions[i].Shown = ask.Shown{Question: "", Options: nil}
 	}
