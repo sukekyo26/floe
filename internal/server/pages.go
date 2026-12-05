@@ -512,7 +512,9 @@ const askIcon = "M20 15a2 2 0 0 1-2 2H8l-4 3.5V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z
 // placeholder asks' part.html draws for a question to answer, of the answers' mark and its words, which tells the
 // frame of the question pressed (askOpen) and is shown pressed while the frame's pane is open (askPane): only marked
 // (data-floe-pane-open), not expanded, as it opens the pane at its card and never closes it. It brings
-// the question the frame names into sight (askShow). It takes the frame's word alone, of
+// the question the frame names into sight (askShow), opening each details around it and picking each tab it is in,
+// by its radio as a press of the tab's title does, as a question in a closed details or a tab not picked has no box
+// to scroll to. It takes the frame's word alone, of
 // this origin, so that a page downloaded, drawn by floe render, opened alone or framed by another site shows no
 // button. It reads no answer and writes none: the frame's pane does.
 // LIMIT: the page's own script can make a button of its own and tell askOpen; the frame does no more than open its
@@ -545,7 +547,13 @@ func showAsk(drawn bool) string {
 		"if (typeof pane === 'boolean') for (const b of window.document.querySelectorAll('[data-floe-ask-open] > button')) " +
 		"b.toggleAttribute('data-floe-pane-open', pane);" +
 		"const show = e.data?.askShow;" +
-		"if (typeof show === 'string') window.document.getElementById('ask:' + show)?.scrollIntoView({ block: 'start' });" +
+		"const q = typeof show === 'string' ? window.document.getElementById('ask:' + show) : null;" +
+		"if (q) { for (let e = q.parentElement; e; e = e.parentElement) {" +
+		"if (e.localName === 'details') e.open = true;" +
+		"const tab = e.previousElementSibling;" +
+		"if (e.parentElement?.getAttribute('data-floe-part') === 'tabs' && tab?.localName === 'label') " +
+		"for (const r of tab.querySelectorAll('input[type=radio]')) r.checked = true; }" +
+		"q.scrollIntoView({ block: 'start' }); }" +
 		"});" +
 		"if (window.parent !== window) window.addEventListener('pagehide', (e) => { if (!e.persisted) " +
 		"window.parent.postMessage({ askLeft: true, pagePath: location.pathname }, here); });}"

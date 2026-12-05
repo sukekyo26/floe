@@ -293,6 +293,39 @@ func TestUIAnswers(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	}
 }
 
+// TestUIAnswersShowHidden brings into sight, by Show in page, a question in a details closed, which it opens, and one
+// in a tab not picked, which it picks, as a press of its title does; the question shown first was hidden there.
+func TestUIAnswersShowHidden(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
+	s := newSite(t)
+	s.floe(t, "publish", s.write(t, "hid.yaml", `template: report
+lang: en
+title: Hidden
+sections:
+  - parts:
+      - tabs:
+          - {title: One, parts: [{asks: [{id: one, question: In one?}]}]}
+          - {title: Two, parts: [{asks: [{id: two, question: In two?}]}]}
+      - details: {title: Folded, parts: [{details: {title: Inner, parts: [{asks: [{id: fold, question: Folded?}]}]}}]}
+      - html: '<div style="height: 3000px"></div>'
+`), "--slug", "hid")
+	b := s.b
+	b.size(1280, 800, false)
+	b.navigate("/a/hid/")
+	b.until("the pane's cards", "document.querySelectorAll('#answers [data-ask]').length === 3")
+	b.untilInFrame("the page's buttons", "document.querySelectorAll('[data-floe-ask-open] > button').length > 0")
+	if got := b.inFrame("['fold', 'two'].map((id) => document.getElementById('ask:' + id).checkVisibility()).join()"); got != "false,false" {
+		t.Fatalf("the questions in a details closed and a tab not picked are seen: %s, want false,false", got)
+	}
+	for _, id := range []string{"fold", "two"} {
+		b.pressIn("answer-"+id, "Show in page")
+		b.untilInFrame(id+" in sight", "Math.abs(document.getElementById('ask:"+id+"').getBoundingClientRect().top) < 2")
+	}
+	if got := b.untilInFrame("the details and the tab", "[...document.querySelectorAll('details')].map((d) => d.open).join() + ' ' + "+
+		"document.querySelector('[data-floe-part=tabs] > label:has(:checked)').textContent"); got != "true,true Two" {
+		t.Errorf("details open and the tab picked: %s, want true,true Two", got)
+	}
+}
+
 // TestUIAnswersOpen opens and closes the pane by the bar's button, the focus going to the pane's title and back to the
 // button, and nothing left under the page; widens it by its edge, kept for the next page; and presses a question's
 // button in the page, with the mouse and with the keyboard: the folded pane opens at its card, which takes the focus. In a
