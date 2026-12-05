@@ -39,8 +39,12 @@ export interface AnswerPage {
   waitAnswers?: boolean;
   // answered: every question left to answer has an answer to it as it is, which the button to confirm by waits for
   answered?: boolean;
-  // read: the agent read the answers confirmed (floe answers), after which a change to one is asked first
-  read?: boolean;
+  // read is what the server tells of the agent's read of the answers (floe answers): read as they are, after which a
+  // change to one confirmed is asked first, or changed since, while the user tells the agent; '' for none
+  read?: 'read' | 'changed' | '';
+  // confirmedAt and readAt are when the answers were confirmed and read, absent while they are not
+  confirmedAt?: string | undefined;
+  readAt?: string | undefined;
   questions: Question[];
 }
 
@@ -207,7 +211,15 @@ export function createAnswers({
       if (asked === turn && mine === looks && at.page && now.version === at.page.version)
         state.set({
           ...at,
-          page: { ...at.page, answered: now.answered === true, confirmed: now.confirmed, read: now.read === true },
+          page: {
+            ...at.page,
+            answered: now.answered === true,
+            waitAnswers: now.waitAnswers === true,
+            confirmed: now.confirmed,
+            confirmedAt: now.confirmedAt,
+            read: now.read ?? '',
+            readAt: now.readAt,
+          },
         });
     } catch {
       // Said by the next read
@@ -226,7 +238,9 @@ export function createAnswers({
         ...page,
         answered: false,
         confirmed: false,
-        read: false,
+        // While the user tells the agent, the read stays as it was till look reads it again, so that no state between
+        // is said aloud
+        read: page.waitAnswers === true ? ('' as const) : (page.read ?? ''),
         questions: page.questions.map((q) => (q.id === id ? { ...q, answer: answer(body) } : q)),
       },
       done: page.confirmed ? t('ui_answer_unconfirmed_said') : saved,
@@ -270,18 +284,36 @@ export function createAnswers({
         'confirmed',
         { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ version }) },
         'ui_answer_confirm_failed',
-        (page) => ({ page: { ...page, confirmed: true, read: false }, done: t('ui_answer_confirmed_said') }),
+        // The time is this one's till the next read gives the server's
+        (page) => ({
+          page: { ...page, confirmed: true, confirmedAt: new Date().toISOString(), read: '', readAt: undefined },
+          done: t('ui_answer_confirmed_said'),
+        }),
       );
     },
     watch: () => {
-      const poll = () => {
+      // poll reads the answers again while the agent is to read them: some answered, not read as they are, and, while
+      // it waits for them, confirmed
+      // LIMIT: a pane left open while the user tells the agent nothing reads on every pollMs till it is closed
+      // A tab shown again reads once whatever it waits for: the setting may have changed in another tab meanwhile
+      const poll = (always: boolean) => {
         const { page, newer } = state.get();
-        if (!shown().hidden && page?.confirmed && !page.read && newer === null) void look();
+        const toRead =
+          page !== null &&
+          (always ||
+            (page.read !== 'read' &&
+              (page.waitAnswers === true ? page.confirmed : page.questions.some((q) => q.answer !== null))));
+        if (!shown().hidden && toRead && newer === null) void look();
       };
-      shown().addEventListener('visibilitychange', poll);
-      const timer = setInterval(poll, pollMs);
+      const back = () => {
+        poll(true);
+      };
+      shown().addEventListener('visibilitychange', back);
+      const timer = setInterval(() => {
+        poll(false);
+      }, pollMs);
       return () => {
-        shown().removeEventListener('visibilitychange', poll);
+        shown().removeEventListener('visibilitychange', back);
         clearInterval(timer);
       };
     },
@@ -311,7 +343,7 @@ export const askFirst = async (
   write: () => Promise<boolean>,
 ): Promise<boolean> => {
   const { page, slug } = answers.state.get();
-  return page?.read === true && !(await ask.ask(slug)) ? false : write();
+  return page?.confirmed === true && page.read === 'read' && !(await ask.ask(slug)) ? false : write();
 };
 
 // unconfirmAsk is the question asked, of the page's slug, before an answer is written or taken away while the answers

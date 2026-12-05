@@ -344,7 +344,7 @@ func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	b.eval("document.getElementById('answers-confirm-button').click()")
 	b.until("confirmed", "document.getElementById('answers-confirm').dataset.confirmed === 'true'")
 	s.floe(t, "answers", "asks")
-	b.until("read by the agent", "document.getElementById('answers-confirm').dataset.read === 'true'")
+	b.until("read by the agent", "document.getElementById('answers-confirm').dataset.read === 'read'")
 	modal("unconfirm-dialog", func() { b.pressIn("answer-colors", "取り消す") })
 
 	// The diff and a page not found, last: publishing a again may take it off its task

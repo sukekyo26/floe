@@ -30,18 +30,30 @@ type Shown struct {
 	Options  []string `json:"options"`
 }
 
+// Read and Changed are a Page's Read: the answers read as they are, or changed since.
+const (
+	Read    = "read"
+	Changed = "changed"
+)
+
 // Page is a page's questions with their answers, as GET /api/pages/{slug}/answers answers: the version they are of,
 // the page's last (0 for a link, which asks none), and whether the reader confirmed the answers on it.
 type Page struct {
 	Version   int  `json:"version"`
 	Confirmed bool `json:"confirmed"`
-	// Read is whether floe answers read the answers confirmed, for the management page to ask before one is changed
-	Read bool `json:"read,omitzero"`
+	// ConfirmedAt is when the reader confirmed the answers, "" while they are not
+	ConfirmedAt string `json:"confirmedAt,omitzero"`
+	// Read is what the management page tells of floe answers' read of the answers: Read, Changed, or "" for none
+	Read string `json:"read,omitzero"`
+	// ReadAt is when floe answers read them, "" while Read is
+	ReadAt string `json:"readAt,omitzero"`
 	// WaitAnswers is the setting of the same name, for the management page to show the button to confirm by
 	WaitAnswers bool `json:"waitAnswers,omitzero"`
 	// Answered is whether every question left to answer, one at least, has an answer to it as it is: the answers may be
 	// confirmed then, and only then
-	Answered  bool    `json:"answered,omitzero"`
+	Answered bool `json:"answered,omitzero"`
+	// Seen is the mark of the answers as they are, which floe answers sends back once it printed them
+	Seen      string  `json:"seen,omitzero"`
 	Questions []Asked `json:"questions"`
 }
 

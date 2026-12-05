@@ -308,9 +308,9 @@ func TestUIAnswersOpen(t *testing.T) { //nolint:paralleltest // the browser test
 	if title, hide := mid("document.getElementById('answers-title')"), mid("document.getElementById('answers-hide')"); math.Abs(title-tags) > 1 || math.Abs(hide-tags) > 1 {
 		t.Errorf("the pane's title at %v and its close button at %v, the tag line at %v", title, hide, tags)
 	}
-	// As much space over the title, from the bar's line, as under the words over the cards, to their line
+	// As much space over the title, from the bar's line, as under the words under the state's line, to their line
 	bar, head := b.rect("document.querySelector('header')"), b.rect("document.getElementById('answers-title')")
-	confirm, words := b.rect("document.getElementById('answers-confirm')"), b.rect("document.querySelector('#answers-confirm p')")
+	confirm, words := b.rect("document.getElementById('answers-confirm')"), b.rect("document.querySelector('#answers-confirm > :last-child')")
 	if over, under := head.Y-(bar.Y+bar.Height), confirm.Y+confirm.Height-1-(words.Y+words.Height); math.Abs(over-under) > 1 {
 		t.Errorf("%v over the pane's title, %v under the words over the cards", over, under)
 	}
@@ -452,6 +452,41 @@ func never(t *testing.T, what string, happened func() bool) {
 // question to be answered, shows the button once they are, then Confirmed. A change before floe answers reads them
 // takes the confirming away unasked; after, it asks first. An answer changed after asks first: No keeps the confirming and the card's choice, Yes writes
 // it and takes the confirming away.
+// TestUIAnswersTold shows, while the user tells the agent, nothing of a read before floe answers reads the answers,
+// then that the agent read them, which the pane sees as it reads them again, and once one changed since, what to tell
+// the agent, the page's slug in bold.
+func TestUIAnswersTold(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
+	s := answersSite(t)
+	b := s.b
+	pick := func(n string) {
+		sel := "#answer-layout label:nth-of-type(" + n + ")"
+		b.until(sel, "document.querySelector("+js(sel)+") !== null")
+		b.eval("document.querySelector(" + js(sel) + ").scrollIntoView({ block: 'center' })")
+		b.still()
+		r := b.rect("document.querySelector(" + js(sel) + ")")
+		b.click(r.X+r.Width/2, r.Y+r.Height/2)
+		b.pressIn("answer-layout", "Send")
+		b.until("sent", "!document.querySelector('#answer-layout').dataset.changed")
+	}
+	row := "document.getElementById('answers-confirm')"
+	b.navigate("/a/asks/")
+	b.until("the head", row+" !== null")
+	pick("2")
+	if got := b.eval(row + ".dataset.read + ' ' + String(document.getElementById('answers-changed') === null)"); got != " true" {
+		t.Errorf("before floe answers reads the answers: read %q", got)
+	}
+	s.floe(t, "answers", "asks")
+	b.until("read by the agent", row+".dataset.read === 'read'")
+	pick("1")
+	b.until("changed since", row+".dataset.read === 'changed' && document.getElementById('answers-changed') !== null")
+	say := "document.getElementById('answers-changed-say')"
+	if got := b.eval(say + ".textContent + ' ' + getComputedStyle(" + say + ").fontWeight"); got != "“I changed my answers on the floe page asks; read them again” 700" {
+		t.Errorf("what to tell the agent: %q", got)
+	}
+	s.floe(t, "answers", "asks")
+	b.until("read again", row+".dataset.read === 'read' && document.getElementById('answers-changed') === null")
+}
+
 func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := answersSite(t)
 	b := s.b
@@ -514,7 +549,7 @@ func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser t
 	if got := confirmed(); got != "true" {
 		t.Errorf("floe answers says confirmed %s after Confirm", got)
 	}
-	b.until("read by the agent", "document.getElementById('answers-confirm').dataset.read === 'true'")
+	b.until("read by the agent", "document.getElementById('answers-confirm').dataset.read === 'read'")
 
 	press("#answer-layout label:nth-of-type(1)")
 	b.pressIn("answer-layout", "Send")

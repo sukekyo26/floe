@@ -22,19 +22,27 @@ type Confirm struct {
 	Version int `json:"version"`
 }
 
-// confirmRead keeps that floe answers read the answers of the page slug confirmed, on the version Confirm names.
-// Only floe answers asks it: the management page reads the answers without it.
-func (s *Server) confirmRead(w http.ResponseWriter, r *http.Request) {
+// ReadAnswers is the body of PUT /api/pages/{slug}/answers-read: the version floe answers read the answers of, and
+// their mark as it printed them (the answers' seen).
+type ReadAnswers struct {
+	Version int    `json:"version"`
+	Seen    string `json:"seen"`
+}
+
+// readAnswers keeps that floe answers read the answers of the page slug, as ReadAnswers tells. Only floe answers asks
+// it: the management page reads the answers without it. Its path is beside answers/{id}, as read may be a question's
+// id.
+func (s *Server) readAnswers(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("slug")
 	if !store.ValidSlug(slug) {
 		notFound(w)
 		return
 	}
-	in := decodeStrict[Confirm](w, r, maxBody)
+	in := decodeStrict[ReadAnswers](w, r, maxBody)
 	if in == nil {
 		return
 	}
-	if err := s.cfg.Store.ConfirmRead(slug, in.Version); err != nil {
+	if err := s.cfg.Store.ReadBy(slug, in.Version, in.Seen); err != nil {
 		refuse(w, r, err)
 		return
 	}
