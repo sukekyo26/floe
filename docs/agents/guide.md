@@ -186,7 +186,7 @@ The management page's settings have you wait for the user's answers, which they 
 - After publishing a page with questions to answer, tell the user to answer them all in the Answers pane and press Confirm (one they cannot answer yet, they answer under Other), then run `floe answers <slug> --wait` in the background: it ends when the user confirms, printing the answers as `floe answers` does. A tool that cannot run it in the background ends it at its own limit with nothing printed: give `--timeout` shorter than that limit, and run it again when it ends with exit code 3.
 - Exit code 4: the user has you no longer wait. Stop, and read the answers when the user says they answered.
 - Once you have read the answers, write `decided` on the questions settled and publish again before you wait again: a confirming holds for the version it was given on, and a wait on that version ends at once.
-- The user may change an answer after confirming it; you see the change only when you read the answers again.
+- The user may change an answer after you read it: the pane then has them confirm again and tell you they changed the answers on the page. Run `floe answers <slug>` then; you see the change only when you read the answers again.
 
 ## YAML that floe reads as you meant
 
