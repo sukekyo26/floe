@@ -28,13 +28,13 @@ func TestUIAnswersOther(t *testing.T) { //nolint:paralleltest // the browser tes
 	pressBox("#answer-layout input")
 	b.until("One picked", radios+" === 'x..'")
 	b.pressKey(kb.Tab)
-	b.untilFocus("a Tab from the options", "answer-layout-text")
+	b.untilFocus("a Tab from the options", "answer-layout_text")
 	b.pressKey(kb.Tab)
 	if got := b.eval(radios + " + ' ' + String(" + send + ")"); got != "x.. false" {
 		t.Errorf("passing Other's box by the keys, the boxes and Send disabled are %s, want One kept and Send pressable", got)
 	}
 
-	b.fill("#answer-layout-text", "  Black\n")
+	b.fill("#answer-layout_text", "  Black\n")
 	b.until("Other chosen by typing", radios+" === '..x'")
 	b.pressIn("answer-layout", "Send")
 	b.until("layout kept", "document.querySelector('#answer-layout').dataset.answered === 'true'")
@@ -42,20 +42,20 @@ func TestUIAnswersOther(t *testing.T) { //nolint:paralleltest // the browser tes
 		t.Errorf("answered by Other %s", got)
 	}
 	b.navigate("/a/asks/")
-	b.until("Other read again", radios+" === '..x' && document.getElementById('answer-layout-text').value === 'Black'")
+	b.until("Other read again", radios+" === '..x' && document.getElementById('answer-layout_text').value === 'Black'")
 
 	pressBox("#answer-layout label:nth-of-type(2) input")
-	b.until("Two picked, the words kept unsent", radios+" === '.x.' && document.getElementById('answer-layout-text').value === 'Black'")
+	b.until("Two picked, the words kept unsent", radios+" === '.x.' && document.getElementById('answer-layout_text').value === 'Black'")
 	b.pressIn("answer-layout", "Clear")
-	b.until("the card emptied", "document.querySelector('#answer-layout').dataset.answered === 'false' && "+radios+" === '...' && document.getElementById('answer-layout-text').value === ''")
+	b.until("the card emptied", "document.querySelector('#answer-layout').dataset.answered === 'false' && "+radios+" === '...' && document.getElementById('answer-layout_text').value === ''")
 	if got := b.eval("String(" + send + ")"); got != "true" {
 		t.Errorf("Send once cleared is disabled: %s, want true", got)
 	}
 
-	pressBox("#answer-screens-other")
-	b.untilFocus("a press on Other of many", "answer-screens-text")
+	pressBox("#answer-screens_other")
+	b.untilFocus("a press on Other of many", "answer-screens_text")
 
-	b.fill("#answer-colors-text", "Wait")
+	b.fill("#answer-colors_text", "Wait")
 	b.pressIn("answer-colors", "Send")
 	b.until("colors kept", "document.querySelector('#answer-colors').dataset.answered === 'true'")
 	if got := s.answers(t); got != "layout=- screens=- colors=(Wait) day=-" {
@@ -71,16 +71,16 @@ func TestUIAnswersOther(t *testing.T) { //nolint:paralleltest // the browser tes
 
 	// A newer version read keeps what is written and not sent while the question's words stay, and starts it anew once
 	// they change
-	b.fill("#answer-layout-text", "Tiles")
+	b.fill("#answer-layout_text", "Tiles")
 	b.until("Other chosen by typing", radios+" === '..x'")
 	s.floe(t, "publish", s.write(t, "asks.yaml", strings.Replace(answersPage, "These colours?", "These colours now?", 1)), "--slug", "asks")
 	b.until("the newer version read", "document.querySelector('#answer-colors').dataset.stale === 'true'")
-	if got := b.eval(radios + " + ' ' + document.getElementById('answer-layout-text').value"); got != "..x Tiles" {
+	if got := b.eval(radios + " + ' ' + document.getElementById('answer-layout_text').value"); got != "..x Tiles" {
 		t.Errorf("after a newer version asked the same, layout holds %q, want Other and Tiles kept", got)
 	}
 	s.floe(t, "publish", s.write(t, "asks.yaml", strings.Replace(answersPage, "[One, Two]", "[One, Two, Three]", 1)), "--slug", "asks")
 	b.until("the options read anew", "document.querySelectorAll('#answer-layout input').length === 4")
-	if got := b.eval(radios + " + ' ' + document.getElementById('answer-layout-text').value"); got != ".... " {
+	if got := b.eval(radios + " + ' ' + document.getElementById('answer-layout_text').value"); got != ".... " {
 		t.Errorf("after a newer version with other options, layout holds %q, want nothing", got)
 	}
 }

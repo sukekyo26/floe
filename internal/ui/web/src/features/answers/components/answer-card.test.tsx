@@ -47,8 +47,8 @@ describe(AnswerCard, () => {
     expect.assertions(4);
     const one = card(question());
     expect(one.match(/type="radio"/g)).toHaveLength(3);
-    expect(one).toMatch(/type="radio"[^>]*\/><span id="answer-layout-other">ui_answer_other:/);
-    expect(one).toMatch(/<textarea[^>]*id="answer-layout-text"[^>]*aria-labelledby="answer-layout-other"/);
+    expect(one).toMatch(/type="radio"[^>]*\/><span id="answer-layout_other">ui_answer_other:/);
+    expect(one).toMatch(/<textarea[^>]*id="answer-layout_text"[^>]*aria-labelledby="answer-layout_other"/);
     expect(card(question({ many: true })).match(/type="checkbox"/g)).toHaveLength(3);
   });
 
@@ -56,7 +56,7 @@ describe(AnswerCard, () => {
     expect.assertions(3);
     const html = card(question({ answer: { picked: [], text: 'Black', at: '', version: 1, stale: false } }));
     expect(html.match(/checked=""/g)).toHaveLength(1);
-    expect(html).toMatch(/type="radio"[^>]*checked=""[^>]*\/><span id="answer-layout-other">/);
+    expect(html).toMatch(/type="radio"[^>]*checked=""[^>]*\/><span id="answer-layout_other">/);
     expect(html).toMatch(/<textarea[^>]*>Black<\/textarea>[^]*<button[^>]*disabled=""[^>]*>ui_answer_send:/);
   });
 
@@ -65,14 +65,14 @@ describe(AnswerCard, () => {
     const ok = question({ options: [], shown: { question: 'Fine?', options: [] } });
     const fresh = card(ok);
     expect(fresh).toMatch(
-      /type="radio"[^>]*\/><span[^>]*>ui_answer_ok:[^]*type="radio"[^>]*\/><span id="answer-layout-other">/,
+      /type="radio"[^>]*\/><span[^>]*>ui_answer_ok:[^]*type="radio"[^>]*\/><span id="answer-layout_other">/,
     );
     expect(fresh).not.toContain('checked=""');
     expect(card({ ...ok, answer: { picked: [], text: '', at: '', version: 1, stale: false } })).toMatch(
       /type="radio"[^>]*checked=""[^>]*\/><span[^>]*>ui_answer_ok:/,
     );
     expect(card({ ...ok, answer: { picked: [], text: 'Wait', at: '', version: 1, stale: false } })).toMatch(
-      /type="radio"[^>]*checked=""[^>]*\/><span id="answer-layout-other">[^]*>Wait<\/textarea>/,
+      /type="radio"[^>]*checked=""[^>]*\/><span id="answer-layout_other">[^]*>Wait<\/textarea>/,
     );
   });
 
@@ -82,7 +82,7 @@ describe(AnswerCard, () => {
   it('tells an answer to the question as it was by what it held, in a note after the question that the card names', () => {
     expect.assertions(3);
     expect(stale(['Two'], '')).toMatch(
-      /^<section [^>]*aria-describedby="answer-layout-stale"[^>]*><fieldset [^>]*aria-describedby="answer-layout-stale"[^]*<\/legend><div id="answer-layout-stale" data-testid="stale-note" role="note"[^>]*>[^]*ui_answer_stale:/,
+      /^<section [^>]*aria-describedby="answer-layout_stale"[^>]*><fieldset [^>]*aria-describedby="answer-layout_stale"[^]*<\/legend><div id="answer-layout_stale" data-testid="stale-note" role="note"[^>]*>[^]*ui_answer_stale:/,
     );
     expect(stale([], '')).toContain('ui_answer_stale_ok:');
     expect(stale([], 'Black')).toContain('ui_answer_stale_text:');
@@ -94,6 +94,16 @@ describe(AnswerCard, () => {
     expect(both).toContain('ui_answer_stale_both:');
     expect(both).toMatch(/whitespace-pre-wrap[^>]*>Black</);
     expect(both).toMatch(/<textarea[^>]*><\/textarea>/);
+  });
+
+  it('gives no id twice to cards of a question and one named as its part, x and x-stale', () => {
+    expect.assertions(1);
+    const answer = { picked: [], text: 'Black', at: '', version: 1, stale: true };
+    const ids = [question({ id: 'x', answer }), question({ id: 'x-stale', answer })]
+      .map(card)
+      .join('')
+      .match(/ id="[^"]*"/g);
+    expect(ids).toHaveLength(new Set(ids).size);
   });
 
   it('marks the option recommended, not one holding its words', () => {
@@ -119,7 +129,7 @@ describe(draft, () => {
       question({ answer: { picked: [], text: '😀'.repeat(TEXT_MAX), at: '', version: 1, stale: false } }),
     );
     expect(shown).not.toContain('ui_answer_text_over');
-    expect(shown).toMatch(/<p id="answer-layout-over" aria-live="polite"[^>]*><\/p>/);
+    expect(shown).toMatch(/<p id="answer-layout_over" aria-live="polite"[^>]*><\/p>/);
   });
 
   it('sends nothing for Other chosen with blanks alone, and the words trimmed', () => {
