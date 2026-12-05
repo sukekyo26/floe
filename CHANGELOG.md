@@ -10,6 +10,7 @@ entry that breaks says **BREAKING**.
 
 ### Changed
 
+- Change the long lines of `code`, `diff` and `terminal` to fold at the part's width on screen, as they do on paper, so that code side by side in `columns` reads whole without scrolling sideways (they scrolled on screen and folded on paper alone). A line's number stands on its first row, the rows it folds to start right of the number, and a line that starts with a long word no longer leaves its number alone on the first row. What the copy button copies is as it was. A part of one's own that takes `looks: [code]` folds too. Text whose columns line up, or a drawing in characters, wider than the part comes apart: write a `table` or a `diagram`. A page shown changes when it is published again or by `floe rebuild`.
 - Change the example requests to an agent in the management page's help (adding icons, making a template of your own, making a page) and in its empty page list to say floe, so the words said to an agent as they are tell it what they are about.
 
 ## [0.6.2] - 2026-12-04
