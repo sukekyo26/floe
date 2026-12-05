@@ -28,13 +28,14 @@ export function AnswerConfirm({ page, held, onConfirm }: AnswerConfirmProps) {
       : can
         ? 'ui_answer_confirm_about'
         : 'ui_answer_confirm_none';
+  // As much space under its words as over the pane's title, from the bar's line: 8px each
   return (
     <fieldset
       id="answers-confirm"
       disabled={held}
       data-confirmed={page.confirmed}
       data-read={page.read === true}
-      className="m-0 flex min-w-0 flex-none items-center gap-3 border-0 border-b border-line px-4 pt-2 pb-3"
+      className="m-0 flex min-w-0 flex-none items-center gap-3 border-0 border-b border-line px-4 py-2"
     >
       <p className="m-0 min-w-0 flex-1 text-label text-muted">{t(words)}</p>
       {page.confirmed ? <Badge tone="good">{t('ui_answer_confirmed')}</Badge> : null}
