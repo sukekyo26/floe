@@ -37,7 +37,8 @@ func SetDrawTime(d time.Duration) {
 	drawTime = d
 }
 
-// SetAnswersWait sets how often floe answers --wait reads the answers again, and how long it reads a server gone.
-func SetAnswersWait(every, gone time.Duration) {
-	answersEvery, serverGone = every, gone
+// SetAnswersWait sets how often floe answers --wait reads the answers again, how long it reads a server gone, and how
+// long one read may take.
+func SetAnswersWait(every, gone, read time.Duration) {
+	answersEvery, serverGone, answersRead = every, gone, read
 }

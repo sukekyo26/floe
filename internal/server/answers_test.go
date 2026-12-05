@@ -108,12 +108,19 @@ func TestAnswerWrites(t *testing.T) {
 }
 
 // The answers are confirmed on the page's last version alone, with none answered too; a write to an answer takes the
-// confirming away, and a version published since reads it as none. The answers tell whether agents wait for them.
+// confirming away, and a version published since reads it as none, as does the setting that has the user tell.
 func TestAnswersConfirmed(t *testing.T) {
 	t.Parallel()
 
 	e := newEnv(t)
 	e.publish(t, "q", asking, nil)
+	wait := func(on bool) {
+		t.Helper()
+		if _, err := store.New(e.root).SetSettings(store.SettingsEdit{WaitAnswers: &on}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	wait(true)
 	confirmed := func(what, want string) {
 		t.Helper()
 		if got := e.do(t, http.MethodGet, "/api/pages/q/answers", "").Body.String(); !strings.Contains(got, want) {
@@ -124,7 +131,7 @@ func TestAnswersConfirmed(t *testing.T) {
 		t.Helper()
 		return e.do(t, http.MethodPut, "/api/pages/q/confirmed", `{"version":`+version+`}`, "Origin", origin, "Content-Type", jsonType)
 	}
-	confirmed("none yet", `{"version":1,"confirmed":false,"questions":`)
+	confirmed("none yet", `{"version":1,"confirmed":false,"waitAnswers":true,"questions":`)
 	want(t, confirm("2"), http.StatusConflict, "is at version 1 now, not 2")
 	want(t, e.do(t, http.MethodPut, "/api/pages/none/confirmed", `{"version":1}`, "Origin", origin, "Content-Type", jsonType), http.StatusNotFound, "")
 	want(t, confirm("1"), http.StatusNoContent, "")
@@ -136,12 +143,10 @@ func TestAnswersConfirmed(t *testing.T) {
 	confirmed("an answer removed since", `"confirmed":false`)
 	want(t, confirm("1"), http.StatusNoContent, "")
 	e.publish(t, "q", strings.Replace(asking, "Pick one", "Pick one now", 1), nil)
-	confirmed("a version since", `{"version":2,"confirmed":false,"questions":`)
-	on := true
-	if _, err := store.New(e.root).SetSettings(store.SettingsEdit{WaitAnswers: &on}); err != nil {
-		t.Fatal(err)
-	}
-	confirmed("waiting for answers", `"confirmed":false,"waitAnswers":true,`)
+	confirmed("a version since", `{"version":2,"confirmed":false,"waitAnswers":true,"questions":`)
+	want(t, confirm("2"), http.StatusNoContent, "")
+	wait(false)
+	confirmed("the user tells", `{"version":2,"confirmed":false,"questions":`)
 }
 
 // A publish keeps the answers, stale where their words changed. Those to a question the page no longer asks are shown

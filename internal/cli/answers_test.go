@@ -1,10 +1,16 @@
 package cli_test
 
 import (
+	"net"
 	"net/http"
+	"net/http/httptest"
+	"net/http/httputil"
+	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -87,7 +93,7 @@ func TestAnswers(t *testing.T) {
 // settings have the user tell when they answered, with 4. A page removed while it waits and a settings.json it cannot
 // read are refused.
 func TestAnswersWait(t *testing.T) {
-	cli.SetAnswersWait(10*time.Millisecond, 300*time.Millisecond)
+	cli.SetAnswersWait(10*time.Millisecond, 300*time.Millisecond, 100*time.Millisecond)
 	t.Parallel()
 
 	s := servetest.Start(t, nil)
@@ -133,9 +139,38 @@ func TestAnswersWait(t *testing.T) {
 		code, out, errs := runIn(home, env, append([]string{"answers", "q"}, args...)...)
 		return ran{code, out, errs}
 	}
+	// A proxy in front of the server counts the reads of the answers, so that a write while it waits comes after its
+	// first read again
+	target, err := url.Parse(s.Base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var reads atomic.Int64
+	proxy := httptest.NewServer(&httputil.ReverseProxy{Rewrite: func(r *httputil.ProxyRequest) {
+		if strings.HasSuffix(r.In.URL.Path, "/answers") {
+			reads.Add(1)
+		}
+		r.SetURL(target)
+	}})
+	t.Cleanup(proxy.Close)
+	viaProxy := map[string]string{}
+	for k, v := range env {
+		viaProxy[k] = v
+	}
+	viaProxy["FLOE_PORT"] = strconv.Itoa(proxy.Listener.Addr().(*net.TCPAddr).Port) //nolint:forcetypeassert,errcheck // a TCP listener's
+	// later runs floe answers through the proxy, given back once it has read the answers again while it waits
 	later := func(args ...string) <-chan ran {
 		done := make(chan ran, 1)
-		go func() { done <- run(args...) }()
+		before := reads.Load()
+		go func() {
+			code, out, errs := runIn(home, viaProxy, append([]string{"answers", "q"}, args...)...)
+			done <- ran{code, out, errs}
+		}()
+		for end := time.Now().Add(10 * time.Second); reads.Load() < before+2; time.Sleep(5 * time.Millisecond) {
+			if time.Now().After(end) {
+				t.Fatal("floe answers --wait did not read the answers again")
+			}
+		}
 		return done
 	}
 	check := func(what string, got ran, code int, out, errs string) {

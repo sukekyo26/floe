@@ -135,7 +135,8 @@ func (s *Store) writeAnswers(slug string, got *answers) error {
 }
 
 // Answers returns the questions the page slug asks, of its last version, each with its answer: one of another page
-// that had the slug is none.
+// that had the slug is none. Confirmed only while agents wait for answers, as settings.json says (no when it cannot be
+// read: the settings tell why), and on that version.
 func (s *Store) Answers(slug string) (ask.Page, error) {
 	m := s.ReadMeta(slug)
 	if m == nil {
@@ -148,7 +149,10 @@ func (s *Store) Answers(slug string) (ask.Page, error) {
 	page := ask.Page{
 		Version: m.LastNumber(), Confirmed: false, WaitAnswers: false, Questions: make([]ask.Asked, 0, len(m.Questions)),
 	}
-	page.Confirmed = got != nil && got.Page == m.ID && got.Confirmed != nil && got.Confirmed.Version == page.Version
+	set, _ := s.ReadSettings() //nolint:errcheck // told by the settings
+	page.WaitAnswers = set.WaitAnswers
+	page.Confirmed = set.WaitAnswers && got != nil && got.Page == m.ID && got.Confirmed != nil &&
+		got.Confirmed.Version == page.Version
 	for _, q := range m.Questions {
 		page.Questions = append(page.Questions, ask.Asked{Question: q, Answer: answerOf(got, m, q)})
 	}
@@ -207,9 +211,13 @@ func (s *Store) Answer(slug, id string, picked []int, text string, version int) 
 }
 
 // Confirm keeps that the reader confirmed the answers of the page slug on its version version, its last (else
-// Conflict), with none answered too: the button to confirm by is shown only beside an answer.
+// Conflict), with none answered too: the button to confirm by is shown only beside an answer. A page with no version
+// drawn (a link's) asks nothing: not found, as an answer to a question it has not.
 func (s *Store) Confirm(slug string, version int) error {
 	return s.withAnswers(slug, version, func(_ *Meta, got *answers) error {
+		if version < 1 {
+			return ErrNotFound
+		}
 		got.Confirmed = &confirmed{Version: version, At: Now()}
 		return nil
 	})

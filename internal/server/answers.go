@@ -22,9 +22,8 @@ type Confirm struct {
 	Version int `json:"version"`
 }
 
-// answers answers the questions the page slug asks, those of its last version, each with its answer, and whether
-// agents wait for answers in settings.json, false when it cannot be read (the settings tell why): not found for no
-// page.
+// answers answers the questions the page slug asks, those of its last version, each with its answer, as Answers
+// does: not found for no page.
 // LIMIT: a pane open as the setting changes shows its button as before until it reads the answers again. Tell the
 // pane of the change if that comes to mislead someone.
 func (s *Server) answers(w http.ResponseWriter, r *http.Request) {
@@ -32,9 +31,6 @@ func (s *Server) answers(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		refuse(w, r, err)
 		return
-	}
-	if set, err := s.cfg.Store.ReadSettings(); err == nil {
-		got.WaitAnswers = set.WaitAnswers
 	}
 	sendJSON(w, http.StatusOK, got)
 }

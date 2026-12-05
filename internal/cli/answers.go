@@ -25,6 +25,9 @@ import (
 var (
 	answersEvery = time.Second
 	serverGone   = 30 * time.Second
+	// answersRead is how long a read while waiting may take: a server that takes the connection and answers nothing
+	// is one gone
+	answersRead = 10 * time.Second
 )
 
 // defaultAnswersWait is how long floe answers --wait waits without --timeout.
@@ -79,7 +82,7 @@ answered, the answers so far printed.`,
 			return err
 		},
 	}
-	cmd.Flags().BoolVar(&wait, "wait", false, "wait until every question not decided is answered")
+	cmd.Flags().BoolVar(&wait, "wait", false, "wait until the reader confirms the answers")
 	cmd.Flags().DurationVar(&timeout, "timeout", defaultAnswersWait, "how long --wait waits, as 90s or 10m; 0 for none")
 	return cmd
 }
@@ -140,13 +143,15 @@ func (a *app) waitAnswers(
 			return got, notYet
 		case <-time.After(answersEvery):
 		}
-		now, err := c.answers(ctx, slug)
+		read, cancel := context.WithTimeout(ctx, answersRead)
+		now, err := c.answers(read, slug)
+		cancel()
 		switch {
 		case err == nil:
 			got, silentSince = now, time.Time{}
 		case ctx.Err() != nil:
 			return got, notYet
-		case !silent(ctx, c, err):
+		case !errors.Is(err, context.DeadlineExceeded) && !silent(ctx, c, err):
 			return got, err
 		case silentSince.IsZero():
 			silentSince = time.Now()
