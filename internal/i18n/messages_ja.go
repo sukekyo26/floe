@@ -1074,7 +1074,7 @@ var messagesJA = map[string]string{
 	"ui_answer_read_failed":        "答えの読み込みに失敗しました：%s",
 	"ui_wait_answers":              "回答の待ち方",
 	"ui_wait_answers_about":        "ページの問いへの回答を、エージェントが待つかどうかです。",
-	"ui_wait_answers_more":         "切り替えは、エージェントが手引き（floe guide）を読み直した後から効きます。",
+	"ui_wait_answers_more":         "切り替えは、エージェントが手引き（floe answers guide）を読み直した後から効きます。",
 	"ui_wait_answers_wait":         "エージェントが待つ",
 	"ui_wait_answers_wait_about":   "回答の欄で答えて「確定」を押すと、待っていたエージェントが進みます。",
 	"ui_wait_answers_tell":         "ユーザーが伝える",

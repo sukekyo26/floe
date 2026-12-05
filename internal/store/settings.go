@@ -20,7 +20,7 @@ type Settings struct {
 	Theme string `json:"theme,omitzero"`
 	// TaskMode is whether floe guide gives agents its Tasks section, which has them ask the user about tasks.
 	TaskMode bool `json:"taskMode,omitzero"`
-	// WaitAnswers is whether floe guide gives agents its Wait for answers section, and floe answers --wait waits.
+	// WaitAnswers is whether floe answers guide gives agents its Wait for answers section, and floe answers --wait waits.
 	WaitAnswers bool `json:"waitAnswers,omitzero"`
 }
 

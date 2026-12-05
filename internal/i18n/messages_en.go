@@ -1086,7 +1086,7 @@ var messagesEN = map[string]string{
 	"ui_answer_read_failed":        "Failed to read the answers: %s",
 	"ui_wait_answers":              "Waiting for answers",
 	"ui_wait_answers_about":        "Whether agents wait for your answers to a page's questions.",
-	"ui_wait_answers_more":         "A change works once the agent reads its guide (floe guide) again.",
+	"ui_wait_answers_more":         "A change works once the agent reads its guide (floe answers guide) again.",
 	"ui_wait_answers_wait":         "Agents wait",
 	"ui_wait_answers_wait_about":   "Answer in the Answers pane and press Confirm, and the waiting agent goes on.",
 	"ui_wait_answers_tell":         "You tell",

@@ -28,8 +28,13 @@ const guidePath = "../../docs/agents/guide.md"
 
 const taskGuidePath = "../../docs/agents/tasks.md"
 
-// commandDocs are the docs whose commands TestGuideCommands runs, each a doc floe prints.
-var commandDocs = []string{guidePath, taskGuidePath, "../../docs/agents/themes.md", "../../docs/agents/parts.md", "../../docs/agents/templates.md", "../../docs/agents/diagrams.md", "../../docs/agents/repositories.md"}
+// commandDocs are the docs whose commands TestGuideCommands runs, each a doc floe prints, with the fewest commands a
+// whole one names: fewer is one cut short or read wrong.
+var commandDocs = map[string]int{
+	guidePath: 10, taskGuidePath: 10, "../../docs/agents/answers.md": 5, "../../docs/agents/themes.md": 10,
+	"../../docs/agents/parts.md": 10, "../../docs/agents/templates.md": 10, "../../docs/agents/diagrams.md": 10,
+	"../../docs/agents/repositories.md": 10,
+}
 
 func readGuide(t *testing.T, path string) string {
 	t.Helper()
@@ -125,10 +130,11 @@ func TestGuidesInHelp(t *testing.T) {
 	}
 }
 
-// floe guide prints guide.md as it is when the task mode is on in settings.json and agents wait for answers, without
-// its Tasks section's Ask after publishing when the task mode is off, and without Wait for answers when agents do not
-// wait: both are off when there is no settings.json, or no store can be had (HOME not absolute, no FLOE_DIR); a
-// settings.json that cannot be read, or a FLOE_DIR that cannot be used, is refused as floe theme default refuses it.
+// floe guide prints guide.md as it is when the task mode is on in settings.json, without its Tasks section's Ask after
+// publishing when it is off: off when there is no settings.json, or no store can be had (HOME not absolute, no
+// FLOE_DIR); a settings.json that cannot be read, or a FLOE_DIR that cannot be used, is refused as floe theme default
+// refuses it. floe answers guide prints answers.md without Wait for answers unless agents wait for answers, and without
+// The user tells you when they do.
 func TestGuide(t *testing.T) {
 	t.Parallel()
 
@@ -144,7 +150,7 @@ func TestGuide(t *testing.T) {
 		}
 		return string(guide)
 	}
-	off := without("Ask after publishing", "Wait for answers")
+	off := without("Ask after publishing")
 	env := guideEnv(t, t.TempDir())
 	settings := func(text string) {
 		t.Helper()
@@ -165,11 +171,21 @@ func TestGuide(t *testing.T) {
 	settings(`{"theme":"app"}`)
 	guide("off", env, off)
 	settings(`{"theme":"app","taskMode":true}`)
-	guide("the task mode on", env, without("Wait for answers"))
+	guide("the task mode on", env, whole)
+	answers := func(what, want string) {
+		t.Helper()
+		doc, err := kit.WithoutSection([]byte(readGuide(t, "../../docs/agents/answers.md")), want)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if code, out, errs := runIn(env, "answers", "guide"); code != 0 || out != string(doc) || errs != "" {
+			t.Errorf("%s: floe answers guide = %d, stderr %q, stdout without %s: %t", what, code, errs, want, out == string(doc))
+		}
+	}
+	answers("the user tells", "Wait for answers")
 	settings(`{"waitAnswers":true}`)
-	guide("waiting for answers", env, without("Ask after publishing"))
-	settings(`{"taskMode":true,"waitAnswers":true}`)
-	guide("both on", env, whole)
+	answers("waiting for answers", "The user tells you")
+	guide("waiting for answers", env, off)
 	vars := homeVars("relative")
 	guide("no store", Env{Stdout: nil, Stderr: nil, Dir: env.Dir, Getenv: func(key string) string { return vars[key] }}, off)
 	settings(`{"taskMode":1}`)
@@ -197,7 +213,7 @@ func TestGuide(t *testing.T) {
 var placeholders = map[string]string{"<template>": "report", "<part>": "note", "<kind>": "flow", "<command>": "check", "<word>": "alb", "<slug>": "db-choice", "<ID>": "#130", "<project>": "app", "<name>": "default", "<file>": "palette.css", "<look>": "rows", "<set>": "aws", "<zip>": "icons.zip", "<documents>": "docs/specs"}
 
 // readOnly are the commands a test runs as the guide writes them: they read, write nothing and ask no server.
-var readOnly = [][]string{{"guide"}, {"task", "guide"}, {"template"}, {"part", "guide"}, {"part", "list"}, {"part", "show"}, {"part", "check"}, {"diagram", "example"}, {"diagram", "guide"}, {"theme", "default"}, {"theme", "show"}, {"theme", "list"}, {"theme", "check"}, {"repository", "guide"}, {"repository", "template", "guide"}, {"repository", "part", "guide"}, {"repository", "theme", "guide"}}
+var readOnly = [][]string{{"guide"}, {"task", "guide"}, {"answers", "guide"}, {"template"}, {"part", "guide"}, {"part", "list"}, {"part", "show"}, {"part", "check"}, {"diagram", "example"}, {"diagram", "guide"}, {"theme", "default"}, {"theme", "show"}, {"theme", "list"}, {"theme", "check"}, {"repository", "guide"}, {"repository", "template", "guide"}, {"repository", "part", "guide"}, {"repository", "theme", "guide"}}
 
 // Each floe command the docs of commandDocs name, in code or as a line of an sh block, is one floe reads, its flags too;
 // those that only read run and end well (themes.md names floe's themes' files, which this keeps real).
@@ -209,10 +225,10 @@ func TestGuideCommands(t *testing.T) {
 	t.Parallel()
 
 	shLines := 0
-	for _, path := range commandDocs {
+	for path, least := range commandDocs {
 		guide := readGuide(t, path)
 		named := regexp.MustCompile("`floe ([^`]*)`").FindAllStringSubmatch(guide, -1)
-		if len(named) < 10 {
+		if len(named) < least {
 			t.Fatalf("%s: %d commands found", path, len(named))
 		}
 		check := func(command string, args []string, run bool) {
