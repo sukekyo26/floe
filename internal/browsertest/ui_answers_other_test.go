@@ -1,0 +1,68 @@
+package browsertest_test
+
+import (
+	"testing"
+
+	"github.com/chromedp/chromedp/kb"
+)
+
+// TestUIAnswersOther answers by Other, with real keys and presses. The keyboard passes Other's box on to Send, the
+// option picked kept; typing chooses Other in place of it, sent trimmed and in the box once read again. Picking an
+// option again leaves the words unsent, and Clear takes back what was not sent too. A press on Other of many goes on
+// to its box; a question of OK asks Send once words are written in place of OK, and OK again once they are gone.
+func TestUIAnswersOther(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
+	s := answersSite(t)
+	b := s.b
+	b.navigate("/a/asks/")
+	b.until("the pane's cards", "document.querySelectorAll('#answers [data-ask]').length === 3")
+	radios := "[...document.querySelectorAll('#answer-layout input')].map((e) => e.checked ? 'x' : '.').join('')"
+	send := "[...document.querySelectorAll('#answer-layout button')].find((e) => e.textContent === 'Send').disabled"
+	pressBox := func(sel string) {
+		b.until(sel, "document.querySelector("+js(sel)+") !== null")
+		r := b.rect("document.querySelector(" + js(sel) + ")")
+		b.click(r.X+r.Width/2, r.Y+r.Height/2)
+	}
+
+	pressBox("#answer-layout input")
+	b.until("One picked", radios+" === 'x..'")
+	b.pressKey(kb.Tab)
+	b.untilFocus("a Tab from the options", "answer-layout-text")
+	b.pressKey(kb.Tab)
+	if got := b.eval(radios + " + ' ' + String(" + send + ")"); got != "x.. false" {
+		t.Errorf("passing Other's box by the keys, the boxes and Send disabled are %s, want One kept and Send pressable", got)
+	}
+
+	b.fill("#answer-layout-text", "  Black\n")
+	b.until("Other chosen by typing", radios+" === '..x'")
+	b.pressIn("answer-layout", "Send")
+	b.until("layout kept", "document.querySelector('#answer-layout').dataset.answered === 'true'")
+	if got := s.answers(t); got != "layout=(Black) screens=- colors=- day=-" {
+		t.Errorf("answered by Other %s", got)
+	}
+	b.navigate("/a/asks/")
+	b.until("Other read again", radios+" === '..x' && document.getElementById('answer-layout-text').value === 'Black'")
+
+	pressBox("#answer-layout label:nth-of-type(2) input")
+	b.until("Two picked, the words kept unsent", radios+" === '.x.' && document.getElementById('answer-layout-text').value === 'Black'")
+	b.pressIn("answer-layout", "Clear")
+	b.until("the card emptied", "document.querySelector('#answer-layout').dataset.answered === 'false' && "+radios+" === '...' && document.getElementById('answer-layout-text').value === ''")
+	if got := b.eval("String(" + send + ")"); got != "true" {
+		t.Errorf("Send once cleared is disabled: %s, want true", got)
+	}
+
+	pressBox("#answer-screens-other")
+	b.untilFocus("a press on Other of many", "answer-screens-text")
+
+	b.fill("#answer-colors-text", "Wait")
+	b.pressIn("answer-colors", "Send")
+	b.until("colors kept", "document.querySelector('#answer-colors').dataset.answered === 'true'")
+	if got := s.answers(t); got != "layout=- screens=- colors=(Wait) day=-" {
+		t.Errorf("answered in place of OK %s", got)
+	}
+	b.fill("#answer-colors-text", "")
+	b.pressIn("answer-colors", "OK")
+	b.until("OK kept", "document.querySelector('#answer-colors').dataset.changed === undefined")
+	if got := s.answers(t); got != "layout=- screens=- colors= day=-" {
+		t.Errorf("answered by OK %s", got)
+	}
+}

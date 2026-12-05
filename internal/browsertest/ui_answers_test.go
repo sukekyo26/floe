@@ -157,7 +157,8 @@ func (b *browser) pressAsk(id string) {
 	b.click(box.X+r.X+r.Width/2, box.Y+r.Y+r.Height/2)
 }
 
-// answers is the answer floe answers prints to each question of asks, "-" for none, "~" before a stale one.
+// answers is the answer floe answers prints to each question of asks, "-" for none, "~" before a stale one, its text
+// in brackets after.
 func (s *site) answers(t *testing.T) string {
 	t.Helper()
 
@@ -166,6 +167,7 @@ func (s *site) answers(t *testing.T) string {
 			ID     string
 			Answer *struct {
 				Picked []string
+				Text   string
 				Stale  bool
 			}
 		}
@@ -182,6 +184,9 @@ func (s *site) answers(t *testing.T) string {
 			out = append(out, q.ID+"=~"+strings.Join(q.Answer.Picked, "+"))
 		default:
 			out = append(out, q.ID+"="+strings.Join(q.Answer.Picked, "+"))
+		}
+		if q.Answer != nil && q.Answer.Text != "" {
+			out[len(out)-1] += "(" + q.Answer.Text + ")"
 		}
 	}
 	return strings.Join(out, " ")

@@ -2,9 +2,14 @@ import type { ReactNode } from 'react';
 
 import { t } from '@/lib/t';
 
+const BOX =
+  'w-full min-w-0 rounded-small border border-line bg-panel px-3 text-body font-normal text-fg shadow-sm placeholder:text-faint';
+
 // The class of a control's own box: an input or a select
-export const TEXT =
-  'h-9 w-full min-w-0 rounded-small border border-line bg-panel px-3 text-body font-normal text-fg shadow-sm placeholder:text-faint';
+export const TEXT = `h-9 ${BOX}`;
+
+// The class of a textarea's box, as high as its rows
+export const AREA = `${BOX} resize-y py-1.5`;
 
 const HINT = 'font-normal text-faint';
 

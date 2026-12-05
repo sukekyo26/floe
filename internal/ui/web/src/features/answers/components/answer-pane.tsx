@@ -193,7 +193,7 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
               key={`${String(page?.version)}:${q.id}`}
               q={q}
               held={newer !== null}
-              onPick={(picked) => answers.pick(q.id, picked)}
+              onPick={(picked, text) => answers.pick(q.id, picked, text)}
               onClear={() => answers.clear(q.id)}
               onShow={() => {
                 // Over the page, the pane closes for the question to be seen

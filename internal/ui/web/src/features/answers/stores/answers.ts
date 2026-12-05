@@ -5,9 +5,10 @@ import { t } from '@/lib/t';
 import { createKeptSide, type KeptSide } from '@/stores/kept-side';
 import { PAGES_API } from '@/utils/page-urls';
 
-// An answer as the server keeps it: the options picked in words, none for OK
+// An answer as the server keeps it: the options picked in words, none for OK, and the words written, '' for none
 export interface Answer {
   picked: string[];
+  text: string;
   at: string;
   version: number;
   stale: boolean;
@@ -49,9 +50,9 @@ export interface Answers {
   load: (slug: string) => Promise<void>;
   // seen reads slug again when its page was served at another version than the one read
   seen: (slug: string, n: number) => Promise<void>;
-  // pick answers id with the options of indexes picked (none for OK); clear takes its answer away. Both are of the
+  // pick answers id with the options of indexes picked (none for OK) and the words written; clear takes its answer away. Both are of the
   // version read, which the server refuses (409) once the page has a newer one: that one is read, to be shown by reread
-  pick: (id: string, picked: number[]) => Promise<boolean>;
+  pick: (id: string, picked: number[], text: string) => Promise<boolean>;
   clear: (id: string) => Promise<boolean>;
   reread: () => void;
   // pane is the pane's width and whether it is open beside the page, kept in the browser (ui.md)
@@ -165,11 +166,15 @@ export function createAnswers({ client = pageClient, kept = local }: { client?: 
     seen: async (slug, n) => {
       if (state.get().page?.version !== n) await load(slug);
     },
-    pick: async (id, picked) => {
+    pick: async (id, picked, text) => {
       const version = state.get().page?.version ?? 0;
       return write(
         id,
-        { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ picked, version }) },
+        {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ picked, text, version }),
+        },
         '',
         t('ui_answer_saved'),
         (q, body) => ({ ...q, answer: JSON.parse(body) as Answer }),
