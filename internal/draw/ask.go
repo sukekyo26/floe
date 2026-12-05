@@ -207,6 +207,8 @@ func markedCards(cards, titles []any, recommend, decided string) ([]any, bool) {
 }
 
 // drawnAt is the value ready of the part options drawn at the path at, nil for none.
+// LIMIT: a walk over every options of the page for each question whose card is named, questions × options; key
+// s.options by path if a page of hundreds of both is drawn slowly.
 func (s *items) drawnAt(at []string) any {
 	for _, o := range s.options {
 		if slices.Equal(o.at, at) {
