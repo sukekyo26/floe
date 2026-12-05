@@ -88,7 +88,7 @@ func TestUISettings(t *testing.T) { //nolint:paralleltest // the browser tests s
 	b.eval("document.querySelector('[data-testid=settings-item][data-panel=mode]').click()")
 	out = append(out, b.eval("document.getElementById('task-mode').checked"))
 	b.eval("document.getElementById('task-mode').click(); document.getElementById('mode-save').click()")
-	b.until("the mode's toast", "[...document.querySelectorAll('[data-testid=toast]')].some((e) => e.textContent.includes('Turned the task mode on'))")
+	b.until("the mode's toast", "[...document.querySelectorAll('[data-testid=toast]')].some((e) => e.textContent.includes('Put pages on tasks is now on'))")
 	set, err := os.ReadFile(filepath.Join(s.Env["FLOE_DIR"], "settings.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -138,7 +138,7 @@ func TestUISettings(t *testing.T) { //nolint:paralleltest // the browser tests s
 	b.eval("window.saveThrown = 0; addEventListener('error', () => { saveThrown++; })")
 	for _, c := range []struct{ part, save, told string }{
 		{"theme", "document.getElementById('theme-choose').click()", "Changed the theme for new pages to ink"},
-		{"mode", "document.getElementById('mode-save').click()", "Turned the task mode on"},
+		{"mode", "document.getElementById('mode-save').click()", "Put pages on tasks is now on"},
 	} {
 		b.eval("document.getElementById('settings-open').click()")
 		b.until("the list's values", "document.getElementById('settings-mode-now').textContent === 'On'")
@@ -179,7 +179,7 @@ func TestUISettings(t *testing.T) { //nolint:paralleltest // the browser tests s
 	check(t, "settings", out, strings.Join([]string{
 		"true true", "false true",
 		"list / Settings / true / Close / false / true / true", "default / Off",
-		"mode / Task mode / false / Cancel / true / true / false", "settings-title",
+		"mode / Put pages on tasks / false / Cancel / true / true / false", "settings-title",
 		"list / Settings / true / Close / false / true / true", "mode",
 		"theme / Theme for new pages / false / Cancel / true / false / true", "settings-title",
 		"true",
