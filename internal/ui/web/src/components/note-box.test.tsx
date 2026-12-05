@@ -30,4 +30,32 @@ describe(NoteBox, () => {
       ),
     ).toMatch(/^<div role="alert"/);
   });
+
+  it('says a change by the triangle in its own colour, as a note, with words quoted and a button under it', () => {
+    expect.assertions(5);
+    const html = renderToString(
+      <NoteBox tone="change" quote={'one\ntwo'} action={<button type="button">Read again</button>}>
+        changed
+      </NoteBox>,
+    );
+    expect(html).toMatch(/^<div role="note" class="[^"]*bg-chg-soft/);
+    expect(html).toContain(ALERT);
+    expect(html).toMatch(
+      /changed<\/span><span class="[^"]*whitespace-pre-wrap[^"]*">one\ntwo<\/span><span[^>]*><button/,
+    );
+    const plain = renderToString(<NoteBox tone="change">changed</NoteBox>);
+    expect(plain).not.toContain('<button');
+    expect(plain.match(/<span/g)).toHaveLength(2);
+  });
+
+  it('leaves the mark out unmarked, its words first in the box', () => {
+    expect.assertions(2);
+    const html = renderToString(
+      <NoteBox tone="change" unmarked>
+        changed
+      </NoteBox>,
+    );
+    expect(html).not.toContain('<svg');
+    expect(html).toMatch(/^<div role="note" class="[^"]*"><span/);
+  });
 });

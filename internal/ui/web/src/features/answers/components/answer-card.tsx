@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
+import { NoteBox } from '@/components/note-box';
 import { CHOICE, Checkbox, Radio } from '@/components/check';
 import { AREA } from '@/components/input-block';
 import { Said } from '@/components/said';
@@ -128,11 +129,17 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
       data-changed={changed ? 'true' : undefined}
       data-stale={stale ? 'true' : undefined}
       aria-labelledby={legend}
+      aria-describedby={stale ? `answer-${q.id}-stale` : undefined}
       tabIndex={-1}
       className="scroll-mt-2 rounded-menu border border-line bg-panel p-3 transition-[border-color,box-shadow] duration-300 focus-visible:outline-2 focus-visible:outline-new data-lit:border-new data-lit:ring-2 data-lit:ring-new"
     >
-      <fieldset disabled={held} className="m-0 grid min-w-0 gap-2 border-0 p-0">
-        {/* The legend holds the pill of the answer, so that whether the question is answered is read with it */}
+      <fieldset
+        disabled={held}
+        aria-describedby={stale ? `answer-${q.id}-stale` : undefined}
+        className="m-0 grid min-w-0 gap-2 border-0 p-0"
+      >
+        {/* The legend holds the pill of the answer, so that whether the question is answered is read with it; the note of
+            an answer to the question as it was, a div after it, is read by the describedby of the card and the fieldset */}
         <legend id={legend} className="mb-1 flex w-full flex-wrap items-start gap-x-2 gap-y-1.5 p-0">
           <span className="min-w-[12em] flex-1 text-small font-bold text-fg">
             <span className="me-1 font-mono text-new">Q{q.number}</span>
@@ -143,28 +150,18 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
               <Badge tone="good">{t('ui_answer_done')}</Badge>
             </span>
           ) : null}
-          {stale ? (
-            <span
-              data-stale-note
-              className="grid w-full gap-1 rounded-small bg-chg-soft px-2.5 py-1.5 text-small text-chg"
-            >
-              <span>
-                {stale.text === ''
-                  ? stale.picked.length === 0
-                    ? t('ui_answer_stale_ok', stale.version)
-                    : t('ui_answer_stale', stale.version, stale.picked.join(' / '))
-                  : stale.picked.length === 0
-                    ? t('ui_answer_stale_text', stale.version)
-                    : t('ui_answer_stale_both', stale.version, stale.picked.join(' / '))}
-              </span>
-              {stale.text === '' ? null : (
-                <span className="max-h-[7.5em] overflow-auto border-s-2 border-chg ps-2 wrap-anywhere whitespace-pre-wrap">
-                  {stale.text}
-                </span>
-              )}
-            </span>
-          ) : null}
         </legend>
+        {stale ? (
+          <NoteBox id={`answer-${q.id}-stale`} testid="stale-note" tone="change" unmarked quote={stale.text}>
+            {stale.text === ''
+              ? stale.picked.length === 0
+                ? t('ui_answer_stale_ok', stale.version)
+                : t('ui_answer_stale', stale.version, stale.picked.join(' / '))
+              : stale.picked.length === 0
+                ? t('ui_answer_stale_text', stale.version)
+                : t('ui_answer_stale_both', stale.version, stale.picked.join(' / '))}
+          </NoteBox>
+        ) : null}
         {shownOptions.map((shown, i) => {
           const recommended = q.options[i] !== undefined && q.recommended === q.options[i];
           return (

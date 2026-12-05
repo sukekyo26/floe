@@ -175,18 +175,24 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
         </div>
         <div className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto px-4 pt-2 pb-4">
           {newer ? (
-            <div id="answers-newer" className="grid gap-2 rounded-small bg-chg-soft px-3 py-2 text-small text-chg">
-              <p className="m-0">{t('ui_answer_newer', newer.version)}</p>
-              <Button
-                id="answers-reread"
-                onClick={() => {
-                  toFocus.current = 'answers-title';
-                  answers.reread();
-                }}
-              >
-                {t('ui_answer_reread')}
-              </Button>
-            </div>
+            <NoteBox
+              id="answers-newer"
+              tone="change"
+              unmarked
+              action={
+                <Button
+                  id="answers-reread"
+                  onClick={() => {
+                    toFocus.current = 'answers-title';
+                    answers.reread();
+                  }}
+                >
+                  {t('ui_answer_reread')}
+                </Button>
+              }
+            >
+              {t('ui_answer_newer', newer.version)}
+            </NoteBox>
           ) : null}
           {questions.map((q) => (
             <AnswerCard
