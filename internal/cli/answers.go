@@ -41,8 +41,8 @@ func (a *app) answersCmd() *cobra.Command {
 		Use:   "answers <slug>",
 		Short: "Print the questions a page asks and what the reader answered, as JSON",
 		Long: `Print, as JSON, the questions of the page slug names, those of its last version, with what the
-reader answered each on the management page, writing nothing but, once it prints answers confirmed,
-that they were read, which the management page shows. A question is an item of the part
+reader answered each on the management page, writing nothing but that it read the answers it printed,
+which the Answers pane shows. A question is an item of the part
 asks that has an id; question and options are as the data file writes them. answer is null for a
 question not answered yet; picked holds the options picked, as written, none for a question answered
 by OK; text holds what the reader wrote under Other, in their own words, "" for none: the answer in

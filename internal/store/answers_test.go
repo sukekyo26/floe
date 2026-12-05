@@ -222,6 +222,37 @@ func TestReadAnswers(t *testing.T) {
 	read("changed since", "changed")
 	answer(0, 1)
 	read("changed back", "read")
+	readAt := func() string {
+		t.Helper()
+		got, err := s.Answers("q")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got.ReadAt
+	}
+	first := readAt()
+	time.Sleep(2 * time.Millisecond) // the times are of milliseconds
+	readBy(1, seen)
+	if now := readAt(); now != first {
+		t.Errorf("the same read again kept its time %s in place of the first's %s", now, first)
+	}
+	if err := s.Unanswer("q", "many", 1); err != nil {
+		t.Fatal(err)
+	}
+	answer(0, 1)
+	read("every answer taken away and given again", "read")
+	wait := func(on bool) {
+		t.Helper()
+		if _, err := s.SetSettings(store.SettingsEdit{Theme: nil, TaskMode: nil, WaitAnswers: &on}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	wait(true)
+	if err := s.Confirm("q", 1); err != nil {
+		t.Fatal(err)
+	}
+	read("read while told, then confirmed while agents wait", "")
+	wait(false)
 	_, seen = page()
 	answer(2)
 	readBy(1, seen)

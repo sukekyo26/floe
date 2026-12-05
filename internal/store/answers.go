@@ -174,10 +174,11 @@ func unwritable(a *ask.Kept) string {
 	return "what no answer holds"
 }
 
-// writeAnswers writes got as the answers of the page slug, or removes the file when it holds none and no confirming.
+// writeAnswers writes got as the answers of the page slug, or removes the file when it holds none, no confirming and
+// no read.
 func (s *Store) writeAnswers(slug string, got *answers) error {
 	file, _ := s.answersFile(slug)
-	if len(got.Answers) == 0 && got.Confirmed == nil {
+	if len(got.Answers) == 0 && got.Confirmed == nil && got.Read == nil {
 		if err := files.Remove(file); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return usererr.CannotWrite(file, err) //nolint:wrapcheck // the system's words, at the file
 		}
@@ -353,9 +354,11 @@ func (s *Store) Confirm(slug string, version int) error {
 // writes nothing, and answers no mistake: one published since takes the read away, and nothing is left to tell.
 func (s *Store) ReadBy(slug string, version int, seen string) error {
 	if !isSeen(seen) {
-		return usererr.New("answer_seen", seen)
+		return usererr.New("answer_seen")
 	}
 	err := s.withAnswers(slug, version, func(_ *Meta, got *answers) error {
+		// LIMIT: a read GET before a confirming and kept after it counts as after it, as does an older mark of two
+		// floe answers run side by side; the answers are the same, so it stays until the read carries its GET's time.
 		r, c := got.Read, got.Confirmed
 		if r == nil || r.Version != version || r.Seen != seen || c != nil && timeOf(r.At).Before(timeOf(c.At)) {
 			got.Read = &read{Version: version, At: Now(), Seen: seen}

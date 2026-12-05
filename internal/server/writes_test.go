@@ -28,6 +28,8 @@ func bodyWrites() []bodyWrite {
 		{http.MethodPost, "/api/pages/d/read", small},
 		{http.MethodPut, "/api/pages/d/theme", small},
 		{http.MethodPut, "/api/pages/d/answers/x", small},
+		{http.MethodPut, "/api/pages/d/answers-read", small},
+		{http.MethodPut, "/api/pages/d/confirmed", small},
 		{http.MethodPatch, "/api/tasks", small},
 		{http.MethodPost, "/api/rebuild", small},
 		{http.MethodPut, "/api/settings", small},
