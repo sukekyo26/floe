@@ -3,6 +3,7 @@ package store_test
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -265,7 +266,30 @@ func TestReadAnswers(t *testing.T) {
 	read("a version since", "")
 
 	file := filepath.Join(root, "q", "answers.json")
+	if _, err := s.Answer("q", "many", []int{0}, "", 2); err != nil {
+		t.Fatal(err)
+	}
+	_, seen = page()
+	readBy(2, seen)
 	b, err := os.ReadFile(file) //nolint:gosec // G304: the test's own store
+	if err != nil {
+		t.Fatal(err)
+	}
+	other := strings.Replace(string(b), `"page": "`, `"page": "x`, 1)
+	if err = os.WriteFile(file, []byte(other), 0o600); err != nil { //nolint:gosec // G703: the test's own store
+		t.Fatal(err)
+	}
+	read("the read of another page of the slug", "")
+
+	publish(t, s, dw, "e.yaml", src("Which?"), nil, store.Options{Slug: new("e")})
+	if err = s.ReadBy("e", 1, none); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = os.Stat(filepath.Join(root, "e", "answers.json")); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("a read of none, with none before it, made answers.json: %v", err)
+	}
+
+	b, err = os.ReadFile(file) //nolint:gosec // G304: the test's own store
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -220,7 +220,7 @@ func (s *Store) Answers(slug string) (ask.Page, error) {
 	page.WaitAnswers = set.WaitAnswers
 	page.Confirmed = set.WaitAnswers && got != nil && got.Page == m.ID && got.Confirmed != nil &&
 		got.Confirmed.Version == page.Version
-	page.Read = readOf(got, page)
+	page.Read = readOf(got, m.ID, page)
 	if page.Confirmed {
 		page.ConfirmedAt = got.Confirmed.At
 	}
@@ -233,12 +233,13 @@ func (s *Store) Answers(slug string) (ask.Page, error) {
 	return page, nil
 }
 
-// readOf is what the management page tells of floe answers' read of the answers of page, got holding them: "read"
-// when it read them as they are, "changed" when they changed since, "" for no read on page's version, or of none.
+// readOf is what the management page tells of floe answers' read of the answers of page, of the id id, got holding
+// them: "read" when it read them as they are, "changed" when they changed since, "" for no read of this page on its
+// version, or of none.
 // While agents wait for answers it tells of a read of the answers confirmed alone, after the confirming: one changed
 // since takes the confirming away, and the question before it tells the reader.
-func readOf(got *answers, page ask.Page) string {
-	if got == nil || got.Read == nil || got.Read.Version != page.Version || got.Read.Seen == noneSeen {
+func readOf(got *answers, id string, page ask.Page) string {
+	if got == nil || got.Page != id || got.Read == nil || got.Read.Version != page.Version || got.Read.Seen == noneSeen {
 		return ""
 	}
 	same := got.Read.Seen == page.Seen
@@ -360,6 +361,9 @@ func (s *Store) ReadBy(slug string, version int, seen string) error {
 		// LIMIT: a read GET before a confirming and kept after it counts as after it, as does an older mark of two
 		// floe answers run side by side; the answers are the same, so it stays until the read carries its GET's time.
 		r, c := got.Read, got.Confirmed
+		if r == nil && seen == noneSeen {
+			return nil // a read of none, with none before it, keeps nothing to tell
+		}
 		if r == nil || r.Version != version || r.Seen != seen || c != nil && timeOf(r.At).Before(timeOf(c.At)) {
 			got.Read = &read{Version: version, At: Now(), Seen: seen}
 		}

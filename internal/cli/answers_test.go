@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -202,7 +203,10 @@ func TestAnswersWait(t *testing.T) {
 	}
 	check := func(what string, got ran, code int, out, errs string) {
 		t.Helper()
-		if got.code != code || !strings.Contains(got.out, out) || !strings.Contains(got.errs, errs) || strings.Contains(got.out, "waitAnswers") || strings.Contains(got.out, `"answered"`) || strings.Contains(got.out, `"seen"`) {
+		// The keys the management page alone reads
+		dropped := []string{"waitAnswers", `"answered"`, `"seen"`, `"confirmedAt"`, `"readAt"`, `"read":`}
+		leaked := slices.ContainsFunc(dropped, func(k string) bool { return strings.Contains(got.out, k) })
+		if got.code != code || !strings.Contains(got.out, out) || !strings.Contains(got.errs, errs) || leaked {
 			t.Errorf("%s: floe answers = %d, %q, %q", what, got.code, got.out, got.errs)
 		}
 	}
