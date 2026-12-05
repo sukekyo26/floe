@@ -17,6 +17,7 @@ const question = (id: string, decided?: string) => ({
 });
 const page = (version: number): AnswerPage => ({
   version,
+  confirmed: false,
   questions: [question('a'), question('b', 'B'), question('c')],
 });
 

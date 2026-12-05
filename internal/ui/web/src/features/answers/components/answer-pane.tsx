@@ -6,6 +6,7 @@ import { IconButton } from '@/components/icon-button';
 import { AnswerIcon, CloseIcon } from '@/components/icons';
 import { NoteBox } from '@/components/note-box';
 import { AnswerCard } from '@/features/answers/components/answer-card';
+import { AnswerConfirm } from '@/features/answers/components/answer-confirm';
 import { clampPane, open, PANE_MIN, paneMax, type Answers } from '@/features/answers/stores/answers';
 import { useMedia } from '@/hooks/use-media';
 import { useStore } from '@/hooks/use-store';
@@ -204,6 +205,7 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
               }}
             />
           ))}
+          {page ? <AnswerConfirm page={page} held={newer !== null} onConfirm={() => answers.confirm()} /> : null}
           <NoteBox id="answers-error" tone="mistake" alert hidden={!error}>
             {error ? said : ''}
           </NoteBox>

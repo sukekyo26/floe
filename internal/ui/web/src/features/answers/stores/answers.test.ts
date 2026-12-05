@@ -24,7 +24,7 @@ const asked: Question = {
   shown: { question: 'Q?', options: ['A', 'B'] },
   answer: null,
 };
-const page = (version: number): AnswerPage => ({ version, questions: [asked] });
+const page = (version: number): AnswerPage => ({ version, confirmed: false, questions: [asked] });
 
 // A server answering the reads in turn, the last again once all are given, and every write with write
 function server(reads: (() => Promise<Response>)[], write: (init: RequestInit) => Promise<Response>): Client {
@@ -128,6 +128,41 @@ describe(createAnswers, () => {
     await a.pick('q', [], 'Black');
     expect(JSON.parse(sent)).toStrictEqual({ picked: [], text: 'Black', version: 1 });
     expect(a.state.get().page?.questions[0]?.answer).toStrictEqual(kept1);
+  });
+
+  it('confirms the answers of the version read, and an answer written or taken away since takes the confirming away', async () => {
+    expect.assertions(4);
+    testBoot();
+    const sent: string[] = [];
+    const a = createAnswers({
+      kept,
+      client: server([json(page(1))], (init) => {
+        sent.push(`${String(init.method)} ${String(init.body)}`);
+        return init.method === 'PUT' && String(init.body).includes('picked')
+          ? json({ picked: ['A'], text: '', at: 'now', version: 1, stale: false })()
+          : Promise.resolve(new Response(null, { status: 204 }));
+      }),
+    });
+    await a.load('s');
+    await a.confirm();
+    expect([sent, a.state.get().page?.confirmed, a.state.get().said]).toStrictEqual([
+      ['PUT {"version":1}'],
+      true,
+      'ui_answer_confirmed_said:undefined',
+    ]);
+    await a.pick('q', [0], '');
+    expect([a.state.get().page?.confirmed, a.state.get().said]).toStrictEqual([
+      false,
+      'ui_answer_unconfirmed_said:undefined',
+    ]);
+    await a.pick('q', [0], '');
+    expect(a.state.get().said).toBe('ui_answer_saved:undefined');
+    await a.confirm();
+    await a.clear('q');
+    expect([a.state.get().page?.confirmed, a.state.get().said]).toStrictEqual([
+      false,
+      'ui_answer_unconfirmed_said:undefined',
+    ]);
   });
 
   it('reads the newer version once a write is refused as of an older one, shown once read again', async () => {

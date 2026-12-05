@@ -3,6 +3,7 @@ import { local, session, type Kept } from '@/lib/storage';
 import { createStore, type Store } from '@/lib/store';
 import { t } from '@/lib/t';
 import { createKeptSide, type KeptSide } from '@/stores/kept-side';
+import type { MessageKey } from '@/types/messages.gen';
 import { PAGES_API } from '@/utils/page-urls';
 
 // An answer as the server keeps it: the options picked in words, none for OK, and the words written, '' for none
@@ -28,8 +29,12 @@ export interface Question {
   answer: Answer | null;
 }
 
+// The questions of a version, whether the reader confirmed their answers on it, and whether agents wait for answers,
+// which shows the button to confirm by
 export interface AnswerPage {
   version: number;
+  confirmed: boolean;
+  waitAnswers?: boolean;
   questions: Question[];
 }
 
@@ -52,8 +57,11 @@ export interface Answers {
   seen: (slug: string, n: number) => Promise<void>;
   // pick answers id with the options of indexes picked (none for OK) and the words written; clear takes its answer away. Both are of the
   // version read, which the server refuses (409) once the page has a newer one: that one is read, to be shown by reread
+  // A write to an answer takes the confirming away, as the server does
   pick: (id: string, picked: number[], text: string) => Promise<boolean>;
   clear: (id: string) => Promise<boolean>;
+  // confirm tells the agent the answers are given, on the version read, as pick and clear are
+  confirm: () => Promise<boolean>;
   reread: () => void;
   // pane is the pane's width and whether it is open beside the page, kept in the browser (ui.md)
   pane: KeptSide;
@@ -118,22 +126,22 @@ export function createAnswers({ client = pageClient, kept = local }: { client?: 
     }
   };
 
-  // write sends a write of id; after makes the question of what the server answered
+  // write sends a write to path, under the page's answers; after makes the page of what the server answered, and
+  // done its words, read out
   const write = async (
-    id: string,
+    path: string,
     init: RequestInit,
-    query: string,
-    done: string,
-    after: (q: Question, body: string) => Question,
+    failed: MessageKey,
+    after: (page: AnswerPage, body: string) => { page: AnswerPage; done: string },
   ): Promise<boolean> => {
     const { slug, page } = state.get();
     if (!page) return false;
     const asked = turn;
     let res: Response;
     try {
-      res = await client.api(`${base(slug)}/${encodeURIComponent(id)}${query}`, init);
+      res = await client.api(`${PAGES_API}/${encodeURIComponent(slug)}/${path}`, init);
     } catch (err) {
-      if (asked === turn) state.set({ ...state.get(), said: t('ui_answer_failed', messageOf(err)), error: true });
+      if (asked === turn) state.set({ ...state.get(), said: t(failed, messageOf(err)), error: true });
       return false;
     }
     if (asked !== turn) return false;
@@ -149,16 +157,26 @@ export function createAnswers({ client = pageClient, kept = local }: { client?: 
     }
     if (!res.ok) {
       const words = await res.text();
-      if (asked === turn) state.set({ ...state.get(), said: t('ui_answer_failed', words), error: true });
+      if (asked === turn) state.set({ ...state.get(), said: t(failed, words), error: true });
       return false;
     }
     const body = await res.text();
     const now = state.get();
     if (!now.page || asked !== turn) return false;
-    const questions = now.page.questions.map((q) => (q.id === id ? after(q, body) : q));
-    state.set({ ...now, page: { ...now.page, questions }, said: done, error: false });
+    const { page: written, done } = after(now.page, body);
+    state.set({ ...now, page: written, said: done, error: false });
     return true;
   };
+  // answerOf is the write of the answer to id: the confirming taken away, said in its place when there was one
+  const answerOf =
+    (id: string, answer: (body: string) => Answer | null, saved: string) => (page: AnswerPage, body: string) => ({
+      page: {
+        ...page,
+        confirmed: false,
+        questions: page.questions.map((q) => (q.id === id ? { ...q, answer: answer(body) } : q)),
+      },
+      done: page.confirmed ? t('ui_answer_unconfirmed_said') : saved,
+    });
 
   return {
     state,
@@ -169,23 +187,33 @@ export function createAnswers({ client = pageClient, kept = local }: { client?: 
     pick: async (id, picked, text) => {
       const version = state.get().page?.version ?? 0;
       return write(
-        id,
+        `answers/${encodeURIComponent(id)}`,
         {
           method: 'PUT',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ picked, text, version }),
         },
-        '',
-        t('ui_answer_saved'),
-        (q, body) => ({ ...q, answer: JSON.parse(body) as Answer }),
+        'ui_answer_failed',
+        answerOf(id, (body) => JSON.parse(body) as Answer, t('ui_answer_saved')),
       );
     },
     clear: async (id) => {
       const version = state.get().page?.version ?? 0;
-      return write(id, { method: 'DELETE' }, `?version=${String(version)}`, t('ui_answer_cleared'), (q) => ({
-        ...q,
-        answer: null,
-      }));
+      return write(
+        `answers/${encodeURIComponent(id)}?version=${String(version)}`,
+        { method: 'DELETE' },
+        'ui_answer_failed',
+        answerOf(id, () => null, t('ui_answer_cleared')),
+      );
+    },
+    confirm: async () => {
+      const version = state.get().page?.version ?? 0;
+      return write(
+        'confirmed',
+        { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ version }) },
+        'ui_answer_confirm_failed',
+        (page) => ({ page: { ...page, confirmed: true }, done: t('ui_answer_confirmed_said') }),
+      );
     },
     reread: () => {
       const now = state.get();
