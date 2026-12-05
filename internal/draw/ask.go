@@ -45,7 +45,7 @@ func (s *items) noteAsks(it schema.Item) {
 		}
 		q := ask.Question{
 			ID: text(item["id"]), Number: i + 1, Question: text(item["question"]), Options: []string{},
-			Many: item["many"] == true, Recommended: "", Decided: text(item["decided"]),
+			Many: item["many"] == true, Recommend: "", Decided: text(item["decided"]),
 			Shown: ask.Shown{Question: kit.PlainLine(text(item["question"])), Options: []string{}},
 		}
 		for _, o := range array(item["options"]) {
@@ -55,7 +55,7 @@ func (s *items) noteAsks(it schema.Item) {
 			q.Options = append(q.Options, titleOf(c))
 		}
 		if slices.Contains(q.Options, text(item["recommend"])) {
-			q.Recommended = text(item["recommend"])
+			q.Recommend = text(item["recommend"])
 		}
 		for _, o := range q.Options {
 			q.Shown.Options = append(q.Shown.Options, kit.PlainLine(o))

@@ -77,7 +77,7 @@ func waitGone(t *testing.T, port int) {
 	var out bytes.Buffer
 	_, a := newRoot(Env{Stdout: &out, Stderr: &out, Dir: dir, Getenv: func(key string) string { return vars[key] }}, &out)
 	got := ask.Page{Version: 1, Confirmed: false, WaitAnswers: false, Questions: []ask.Asked{{
-		Question: ask.Question{ID: "pick", Number: 1, Question: "Pick", Options: []string{"a", "b"}, Recommended: ""},
+		Question: ask.Question{ID: "pick", Number: 1, Question: "Pick", Options: []string{"a", "b"}, Recommend: ""},
 	}}}
 	began := time.Now()
 	_, err := a.waitAnswers(t.Context(), client{base: daemon.Base(port)}, "q", got, 0)

@@ -11,7 +11,7 @@ const question = (id: string, change: Partial<Question> = {}): Question => ({
   question: 'Which?',
   options: ['One', 'Two'],
   many: false,
-  recommended: '',
+  recommend: '',
   shown: { question: 'Which?', options: ['One', 'Two'] },
   answer: null,
   ...change,

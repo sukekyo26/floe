@@ -25,7 +25,7 @@ export interface Question {
   question: string;
   options: string[];
   many: boolean;
-  recommended: string;
+  recommend: string;
   decided?: string;
   shown: { question: string; options: string[] };
   answer: Answer | null;

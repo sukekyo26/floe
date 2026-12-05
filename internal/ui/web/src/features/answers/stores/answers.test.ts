@@ -24,7 +24,7 @@ const asked: Question = {
   question: 'Q?',
   options: ['A', 'B'],
   many: false,
-  recommended: '',
+  recommend: '',
   shown: { question: 'Q?', options: ['A', 'B'] },
   answer: null,
 };
