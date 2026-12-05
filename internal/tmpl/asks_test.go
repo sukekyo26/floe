@@ -33,25 +33,25 @@ func TestDrawAsked(t *testing.T) {
 	}
 	want := []ask.Question{
 		{
-			ID: "copy", Number: 1, Question: "Copy in **one** go?", Options: []string{"One go", "By `space`"}, Many: true, Recommended: "One go",
+			ID: "copy", Number: 1, Question: "Copy in **one** go?", Options: []string{"One go", "By `space`"}, Many: true, Recommend: "One go",
 			Decided: "",
 			Shown:   ask.Shown{Question: "Copy in one go?", Options: []string{"One go", "By space"}},
 		},
 		{
 			ID: "look", Number: 3, Question: "Look?", Options: []string{"**Tiles**", "Rows", "List"}, Many: false,
-			Recommended: "**Tiles**", Decided: "",
+			Recommend: "**Tiles**", Decided: "",
 			Shown: ask.Shown{Question: "Look?", Options: []string{"Tiles", "Rows", "List"}},
 		},
 		{
-			ID: "none", Number: 4, Question: "None?", Options: []string{"A", "B"}, Many: false, Recommended: "",
+			ID: "none", Number: 4, Question: "None?", Options: []string{"A", "B"}, Many: false, Recommend: "",
 			Decided: "", Shown: ask.Shown{Question: "None?", Options: []string{"A", "B"}},
 		},
 		{
-			ID: "one", Number: 5, Question: "One?", Options: []string{"A", "B"}, Many: false, Recommended: "B",
+			ID: "one", Number: 5, Question: "One?", Options: []string{"A", "B"}, Many: false, Recommend: "B",
 			Decided: "A", Shown: ask.Shown{Question: "One?", Options: []string{"A", "B"}},
 		},
 		{
-			ID: "day", Number: 1, Question: "Which day?", Options: []string{}, Many: false, Recommended: "",
+			ID: "day", Number: 1, Question: "Which day?", Options: []string{}, Many: false, Recommend: "",
 			Decided: "Sunday",
 			Shown:   ask.Shown{Question: "Which day?", Options: []string{}},
 		},

@@ -165,7 +165,7 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
           </NoteBox>
         ) : null}
         {shownOptions.map((shown, i) => {
-          const recommended = q.options[i] !== undefined && q.recommended === q.options[i];
+          const recommended = q.options[i] !== undefined && q.recommend === q.options[i];
           return (
             <label key={q.options[i] ?? 'ok'} className={`flex cursor-pointer items-center gap-2 ${CHOICE}`}>
               {q.many ? (
