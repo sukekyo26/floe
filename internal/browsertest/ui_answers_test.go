@@ -432,8 +432,8 @@ func never(t *testing.T, what string, happened func() bool) {
 	}
 }
 
-// TestUIAnswersConfirm confirms the answers while agents wait for them: the foot asks for an answer, then shows the
-// button, then Confirmed. An answer changed after asks first: No keeps the confirming and the card's choice, Yes writes
+// TestUIAnswersConfirm confirms the answers while agents wait for them: the head over the cards asks for an answer,
+// then shows the button, then Confirmed. An answer changed after asks first: No keeps the confirming and the card's choice, Yes writes
 // it and takes the confirming away.
 func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := answersSite(t)
@@ -456,9 +456,10 @@ func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser t
 	button := "document.getElementById('answers-confirm-button')"
 
 	b.navigate("/a/asks/")
-	b.until("the foot", "document.getElementById('answers-confirm') !== null")
-	if got := b.eval("String(" + button + " === null)"); got != "true" {
-		t.Errorf("the button shows before an answer")
+	b.until("the head", "document.getElementById('answers-confirm') !== null")
+	// Over the cards, out of what scrolls: right under the pane's title
+	if got := b.eval("const c = document.getElementById('answers-confirm'); [String(" + button + " === null), c.parentElement.id, c.previousElementSibling.contains(document.getElementById('answers-title'))].join(' ')"); got != "true answers true" {
+		t.Errorf("before an answer, the button is none, the head is in, under: %q, want true answers true", got)
 	}
 	press("#answer-layout label:nth-of-type(2)")
 	b.pressIn("answer-layout", "Send")

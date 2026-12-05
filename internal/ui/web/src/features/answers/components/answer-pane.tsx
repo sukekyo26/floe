@@ -183,6 +183,8 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
             <CloseIcon />
           </IconButton>
         </div>
+        {/* Over the cards, kept in sight as they scroll */}
+        {page ? <AnswerConfirm page={page} held={newer !== null} onConfirm={() => answers.confirm()} /> : null}
         <div className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto px-4 pt-2 pb-4">
           {newer ? (
             <NoteBox
@@ -220,7 +222,6 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
               }}
             />
           ))}
-          {page ? <AnswerConfirm page={page} held={newer !== null} onConfirm={() => answers.confirm()} /> : null}
           <NoteBox id="answers-error" tone="error" alert hidden={!error}>
             {error ? said : ''}
           </NoteBox>
@@ -228,7 +229,6 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
           <p id="answers-said" aria-live="polite" className="sr-only">
             {error ? '' : said}
           </p>
-          <p className="m-0 text-label text-muted">{t('ui_answer_foot')}</p>
         </div>
       </aside>
     </>

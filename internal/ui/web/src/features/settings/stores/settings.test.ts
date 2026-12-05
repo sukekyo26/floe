@@ -133,7 +133,7 @@ describe(createThemeWrites, () => {
     await refused.writes.saveWaitAnswers({ on: false, whileHeld: refused.whileHeld, saved: refused.saved });
     expect([refused.log.includes('saved'), texts(refused.toasts)]).toStrictEqual([
       false,
-      ['mistake ui_wait_answers_failed:no'],
+      ['error ui_wait_answers_failed:no'],
     ]);
   });
 

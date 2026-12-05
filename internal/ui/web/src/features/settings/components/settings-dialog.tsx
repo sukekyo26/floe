@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 import { Button } from '@/components/button';
 import { Dialog, DialogActions, DialogClose } from '@/components/dialog';
@@ -38,7 +38,6 @@ interface SettingsDialogProps {
 const ITEM =
   'flex min-h-18 cursor-pointer items-center gap-3.5 rounded-menu border border-line bg-frame-bg px-4 py-3.5 text-left text-fg shadow-sm hover:border-faint hover:bg-hover [&>svg]:size-4.5 [&>svg]:flex-none [&>svg]:text-muted';
 const DOT = 'grid size-9.5 flex-none place-items-center rounded-full bg-subtle [&_svg]:size-4.5';
-const WHAT = 'grid min-w-0 flex-1 gap-0.5 [&_b]:text-body [&_small]:text-small [&_small]:text-muted';
 // The list's parts: their icon, name and what they are
 const ITEMS = {
   theme: { icon: <ThemeIcon />, title: 'ui_settings_theme', about: 'ui_settings_theme_about' },
@@ -54,6 +53,33 @@ const mistaken = (now: Now): boolean =>
 
 // NowMistake is why there are no cards, or that settings.json cannot be read: one's own mistakes in the cards' place,
 // in a box that shrinks and scrolls, so that many keep the buttons in the modal
+const WHAT = 'grid min-w-0 flex-1 gap-0.5 [&_b]:text-body [&_small]:text-small [&_small]:text-muted';
+
+// Choice is a choice of the settings' parts, a box of its control and its words: its name in <b>, more in <span> and
+// <small>
+function Choice({
+  id,
+  hidden,
+  control,
+  children,
+}: {
+  readonly id?: string;
+  readonly hidden?: boolean;
+  readonly control: ReactNode;
+  readonly children: ReactNode;
+}) {
+  return (
+    <label
+      id={id}
+      hidden={hidden}
+      className="flex cursor-pointer items-start gap-3 rounded-menu border border-line bg-frame-bg px-4 py-3.5"
+    >
+      {control}
+      <span className={WHAT}>{children}</span>
+    </label>
+  );
+}
+
 function NowMistake({ now }: { readonly now: Now }) {
   switch (now.kind) {
     case 'failed':
@@ -318,49 +344,45 @@ export function SettingsDialog({
             />
           ))}
         </div>
-        {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control -- its words are the task mode's, in the spans */}
-        <label
+        <Choice
           id="settings-mode"
           hidden={!view.mode}
-          className="flex cursor-pointer items-start gap-3 rounded-menu border border-line bg-frame-bg px-4 py-3.5"
+          control={
+            <Checkbox
+              id="task-mode"
+              checked={modeOn.on}
+              onChange={(on) => {
+                setModeOn({ of: read, on });
+              }}
+              place="mt-0.5"
+            />
+          }
         >
-          <Checkbox
-            id="task-mode"
-            checked={modeOn.on}
-            onChange={(on) => {
-              setModeOn({ of: read, on });
-            }}
-            place="mt-0.5"
-          />
-          <span className={WHAT}>
-            <b>{t('ui_task_mode')}</b>
-            <span>{t('ui_task_mode_about')}</span>
-            <small>{t('ui_task_mode_more')}</small>
-          </span>
-        </label>
+          <b>{t('ui_task_mode')}</b>
+          <span>{t('ui_task_mode_about')}</span>
+          <small>{t('ui_task_mode_more')}</small>
+        </Choice>
         {/* Drawn in its part alone: its radios are not the theme cards' */}
         {view.answers ? (
           <fieldset id="settings-answers" className="m-0 grid gap-2.5 border-0 p-0">
             <legend className="sr-only">{t('ui_wait_answers')}</legend>
             {([true, false] as const).map((on) => (
-              // oxlint-disable-next-line jsx-a11y/label-has-associated-control -- its words are the choice's, in the span
-              <label
+              <Choice
                 key={String(on)}
-                className="flex cursor-pointer items-start gap-3 rounded-menu border border-line bg-frame-bg px-4 py-3.5"
+                control={
+                  <Radio
+                    name="wait-answers"
+                    value={on ? 'wait' : 'tell'}
+                    checked={waitOn.on === on}
+                    onChange={() => {
+                      setWaitOn({ of: read, on });
+                    }}
+                    place="mt-0.5"
+                  />
+                }
               >
-                <Radio
-                  name="wait-answers"
-                  value={on ? 'wait' : 'tell'}
-                  checked={waitOn.on === on}
-                  onChange={() => {
-                    setWaitOn({ of: read, on });
-                  }}
-                  place="mt-0.5"
-                />
-                <span className={WHAT}>
-                  <b>{t(on ? 'ui_wait_answers_wait' : 'ui_wait_answers_tell')}</b>
-                </span>
-              </label>
+                <b>{t(on ? 'ui_wait_answers_wait' : 'ui_wait_answers_tell')}</b>
+              </Choice>
             ))}
             <p className="m-0 text-small text-muted">{t('ui_wait_answers_more')}</p>
           </fieldset>

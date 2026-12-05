@@ -28,39 +28,26 @@ const draw = (p: AnswerPage, held = false) => {
   testBoot();
   return renderToString(<AnswerConfirm page={p} held={held} onConfirm={() => Promise.resolve(true)} />);
 };
+// shown is the words drawn, and whether the button and the pill Confirmed are
+const shown = (html: string) => [
+  /ui_answer_[a-z_]+/.exec(html)?.[0],
+  html.includes('id="answers-confirm-button"'),
+  html.includes('ui_answer_confirmed:'),
+];
 
 describe(AnswerConfirm, () => {
-  it('shows nothing unless agents wait for answers and a question is left to answer', () => {
+  it('shows nothing once no question is left to answer', () => {
     expect.assertions(1);
-    expect([
-      draw(page({ waitAnswers: false })),
-      draw(page({ questions: [question('c', { decided: 'One' })] })),
-    ]).toStrictEqual(['', '']);
+    expect(draw(page({ questions: [question('c', { decided: 'One' })] }))).toBe('');
   });
 
-  it('asks for an answer before the button, which counts the questions answered, none stale or decided', () => {
-    expect.assertions(3);
-    const none = draw(page({ questions: [question('a', { answer: { ...done, stale: true } }), question('b')] }));
-    expect([none.includes('ui_answer_confirm_none'), none.includes('answers-confirm-button')]).toStrictEqual([
-      true,
-      false,
-    ]);
-    const one = draw(page());
-    expect([one.includes('ui_answer_confirm_count:1'), one.includes('id="answers-confirm-button"')]).toStrictEqual([
-      true,
-      true,
-    ]);
+  it('says where the answers go in one line for each state, the button once an answer is given while agents wait', () => {
+    expect.assertions(5);
+    expect(shown(draw(page({ waitAnswers: false })))).toStrictEqual(['ui_answer_kept', false, false]);
+    const none = page({ questions: [question('a', { answer: { ...done, stale: true } }), question('b')] });
+    expect(shown(draw(none))).toStrictEqual(['ui_answer_confirm_none', false, false]);
+    expect(shown(draw(page()))).toStrictEqual(['ui_answer_confirm_about', true, false]);
+    expect(shown(draw(page({ confirmed: true })))).toStrictEqual(['ui_answer_confirmed_about', false, true]);
     expect(draw(page(), true)).toMatch(/<fieldset[^>]*disabled=""/);
-  });
-
-  it('shows Confirmed in place of the button once confirmed', () => {
-    expect.assertions(1);
-    const html = draw(page({ confirmed: true }));
-    expect([
-      html.includes('ui_answer_confirmed:'),
-      html.includes('ui_answer_confirmed_about'),
-      html.includes('answers-confirm-button'),
-      html.includes('data-confirmed="true"'),
-    ]).toStrictEqual([true, true, false, true]);
   });
 });

@@ -11,46 +11,38 @@ interface AnswerConfirmProps {
   readonly onConfirm: () => Promise<boolean>;
 }
 
-const WORDS = 'm-0 text-label text-muted';
-
-// AnswerConfirm is the pane's foot that tells the agent the answers are given, while agents wait for answers and a
-// question is left to answer: none before an answer, the button once one is, and Confirmed after it is pressed, till an
-// answer changes
+// AnswerConfirm is the pane's head over the cards, while a question is left to answer: where the answers go, in words
+// of one line for each state, and, while agents wait for answers, the button that tells them the answers are given
+// once one is, Confirmed after it is pressed, till an answer changes
 export function AnswerConfirm({ page, held, onConfirm }: AnswerConfirmProps) {
   const questions = open(page);
-  if (!page.waitAnswers || questions.length === 0) return null;
-  const count = answered(questions);
+  if (questions.length === 0) return null;
+  const can = page.waitAnswers === true && !page.confirmed && answered(questions) > 0;
+  const words = !page.waitAnswers
+    ? 'ui_answer_kept'
+    : page.confirmed
+      ? 'ui_answer_confirmed_about'
+      : can
+        ? 'ui_answer_confirm_about'
+        : 'ui_answer_confirm_none';
   return (
     <fieldset
       id="answers-confirm"
       disabled={held}
       data-confirmed={page.confirmed}
-      className="m-0 grid min-w-0 gap-1.5 border-0 border-t border-line p-0 pt-3"
+      className="m-0 flex min-w-0 flex-none items-center gap-3 border-0 border-b border-line px-4 pt-2 pb-3"
     >
-      {page.confirmed ? (
-        <>
-          <div className="flex">
-            <Badge tone="good">{t('ui_answer_confirmed')}</Badge>
-          </div>
-          <p className={WORDS}>{t('ui_answer_confirmed_about')}</p>
-        </>
-      ) : count === 0 ? (
-        <p className={WORDS}>{t('ui_answer_confirm_none')}</p>
-      ) : (
-        <>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-small text-fg">{t('ui_answer_confirm_count', count, questions.length)}</span>
-            <Button
-              id="answers-confirm-button"
-              kind="primary"
-              onClick={() => void pressOnce('answers:confirm', String(page.version), onConfirm)}
-            >
-              {t('ui_answer_confirm')}
-            </Button>
-          </div>
-          <p className={WORDS}>{t('ui_answer_confirm_about')}</p>
-        </>
-      )}
+      <p className="m-0 min-w-0 flex-1 text-label text-muted">{t(words)}</p>
+      {page.confirmed ? <Badge tone="good">{t('ui_answer_confirmed')}</Badge> : null}
+      {can ? (
+        <Button
+          id="answers-confirm-button"
+          kind="primary"
+          onClick={() => void pressOnce('answers:confirm', String(page.version), onConfirm)}
+        >
+          {t('ui_answer_confirm')}
+        </Button>
+      ) : null}
     </fieldset>
   );
 }
