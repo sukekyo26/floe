@@ -47,7 +47,8 @@ by OK; text holds what the reader wrote under Other, in their own words, "" for 
 place of the options, or of OK, and beside the options checked of a question with many.
 
 confirmed is whether the reader confirmed the answers on the page's last version, with the button
-the management page shows only while its settings have agents wait for answers: false otherwise.
+the management page shows once every question not decided is answered, only while its settings
+have agents wait for answers: false otherwise.
 
 With --wait, it reads the answers again each second until the reader confirms them, then prints
 them; a page with no question but those decided is printed at once. It waits only while the
@@ -99,7 +100,7 @@ func (c client) answers(ctx context.Context, slug string) (ask.Page, error) {
 
 // printAnswers prints got as floe answers does, without the words the management page shows.
 func (a *app) printAnswers(slug string, got ask.Page) error {
-	got.WaitAnswers = false
+	got.WaitAnswers, got.Answered = false, false
 	for i := range got.Questions {
 		got.Questions[i].Shown = ask.Shown{Question: "", Options: nil}
 	}

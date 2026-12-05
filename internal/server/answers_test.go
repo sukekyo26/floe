@@ -107,8 +107,9 @@ func TestAnswerWrites(t *testing.T) {
 	}
 }
 
-// The answers are confirmed on the page's last version alone, with none answered too; a write to an answer takes the
-// confirming away, and a version published since reads it as none, as does the setting that has the user tell.
+// The answers are confirmed on the page's last version alone, once every question left to answer has an answer to it
+// as it is, which the answers tell; a write to an answer takes the confirming away, and a version published since
+// reads it as none, as does the setting that has the user tell.
 func TestAnswersConfirmed(t *testing.T) {
 	t.Parallel()
 
@@ -131,22 +132,36 @@ func TestAnswersConfirmed(t *testing.T) {
 		t.Helper()
 		return e.do(t, http.MethodPut, "/api/pages/q/confirmed", `{"version":`+version+`}`, "Origin", origin, "Content-Type", jsonType)
 	}
+	answer := func(version string, ids ...string) {
+		t.Helper()
+		for _, id := range ids {
+			body := map[string]string{"one": `{"picked":[0],"version":` + version + `}`, "ok": `{"picked":[],"version":` + version + `}`, "many": `{"picked":[1],"version":` + version + `}`}[id]
+			want(t, e.write(t, http.MethodPut, "/api/pages/q/answers/"+id, json.RawMessage(body)), http.StatusOK, "picked")
+		}
+	}
 	confirmed("none yet", `{"version":1,"confirmed":false,"waitAnswers":true,"questions":`)
 	want(t, confirm("2"), http.StatusConflict, "is at version 1 now, not 2")
 	want(t, e.do(t, http.MethodPut, "/api/pages/none/confirmed", `{"version":1}`, "Origin", origin, "Content-Type", jsonType), http.StatusNotFound, "")
+	answer("1", "one", "ok")
+	want(t, confirm("1"), http.StatusBadRequest, `question "many" has no answer to it as it is`)
+	confirmed("one left", `"confirmed":false,"waitAnswers":true,"questions":`)
+	answer("1", "many")
+	confirmed("every one answered", `"confirmed":false,"waitAnswers":true,"answered":true,`)
 	want(t, confirm("1"), http.StatusNoContent, "")
-	confirmed("none answered", `"confirmed":true`)
-	want(t, e.write(t, http.MethodPut, "/api/pages/q/answers/one", json.RawMessage(`{"picked":[0],"version":1}`)), http.StatusOK, "picked")
+	confirmed("confirmed", `"confirmed":true,"waitAnswers":true,"answered":true,`)
+	answer("1", "one")
 	confirmed("an answer since", `"confirmed":false`)
 	want(t, confirm("1"), http.StatusNoContent, "")
 	want(t, e.do(t, http.MethodDelete, "/api/pages/q/answers/one?version=1", "", "Origin", origin), http.StatusNoContent, "")
-	confirmed("an answer removed since", `"confirmed":false`)
+	confirmed("an answer removed since", `"confirmed":false,"waitAnswers":true,"questions":`)
+	answer("1", "one")
 	want(t, confirm("1"), http.StatusNoContent, "")
 	e.publish(t, "q", strings.Replace(asking, "Pick one", "Pick one now", 1), nil)
-	confirmed("a version since", `{"version":2,"confirmed":false,"waitAnswers":true,"questions":`)
+	confirmed("a version since, an answer stale", `{"version":2,"confirmed":false,"waitAnswers":true,"questions":`)
+	answer("2", "one")
 	want(t, confirm("2"), http.StatusNoContent, "")
 	wait(false)
-	confirmed("the user tells", `{"version":2,"confirmed":false,"questions":`)
+	confirmed("the user tells", `{"version":2,"confirmed":false,"answered":true,"questions":`)
 }
 
 // A publish keeps the answers, stale where their words changed. Those to a question the page no longer asks are shown

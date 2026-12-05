@@ -147,8 +147,11 @@ func (s *Store) Answers(slug string) (ask.Page, error) {
 		return ask.Page{}, err
 	}
 	page := ask.Page{
-		Version: m.LastNumber(), Confirmed: false, WaitAnswers: false, Questions: make([]ask.Asked, 0, len(m.Questions)),
+		Version: m.LastNumber(), Confirmed: false, WaitAnswers: false, Answered: false,
+		Questions: make([]ask.Asked, 0, len(m.Questions)),
 	}
+	left, open := unanswered(got, m)
+	page.Answered = open && left == ""
 	set, _ := s.ReadSettings() //nolint:errcheck // told by the settings
 	page.WaitAnswers = set.WaitAnswers
 	page.Confirmed = set.WaitAnswers && got != nil && got.Page == m.ID && got.Confirmed != nil &&
@@ -157,6 +160,22 @@ func (s *Store) Answers(slug string) (ask.Page, error) {
 		page.Questions = append(page.Questions, ask.Asked{Question: q, Answer: answerOf(got, m, q)})
 	}
 	return page, nil
+}
+
+// unanswered is the first question of the page m left to answer (not decided) that got holds no answer to as it is
+// (none, or stale), "" for none; open is whether m has a question left to answer.
+func unanswered(got *answers, m *Meta) (string, bool) {
+	open := false
+	for _, q := range m.Questions {
+		if q.Decided != "" {
+			continue
+		}
+		open = true
+		if a := answerOf(got, m, q); a == nil || a.Stale {
+			return q.ID, true
+		}
+	}
+	return "", open
 }
 
 // answerOf is the answer got holds to q of the page m, nil for none.
@@ -211,12 +230,17 @@ func (s *Store) Answer(slug, id string, picked []int, text string, version int) 
 }
 
 // Confirm keeps that the reader confirmed the answers of the page slug on its version version, its last (else
-// Conflict), with none answered too: the button to confirm by is shown only beside an answer. A page with no version
-// drawn (a link's) asks nothing: not found, as an answer to a question it has not.
+// Conflict), once every question left to answer has an answer to it as it is (else refused), as Answers tells it. A
+// page with no question left to answer (a link's among them) has nothing to confirm: not found, as an answer to a
+// question it has not.
 func (s *Store) Confirm(slug string, version int) error {
-	return s.withAnswers(slug, version, func(_ *Meta, got *answers) error {
-		if version < 1 {
+	return s.withAnswers(slug, version, func(m *Meta, got *answers) error {
+		left, open := unanswered(got, m)
+		if !open {
 			return ErrNotFound
+		}
+		if left != "" {
+			return usererr.New("answer_unanswered", left)
 		}
 		got.Confirmed = &confirmed{Version: version, At: Now()}
 		return nil

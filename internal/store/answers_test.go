@@ -2,17 +2,20 @@ package store_test
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
 
 	floepublish "floe/internal/publish"
 	"floe/internal/store"
+	"floe/internal/usererr"
 )
 
-// The reader's confirming holds on the version it was given on, while agents wait for answers: an answer written or
-// taken away takes it away, and so does a version published since, not a publish of the same; with the setting off it
-// reads as none. A page with no version drawn, a link's, has nothing to confirm, and keeps reading.
+// The reader's confirming holds on the version it was given on, while agents wait for answers, and is taken only once
+// every question left to answer has an answer to it as it is: an answer written or taken away takes it away, and so
+// does a version published since, not a publish of the same; with the setting off it reads as none. A page with no
+// question left to answer, a link's, has nothing to confirm, and keeps reading.
 func TestConfirm(t *testing.T) {
 	t.Parallel()
 
@@ -20,7 +23,8 @@ func TestConfirm(t *testing.T) {
 	dw := floeDrawing(t)
 	src := func(q string) string {
 		return "lang: en\ntemplate: report\ntitle: T\nsections:\n  - parts:\n      - asks:\n" +
-			"          - {id: pick, question: " + q + ", options: [a, b]}\n"
+			"          - {id: pick, question: " + q + ", options: [a, b]}\n" +
+			"          - {id: day, question: Which day?, decided: Sunday}\n"
 	}
 	wait := func(on bool) {
 		t.Helper()
@@ -28,50 +32,64 @@ func TestConfirm(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	confirmed := func(what string, want bool) {
+	// read says whether the answers are answered and confirmed, as Answers tells
+	read := func(what, want string) {
 		t.Helper()
 		got, err := s.Answers("q")
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got.Confirmed != want {
-			t.Errorf("%s: confirmed %t, want %t", what, got.Confirmed, want)
+		if now := fmt.Sprintf("answered %t, confirmed %t", got.Answered, got.Confirmed); now != want {
+			t.Errorf("%s: %s, want %s", what, now, want)
 		}
 	}
-	confirm := func() {
+	confirm := func(version int) string {
 		t.Helper()
-		got, err := s.Answers("q")
-		if err != nil {
+		if err := s.Confirm("q", version); err != nil {
+			if e, ok := errors.AsType[*usererr.Error](err); ok {
+				return e.Key
+			}
 			t.Fatal(err)
 		}
-		if err = s.Confirm("q", got.Version); err != nil {
+		return "confirmed"
+	}
+	answer := func() {
+		t.Helper()
+		if _, err := s.Answer("q", "pick", []int{0}, "", 1); err != nil {
 			t.Fatal(err)
 		}
 	}
 
 	wait(true)
 	publish(t, s, dw, "q.yaml", src("Pick?"), nil, store.Options{Slug: new("q")})
-	confirmed("none yet", false)
-	confirm()
-	confirmed("confirmed", true)
-	wait(false)
-	confirmed("the setting off", false)
-	wait(true)
-	confirmed("the setting on again", true)
-	if _, err := s.Answer("q", "pick", []int{0}, "", 1); err != nil {
-		t.Fatal(err)
+	read("none yet", "answered false, confirmed false")
+	if got := confirm(1); got != "answer_unanswered" {
+		t.Errorf("confirmed with no answer: %s", got)
 	}
-	confirmed("an answer written", false)
-	confirm()
+	answer()
+	read("answered", "answered true, confirmed false")
+	confirm(1)
+	read("confirmed", "answered true, confirmed true")
+	wait(false)
+	read("the setting off", "answered true, confirmed false")
+	wait(true)
+	read("the setting on again", "answered true, confirmed true")
+	answer()
+	read("an answer written", "answered true, confirmed false")
+	confirm(1)
 	if err := s.Unanswer("q", "pick", 1); err != nil {
 		t.Fatal(err)
 	}
-	confirmed("an answer taken away", false)
-	confirm()
+	read("an answer taken away", "answered false, confirmed false")
+	answer()
+	confirm(1)
 	publish(t, s, dw, "q.yaml", src("Pick?"), nil, store.Options{Slug: new("q")})
-	confirmed("published the same", true)
+	read("published the same", "answered true, confirmed true")
 	publish(t, s, dw, "q.yaml", src("Pick one?"), nil, store.Options{Slug: new("q")})
-	confirmed("a version since", false)
+	read("a version since, the answer stale", "answered false, confirmed false")
+	if got := confirm(2); got != "answer_unanswered" {
+		t.Errorf("confirmed with a stale answer: %s", got)
+	}
 
 	home := filepath.Dir(root)
 	dir := filepath.Join(home, "proj")
