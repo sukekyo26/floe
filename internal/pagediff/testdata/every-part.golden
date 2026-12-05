@@ -267,21 +267,21 @@
   [li] Done: Export
   [li] Import
   [li] Done: Count the pages
-  [div] Q Copy in one go?
+  [div] Q1 Copy in one go?
   [li] One go Recommended
   [li] By space, with sync --space
   [p] Two days of read-only
   [p] Who decides: The platform team
-  [div] Q Keep the old host?
+  [div] Q2 Keep the old host?
   [div] Answered
   [li] A month Decided
   [li] For good
-  [div] Q Who writes the notice?
-  [div] Q Which day?
+  [div] Q3 Who writes the notice?
+  [div] Q4 Which day?
   [div] Answered
   [p] Decision: Sunday
   [p] Recommended: A Saturday
-  [div] Q Which way to copy?
+  [div] Q5 Which way to copy?
   [div] Answered
   [div] All at once Recommended
   [p] Two days of read-only.
@@ -308,7 +308,7 @@
   [pre] wiki import old.zip --date-format legacy
   [dt] Ctrl + I
   [dd] Import again
-  [div] Q Keep the old dates?
+  [div] Q6 Keep the old dates?
   [li] As they are
   [li] Converted Recommended
   [p] 1 Pass 0 Fail 0 Not checked

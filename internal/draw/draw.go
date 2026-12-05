@@ -79,7 +79,7 @@ func Page(
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	inPageOrder(tree, questions)
+	numberAsks(tree, questions)
 	withStyles(tree, sheets)
 	withHeadingIDs(tree)
 	if cut {

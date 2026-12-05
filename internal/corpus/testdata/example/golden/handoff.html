@@ -271,14 +271,12 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 <style>
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="asks"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-/* One question to a row, its letter a word of the page's language and its number the counter's, which reads out. The
+/* One question to a row, its letter a word of the page's language and its number the page's, written by floe. The
    option recommended has a pill alone; a question decided has a pill Answered at its right, and its option decided a
    ring in its tone and a pill in words, the others quiet, a ring alone telling nothing without colour.
    LIMIT: words.yaml keeps Q in Japanese too, on purpose, and a screen reader reads the letter as it is */
-:scope { grid-template-columns: minmax(0, 1fr); counter-reset: floe-asks; }
-:scope > .card { counter-increment: floe-asks; }
+:scope { grid-template-columns: minmax(0, 1fr); }
 :scope .no { font-family: var(--mono); color: var(--accent); }
-:scope .no::after { content: counter(floe-asks); content: counter(floe-asks) / counter(floe-asks); }
 :scope .head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--floe-room); }
 :scope .head > .title { min-width: 0; }
 :scope .answered { flex: none; }
@@ -555,9 +553,9 @@ main > section { display: grid; gap: var(--floe-room); }
 <main class="floe-column">
 <section class="asks"><h2 id="asks">To decide</h2>
 <ul data-floe-part="asks">
-<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q</span> When to stop production for the upgrade, about 30 minutes?</div></div><ul class="choices"><li><span>Saturday night</span><span data-floe-tone="accent" data-floe-part="cell">Recommended</span></li><li><span>A weekday night</span></li></ul><p>Sales operations do not enter orders on Saturday nights</p><p>Who decides: Aya Sato</p></li>
-<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q</span> How long to keep the backup taken just before the production upgrade?</div></div><p>Who decides: Daichi Ito</p></li>
-<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q</span> Go from 14 straight to 16, or through 15?</div><span class="answered" data-floe-part="cell" data-floe-tone="good">Answered</span></div><ul class="choices"><li data-floe-tone="good" class="marked"><span>Straight to 16</span><span data-floe-tone="good" data-floe-part="cell">Decided</span></li><li class="other"><span>Through 15</span></li></ul></li>
+<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q1</span> When to stop production for the upgrade, about 30 minutes?</div></div><ul class="choices"><li><span>Saturday night</span><span data-floe-tone="accent" data-floe-part="cell">Recommended</span></li><li><span>A weekday night</span></li></ul><p>Sales operations do not enter orders on Saturday nights</p><p>Who decides: Aya Sato</p></li>
+<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q2</span> How long to keep the backup taken just before the production upgrade?</div></div><p>Who decides: Daichi Ito</p></li>
+<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q3</span> Go from 14 straight to 16, or through 15?</div><span class="answered" data-floe-part="cell" data-floe-tone="good">Answered</span></div><ul class="choices"><li data-floe-tone="good" class="marked"><span>Straight to 16</span><span data-floe-tone="good" data-floe-part="cell">Decided</span></li><li class="other"><span>Through 15</span></li></ul></li>
 </ul>
 </section>
 <div class="board">
