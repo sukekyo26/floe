@@ -22,7 +22,7 @@ const (
 	exitOK    = 0
 	exitFail  = 1
 	exitUsage = 2
-	// floe answers --wait ended before the user confirmed the answers: past --timeout, or the answer wait mode is turned off
+	// floe answers --wait ended before the user confirmed the answers: past --timeout, or the answer wait mode is off
 	exitNotYet     = 3
 	exitNotWaiting = 4
 )
