@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "asks",
-  "description": "What the reader is asked to decide, numbered Q1, Q2 and on: each a question, its options, the one recommended and why, who is to decide, and what was decided once it is. For the options of one decision with their pros and cons, write options; for the record of a decision with its reasons, decision",
+  "description": "What the reader is asked to decide, numbered Q1, Q2 and on through the page: each a question, its options, the one recommended and why, who is to decide, and what was decided once it is. For the options of one decision with their pros and cons, write options; for the record of a decision with its reasons, decision",
   "type": "array",
   "minItems": 1,
   "items": {

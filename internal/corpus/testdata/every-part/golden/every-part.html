@@ -333,14 +333,12 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 <style>
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="asks"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-/* One question to a row, its letter a word of the page's language and its number the counter's, which reads out. The
+/* One question to a row, its letter a word of the page's language and its number the page's, written by floe. The
    option recommended has a pill alone; a question decided has a pill Answered at its right, and its option decided a
    ring in its tone and a pill in words, the others quiet, a ring alone telling nothing without colour.
    LIMIT: words.yaml keeps Q in Japanese too, on purpose, and a screen reader reads the letter as it is */
-:scope { grid-template-columns: minmax(0, 1fr); counter-reset: floe-asks; }
-:scope > .card { counter-increment: floe-asks; }
+:scope { grid-template-columns: minmax(0, 1fr); }
 :scope .no { font-family: var(--mono); color: var(--accent); }
-:scope .no::after { content: counter(floe-asks); content: counter(floe-asks) / counter(floe-asks); }
 :scope .head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--floe-room); }
 :scope .head > .title { min-width: 0; }
 :scope .answered { flex: none; }
@@ -380,14 +378,12 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 <style>
 @layer floe.parts.depth2 {
 @scope ([data-floe-part="asks"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-/* One question to a row, its letter a word of the page's language and its number the counter's, which reads out. The
+/* One question to a row, its letter a word of the page's language and its number the page's, written by floe. The
    option recommended has a pill alone; a question decided has a pill Answered at its right, and its option decided a
    ring in its tone and a pill in words, the others quiet, a ring alone telling nothing without colour.
    LIMIT: words.yaml keeps Q in Japanese too, on purpose, and a screen reader reads the letter as it is */
-:scope { grid-template-columns: minmax(0, 1fr); counter-reset: floe-asks; }
-:scope > .card { counter-increment: floe-asks; }
+:scope { grid-template-columns: minmax(0, 1fr); }
 :scope .no { font-family: var(--mono); color: var(--accent); }
-:scope .no::after { content: counter(floe-asks); content: counter(floe-asks) / counter(floe-asks); }
 :scope .head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--floe-room); }
 :scope .head > .title { min-width: 0; }
 :scope .answered { flex: none; }
@@ -4899,11 +4895,11 @@ main > .body, .body > .sections { display: grid; gap: 2.5rem; grid-template-colu
 <li class="done"><span><span class="floe-hidden">Done: </span>Count the pages</span></li>
 </ul></div></details>
 <ul data-floe-part="asks">
-<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q</span> Copy in one go?</div></div><ul class="choices"><li><span>One go</span><span data-floe-tone="accent" data-floe-part="cell">Recommended</span></li><li><span>By space, with <code>sync --space</code></span></li></ul><p>Two days of read-only</p><p>Who decides: The platform team</p></li>
-<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q</span> Keep the old host?</div><span class="answered" data-floe-part="cell" data-floe-tone="good">Answered</span></div><ul class="choices"><li data-floe-tone="good" class="marked"><span>A month</span><span data-floe-tone="good" data-floe-part="cell">Decided</span></li><li class="other"><span>For good</span></li></ul></li>
-<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q</span> Who writes the notice?</div></div></li>
-<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q</span> Which day?</div><span class="answered" data-floe-part="cell" data-floe-tone="good">Answered</span></div><p class="line"><b>Decision:</b> Sunday</p><p class="line"><b>Recommended:</b> A Saturday</p></li>
-<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q</span> Which way to copy?</div><span class="answered" data-floe-part="cell" data-floe-tone="good">Answered</span></div><div class="cards"><div class="numbered" data-floe-part="options">
+<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q1</span> Copy in one go?</div></div><ul class="choices"><li><span>One go</span><span data-floe-tone="accent" data-floe-part="cell">Recommended</span></li><li><span>By space, with <code>sync --space</code></span></li></ul><p>Two days of read-only</p><p>Who decides: The platform team</p></li>
+<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q2</span> Keep the old host?</div><span class="answered" data-floe-part="cell" data-floe-tone="good">Answered</span></div><ul class="choices"><li data-floe-tone="good" class="marked"><span>A month</span><span data-floe-tone="good" data-floe-part="cell">Decided</span></li><li class="other"><span>For good</span></li></ul></li>
+<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q3</span> Who writes the notice?</div></div></li>
+<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q4</span> Which day?</div><span class="answered" data-floe-part="cell" data-floe-tone="good">Answered</span></div><p class="line"><b>Decision:</b> Sunday</p><p class="line"><b>Recommended:</b> A Saturday</p></li>
+<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q5</span> Which way to copy?</div><span class="answered" data-floe-part="cell" data-floe-tone="good">Answered</span></div><div class="cards"><div class="numbered" data-floe-part="options">
 <div class="card option other recommend" data-floe-look="panel"><div class="title">All at once <span data-floe-part="cell" data-floe-tone="accent">Recommended</span></div><div class="body"><div data-floe-text=""><p>Two days of read-only.</p></div><ul class="points" data-floe-look="marked"><li class="pro"><span><span class="floe-hidden">Pro: </span>One cut-over</span></li></ul></div></div>
 <div class="card option decided" data-floe-tone="good" data-floe-look="panel"><div class="title">By space <span data-floe-part="cell" data-floe-tone="good">Decided</span></div><div class="parts"><div data-floe-part="stack"><figure data-floe-part="code"><figcaption><span class="lang">sh</span></figcaption><pre><code class="lines"><span data-floe-copy="">sync --space docs</span></code></pre><script>(function copyButton(words) {
   const part = document.currentScript.closest('[data-floe-part]');
@@ -5047,7 +5043,7 @@ main > .body, .body > .sections { display: grid; gap: 2.5rem; grid-template-colu
 })({"copied":"Copied","copy":"Copy","failed":"Could not copy"});</script></figure><dl data-floe-part="keys">
 <div><dt><kbd>Ctrl</kbd><span>+</span><kbd>I</kbd></dt><dd>Import again</dd></div>
 </dl><ul data-floe-part="asks">
-<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q</span> Keep the old dates?</div></div><ul class="choices"><li><span>As they are</span></li><li><span>Converted</span><span data-floe-tone="accent" data-floe-part="cell">Recommended</span></li></ul></li>
+<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q6</span> Keep the old dates?</div></div><ul class="choices"><li><span>As they are</span></li><li><span>Converted</span><span data-floe-tone="accent" data-floe-part="cell">Recommended</span></li></ul></li>
 </ul><div data-floe-part="checks">
 <p class="total"><span data-floe-tone="good"><b>1</b> Pass</span> <span data-floe-tone="bad"><b>0</b> Fail</span> <span data-floe-tone="muted"><b>0</b> Not checked</span></p>
 <ul role="list">

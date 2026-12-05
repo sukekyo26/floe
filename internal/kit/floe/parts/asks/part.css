@@ -1,11 +1,9 @@
-/* One question to a row, its letter a word of the page's language and its number the counter's, which reads out. The
+/* One question to a row, its letter a word of the page's language and its number the page's, written by floe. The
    option recommended has a pill alone; a question decided has a pill Answered at its right, and its option decided a
    ring in its tone and a pill in words, the others quiet, a ring alone telling nothing without colour.
    LIMIT: words.yaml keeps Q in Japanese too, on purpose, and a screen reader reads the letter as it is */
-:scope { grid-template-columns: minmax(0, 1fr); counter-reset: floe-asks; }
-:scope > .card { counter-increment: floe-asks; }
+:scope { grid-template-columns: minmax(0, 1fr); }
 :scope .no { font-family: var(--mono); color: var(--accent); }
-:scope .no::after { content: counter(floe-asks); content: counter(floe-asks) / counter(floe-asks); }
 :scope .head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--floe-room); }
 :scope .head > .title { min-width: 0; }
 :scope .answered { flex: none; }
