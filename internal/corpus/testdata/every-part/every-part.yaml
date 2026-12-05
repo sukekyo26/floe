@@ -305,13 +305,14 @@ sections:
           - question: Which way to copy?
             cards:
               - title: All at once
-                recommend: true
                 text: Two days of read-only.
                 pros: [One cut-over]
               - title: By space
                 parts:
                   - code: { lang: sh, text: sync --space docs }
                 cons: [A week of two hosts]
+            recommend: All at once
+            decided: By space
       - checks:
           - title: Do names in Japanese go through?
             result: ok

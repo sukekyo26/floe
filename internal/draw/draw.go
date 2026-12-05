@@ -233,8 +233,9 @@ func (s *items) pageMistakes(t *kit.Template, err error) error {
 // s to check in the page drawn, an image as the data URI of the file it names, read by s.
 func drawItem(k *kit.Kit, d *doc.Data, it schema.Item, ready any, s *items) (any, error) {
 	if it.Part != "" {
-		if it.Part == askPart {
-			s.noteAsks(it)
+		var err error
+		if ready, err = s.noteParts(k, d, it, ready); err != nil {
+			return nil, err
 		}
 		if text, ok := it.Value.(string); ok && it.Part == kit.TextPart {
 			if line := kit.Fenced(text); line > 0 {

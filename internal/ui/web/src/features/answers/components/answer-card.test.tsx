@@ -11,7 +11,7 @@ const question = (change: Partial<Question> = {}): Question => ({
   question: 'Which?',
   options: ['One', 'Two'],
   many: false,
-  recommended: [],
+  recommended: '',
   shown: { question: 'Which?', options: ['One', 'Two'] },
   answer: null,
   ...change,
@@ -94,9 +94,10 @@ describe(AnswerCard, () => {
     expect(both).toMatch(/<textarea[^>]*><\/textarea>/);
   });
 
-  it('marks the options recommended', () => {
+  it('marks the option recommended, not one holding its words', () => {
     expect.assertions(1);
-    expect(card(question({ recommended: ['Two'] })).match(/ui_answer_recommended/g)).toHaveLength(1);
+    const q = question({ options: ['One', 'One more'], shown: { question: 'Which?', options: ['One', 'One more'] } });
+    expect(card({ ...q, recommended: 'One more' }).match(/ui_answer_recommended/g)).toHaveLength(1);
   });
 });
 
