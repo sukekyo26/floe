@@ -31,7 +31,7 @@ sections:
           file: run.sh
           start: 98
           mark: [99, 100]
-          text: "short\nfloe render --out-dir internal/kit/floe/parts/findings/testdata/golden/with/a/very/long/path/that/never/ends/at/all/and/goes/on/and/on --check\nmid\nlast\n"
+          text: "short\nfloe render --out-dir internal/kit/floe/parts/findings/testdata/golden/with/a/very/long/path/that/never/ends/at/all/and/goes/on/and/on/and/on/and/on/and/on/and/on/and/on/and/on/and/on/and/on/and/on/and/on/and/on/and/on/and/on/and/on --check\nmid\nlast\n"
       - code: { start: 100, text: "a\n\tb\n\t\tc\n" }
       - code:
           title: 誤りの応答を返す所で、利用者に見せてはいけない内部の情報が混ざらないことを確かめる所（直す前の形）
@@ -40,16 +40,18 @@ sections:
           mark: [1, 99]
           text: let a = 1
       - code: { file: main.go, text: "plain\n" }
+      - code: { start: 9, text: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQSflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV\nb\n" }
 `
 
 // codeWritten are the texts of codePage's code, each as the button copies it.
 var codeWritten = []string{
 	"func Login() {\n\tuser := find()\n\tif user == nil {\n\t\thttp.Error()\n\t}\n\n}\n",
 	"if err != nil {\n\treturn err\n}\n",
-	"short\nfloe render --out-dir internal/kit/floe/parts/findings/testdata/golden/with/a/very/long/path/that/never/ends/at/all/and/goes/on/and/on --check\nmid\nlast\n",
+	"short\nfloe render --out-dir internal/kit/floe/parts/findings/testdata/golden/with/a/very/long/path/that/never/ends/at/all/and/goes/on/and/on/and/on/and/on/and/on/and/on/and/on/and/on/and/on/and/on/and/on/and/on/and/on/and/on/and/on/and/on --check\nmid\nlast\n",
 	"a\n\tb\n\t\tc\n",
 	"let a = 1\n",
 	"plain\n",
+	"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQSflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV\nb\n",
 }
 
 // codeHelpers read what code draws: its lines, where the text of a line starts, one character's width, and its rows.
@@ -93,7 +95,7 @@ const measureCode = `(() => {` + codeHelpers + `
   if (Math.abs(steps[0] - 4) > 0.1 || Math.abs(steps[1] - 8) > 0.1) out.add('tabs of ' + steps.map((n) => n.toFixed(2)).join(' ') + ' characters');
   const markedOf = (p) => [...p.querySelectorAll('.mark')].map((e) => e.textContent);
   const marks = JSON.stringify(parts.map(markedOf));
-  if (marks !== JSON.stringify([['\t\thttp.Error()\n'], ['\treturn err\n', '}\n'], [lines(parts[2])[1].textContent, 'mid\n'], [], ['let a = 1'], []])) out.add('marks ' + marks);
+  if (marks !== JSON.stringify([['\t\thttp.Error()\n'], ['\treturn err\n', '}\n'], [lines(parts[2])[1].textContent, 'mid\n'], [], ['let a = 1'], [], []])) out.add('marks ' + marks);
   for (const e of document.querySelectorAll('[data-floe-part=code] .mark')) {
     const s = getComputedStyle(e);
     if (s.borderLeftStyle !== 'solid' || parseFloat(s.borderLeftWidth) !== 3) out.add('a marked line with no line at its side');
@@ -101,7 +103,7 @@ const measureCode = `(() => {` + codeHelpers + `
   }
   for (const i of [1, 4, 5]) if (getComputedStyle(lines(parts[i])[0], '::before').content !== 'none') out.add(i + ' numbers its lines with no start');
   const counts = parts.map((p) => getComputedStyle(p.querySelector('code')).counterReset).join();
-  if (counts !== 'line 11,none,line 97,line 99,none,none') out.add('counts from ' + counts);
+  if (counts !== 'line 11,none,line 97,line 99,none,none,line 8') out.add('counts from ' + counts);
   for (const t of document.querySelectorAll('[data-floe-part=code] .title')) if (t.tagName !== 'SPAN' || !t.closest('figcaption')) out.add('a title as ' + t.tagName + ' under ' + t.parentElement.tagName);
   for (const c of document.querySelectorAll('[data-floe-part=code] figcaption')) {
     const box = c.getBoundingClientRect();
@@ -110,11 +112,12 @@ const measureCode = `(() => {` + codeHelpers + `
   return [...out].join('\n');
 })()`
 
-// measureCodePaper tells, drawn for print, that a long line folds right of its number, its ground on all of it.
-const measureCodePaper = `(() => {` + codeHelpers + `
+// measureCodeFold tells, on screen as on paper, that a long line folds right of its number, its ground on all of it,
+// and that a line starting with a long word starts on its number's row.
+const measureCodeFold = `(() => {` + codeHelpers + `
   const out = new Set();
   const pre = parts[2].querySelector('pre'), long = lines(parts[2])[1];
-  if (pre.scrollWidth > pre.clientWidth) out.add('it scrolls on paper');
+  if (pre.scrollWidth > pre.clientWidth) out.add('it scrolls');
   const r = document.createRange();
   r.selectNodeContents(long);
   // A row may hold a box for each word: what starts a row is its leftmost.
@@ -125,6 +128,9 @@ const measureCodePaper = `(() => {` + codeHelpers + `
   if (long.getBoundingClientRect().height < 2 * lines(parts[2])[0].getBoundingClientRect().height) out.add('it does not fold');
   const number = textAt(lines(parts[2])[0], 0);
   if (Math.abs(rows[0] - number) > 1) out.add('its rows at ' + rows[0] + ', the text of a line at ' + number);
+  const word = lines(parts[6])[0], first = document.createRange();
+  first.setStart(word.firstChild, 0); first.setEnd(word.firstChild, 1);
+  if (first.getBoundingClientRect().top - word.getBoundingClientRect().top > lines(parts[6])[1].getBoundingClientRect().height / 2) out.add('a long word starts under its number');
   return [...out].join('\n');
 })()`
 
@@ -146,7 +152,8 @@ const measureCodeColours = `(() => {` + colours + codeHelpers + `
   return out.join(', ');
 })()`
 
-// TestRenderedCode draws code's title, numbers and marks in every theme at the widths that turn how they fold, and on paper.
+// TestRenderedCode draws code's title, numbers and marks in every theme at the widths that turn how they fold, and on paper,
+// its long lines folding on both.
 func TestRenderedCode(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
 	b := s.b
@@ -169,13 +176,13 @@ func TestRenderedCode(t *testing.T) { //nolint:paralleltest // the browser tests
 		}
 		for _, w := range []int64{1440, 400, 320} {
 			b.size(w, 900, false)
-			if got := b.eval(screen); got != "" {
+			if got := b.eval(screen) + b.eval(measureCodeFold); got != "" {
 				amiss = append(amiss, fmt.Sprintf("%s at %d:\n%s", th.Name(), w, got))
 			}
 		}
 		b.unsize()
 		b.media("print")
-		if got := b.eval(measureCodePaper); got != "" {
+		if got := b.eval(measureCodeFold); got != "" {
 			amiss = append(amiss, th.Name()+" on paper:\n"+got)
 		}
 		b.media("")

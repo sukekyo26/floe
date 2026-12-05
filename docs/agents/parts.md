@@ -461,6 +461,7 @@ A part that takes code's look (`looks: [code]`, as `diff` and `terminal` do) rea
 
 - Make each line an element: one element a line in one `<code class="lines">`, as code and a diff do; one `<code>` around the whole; or one element a line in `pre`, as a terminal does (text `pre` holds outside an element has no padding, and one inline among it has padding around it).
 - Do not write padding on a line (it drops code's padding).
+- Code's look folds a long line at the part's width, on screen as on paper: do not make a line wider than the part to scroll it.
 - Lines in a `<code class="lines">` have code's look paint their background to the end of the line and move the padding onto each (e.g. `diff`). A part whose lines differ further moves it onto them by the variables: `:scope pre > code { padding-inline: 0; } :scope code > span { padding-inline: var(--floe-code-pad) var(--floe-code-room); }`.
 - The look styles the part's `figcaption` as a heading row, in it `.names` (holding `.title` and `.file`) and `.lang`, and in the lines `.lines`, `.mark` and `.numbered`: a part that takes the look and uses those names is styled by it.
 - Code's look makes a block of a `<code>` that `pre` holds. A `<code>` anywhere inside a `pre` has none of the inline look (its size, background, shadow and padding: floe's base); a `<code>` elsewhere in such a part, in its heading, keeps it.
