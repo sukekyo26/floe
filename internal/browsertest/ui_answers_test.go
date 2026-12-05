@@ -308,9 +308,9 @@ func TestUIAnswersOpen(t *testing.T) { //nolint:paralleltest // the browser test
 	if title, hide := mid("document.getElementById('answers-title')"), mid("document.getElementById('answers-hide')"); math.Abs(title-tags) > 1 || math.Abs(hide-tags) > 1 {
 		t.Errorf("the pane's title at %v and its close button at %v, the tag line at %v", title, hide, tags)
 	}
-	// As much space over the title, from the bar's line, as under the words over the cards, to their line
+	// As much space over the title, from the bar's line, as under the words under the state's line, to their line
 	bar, head := b.rect("document.querySelector('header')"), b.rect("document.getElementById('answers-title')")
-	confirm, words := b.rect("document.getElementById('answers-confirm')"), b.rect("document.querySelector('#answers-confirm p')")
+	confirm, words := b.rect("document.getElementById('answers-confirm')"), b.rect("document.querySelector('#answers-confirm > :last-child')")
 	if over, under := head.Y-(bar.Y+bar.Height), confirm.Y+confirm.Height-1-(words.Y+words.Height); math.Abs(over-under) > 1 {
 		t.Errorf("%v over the pane's title, %v under the words over the cards", over, under)
 	}

@@ -350,6 +350,55 @@ describe(createAnswers, () => {
     vi.useRealTimers();
   });
 
+  it('reads nothing while the tab is hidden, and once as soon as it shows', async () => {
+    expect.assertions(2);
+    testBoot();
+    vi.useFakeTimers();
+    const tab = testTab();
+    let n = 0;
+    const confirmed = { ...page(1), confirmed: true, waitAnswers: true };
+    const a = createAnswers({
+      kept,
+      shown: () => tab.doc as unknown as Document,
+      pollMs: 3000,
+      client: server(
+        [
+          json(confirmed),
+          () => {
+            n++;
+            return json(confirmed)();
+          },
+        ],
+        json('', 500),
+      ),
+    });
+    await a.load('s');
+    tab.doc.hidden = true;
+    const stop = a.watch();
+    await vi.advanceTimersByTimeAsync(9000);
+    expect(n).toBe(0);
+    tab.doc.hidden = false;
+    tab.show();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(n).toBe(1);
+    stop();
+    vi.useRealTimers();
+  });
+
+  it('takes the setting of waiting for answers from each read, so that a setting changed shows in the pane open', async () => {
+    expect.assertions(1);
+    testBoot();
+    const kept1 = { picked: ['A'], text: '', at: 'now', version: 1, stale: false };
+    const a = createAnswers({
+      kept,
+      client: server([json(page(1)), json({ ...page(1), waitAnswers: true })], json(kept1)),
+    });
+    await a.load('s');
+    await a.pick('q', [0], '');
+    await vi.waitUntil(() => a.state.get().page?.waitAnswers === true);
+    expect(a.state.get().page?.waitAnswers).toBe(true);
+  });
+
   it('reads the newer version once a write is refused as of an older one, shown once read again', async () => {
     expect.assertions(3);
     testBoot();

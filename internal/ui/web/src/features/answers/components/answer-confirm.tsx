@@ -1,8 +1,8 @@
-import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
-import { NoteBox } from '@/components/note-box';
+import { AnswerState } from '@/features/answers/components/answer-state';
 import { TellAgent } from '@/features/answers/components/tell-agent';
 import { open, type AnswerPage } from '@/features/answers/stores/answers';
+import { clock } from '@/lib/time';
 import { t } from '@/lib/t';
 import { pressOnce } from '@/stores/press-once';
 
@@ -14,40 +14,48 @@ interface AnswerConfirmProps {
   readonly onConfirm: () => Promise<boolean>;
 }
 
-// AnswerConfirm is the pane's head over the cards, while a question is left to answer: where the answers go, in words
-// of one line for each state, and, while agents wait for answers, the button that tells them the answers are given
-// once every question is answered, as the server tells it, Confirmed after it is pressed, till an answer changes,
-// with whether the agent read them. While the user tells the agent, it says when the agent read the answers, and,
-// once they changed since, what to tell it, in a warning under the line
+const time = (words: string) => <span className="text-label whitespace-nowrap text-muted">{words}</span>;
+
+// AnswerConfirm is the pane's head over the cards, while a question is left to answer: the state of the answers in one
+// line. While agents wait for answers, it says what is left to answer, then gives the button that tells them the
+// answers are given, then waits for the agent to read them; while the user tells the agent, it says whether the agent
+// read them, and once they changed since, what to tell it
 export function AnswerConfirm({ page, slug, held, onConfirm }: AnswerConfirmProps) {
   const questions = open(page);
   if (questions.length === 0) return null;
-  const can = page.waitAnswers === true && !page.confirmed && page.answered === true;
-  const read = page.read === 'read';
-  const words = !page.waitAnswers
-    ? read
-      ? 'ui_answer_read'
-      : 'ui_answer_kept'
-    : page.confirmed
-      ? read
-        ? 'ui_answer_read'
-        : 'ui_answer_confirmed_waiting'
-      : can
-        ? 'ui_answer_confirm_about'
-        : 'ui_answer_confirm_none';
-  // As much space under its words as over the pane's title, from the bar's line: 8px each
-  return (
-    <>
-      <fieldset
-        id="answers-confirm"
-        disabled={held}
-        data-confirmed={page.confirmed}
-        data-read={page.read ?? ''}
-        className="m-0 flex min-w-0 flex-none items-center gap-3 border-0 border-b border-line px-4 py-2"
-      >
-        <p className="m-0 min-w-0 flex-1 text-label text-muted">{t(words)}</p>
-        {page.confirmed ? <Badge tone="good">{t('ui_answer_confirmed')}</Badge> : null}
-        {can ? (
+  const readAt = time(t('ui_answer_state_read_at', clock(page.readAt ?? '')));
+  const state =
+    page.read === 'read' && (page.confirmed || page.waitAnswers !== true) ? (
+      <AnswerState mark="read" name={t('ui_answer_state_read')} side={time(clock(page.readAt ?? ''))} />
+    ) : page.waitAnswers !== true ? (
+      page.read === 'changed' ? (
+        <AnswerState
+          mark="changed"
+          name={t('ui_answer_state_changed')}
+          side={readAt}
+          box={
+            <>
+              {t('ui_answer_state_tell')}
+              <br />
+              <TellAgent id="answers-changed-say" slug={slug} />
+            </>
+          }
+        />
+      ) : (
+        <AnswerState mark="none" name={t('ui_answer_state_unread')} about={t('ui_wait_answers_tell_about')} />
+      )
+    ) : page.confirmed ? (
+      <AnswerState
+        mark="waiting"
+        name={t('ui_answer_state_waiting')}
+        side={time(t('ui_answer_state_confirmed_at', clock(page.confirmedAt ?? '')))}
+      />
+    ) : page.answered === true ? (
+      <AnswerState
+        mark="none"
+        name={t('ui_answer_state_ready')}
+        about={t('ui_answer_state_ready_about')}
+        side={
           <Button
             id="answers-confirm-button"
             kind="primary"
@@ -55,15 +63,21 @@ export function AnswerConfirm({ page, slug, held, onConfirm }: AnswerConfirmProp
           >
             {t('ui_answer_confirm')}
           </Button>
-        ) : null}
-      </fieldset>
-      {page.read === 'changed' ? (
-        <NoteBox id="answers-changed" tone="warning" place="mx-4 mb-2 flex-none">
-          {t('ui_answer_changed_since_read')}
-          <br />
-          <TellAgent id="answers-changed-say" slug={slug} />
-        </NoteBox>
-      ) : null}
-    </>
+        }
+      />
+    ) : (
+      <AnswerState mark="none" name={t('ui_answer_state_todo')} about={t('ui_answer_state_todo_about')} />
+    );
+  // As much space over the line as over the pane's title, from the bar's line, and under what is under it: 8px each
+  return (
+    <fieldset
+      id="answers-confirm"
+      disabled={held}
+      data-confirmed={page.confirmed}
+      data-read={page.read ?? ''}
+      className="m-0 min-w-0 flex-none border-0 border-b border-line px-4 py-2"
+    >
+      {state}
+    </fieldset>
   );
 }

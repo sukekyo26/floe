@@ -10,13 +10,19 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
 ];
 
 // The formats of the reader's language, made once it is first asked for
-let made: { lang: string; date: Intl.DateTimeFormat; ago: Intl.RelativeTimeFormat } | null = null;
+let made: {
+  lang: string;
+  date: Intl.DateTimeFormat;
+  time: Intl.DateTimeFormat;
+  ago: Intl.RelativeTimeFormat;
+} | null = null;
 function formats() {
   const { lang } = getBoot();
   if (made?.lang !== lang) {
     made = {
       lang,
       date: new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }),
+      time: new Intl.DateTimeFormat(lang, { timeStyle: 'short' }),
       ago: new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }),
     };
   }
@@ -27,6 +33,13 @@ function formats() {
 export const fmt = (iso: string): string => {
   const ms = Date.parse(iso);
   return Number.isNaN(ms) ? '' : formats().date.format(ms);
+};
+
+// clock is a time as the reader writes it, its time alone when it is of today, else its date too as fmt writes it
+export const clock = (iso: string): string => {
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return '';
+  return new Date(ms).toDateString() === new Date().toDateString() ? formats().time.format(ms) : fmt(iso);
 };
 
 // ago is how long ago a time was, in its largest unit; a value that is no time (a row that has none, as a folder's)

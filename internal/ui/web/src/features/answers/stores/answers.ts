@@ -42,6 +42,9 @@ export interface AnswerPage {
   // read is what the server tells of the agent's read of the answers (floe answers): read as they are, after which a
   // change to one confirmed is asked first, or changed since, while the user tells the agent; '' for none
   read?: 'read' | 'changed' | '';
+  // confirmedAt and readAt are when the answers were confirmed and read, absent while they are not
+  confirmedAt?: string | undefined;
+  readAt?: string | undefined;
   questions: Question[];
 }
 
@@ -208,7 +211,15 @@ export function createAnswers({
       if (asked === turn && mine === looks && at.page && now.version === at.page.version)
         state.set({
           ...at,
-          page: { ...at.page, answered: now.answered === true, confirmed: now.confirmed, read: now.read ?? '' },
+          page: {
+            ...at.page,
+            answered: now.answered === true,
+            waitAnswers: now.waitAnswers === true,
+            confirmed: now.confirmed,
+            confirmedAt: now.confirmedAt,
+            read: now.read ?? '',
+            readAt: now.readAt,
+          },
         });
     } catch {
       // Said by the next read
@@ -271,7 +282,11 @@ export function createAnswers({
         'confirmed',
         { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ version }) },
         'ui_answer_confirm_failed',
-        (page) => ({ page: { ...page, confirmed: true, read: '' }, done: t('ui_answer_confirmed_said') }),
+        // The time is this one's till the next read gives the server's
+        (page) => ({
+          page: { ...page, confirmed: true, confirmedAt: new Date().toISOString(), read: '', readAt: undefined },
+          done: t('ui_answer_confirmed_said'),
+        }),
       );
     },
     watch: () => {
