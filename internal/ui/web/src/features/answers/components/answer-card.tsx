@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 
+import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
-import { Checkbox, Radio } from '@/components/check';
+import { CHOICE, Checkbox, Radio } from '@/components/check';
 import { AREA } from '@/components/input-block';
 import { Said } from '@/components/said';
 import type { Question } from '@/features/answers/stores/answers';
@@ -98,8 +99,6 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
     box.current?.focus();
   };
   const legend = `ask-${q.id}-q`;
-  const row =
-    'flex cursor-pointer items-center gap-2 rounded-small border px-2.5 py-1.5 text-small has-checked:border-new has-checked:bg-new-soft has-disabled:cursor-progress';
   const stale = q.answer?.stale ? q.answer : null;
   const area = (
     <>
@@ -140,8 +139,8 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
             {q.shown.question}
           </span>
           {answered ? (
-            <span data-done className="flex-none rounded-full bg-good-soft px-2 text-label font-bold text-good-ink">
-              {t('ui_answer_done')}
+            <span data-done className="flex-none">
+              <Badge tone="good">{t('ui_answer_done')}</Badge>
             </span>
           ) : null}
           {stale ? (
@@ -169,7 +168,7 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
         {shownOptions.map((shown, i) => {
           const recommended = q.recommended.includes(q.options[i] ?? '');
           return (
-            <label key={q.options[i] ?? 'ok'} className={`${row} border-line`}>
+            <label key={q.options[i] ?? 'ok'} className={`flex cursor-pointer items-center gap-2 ${CHOICE}`}>
               {q.many ? (
                 <Checkbox
                   checked={checked.includes(i)}
@@ -188,14 +187,14 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
               )}
               <span className="min-w-0 flex-1 wrap-anywhere">{shown}</span>
               {recommended ? (
-                <span className="flex-none rounded-full bg-subtle px-1.5 text-label text-muted">
-                  {t('ui_answer_recommended')}
+                <span className="flex-none">
+                  <Badge>{t('ui_answer_recommended')}</Badge>
                 </span>
               ) : null}
             </label>
           );
         })}
-        <div className="grid gap-1.5 rounded-small border border-line px-2.5 py-1.5 text-small has-checked:border-new has-checked:bg-new-soft">
+        <div className={`grid gap-1.5 ${CHOICE}`}>
           {/* A press of the pointer that chooses Other goes on to the box; the keys leave the focus on the radio, to
                 pass Other by */}
           <label className="flex cursor-pointer items-center gap-2">

@@ -6,6 +6,11 @@ import type { MouseEvent } from 'react';
 const BOX =
   'm-0 size-4 flex-none cursor-pointer appearance-none border-[1.5px] border-box-line bg-panel transition-colors duration-120 enabled:hover:border-ink [@media(hover:hover)]:enabled:in-[label:hover]:border-ink disabled:cursor-[inherit] disabled:opacity-50 checked:border-ink forced-colors:appearance-auto';
 
+// The frame of a row that holds a check box or a radio and its words, new-coloured while its box is checked; its
+// layout is the user's (a line, or a grid with more under it)
+export const CHOICE =
+  'rounded-small border border-line px-2.5 py-1.5 text-small has-checked:border-new has-checked:bg-new-soft has-disabled:cursor-progress';
+
 interface CheckboxProps {
   readonly checked: boolean;
   readonly onChange: (checked: boolean) => void;
