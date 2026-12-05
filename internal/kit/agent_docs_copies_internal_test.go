@@ -30,6 +30,8 @@ func TestAgentDocQuotes(t *testing.T) {
 	}
 	marks := "`" + strings.Join(markKinds[:len(markKinds)-1], "`, `") + "` or `" + markKinds[len(markKinds)-1] + "`"
 	unknown, _, _ := strings.Cut(i18n.EnglishCatalog().Msg("kit_asset_unknown", ".x/a.png"), ": ")
+	twice, _, _ := strings.Cut(i18n.EnglishCatalog().Msg("answer_id_twice", "layout"), ": ")
+	say := strings.Trim(i18n.EnglishCatalog().Msg("ui_answer_unconfirm_say", "<slug>"), "“”")
 	var code struct {
 		Properties struct {
 			Start struct{ Minimum, Maximum float64 } `json:"start"`
@@ -66,6 +68,8 @@ func TestAgentDocQuotes(t *testing.T) {
 		{"templates.md", tones, 2},
 		{"parts.md", marks, 2},
 		{"parts.md", "(from " + numOf(t, code.Properties.Start.Minimum) + " to " + numOf(t, code.Properties.Start.Maximum) + ")", 1},
+		{"answers.md", "(`" + twice + "`)", 1},
+		{"answers.md", "`" + say + "`", 1},
 		{"diagrams.md", "more than " + strconv.Itoa(diagram.Defs.Graph.Properties.Edges.MaxItems) + " edges", 1},
 	} {
 		src, err := os.ReadFile("../../docs/agents/" + q.file)

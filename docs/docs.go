@@ -1,6 +1,7 @@
 // Package docs holds the docs floe prints for agents, in docs/agents/ and in English alone: the guide (floe guide), the
 // guides to writing a diagram, a part, a template and a theme (floe diagram|part|template|theme guide), to tasks (floe
-// task guide) and to a repository's documents (floe repository guide), the docs themselves rather than copies of them.
+// task guide), to answers (floe answers guide) and to a repository's documents (floe repository guide), the docs
+// themselves rather than copies of them.
 // Each links only its own headings, as an agent cannot open another doc (TestGuideDocLinks); every md in docs/agents/
 // is embedded here (TestAgentDocs).
 package docs
@@ -36,6 +37,11 @@ var ThemeGuide []byte
 //
 //go:embed agents/tasks.md
 var TaskGuide []byte
+
+// AnswersGuide is answers.md, how to ask the user questions on a page and read their answers.
+//
+//go:embed agents/answers.md
+var AnswersGuide []byte
 
 // RepositoryGuide is repositories.md, how to keep documents in a repository, whole.
 //
