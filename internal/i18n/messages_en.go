@@ -465,7 +465,7 @@ var messagesEN = map[string]string{
 	"ui_project":              "Project",
 	"ui_no_project":           "Not set",
 	"ui_empty_pages":          "No pages yet",
-	"ui_empty_pages_hint":     "Ask an agent to make it a page, or add one with the button below.",
+	"ui_empty_pages_hint":     "Ask an agent to make it a floe page, or add one with the button below.",
 	"ui_nomatch":              "No pages match",
 	"ui_clear_filters":        "Clear the filters",
 	"ui_bulk_region":          "Actions on the selected items",

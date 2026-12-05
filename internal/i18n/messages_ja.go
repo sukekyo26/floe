@@ -453,7 +453,7 @@ var messagesJA = map[string]string{
 	"ui_project":              "プロジェクト",
 	"ui_no_project":           "未設定",
 	"ui_empty_pages":          "まだページがありません",
-	"ui_empty_pages_hint":     "エージェントに「ページにして」と頼むか、下のボタンで追加できます。",
+	"ui_empty_pages_hint":     "エージェントに「floe のページにして」と頼むか、下のボタンで追加できます。",
 	"ui_nomatch":              "条件に合うページがありません",
 	"ui_clear_filters":        "絞り込みを解除",
 	"ui_bulk_region":          "選択した項目の操作",

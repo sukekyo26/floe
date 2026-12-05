@@ -10,7 +10,7 @@ entry that breaks says **BREAKING**.
 
 ### Changed
 
-- Change the management page help's example requests to an agent (adding icons, making a template of your own, making a research a page) to say floe, so the words said to an agent as they are tell it what they are about.
+- Change the example requests to an agent in the management page's help (adding icons, making a template of your own, making a page) and in its empty page list to say floe, so the words said to an agent as they are tell it what they are about.
 
 ## [0.6.2] - 2026-12-04
 
