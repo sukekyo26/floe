@@ -193,8 +193,8 @@ export function createAnswers({
     state.set({ ...now, page: written, said: done, error: false });
     return true;
   };
-  // look reads what the server alone tells of the answers: whether every question is answered, which the pane does not
-  // count, and whether they are confirmed and read by the agent. One overtaken by another read or a write, or of a
+  // look reads what the server alone tells of the answers: whether every question is answered, as the server counts it
+  // for the confirming (the pane counts its own only for the bar), and whether they are confirmed and read by the agent. One overtaken by another read or a write, or of a
   // version since, or that fails, leaves them as they were
   const look = async () => {
     const { slug, page } = state.get();
@@ -218,11 +218,13 @@ export function createAnswers({
     if (written) void look();
     return written;
   };
-  // answerOf is the write of the answer to id: the confirming taken away, said in its place when there was one
+  // answerOf is the write of the answer to id: the confirming taken away, said in its place when there was one, and
+  // whether every question is answered unknown till look reads it again, so that no button shows on a count gone
   const answerOf =
     (id: string, answer: (body: string) => Answer | null, saved: string) => (page: AnswerPage, body: string) => ({
       page: {
         ...page,
+        answered: false,
         confirmed: false,
         read: false,
         questions: page.questions.map((q) => (q.id === id ? { ...q, answer: answer(body) } : q)),

@@ -185,12 +185,33 @@ describe(createAnswers, () => {
     const a = createAnswers({ kept, client: server(reads, json(kept1)) });
     await a.load('s');
     await expect(a.pick('q', [0], '')).resolves.toBe(true);
-    expect(a.state.get().page?.answered).toBeUndefined();
+    expect(a.state.get().page?.answered).toBe(false);
     await a.pick('q', [1], '');
     await vi.waitUntil(() => a.state.get().page?.answered === true);
     first(new Response(JSON.stringify(page(1))));
     await new Promise((next) => setTimeout(next, 0));
     expect(a.state.get().page?.answered).toBe(true);
+  });
+
+  it('holds every question answered unknown from a write till the server tells it again', async () => {
+    expect.assertions(2);
+    testBoot();
+    let answerRead: (r: Response) => void = () => undefined;
+    const a = createAnswers({
+      kept,
+      shown: () => testTab().doc as unknown as Document,
+      client: server(
+        [json({ ...page(1), answered: true }), () => new Promise<Response>((ok) => (answerRead = ok))],
+        () => Promise.resolve(new Response(null, { status: 204 })),
+      ),
+    });
+    await a.load('s');
+    await a.clear('q');
+    const between = a.state.get().page?.answered;
+    answerRead(new Response(JSON.stringify({ ...page(1), answered: false })));
+    expect(between).toBe(false);
+    await new Promise((next) => setTimeout(next, 0));
+    expect(a.state.get().page?.answered).toBe(false);
   });
 
   it('drops a read under way when a write is sent, though it answers first, and says the confirming taken away', async () => {
@@ -236,7 +257,7 @@ describe(createAnswers, () => {
     await b.load('s');
     await b.pick('q', [0], '');
     await new Promise((next) => setTimeout(next, 0));
-    expect([b.state.get().page?.version, b.state.get().page?.answered]).toStrictEqual([1, undefined]);
+    expect([b.state.get().page?.version, b.state.get().page?.answered]).toStrictEqual([1, false]);
   });
 
   it('reads the answers again while confirmed and not read, the tab shown and no newer version waiting, till stopped', async () => {
