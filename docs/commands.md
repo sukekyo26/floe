@@ -357,7 +357,7 @@ A page named `guide` is read with `floe answers -- guide`, as `floe answers guid
 
 ## `floe answers guide`
 
-Print how to ask the user questions on a page and read their answers, [answers.md](agents/answers.md), with the one of its sections The user tells you and Wait for answers that Waiting for answers in the management page's settings chooses; it reads them from the store the other commands send to (`FLOE_DIR`) without starting the server, and with no store to be had prints The user tells you. `floe guide` points to it. It takes no arguments.
+Print how to ask the user questions on a page and read their answers, [answers.md](agents/answers.md), with the one of its sections The user tells you and Wait for answers that Waiting for answers in the management page's settings chooses. It reads the settings from the store the other commands send to (`FLOE_DIR`) without starting the server. With no store to be had (`HOME`, `USERPROFILE` on Windows, not an absolute path and no `FLOE_DIR`) it prints The user tells you; a `settings.json` that cannot be read, or a `FLOE_DIR` that cannot be used, is refused as `floe theme default` refuses it. `floe guide` points to it. It takes no arguments.
 
 ## `floe rm <slug>...`
 

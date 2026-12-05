@@ -357,7 +357,7 @@ URL 名が `guide` のページは `floe answers -- guide` で読みます（`fl
 
 ## `floe answers guide`
 
-ページで問いを聞く方法と、答えの読み方 [answers.md](agents/answers.md) を出します。The user tells you と Wait for answers の節は、管理ページの設定の回答の待ち方が選ぶ一方だけを出します。設定は、ほかのコマンドが送る保存先（`FLOE_DIR`）から、サーバーを起こさずに読み、保存先を決められないときは The user tells you を出します。`floe guide` がここを指します。引数は取りません。
+ページで問いを聞く方法と、答えの読み方 [answers.md](agents/answers.md) を出します。The user tells you と Wait for answers の節は、管理ページの設定の回答の待ち方が選ぶ一方だけを出します。設定は、ほかのコマンドが送る保存先（`FLOE_DIR`）から、サーバーを起こさずに読みます。保存先を決められないとき（`HOME`（Windows では `USERPROFILE`）が絶対パスでなく、`FLOE_DIR` も無い）は The user tells you を出します。`settings.json` を読めないとき、`FLOE_DIR` が使えないときは、`floe theme default` と同じく断ります。`floe guide` がここを指します。引数は取りません。
 
 ## `floe rm <slug>...`
 

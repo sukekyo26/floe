@@ -28,8 +28,13 @@ const guidePath = "../../docs/agents/guide.md"
 
 const taskGuidePath = "../../docs/agents/tasks.md"
 
-// commandDocs are the docs whose commands TestGuideCommands runs, each a doc floe prints.
-var commandDocs = []string{guidePath, taskGuidePath, "../../docs/agents/answers.md", "../../docs/agents/themes.md", "../../docs/agents/parts.md", "../../docs/agents/templates.md", "../../docs/agents/diagrams.md", "../../docs/agents/repositories.md"}
+// commandDocs are the docs whose commands TestGuideCommands runs, each a doc floe prints, with the fewest commands a
+// whole one names: fewer is one cut short or read wrong.
+var commandDocs = map[string]int{
+	guidePath: 10, taskGuidePath: 10, "../../docs/agents/answers.md": 5, "../../docs/agents/themes.md": 10,
+	"../../docs/agents/parts.md": 10, "../../docs/agents/templates.md": 10, "../../docs/agents/diagrams.md": 10,
+	"../../docs/agents/repositories.md": 10,
+}
 
 func readGuide(t *testing.T, path string) string {
 	t.Helper()
@@ -98,7 +103,7 @@ func TestGuideDocs(t *testing.T) {
 			t.Fatal(err)
 		}
 		code, out, errs := runIn(guideEnv(t, t.TempDir()), tt.kind, "guide")
-		if code != 0 || errs != "" || out != string(file) || out != string(tt.embedded) || len(file) < 1000 {
+		if code != 0 || errs != "" || out != string(file) || out != string(tt.embedded) || len(file) < 5000 {
 			t.Errorf("floe %s guide = %d, stderr %q, stdout %s: %t (%d bytes)", tt.kind, code, errs, tt.file, out == string(file), len(out))
 		}
 		if code, _, errs := runIn(guideEnv(t, t.TempDir()), tt.kind, "guide", "x"); code == 0 || errs == "" {
@@ -220,10 +225,10 @@ func TestGuideCommands(t *testing.T) {
 	t.Parallel()
 
 	shLines := 0
-	for _, path := range commandDocs {
+	for path, least := range commandDocs {
 		guide := readGuide(t, path)
 		named := regexp.MustCompile("`floe ([^`]*)`").FindAllStringSubmatch(guide, -1)
-		if len(named) < 5 {
+		if len(named) < least {
 			t.Fatalf("%s: %d commands found", path, len(named))
 		}
 		check := func(command string, args []string, run bool) {

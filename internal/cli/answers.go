@@ -61,8 +61,8 @@ Exit codes: 0 printed, confirmed with --wait; 1 failed; 2 usage error; 3 --timeo
 answers were confirmed, the answers so far printed; 4 Waiting for answers is You tell, so the
 user tells you when they answered, the answers so far printed.
 
-floe answers guide prints how to ask the user questions and act on the answers; the page named guide is
-read with floe answers -- guide.`,
+floe answers guide prints how to ask the user questions on a page and read their answers; the page named
+guide is read with floe answers -- guide.`,
 		Args: usage(cobra.ExactArgs(1)),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if cmd.Flags().Changed("timeout") && !wait || timeout < 0 {

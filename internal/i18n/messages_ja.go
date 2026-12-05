@@ -609,7 +609,7 @@ var messagesJA = map[string]string{
 	"ui_settings_value_sep":    "：",
 	"ui_task_mode":             "ページをタスクに載せる",
 	"ui_task_mode_about":       "エージェントが、ページをタスク一覧に載せながら作業します。",
-	"ui_task_mode_more":        "エージェントは、新しいページを publish するたびに、どのタスクのどのカテゴリに置くかをあなたに聞きます（置き先を選ぶのはいつもあなたです）。切り替えは、エージェントが手引き（floe answers guide）を読み直した後から効きます。",
+	"ui_task_mode_more":        "エージェントは、新しいページを publish するたびに、どのタスクのどのカテゴリに置くかをあなたに聞きます（置き先を選ぶのはいつもあなたです）。切り替えは、エージェントが手引き（floe guide）を読み直した後から効きます。",
 	"ui_mode_on":               "オン",
 	"ui_mode_off":              "オフ",
 	"ui_task_mode_set_on":      "「ページをタスクに載せる」をオンにしました",

@@ -14,8 +14,9 @@ import (
 
 // A command that takes no arguments and has no commands below it says it takes none, in floe's words: cobra's
 // unknown command reads as a misspelt command. One with commands below it refuses a word as a command it does not
-// have, in cobra's words, but one that takes an argument of its own too (floe answers <slug>), which reads it. Every command of the tree is asked, cobra's too, so a new one that writes cobra.NoArgs
-// without commands below it fails here.
+// have, in cobra's words, but one that takes an argument of its own too (floe answers <slug>), which reads it. Every
+// command of the tree is asked, cobra's too, so a new one that writes cobra.NoArgs without commands below it fails
+// here.
 func TestNoArgsWords(t *testing.T) {
 	t.Parallel()
 
