@@ -504,8 +504,8 @@ func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser t
 	b.pressIn("answer-layout", "Send")
 	b.until("the question", dialog)
 	// What the change does, then what to do after it
-	if got := b.eval("document.getElementById('unconfirm-lead').innerText"); got != "The agent has read these answers already. An answer changed after this reaches the agent only when it next reads the answers.\n\n"+
-		"Once you have changed it, confirm again, then tell the agent:\n\nI changed my answers on the floe page asks; read them again" {
+	if got := b.eval("document.getElementById('unconfirm-lead').innerText"); got != "The agent has read these answers already. An answer changed after this reaches the agent only when it next reads the answers. "+
+		"Once you have changed it, confirm again, then tell the agent:\n\n“I changed my answers on the floe page asks; read them again”" {
 		t.Errorf("the question says %q", got)
 	}
 	// The words to tell stand out, and are read out as a part of the question

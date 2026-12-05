@@ -11,9 +11,6 @@ const unconfirmLead = (slug: string) => (
     {t('ui_answer_unconfirm_text')}
     <br />
     <br />
-    {t('ui_answer_unconfirm_then')}
-    <br />
-    <br />
     <strong id="unconfirm-say" className="text-fg">
       {t('ui_answer_unconfirm_say', slug)}
     </strong>
