@@ -11,7 +11,7 @@ import type { Page } from '@/types/page';
 const page = { slug: 'a', title: 'A' } as Page;
 
 const messages = new Proxy({}, { get: (_, key) => `${String(key)}:%s` });
-const read: ThemesRead = { themes: [], default: 'mine', taskMode: false, settings: { errors: [] } };
+const read: ThemesRead = { themes: [], default: 'mine', taskMode: false, waitAnswers: false, settings: { errors: [] } };
 
 describe(createSettings, () => {
   it('drops a refusal of an opening gone since', async () => {
@@ -54,7 +54,7 @@ describe(createSettings, () => {
     expect(s.state.get().read).toStrictEqual(read);
     s.saved({ taskMode: true });
     // Written, settings.json is readable again
-    expect(s.state.get().read).toStrictEqual({ themes: [], default: 'mine', taskMode: true });
+    expect(s.state.get().read).toStrictEqual({ themes: [], default: 'mine', taskMode: true, waitAnswers: false });
   });
 });
 
@@ -122,6 +122,22 @@ describe(createThemeWrites, () => {
     const mode = made('no');
     await mode.writes.saveTaskMode({ on: true, whileHeld: mode.whileHeld, saved: mode.saved });
     expect([mode.log.includes('saved'), texts(mode.toasts)]).toStrictEqual([false, ['mistake ui_task_mode_failed:no']]);
+  });
+
+  it('writes the way answers are received alone and says it; a refusal is said and saved nothing', async () => {
+    expect.assertions(2);
+    const ok = made();
+    await ok.writes.saveWaitAnswers({ on: true, whileHeld: ok.whileHeld, saved: ok.saved });
+    expect([ok.log, texts(ok.toasts)]).toStrictEqual([
+      ['hold', 'put settings {"waitAnswers":true}', 'let go', 'saved'],
+      ['done ui_wait_answers_set:ui_wait_answers_wait:undefined'],
+    ]);
+    const refused = made('no');
+    await refused.writes.saveWaitAnswers({ on: false, whileHeld: refused.whileHeld, saved: refused.saved });
+    expect([refused.log.includes('saved'), texts(refused.toasts)]).toStrictEqual([
+      false,
+      ['mistake ui_wait_answers_failed:no'],
+    ]);
   });
 
   it('writes, tells and says nothing for a second press while held', async () => {

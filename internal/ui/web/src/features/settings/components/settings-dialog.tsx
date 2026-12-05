@@ -5,7 +5,7 @@ import { Dialog, DialogActions, DialogClose } from '@/components/dialog';
 import { NoteBox } from '@/components/note-box';
 import { OwnMistakes } from '@/components/own-mistakes';
 import { SAMPLE_GRID } from '@/components/sample-card';
-import { BackChevronIcon, ChevronIcon, SettingsIcon, TaskModeIcon, ThemeIcon } from '@/components/icons';
+import { AnswerIcon, BackChevronIcon, ChevronIcon, SettingsIcon, TaskModeIcon, ThemeIcon } from '@/components/icons';
 import { ThemeCard } from '@/features/settings/components/theme-card';
 import { themeWrites as pageWrites, type ThemeWrites } from '@/features/settings/stores/choose-theme';
 import { settings as pageSettings, type Settings } from '@/features/settings/stores/settings';
@@ -14,9 +14,10 @@ import { useHold } from '@/hooks/use-hold';
 import { useMovedOverlay } from '@/hooks/use-moved-overlay';
 import { useShrink } from '@/hooks/use-shrink';
 import { useStore } from '@/hooks/use-store';
-import { Checkbox } from '@/components/check';
+import { Checkbox, Radio } from '@/components/check';
 import { t } from '@/lib/t';
 import type { FocusBack } from '@/types/focus';
+import type { MessageKey } from '@/types/messages.gen';
 import type { Page } from '@/types/page';
 
 // What the settings are opened for: the settings' list (page null, from the bar), or a page's themes (from its menu,
@@ -38,6 +39,14 @@ const ITEM =
   'flex min-h-18 cursor-pointer items-center gap-3.5 rounded-menu border border-line bg-frame-bg px-4 py-3.5 text-left text-fg shadow-sm hover:border-faint hover:bg-hover [&>svg]:size-4.5 [&>svg]:flex-none [&>svg]:text-muted';
 const DOT = 'grid size-9.5 flex-none place-items-center rounded-full bg-subtle [&_svg]:size-4.5';
 const WHAT = 'grid min-w-0 flex-1 gap-0.5 [&_b]:text-body [&_small]:text-small [&_small]:text-muted';
+// The list's parts: their icon, name and what they are
+const ITEMS = {
+  theme: { icon: <ThemeIcon />, title: 'ui_settings_theme', about: 'ui_settings_theme_about' },
+  mode: { icon: <TaskModeIcon />, title: 'ui_task_mode', about: 'ui_task_mode_about' },
+  answers: { icon: <AnswerIcon />, title: 'ui_wait_answers', about: 'ui_wait_answers_about' },
+} as const;
+// said is a value of the list in words: '' while read and — when it cannot be, as they are
+const said = (now: MessageKey | '—' | ''): string => (now === '—' || now === '' ? now : t(now));
 
 // mistaken says the cards' line is a mistake, said in a box of its own (NowMistake) instead
 const mistaken = (now: Now): boolean =>
@@ -118,6 +127,7 @@ export function SettingsDialog({
   // The card chosen and the task mode checked, as the person left them, drawn anew from each read
   const [choice, setChoice] = useState<{ of: unknown; name: string | null }>({ of: null, name: null });
   const [modeOn, setModeOn] = useState<{ of: unknown; on: boolean }>({ of: null, on: false });
+  const [waitOn, setWaitOn] = useState<{ of: unknown; on: boolean }>({ of: null, on: false });
   // Where the focus goes once a part is drawn: its heading, or the list's row of the part it came from
   const focusTo = useRef<Panel | 'title' | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -143,6 +153,7 @@ export function SettingsDialog({
   const cards = themeCards(read, failed, page ? (page.theme ?? '') : null);
   if (choice.of !== read) setChoice({ of: read, name: cards.checked });
   if (modeOn.of !== read) setModeOn({ of: read, on: Boolean(read?.taskMode) });
+  if (waitOn.of !== read) setWaitOn({ of: read, on: Boolean(read?.waitAnswers) });
   useShrink(grid, read);
 
   useLayoutEffect(() => {
@@ -156,6 +167,7 @@ export function SettingsDialog({
     focusTo.current = next === 'list' ? panel : 'title';
     // The task mode's part shows the mode as read, a check left unsaved gone
     if (next === 'mode') setModeOn({ of: read, on: Boolean(read?.taskMode) });
+    if (next === 'answers') setWaitOn({ of: read, on: Boolean(read?.waitAnswers) });
     setPanel(next);
   };
 
@@ -176,6 +188,17 @@ export function SettingsDialog({
         className="flex min-h-0 flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
+          if (panel === 'answers') {
+            void writes.saveWaitAnswers({
+              on: waitOn.on,
+              whileHeld: hold.whileHeld,
+              saved: () => {
+                settings.saved({ waitAnswers: waitOn.on });
+                goTo('list');
+              },
+            });
+            return;
+          }
           if (panel === 'mode') {
             void writes.saveTaskMode({
               on: modeOn.on,
@@ -240,7 +263,7 @@ export function SettingsDialog({
           {view.broken}
         </NoteBox>
         <div id="settings-list" ref={list} hidden={!view.list} className="grid gap-2.5">
-          {(['theme', 'mode'] as const).map((part) => (
+          {(['theme', 'mode', 'answers'] as const).map((part) => (
             <button
               key={part}
               type="button"
@@ -251,20 +274,16 @@ export function SettingsDialog({
               }}
               className={ITEM}
             >
-              <span className={DOT}>{part === 'theme' ? <ThemeIcon /> : <TaskModeIcon />}</span>
+              <span className={DOT}>{ITEMS[part].icon}</span>
               <span className={WHAT}>
                 <b>
-                  {t(part === 'theme' ? 'ui_settings_theme' : 'ui_task_mode')}
+                  {t(ITEMS[part].title)}
                   {t('ui_settings_value_sep')}
-                  <span id={part === 'theme' ? 'settings-theme-now' : 'settings-mode-now'}>
-                    {part === 'theme'
-                      ? view.themeNow
-                      : view.modeNow === '—' || view.modeNow === ''
-                        ? view.modeNow
-                        : t(view.modeNow)}
+                  <span id={`settings-${part === 'theme' ? 'theme' : part}-now`}>
+                    {part === 'theme' ? view.themeNow : said(part === 'mode' ? view.modeNow : view.answersNow)}
                   </span>
                 </b>
-                <small>{t(part === 'theme' ? 'ui_settings_theme_about' : 'ui_task_mode_about')}</small>
+                <small>{t(ITEMS[part].about)}</small>
               </span>
               <ChevronIcon />
             </button>
@@ -319,12 +338,44 @@ export function SettingsDialog({
             <small>{t('ui_task_mode_more')}</small>
           </span>
         </label>
+        {/* Drawn in its part alone: its radios are not the theme cards' */}
+        {view.answers ? (
+          <fieldset id="settings-answers" className="m-0 grid gap-2.5 border-0 p-0">
+            <legend className="sr-only">{t('ui_wait_answers')}</legend>
+            {([true, false] as const).map((on) => (
+              <label
+                key={String(on)}
+                className="flex cursor-pointer items-start gap-3 rounded-menu border border-line bg-frame-bg px-4 py-3.5"
+              >
+                <Radio
+                  name="wait-answers"
+                  value={on ? 'wait' : 'tell'}
+                  checked={waitOn.on === on}
+                  onChange={() => {
+                    setWaitOn({ of: read, on });
+                  }}
+                  place="mt-0.5"
+                />
+                <span className={WHAT}>
+                  <b>{t(on ? 'ui_wait_answers_wait' : 'ui_wait_answers_tell')}</b>
+                </span>
+              </label>
+            ))}
+            <p className="m-0 text-small text-muted">{t('ui_wait_answers_more')}</p>
+          </fieldset>
+        ) : null}
         <DialogActions>
           <DialogClose words={view.close} />
           <Button id="theme-choose" kind="primary" type="submit" hidden={!view.themes} disabled={choice.name === null}>
             {t('ui_select')}
           </Button>
-          <Button id="mode-save" kind="primary" type="submit" hidden={!view.mode} disabled={!view.modeSaves}>
+          <Button
+            id="mode-save"
+            kind="primary"
+            type="submit"
+            hidden={!view.mode && !view.answers}
+            disabled={!view.modeSaves}
+          >
             {t('ui_save')}
           </Button>
         </DialogActions>

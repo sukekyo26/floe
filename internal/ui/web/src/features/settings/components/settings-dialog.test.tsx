@@ -16,6 +16,7 @@ const read: ThemesRead = {
   ],
   default: 'mine',
   taskMode: true,
+  waitAnswers: false,
 };
 const draw = (state: Partial<SettingsState>, page: Page | null) => {
   testBoot();
@@ -51,7 +52,9 @@ describe(SettingsDialog, () => {
         (m) => `${String(m[1])}:${String(m[2]?.includes('hidden=""'))}`,
       ),
     ).toStrictEqual(['page-icon:true', 'settings-icon:false']);
-    expect(html).toMatch(/id="settings-theme-now"[^>]*>mine<.*id="settings-mode-now"[^>]*>ui_mode_on/s);
+    expect(html).toMatch(
+      /id="settings-theme-now"[^>]*>mine<.*id="settings-mode-now"[^>]*>ui_mode_on.*id="settings-answers-now"[^>]*>ui_wait_answers_tell/s,
+    );
     expect(radios(html)).toStrictEqual(['default:false', 'mine:true']);
   });
 

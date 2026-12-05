@@ -230,6 +230,13 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
                     <span className="block">{t('ui_task_mode_more')}</span>
                   </>,
                 ],
+                [
+                  'ui_wait_answers',
+                  <>
+                    <span className="block">{t('ui_wait_answers_about')}</span>
+                    <span className="block">{t('ui_wait_answers_more')}</span>
+                  </>,
+                ],
               ]}
             />
           </>

@@ -11,13 +11,21 @@ const read = (change: Partial<ThemesRead> = {}): ThemesRead => ({
   ],
   default: '',
   taskMode: true,
+  waitAnswers: false,
   ...change,
 });
 
 describe(settingsView, () => {
   it('shows a part, its title, its way back and its close words, the page’s themes with no way to the list', () => {
-    expect.assertions(3);
-    const pick = (v: ReturnType<typeof settingsView>) => [v.title, v.back, v.list, v.themes, v.mode, v.close];
+    expect.assertions(4);
+    const pick = (v: ReturnType<typeof settingsView>) => [
+      v.title,
+      v.back,
+      v.list,
+      v.themes,
+      v.mode || v.answers,
+      v.close,
+    ];
     expect(pick(settingsView('list', false, read(), '', 'broken'))).toStrictEqual([
       'ui_settings',
       false,
@@ -28,6 +36,14 @@ describe(settingsView, () => {
     ]);
     expect(pick(settingsView('mode', false, read(), '', 'broken'))).toStrictEqual([
       'ui_settings_mode',
+      true,
+      false,
+      false,
+      true,
+      'ui_cancel',
+    ]);
+    expect(pick(settingsView('answers', false, read(), '', 'broken'))).toStrictEqual([
+      'ui_wait_answers',
       true,
       false,
       false,
@@ -45,16 +61,21 @@ describe(settingsView, () => {
   });
 
   it('tells the values as read, — where they cannot be, and why, on the list and the mode but not the themes', () => {
-    expect.assertions(4);
-    const values = (v: ReturnType<typeof settingsView>) => [v.themeNow, v.modeNow, v.broken, v.modeSaves];
-    expect(values(settingsView('list', false, null, '', 'broken'))).toStrictEqual(['', '', null, false]);
+    expect.assertions(5);
+    const values = (v: ReturnType<typeof settingsView>) => [v.themeNow, v.modeNow, v.answersNow, v.broken, v.modeSaves];
+    expect(values(settingsView('list', false, null, '', 'broken'))).toStrictEqual(['', '', '', null, false]);
     expect(values(settingsView('list', false, read({ default: 'mine' }), '', 'broken'))).toStrictEqual([
       'mine',
       'ui_mode_on',
+      'ui_wait_answers_tell',
       null,
       true,
     ]);
+    expect(settingsView('list', false, read({ waitAnswers: true }), '', 'broken').answersNow).toBe(
+      'ui_wait_answers_wait',
+    );
     expect(values(settingsView('list', false, read({ settings: { errors: [] } }), '', 'broken'))).toStrictEqual([
+      '—',
       '—',
       '—',
       'broken',
