@@ -1,7 +1,8 @@
-// The box of a check box or a radio: the frame darkens with the label under the pointer, and checked it is ink. A class
-// written right before ${…} is not read by Tailwind (no CSS is made for it): keep a space between them
+// The box of a check box or a radio: the frame darkens with the label under the pointer, and checked it is ink. Forced
+// colors drop the drawn mark (a ground and a gradient), so there the browser draws its own box. A class written right
+// before ${…} is not read by Tailwind (no CSS is made for it): keep a space between them
 const BOX =
-  'm-0 size-4 flex-none cursor-pointer appearance-none border-[1.5px] border-box-line bg-panel transition-colors duration-120 hover:border-ink in-[label:hover]:border-ink disabled:cursor-[inherit] disabled:opacity-50 checked:border-ink';
+  'm-0 size-4 flex-none cursor-pointer appearance-none border-[1.5px] border-box-line bg-panel transition-colors duration-120 enabled:hover:border-ink [@media(hover:hover)]:enabled:in-[label:hover]:border-ink disabled:cursor-[inherit] disabled:opacity-50 checked:border-ink forced-colors:appearance-auto';
 
 interface CheckboxProps {
   readonly checked: boolean;
