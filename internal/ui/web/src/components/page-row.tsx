@@ -89,6 +89,7 @@ export function PageRow({
       select={
         // A row of no selection (a task's page) draws no box
         onSelect ? (
+          // oxlint-disable-next-line jsx-a11y/label-has-associated-control -- the box is named by its own aria-label, the row's title
           <label
             data-testid="pick"
             className="relative z-1 hidden h-[1.4em] cursor-pointer place-items-center [grid-area:lead] in-data-selecting:grid"
