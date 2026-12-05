@@ -86,11 +86,8 @@ export function createThemeWrites({
         t('ui_task_mode_failed', why),
       ),
     saveWaitAnswers: ({ on, ...call }) =>
-      saveSetting(
-        { waitAnswers: on },
-        call,
-        t('ui_wait_answers_set', t(on ? 'ui_wait_answers_wait' : 'ui_wait_answers_tell')),
-        (why) => t('ui_wait_answers_failed', why),
+      saveSetting({ waitAnswers: on }, call, t(on ? 'ui_wait_answers_set_on' : 'ui_wait_answers_set_off'), (why) =>
+        t('ui_wait_answers_failed', why),
       ),
   };
 }

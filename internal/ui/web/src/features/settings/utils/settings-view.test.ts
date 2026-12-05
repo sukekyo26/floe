@@ -67,13 +67,11 @@ describe(settingsView, () => {
     expect(values(settingsView('list', false, read({ default: 'mine' }), '', 'broken'))).toStrictEqual([
       'mine',
       'ui_mode_on',
-      'ui_wait_answers_tell',
+      'ui_mode_off',
       null,
       true,
     ]);
-    expect(settingsView('list', false, read({ waitAnswers: true }), '', 'broken').answersNow).toBe(
-      'ui_wait_answers_wait',
-    );
+    expect(settingsView('list', false, read({ waitAnswers: true }), '', 'broken').answersNow).toBe('ui_mode_on');
     expect(values(settingsView('list', false, read({ settings: { errors: [] } }), '', 'broken'))).toStrictEqual([
       '—',
       '—',

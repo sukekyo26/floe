@@ -53,7 +53,7 @@ describe(SettingsDialog, () => {
       ),
     ).toStrictEqual(['page-icon:true', 'settings-icon:false']);
     expect(html).toMatch(
-      /id="settings-theme-now"[^>]*>mine<.*id="settings-mode-now"[^>]*>ui_mode_on.*id="settings-answers-now"[^>]*>ui_wait_answers_tell/s,
+      /id="settings-theme-now"[^>]*>mine<.*id="settings-answers-now"[^>]*>ui_mode_off.*id="settings-mode-now"[^>]*>ui_mode_on/s,
     );
     expect(radios(html)).toStrictEqual(['default:false', 'mine:true']);
   });

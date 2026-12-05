@@ -92,7 +92,7 @@ func TestAnswers(t *testing.T) {
 
 // floe answers --wait prints the answers once the reader confirms them on the page's last version, at once when they are
 // confirmed already or nothing is left to answer; past --timeout, it prints those so far and ends with 3, and while the
-// settings have the user tell when they answered, with 4. A page removed while it waits and a settings.json it cannot
+// answer wait mode is off, with 4. A page removed while it waits and a settings.json it cannot
 // read are refused.
 func TestAnswersWait(t *testing.T) {
 	cli.SetAnswersWait(10*time.Millisecond, 300*time.Millisecond, 100*time.Millisecond)
@@ -205,7 +205,7 @@ func TestAnswersWait(t *testing.T) {
 
 	publish(pick + day)
 	check("--timeout alone", run("--timeout", "1s"), 2, "", "give --timeout with --wait only")
-	check("the user tells", run("--wait"), 4, `"confirmed": false`, "the management page's settings have the user tell you")
+	check("the user tells", run("--wait"), 4, `"confirmed": false`, "the answer wait mode in the management page's settings is off")
 	settings(`{"waitAnswers":true}`)
 	put("/api/pages/q/answers/pick", `{"picked":[0],"version":1}`)
 	check("answered, not confirmed, past --timeout", run("--wait", "--timeout", "100ms"), 3, `"picked": [`, "the answers are not confirmed yet after 100ms")

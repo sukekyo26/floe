@@ -573,8 +573,7 @@ export type MessageKey =
   | 'ui_wait_answers_about'
   | 'ui_wait_answers_failed'
   | 'ui_wait_answers_more'
-  | 'ui_wait_answers_set'
-  | 'ui_wait_answers_tell'
-  | 'ui_wait_answers_wait'
+  | 'ui_wait_answers_set_off'
+  | 'ui_wait_answers_set_on'
   | 'ui_yes'
 ;
