@@ -2,6 +2,7 @@ package tmpl_test
 
 import (
 	"reflect"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -11,7 +12,7 @@ import (
 )
 
 // The page's questions are the items of asks with an id, the part used in any section, numbered as the page numbers
-// them, from 1 in each part; each li of one is named ask:<id>. The options of cards are their titles; the one recommended
+// them, through the page, a question without an id counted; each li of one is named ask:<id>. The options of cards are their titles; the one recommended
 // is the one written as recommend, none for a recommend that is no option.
 func TestDrawAsked(t *testing.T) {
 	t.Parallel()
@@ -51,7 +52,7 @@ func TestDrawAsked(t *testing.T) {
 			Decided: "A", Shown: ask.Shown{Question: "One?", Options: []string{"A", "B"}},
 		},
 		{
-			ID: "day", Number: 1, Question: "Which day?", Options: []string{}, Many: false, Recommend: "",
+			ID: "day", Number: 6, Question: "Which day?", Options: []string{}, Many: false, Recommend: "",
 			Decided: "Sunday",
 			Shown:   ask.Shown{Question: "Which day?", Options: []string{}},
 		},
@@ -96,7 +97,7 @@ func TestAskedRefused(t *testing.T) {
 }
 
 // The questions go in the order the page shows them, which the template's keys decide, not the order written: handoff
-// draws asks first and more last. An id written twice is refused at the one written later.
+// draws asks first and more last, and numbers them in that order, a question without an id counted. An id written twice is refused at the one written later.
 func TestAskedInPageOrder(t *testing.T) {
 	t.Parallel()
 
@@ -112,12 +113,53 @@ func TestAskedInPageOrder(t *testing.T) {
 	if err != nil {
 		t.Fatal(told(err))
 	}
-	if strings.Join(got, " ") != "a1 b2" {
-		t.Errorf("questions %v, want a1 b2", got)
+	if strings.Join(got, " ") != "a1 b3" {
+		t.Errorf("questions %v, want a1 b3", got)
 	}
 	_, _, err = tmpl.Draw(floeKit(t), "h.yaml", []byte(head+strings.Replace(more, "id: b", "id: a", 1)+asks), tmpl.Options{})
 	if want := `h.yaml:9:10: the id "a" is on another question of this page already`; !strings.Contains(told(err), want) {
 		t.Errorf("%s, want %s", told(err), want)
+	}
+}
+
+// A question is numbered through the page in the order it shows them, in a tab hidden and in a details closed too,
+// and the number its li shows is the one the question is told by; the mark the number goes after is taken away.
+func TestAskNumbers(t *testing.T) {
+	t.Parallel()
+
+	src := "template: report\nlang: en\ntitle: x\nsections:\n" +
+		"  - parts:\n      - asks: [{id: a, question: A?}, {question: No id}, {id: b, question: B?, decided: Yes}]\n" +
+		"  - parts:\n" +
+		"      - asks: [{id: c, question: C?}]\n" +
+		"      - tabs:\n" +
+		"          - {title: One, parts: [{asks: [{id: d, question: D?}]}]}\n" +
+		"          - {title: Two, parts: [{asks: [{id: e, question: E?}]}]}\n" +
+		"      - details: {title: Folded, parts: [{asks: [{id: f, question: F?}]}]}\n"
+	var got []string
+	page, _, err := tmpl.Draw(floeKit(t), "r.yaml", []byte(src), tmpl.Options{Asked: func(qs []ask.Question) {
+		for _, q := range qs {
+			got = append(got, q.ID+strconv.Itoa(q.Number))
+		}
+	}})
+	if err != nil {
+		t.Fatal(told(err))
+	}
+	if want := "a1 b3 c4 d5 e6 f7"; strings.Join(got, " ") != want {
+		t.Errorf("questions %v, want %s", got, want)
+	}
+	shown := regexp.MustCompile(`<span class="no">Q(\d+)</span>`).FindAllStringSubmatch(string(page), -1)
+	numbers := make([]string, 0, len(shown))
+	for _, m := range shown {
+		numbers = append(numbers, m[1])
+	}
+	if want := "1 2 3 4 5 6 7"; strings.Join(numbers, " ") != want {
+		t.Errorf("numbers shown %v, want %s", numbers, want)
+	}
+	if !strings.Contains(string(page), `id="ask:e"`) || !regexp.MustCompile(`id="ask:e"[^>]*>.{0,200}?<span class="no">Q6<`).Match(page) {
+		t.Error("the li of e shows no Q6")
+	}
+	if strings.Contains(string(page), "data-floe-ask-no") {
+		t.Error("the mark of the number is left in the page")
 	}
 }
 
