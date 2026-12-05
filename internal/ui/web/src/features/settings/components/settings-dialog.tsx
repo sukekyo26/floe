@@ -14,6 +14,7 @@ import { useHold } from '@/hooks/use-hold';
 import { useMovedOverlay } from '@/hooks/use-moved-overlay';
 import { useShrink } from '@/hooks/use-shrink';
 import { useStore } from '@/hooks/use-store';
+import { Checkbox } from '@/components/check';
 import { t } from '@/lib/t';
 import type { FocusBack } from '@/types/focus';
 import type { Page } from '@/types/page';
@@ -304,14 +305,13 @@ export function SettingsDialog({
           hidden={!view.mode}
           className="flex cursor-pointer items-start gap-3 rounded-menu border border-line bg-frame-bg px-4 py-3.5"
         >
-          <input
-            type="checkbox"
+          <Checkbox
             id="task-mode"
             checked={modeOn.on}
-            onChange={(e) => {
-              setModeOn({ of: read, on: e.target.checked });
+            onChange={(on) => {
+              setModeOn({ of: read, on });
             }}
-            className="mt-0.5 size-4.5 flex-none"
+            place="mt-0.5"
           />
           <span className={WHAT}>
             <b>{t('ui_task_mode')}</b>
