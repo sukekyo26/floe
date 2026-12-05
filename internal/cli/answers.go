@@ -22,7 +22,8 @@ func (a *app) answersCmd() *cobra.Command {
 reader answered each on the management page, and write nothing. A question is an item of the part
 asks that has an id; question and options are as the data file writes them. answer is null for a
 question not answered yet; picked holds the options picked, as written, none for a question answered
-by OK.`,
+by OK; text holds what the reader wrote under Other, in their own words, "" for none: the answer in
+place of the options, or of OK, and beside the options checked of a question with many.`,
 		Args: usage(cobra.ExactArgs(1)),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c, err := a.client(cmd.Context(), true)

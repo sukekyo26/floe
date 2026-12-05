@@ -7,29 +7,33 @@ import (
 	"github.com/chromedp/cdproto/emulation"
 )
 
-// TestUIBoxesForced checks a radio and a check box of the answer pane, and leaves their neighbours not checked: in
-// forced colours each checked one is painted unlike the one beside it. Their mark is drawn as a ground there, which
-// forced colours drop, so the browser must draw the boxes itself.
+// TestUIBoxesForced checks Other's radio, an option's check box and the radio OK of the answer pane, and leaves an
+// option of each not checked: in forced colours each checked one is painted unlike the one not. Their mark is drawn
+// as a ground there, which forced colours drop, so the browser must draw the boxes itself.
 func TestUIBoxesForced(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := answersSite(t)
 	b := s.b
 	b.navigate("/a/asks/")
 	b.until("the pane's cards", "document.querySelectorAll('#answers [data-ask]').length === 3")
-	for _, id := range []string{"layout", "screens"} {
-		r := b.rect("document.querySelector('#answer-" + id + " input')")
+	// The checked box of each, and one not
+	checked := map[string]string{"layout": "2", "screens": "0", "colors": "0"}
+	other := map[string]string{"layout": "0", "screens": "1", "colors": "1"}
+	for id, i := range checked {
+		box := "document.querySelectorAll('#answer-" + id + " input')[" + i + "]"
+		r := b.rect(box)
 		b.click(r.X+r.Width/2, r.Y+r.Height/2)
-		b.until(id+" checked", "document.querySelector('#answer-"+id+" input').checked")
+		b.until(id+" checked", box+".checked")
 	}
 	b.media("", &emulation.MediaFeature{Name: "forced-colors", Value: "active"})
 	defer b.media("")
 	b.still()
 	shot := screenshot(t, b)
-	for _, id := range []string{"layout", "screens"} {
+	for _, id := range []string{"layout", "screens", "colors"} {
 		box := func(i string) rect {
 			return b.rect("document.querySelectorAll('#answer-" + id + " input')[" + i + "]")
 		}
-		if alike(shot, box("0"), box("1")) {
-			t.Errorf("in forced colours the box checked of %s is painted as the one beside it, not checked", id)
+		if alike(shot, box(checked[id]), box(other[id])) {
+			t.Errorf("in forced colours the box checked of %s is painted as one not checked", id)
 		}
 	}
 }
