@@ -1086,6 +1086,7 @@ var messagesJA = map[string]string{
 	"ui_answer_unconfirmed_said":   "確定が外れました",
 	"ui_answer_confirm_failed":     "確定に失敗しました：%s",
 	"ui_answer_unconfirm_title":    "確定を外しますか",
+	"ui_answer_unconfirm_then":     "直した後は、もう一度確定してから、エージェントに「答えを直したので、読み直してください」と伝えてください。",
 	"ui_answer_unconfirm_text":     "エージェントは既に答えを読んでいます。確定を外して答えを直しても、エージェントに届くのは、エージェントが次に答えを読んだ時だけです。",
 	"ui_answer_unconfirm_yes":      "外して直す",
 	"ui_answer_unconfirm_no":       "やめる",

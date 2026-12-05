@@ -44,6 +44,7 @@ export type MessageKey =
   | 'ui_answer_title'
   | 'ui_answer_unconfirm_no'
   | 'ui_answer_unconfirm_text'
+  | 'ui_answer_unconfirm_then'
   | 'ui_answer_unconfirm_title'
   | 'ui_answer_unconfirm_yes'
   | 'ui_answer_unconfirmed_said'

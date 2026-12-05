@@ -11,7 +11,13 @@ export function UnconfirmDialog() {
       ask={unconfirmAsk}
       icon={<AnswerIcon />}
       title={t('ui_answer_unconfirm_title')}
-      lead={() => t('ui_answer_unconfirm_text')}
+      lead={() => (
+        <>
+          {t('ui_answer_unconfirm_text')}
+          <br />
+          {t('ui_answer_unconfirm_then')}
+        </>
+      )}
       no="ui_answer_unconfirm_no"
       yes="ui_answer_unconfirm_yes"
     />

@@ -30,7 +30,7 @@ interface AskDialogProps<T> {
   readonly ask: Pick<Ask<T>, 'asking' | 'answer'>;
   readonly icon: ReactNode;
   readonly title: string;
-  readonly lead: (asking: T) => string;
+  readonly lead: (asking: T) => ReactNode;
   readonly no: MessageKey;
   readonly yes: MessageKey;
 }
