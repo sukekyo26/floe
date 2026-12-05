@@ -20,13 +20,16 @@ type Settings struct {
 	Theme string `json:"theme,omitzero"`
 	// TaskMode is whether floe guide gives agents its Tasks section, which has them ask the user about tasks.
 	TaskMode bool `json:"taskMode,omitzero"`
+	// WaitAnswers is whether floe guide gives agents its Wait for answers section, and floe answers --wait waits.
+	WaitAnswers bool `json:"waitAnswers,omitzero"`
 }
 
 // SettingsEdit is a change of settings.json, as the management page's settings send it: each key left as it is when
 // nil.
 type SettingsEdit struct {
-	Theme    *string `json:"theme,omitzero"`
-	TaskMode *bool   `json:"taskMode,omitzero"`
+	Theme       *string `json:"theme,omitzero"`
+	TaskMode    *bool   `json:"taskMode,omitzero"`
+	WaitAnswers *bool   `json:"waitAnswers,omitzero"`
 }
 
 func (s *Store) settingsFile() string {
@@ -39,7 +42,7 @@ func (s *Store) settingsFile() string {
 func (s *Store) ReadSettings() (Settings, error) {
 	b, err := s.settingsBytes()
 	if err != nil {
-		return Settings{Theme: "", TaskMode: false}, err
+		return Settings{Theme: "", TaskMode: false, WaitAnswers: false}, err
 	}
 	return s.decodeSettings(b)
 }
@@ -65,7 +68,7 @@ func (s *Store) decodeSettings(b []byte) (Settings, error) {
 	}
 	if err := jsonv2.Unmarshal(b, &set, jsonv2.RejectUnknownMembers(true)); err != nil {
 		broken := usererr.LibraryWith("store_settings_broken", err).PlacedAt(s.settingsFile(), 0, 0)
-		return Settings{Theme: "", TaskMode: false}, broken
+		return Settings{Theme: "", TaskMode: false, WaitAnswers: false}, broken
 	}
 	return set, nil
 }
@@ -76,7 +79,7 @@ func (s *Store) decodeSettings(b []byte) (Settings, error) {
 // is one.
 func (s *Store) SetSettings(ed SettingsEdit) (Settings, error) {
 	// Nothing to change writes nothing: a file it cannot read stays, and is told as it is
-	if ed.Theme == nil && ed.TaskMode == nil {
+	if ed.Theme == nil && ed.TaskMode == nil && ed.WaitAnswers == nil {
 		return s.ReadSettings()
 	}
 	unlock, err := s.lock(true)
@@ -90,13 +93,16 @@ func (s *Store) SetSettings(ed SettingsEdit) (Settings, error) {
 	}
 	set, err := s.decodeSettings(b)
 	if err != nil {
-		set = Settings{Theme: "", TaskMode: false}
+		set = Settings{Theme: "", TaskMode: false, WaitAnswers: false}
 	}
 	if ed.Theme != nil {
 		set.Theme = *ed.Theme
 	}
 	if ed.TaskMode != nil {
 		set.TaskMode = *ed.TaskMode
+	}
+	if ed.WaitAnswers != nil {
+		set.WaitAnswers = *ed.WaitAnswers
 	}
 	b, err = jsonv2.Marshal(set)
 	if err != nil {

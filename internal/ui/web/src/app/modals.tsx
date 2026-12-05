@@ -7,6 +7,7 @@ import { openedOn, type HelpOpen, type Section } from '@/features/help/utils/sec
 import { EditDialog, type EditTarget } from '@/features/page-edit/components/edit-dialog';
 import { SettingsDialog, type SettingsTarget } from '@/features/settings/components/settings-dialog';
 import { pageTags, TagDialog, type TagTarget } from '@/features/tags/components/tag-dialog';
+import { UnconfirmDialog } from '@/features/answers/components/unconfirm-dialog';
 import { MoveDialog } from '@/features/tasks/components/move-dialog';
 import { TaskSetDialog } from '@/features/tasks/components/task-set-dialog';
 import { openTaskSet, type TaskSetOpen } from '@/features/tasks/stores/task-set';
@@ -124,6 +125,7 @@ export function useScreenModals(screen: Screen): ScreenModals {
           }}
         />
         <MoveDialog />
+        <UnconfirmDialog />
       </>
     ),
   };

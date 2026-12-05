@@ -37,5 +37,5 @@ sections:
           rows: [['**bold** cell', '[a](https://example.com/)'], ['a | pipe', { pill: 'a: pill' }]]
       - options:
           - title: 'An option with `code`, **strong**, *em*, a [link](https://example.com/o) and <b>raw</b> in its title'
-            pick: Recommended
+            recommend: true
           - title: 'A plain title'

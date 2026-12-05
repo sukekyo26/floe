@@ -6,6 +6,10 @@ import { appKeys, frameRows, pressDiff, pressStar, pressUp } from '@/app/keys';
 import { useScreenModals } from '@/app/modals';
 import { BackLink } from '@/components/back-link';
 import { focusOn } from '@/components/focus-places';
+import { AnswerButton } from '@/features/answers/components/answer-button';
+import { AnswerPane } from '@/features/answers/components/answer-pane';
+import { answers, takeOpen } from '@/features/answers/stores/answers';
+import { createAskLink } from '@/features/answers/stores/ask-link';
 import { backWords } from '@/components/back-words';
 import { BarActions } from '@/components/page-actions';
 import { TextLink } from '@/components/text-link';
@@ -14,7 +18,7 @@ import { SearchBox } from '@/features/page-list/components/search-box';
 import { frameMoves } from '@/features/page-tree/stores/frame-moves';
 import { SideTree } from '@/features/page-tree/components/side-tree';
 import { FrameHead } from '@/features/reader/components/frame-head';
-import { FramePage } from '@/features/reader/components/frame-page';
+import { FramePage, type FrameAsk } from '@/features/reader/components/frame-page';
 import { NotFound } from '@/features/reader/components/not-found';
 import { PageNote } from '@/features/reader/components/page-note';
 import { TagLine } from '@/features/tags/components/tag-line';
@@ -31,7 +35,7 @@ import { order } from '@/stores/order';
 import { pages } from '@/stores/pages';
 import type { Page } from '@/types/page';
 import { backOf } from '@/utils/back';
-import { rawHref } from '@/utils/page-urls';
+import { pageHref, rawHref } from '@/utils/page-urls';
 
 // FrameRoute is a page whole, /a/{slug}/: the bar of the page's own (its way back, name, version and actions), its
 // tags, a folder's tree, the notes of its versions, and the page, its diff or the words of none found, with the modals
@@ -111,6 +115,26 @@ export function FrameRoute() {
     keys[key]?.();
   };
 
+  // The pane answers the latest version of the page whole; the page is told its questions to answer (askMarks) once it
+  // says it was served at that version, so that a page the iframe was moved to is told nothing (ui.md)
+  const answerable = found && !diff && at.v === 0 && !at.file;
+  useEffect(() => {
+    void answers.load(found ? at.slug : '');
+  }, [found, at.slug]);
+  const [link] = useState(() => createAskLink(answers));
+  const [asked, setAsked] = useState<{ id: string; n: number } | null>(null);
+  const [pressed, setPressed] = useState(0);
+  const [arrived] = useState(() => takeOpen(at.slug));
+  const ask: FrameAsk = {
+    served: (mark, to) => {
+      link.served(at.slug, mark, to, answerable);
+    },
+    open: (id) => {
+      setAsked((was) => ({ id, n: (was?.n ?? 0) + 1 }));
+    },
+    left: link.left,
+  };
+
   const name = (at.file || a?.title) ?? framed;
   useEffect(() => {
     document.title = `${name} · floe`;
@@ -133,7 +157,18 @@ export function FrameRoute() {
         }
         actions={
           page ? (
-            <BarActions id="frame-actions" place="frame" page={page} at={at} diffing={diff} openers={openers} />
+            <>
+              {found && !at.file ? (
+                <AnswerButton
+                  answers={answers}
+                  to={answerable ? undefined : { href: pageHref({ slug: at.slug }), label: 'ui_answer_latest' }}
+                  onPress={() => {
+                    setPressed((n) => n + 1);
+                  }}
+                />
+              ) : null}
+              <BarActions id="frame-actions" place="frame" page={page} at={at} diffing={diff} openers={openers} />
+            </>
           ) : null
         }
         search={
@@ -159,7 +194,16 @@ export function FrameRoute() {
           <PageNote slug={page ? at.slug : undefined} />
         </div>
       ) : null}
-      <FramePage at={at} found={found} diff={diff} name={name} keys={keyNames} onKey={onKey} />
+      <FramePage at={at} found={found} diff={diff} name={name} keys={keyNames} onKey={onKey} ask={ask} />
+      <AnswerPane
+        answers={answers}
+        answer={answerable}
+        pressed={pressed}
+        arrived={arrived}
+        asked={asked}
+        onShow={link.show}
+        onPane={link.pane}
+      />
       <DiffView page={diffOf} hidden={!found || !diff} keys={keyNames} onKey={onKey} />
       <NotFound page={a} slug={framed} back={list} hidden={!seeking} />
       {/* Printed in place of the page, which an iframe prints one screen of, but where the page is not found: that

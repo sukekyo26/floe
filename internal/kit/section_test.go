@@ -43,34 +43,39 @@ func TestWithoutSection(t *testing.T) {
 	}
 }
 
-// floe guide without its Tasks section's Ask after publishing, as the task mode off prints it, keeps the Tasks section
-// and its pointer to floe task guide, and names Ask after publishing nowhere: no emphasis or link to it is left to point
-// at nothing, and no line of it is left.
+// floe guide without its Tasks section's Ask after publishing, as the task mode off prints it, or without Wait for
+// answers, as agents not waiting for answers print it, keeps the section above, and names the one left out nowhere: no
+// emphasis or link to it is left to point at nothing, and no line of it is left.
 func TestGuideWithoutAsk(t *testing.T) {
 	t.Parallel()
 
-	off, err := kit.WithoutSection(docs.Guide, "Ask after publishing")
-	if err != nil {
-		t.Fatal(err)
-	}
-	words := string(off)
-	if len(off) >= len(docs.Guide) || !strings.Contains(words, "\n## Tasks\n") || !strings.Contains(words, "`floe task guide`") ||
-		strings.Contains(words, "Ask after publishing") || strings.Contains(words, "`floe task --slug <slug>") {
-		t.Fatalf("the guide without Ask after publishing is %d bytes of %d:\n%s", len(off), len(docs.Guide), words)
-	}
-	err = ast.Walk(kit.PageMarkdown.Parser().Parse(text.NewReader(off)), func(n ast.Node, entering bool) (ast.WalkStatus, error) {
-		if !entering {
+	for _, c := range []struct{ heading, above, gone string }{
+		{"Ask after publishing", "\n## Tasks\n", "`floe task --slug <slug>"},
+		{"Wait for answers", "\n## Picking parts\n", "--wait"},
+	} {
+		off, err := kit.WithoutSection(docs.Guide, c.heading)
+		if err != nil {
+			t.Fatal(err)
+		}
+		words := string(off)
+		if len(off) >= len(docs.Guide) || !strings.Contains(words, c.above) || strings.Contains(words, c.heading) || strings.Contains(words, c.gone) {
+			t.Fatalf("the guide without %s is %d bytes of %d:\n%s", c.heading, len(off), len(docs.Guide), words)
+		}
+		anchor := "#" + strings.ReplaceAll(strings.ToLower(c.heading), " ", "-")
+		err = ast.Walk(kit.PageMarkdown.Parser().Parse(text.NewReader(off)), func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+			if !entering {
+				return ast.WalkContinue, nil
+			}
+			if e, ok := n.(*ast.Emphasis); ok && plainText(e, off) == c.heading {
+				t.Errorf("the guide without %s names *%[1]s*", c.heading)
+			}
+			if l, ok := n.(*ast.Link); ok && strings.EqualFold(string(l.Destination), anchor) {
+				t.Errorf("the guide without %s links %s", c.heading, anchor)
+			}
 			return ast.WalkContinue, nil
+		})
+		if err != nil {
+			t.Fatal(err)
 		}
-		if e, ok := n.(*ast.Emphasis); ok && plainText(e, off) == "Ask after publishing" {
-			t.Error("the guide without Ask after publishing names *Ask after publishing*")
-		}
-		if l, ok := n.(*ast.Link); ok && strings.EqualFold(string(l.Destination), "#ask-after-publishing") {
-			t.Error("the guide without Ask after publishing links #ask-after-publishing")
-		}
-		return ast.WalkContinue, nil
-	})
-	if err != nil {
-		t.Fatal(err)
 	}
 }

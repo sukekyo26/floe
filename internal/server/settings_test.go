@@ -46,6 +46,9 @@ func TestAPISettings(t *testing.T) {
 	// The task mode alone keeps the theme, and GET /api/themes tells it
 	want(t, e.do(t, http.MethodPut, "/api/settings", `{"taskMode": true}`, "Origin", origin, "Content-Type", "application/json"), http.StatusOK, `{"theme":"ink","taskMode":true}`)
 	want(t, e.do(t, http.MethodGet, "/api/themes", ""), http.StatusOK, `"default":"ink","taskMode":true`)
+	// Waiting for answers alone keeps the others
+	want(t, e.do(t, http.MethodPut, "/api/settings", `{"waitAnswers": true}`, "Origin", origin, "Content-Type", "application/json"), http.StatusOK, `{"theme":"ink","taskMode":true,"waitAnswers":true}`)
+	want(t, e.do(t, http.MethodGet, "/api/themes", ""), http.StatusOK, `"taskMode":true,"waitAnswers":true`)
 	if set, err := store.New(e.root).ReadSettings(); err != nil || set.Theme != "ink" {
 		t.Errorf("settings.json: %+v, %v", set, err)
 	}

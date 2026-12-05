@@ -1,0 +1,457 @@
+package store
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	jsonv2 "encoding/json/v2"
+	"errors"
+	"fmt"
+	"io/fs"
+	"path/filepath"
+	"slices"
+	"strings"
+	"unicode/utf8"
+
+	"floe/internal/ask"
+	"floe/internal/files"
+	"floe/internal/usererr"
+)
+
+// answersName is the file of a page's answers, in its directory: it goes with the page when it is removed or renamed.
+const answersName = "answers.json"
+
+// answers is answers.json: the page it is of (Meta.ID), so that a page that replaced another of its slug reads none
+// of the other's, the answers by their question's id, when the reader confirmed them, nil for not since an answer
+// changed, and floe answers' last read of them.
+type answers struct {
+	Page      string               `json:"page"`
+	Answers   map[string]*ask.Kept `json:"answers"`
+	Confirmed *confirmed           `json:"confirmed,omitzero"`
+	Read      *read                `json:"read,omitzero"`
+}
+
+// confirmed is the reader's confirming of the answers: on the page's version, which it holds for alone, and when.
+type confirmed struct {
+	Version int    `json:"version"`
+	At      string `json:"at"`
+}
+
+// read is floe answers' read of the answers: on the page's version, which it holds for alone, when, and the mark of
+// the answers it printed (seenOf), which tells whether they changed since.
+type read struct {
+	Version int    `json:"version"`
+	At      string `json:"at"`
+	Seen    string `json:"seen"`
+}
+
+// readStrict reads b, a file of the store, into v, refusing a key v has no field for, a key twice and keys that differ
+// in case alone: a key it does not know would be lost at the next write.
+func readStrict(b []byte, v any) error {
+	return jsonv2.Unmarshal(b, v, jsonv2.RejectUnknownMembers(true)) //nolint:wrapcheck // the library's words
+}
+
+// answersFile is the answers.json of the page slug; false for a slug that cannot be one.
+func (s *Store) answersFile(slug string) (string, bool) {
+	dir, ok := s.dir(slug)
+	return filepath.Join(dir, answersName), ok
+}
+
+// readAnswers reads the answers of the page slug, nil for none. One that holds what no write makes is refused, and
+// not written over: it holds the reader's decisions, which a file made again would lose.
+func (s *Store) readAnswers(slug string) (*answers, error) {
+	file, ok := s.answersFile(slug)
+	if !ok {
+		return nil, ErrNotFound
+	}
+	b, _, err := files.Read(file)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil //nolint:nilnil // no answers yet
+	}
+	if err != nil {
+		return nil, usererr.CannotRead(file, err) //nolint:wrapcheck // the system's words, at the file
+	}
+	broken := func(format string, args ...any) error {
+		return usererr.NewAt(file, 0, 0, "store_answers_broken", fmt.Sprintf(format, args...))
+	}
+	var got *answers
+	if err := readStrict(b, &got); err != nil {
+		return nil, broken("%s", err.Error())
+	}
+	if got == nil || got.Answers == nil {
+		return nil, broken("it holds null, not the page and its answers")
+	}
+	if got.Page == "" {
+		return nil, broken("it names no page")
+	}
+	for id, a := range got.Answers {
+		if what := unwritable(a); what != "" {
+			return nil, broken("the answer to %s has %s", id, what)
+		}
+	}
+	if what := unkept(got); what != "" {
+		return nil, broken("%s", what)
+	}
+	return got, nil
+}
+
+// unkept says what of the confirming and the read of got no write may hold, "" for nothing.
+func unkept(got *answers) string {
+	if c := got.Confirmed; c != nil && (c.Version < 1 || timeOf(c.At).IsZero()) {
+		return fmt.Sprintf("confirmed has the version %d and the time %q", c.Version, c.At)
+	}
+	if r := got.Read; r != nil && (r.Version < 1 || timeOf(r.At).IsZero() || !isSeen(r.Seen)) {
+		return fmt.Sprintf("read has the version %d, the time %q and the mark %q", r.Version, r.At, r.Seen)
+	}
+	return ""
+}
+
+// seenOf is the mark of the answers got holds to the questions of the page m, as floe answers prints them: each
+// question's id, its options picked, in their order on the question, and the words written, as kept. The time and
+// the version an answer was given on are left out, so that one sent again the same is no change.
+func seenOf(got *answers, m *Meta) string {
+	type seen struct {
+		ID     string   `json:"id"`
+		Picked []string `json:"picked"`
+		Text   string   `json:"text"`
+	}
+	sum := sha256.New()
+	enc := json.NewEncoder(sum)
+	for _, q := range m.Questions {
+		a := answerOf(got, m, q)
+		if a == nil {
+			continue
+		}
+		picked := slices.Clone(a.Picked)
+		slices.SortFunc(picked, func(x, y string) int { return slices.Index(q.Options, x) - slices.Index(q.Options, y) })
+		// A hash takes every write, and strings encode
+		_ = enc.Encode(seen{ID: q.ID, Picked: picked, Text: a.Text}) //nolint:errcheck // as above
+	}
+	return hex.EncodeToString(sum.Sum(nil))
+}
+
+// noneSeen is the mark of no answer: a read of none is no read, so that answers given after it are told of as usual.
+var noneSeen = func() string {
+	sum := sha256.Sum256(nil)
+	return hex.EncodeToString(sum[:])
+}()
+
+// isSeen is whether s is a mark seenOf makes.
+func isSeen(s string) bool {
+	b, err := hex.DecodeString(s)
+	return err == nil && len(b) == sha256.Size && s == strings.ToLower(s)
+}
+
+// unwritable says what of a no write may hold, "" for nothing.
+func unwritable(a *ask.Kept) string {
+	switch {
+	case a == nil:
+		return "null, not the answer"
+	case a.Picked == nil || a.Asked.Options == nil:
+		return "no list of options"
+	case timeOf(a.At).IsZero():
+		return fmt.Sprintf("the time %q, not one like 2026-01-02T15:04:05Z", a.At)
+	case a.Version < 1:
+		return fmt.Sprintf("the version %d", a.Version)
+	}
+	switch ask.Check(a.Asked, a.Picked, a.Text) {
+	case ask.Fits:
+		return ""
+	case ask.TooLong:
+		return fmt.Sprintf("words of more than %d characters", ask.TextMax)
+	case ask.Untrimmed:
+		return "words with blanks before or after them"
+	case ask.NotAnOption:
+		return "an option picked that its question has not"
+	case ask.Twice:
+		return "an option picked twice"
+	case ask.NotOne:
+		return "other than one option picked or the words in place of them, of a question that takes one"
+	case ask.NotNone:
+		return "an option picked, of a question answered by OK"
+	}
+	return "what no answer holds"
+}
+
+// writeAnswers writes got as the answers of the page slug, or removes the file when it holds none, no confirming and
+// no read.
+func (s *Store) writeAnswers(slug string, got *answers) error {
+	file, _ := s.answersFile(slug)
+	if len(got.Answers) == 0 && got.Confirmed == nil && got.Read == nil {
+		if err := files.Remove(file); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return usererr.CannotWrite(file, err) //nolint:wrapcheck // the system's words, at the file
+		}
+		return nil
+	}
+	b, err := json.MarshalIndent(got, "", "  ")
+	if err != nil {
+		return fmt.Errorf("encode %s: %w", answersName, err)
+	}
+	if err := files.WriteAtomic(file, append(b, '\n'), 0o600, nil); err != nil {
+		return usererr.CannotWrite(file, err) //nolint:wrapcheck // the system's words, at the file
+	}
+	return nil
+}
+
+// Answers returns the questions the page slug asks, of its last version, each with its answer: one of another page
+// that had the slug is none. Confirmed only while agents wait for answers, as settings.json says (a settings.json that
+// cannot be read is refused, rather than read as no confirming), and on that version.
+func (s *Store) Answers(slug string) (ask.Page, error) {
+	m := s.ReadMeta(slug)
+	if m == nil {
+		return ask.Page{}, ErrNotFound
+	}
+	got, err := s.readAnswers(slug)
+	if err != nil {
+		return ask.Page{}, err
+	}
+	page := ask.Page{
+		Version: m.LastNumber(), Confirmed: false, ConfirmedAt: "", Read: "", ReadAt: "", Seen: seenOf(got, m),
+		WaitAnswers: false, Answered: false,
+		Questions: make([]ask.Asked, 0, len(m.Questions)),
+	}
+	left, open := unanswered(got, m)
+	page.Answered = open && left == ""
+	set, err := s.ReadSettings()
+	if err != nil {
+		return ask.Page{}, err
+	}
+	page.WaitAnswers = set.WaitAnswers
+	page.Confirmed = set.WaitAnswers && got != nil && got.Page == m.ID && got.Confirmed != nil &&
+		got.Confirmed.Version == page.Version
+	page.Read = readOf(got, m.ID, page)
+	if page.Confirmed {
+		page.ConfirmedAt = got.Confirmed.At
+	}
+	if page.Read != "" {
+		page.ReadAt = got.Read.At
+	}
+	for _, q := range m.Questions {
+		page.Questions = append(page.Questions, ask.Asked{Question: q, Answer: answerOf(got, m, q)})
+	}
+	return page, nil
+}
+
+// readOf is what the management page tells of floe answers' read of the answers of page, of the id id, got holding
+// them: "read" when it read them as they are, "changed" when they changed since, "" for no read of this page on its
+// version, or of none.
+// While agents wait for answers it tells of a read of the answers confirmed alone, after the confirming: one changed
+// since takes the confirming away, and the question before it tells the reader.
+func readOf(got *answers, id string, page ask.Page) string {
+	if got == nil || got.Page != id || got.Read == nil || got.Read.Version != page.Version || got.Read.Seen == noneSeen {
+		return ""
+	}
+	same := got.Read.Seen == page.Seen
+	if page.WaitAnswers {
+		if page.Confirmed && same && !timeOf(got.Read.At).Before(timeOf(got.Confirmed.At)) {
+			return ask.Read
+		}
+		return ""
+	}
+	if same {
+		return ask.Read
+	}
+	return ask.Changed
+}
+
+// unanswered is the first question of the page m left to answer (not decided) that got holds no answer to as it is
+// (none, or stale), "" for none; open is whether m has a question left to answer.
+func unanswered(got *answers, m *Meta) (string, bool) {
+	open := false
+	for _, q := range m.Questions {
+		if q.Decided != "" {
+			continue
+		}
+		open = true
+		if a := answerOf(got, m, q); a == nil || a.Stale {
+			return q.ID, true
+		}
+	}
+	return "", open
+}
+
+// answerOf is the answer got holds to q of the page m, nil for none.
+func answerOf(got *answers, m *Meta, q ask.Question) *ask.Answer {
+	if got == nil || got.Page != m.ID {
+		return nil
+	}
+	a, ok := got.Answers[q.ID]
+	if !ok {
+		return nil
+	}
+	return &ask.Answer{Picked: a.Picked, Text: a.Text, At: a.At, Version: a.Version, Stale: ask.Stale(a.Asked, q)}
+}
+
+// Answer keeps picked, the indexes of the options picked, with text, the words written under Other, trimmed, as the
+// answer to the question id of the page slug, on its version version, which must be its last (else Conflict): the
+// options are those of that version. It refuses a question decided, and picked with text that is no answer to it
+// (ask.Check).
+func (s *Store) Answer(slug, id string, picked []int, text string, version int) (ask.Answer, error) {
+	text = strings.TrimSpace(text)
+	var kept ask.Kept
+	err := s.changeAnswers(slug, id, version, func(q ask.Question, got *answers) error {
+		texts := make([]string, 0, len(picked))
+		for _, i := range picked {
+			if len(q.Options) == 0 {
+				return usererr.New("answer_pick_none")
+			}
+			if i < 0 || i >= len(q.Options) {
+				return usererr.New("answer_pick_range", i, len(q.Options))
+			}
+			texts = append(texts, q.Options[i])
+		}
+		switch ask.Check(q.Words(), texts, text) {
+		case ask.Fits, ask.NotAnOption, ask.Untrimmed:
+		case ask.TooLong:
+			return usererr.New("answer_text_long", utf8.RuneCountInString(text), ask.TextMax)
+		case ask.Twice:
+			return usererr.New("answer_pick_twice")
+		case ask.NotOne:
+			return usererr.New("answer_pick_one", ask.Count(texts, text))
+		case ask.NotNone:
+			return usererr.New("answer_pick_none")
+		}
+		kept = ask.Kept{Picked: texts, Text: text, At: Now(), Version: version, Asked: q.Words()}
+		got.Answers[id] = &kept
+		return nil
+	})
+	if err != nil {
+		return ask.Answer{}, err
+	}
+	return ask.Answer{Picked: kept.Picked, Text: kept.Text, At: kept.At, Version: kept.Version, Stale: false}, nil
+}
+
+// Confirm keeps that the reader confirmed the answers of the page slug on its version version, its last (else
+// Conflict), while agents wait for answers and once every question left to answer has an answer to it as it is (else
+// refused), as Answers tells it. A
+// page with no question left to answer (a link's among them) has nothing to confirm: not found, as an answer to a
+// question it has not.
+func (s *Store) Confirm(slug string, version int) error {
+	// A confirming kept as the setting goes off shows again as it comes on: the same version and answers, still given
+	set, err := s.ReadSettings()
+	if err != nil {
+		return err
+	}
+	if !set.WaitAnswers {
+		return usererr.New("answer_not_waiting")
+	}
+	return s.withAnswers(slug, version, func(m *Meta, got *answers) error {
+		left, open := unanswered(got, m)
+		if !open {
+			return ErrNotFound
+		}
+		if left != "" {
+			return usererr.New("answer_unanswered", left)
+		}
+		got.Confirmed = &confirmed{Version: version, At: Now()}
+		return nil
+	})
+}
+
+// ReadBy keeps that floe answers read the answers of the page slug on its version version, seen their mark as it
+// printed them (Answers' Seen), so that a change between its read and this is told of. The same read again keeps
+// the first's time, but for one before a confirming, which the confirming is read after. A version not the last
+// writes nothing, and answers no mistake: one published since takes the read away, and nothing is left to tell.
+func (s *Store) ReadBy(slug string, version int, seen string) error {
+	if !isSeen(seen) {
+		return usererr.New("answer_seen")
+	}
+	err := s.withAnswers(slug, version, func(_ *Meta, got *answers) error {
+		// LIMIT: a read GET before a confirming and kept after it counts as after it, as does an older mark of two
+		// floe answers run side by side; the answers are the same, so it stays until the read carries its GET's time.
+		r, c := got.Read, got.Confirmed
+		if r == nil && seen == noneSeen {
+			return nil // a read of none, with none before it, keeps nothing to tell
+		}
+		if r == nil || r.Version != version || r.Seen != seen || c != nil && timeOf(r.At).Before(timeOf(c.At)) {
+			got.Read = &read{Version: version, At: Now(), Seen: seen}
+		}
+		return nil
+	})
+	if errors.As(err, new(*Conflict)) {
+		return nil
+	}
+	return err
+}
+
+// Unanswer removes the answer to the question id of the page slug, as Answer checks it: none is nothing to remove.
+func (s *Store) Unanswer(slug, id string, version int) error {
+	return s.changeAnswers(slug, id, version, func(_ ask.Question, got *answers) error {
+		delete(got.Answers, id)
+		return nil
+	})
+}
+
+// changeAnswers changes, under the lock, the answers of the page slug by change, given its question id, on its
+// version version, and takes the confirming away, as the answers confirmed are no more: not found for no question of
+// id, refused for a question decided, else as withAnswers.
+func (s *Store) changeAnswers(slug, id string, version int, change func(ask.Question, *answers) error) error {
+	return s.withAnswers(slug, version, func(m *Meta, got *answers) error {
+		at := slices.IndexFunc(m.Questions, func(q ask.Question) bool { return q.ID == id })
+		if at < 0 {
+			return ErrNotFound
+		}
+		q := m.Questions[at]
+		if q.Decided != "" {
+			return usererr.New("answer_decided", id)
+		}
+		got.Confirmed = nil
+		return change(q, got)
+	})
+}
+
+// withAnswers changes, under the lock, the answers of the page slug by change, on its version version, and writes
+// them when change changed them: not found for no page, a Conflict for a version not its last, refused for
+// answers.json broken.
+func (s *Store) withAnswers(slug string, version int, change func(*Meta, *answers) error) error {
+	if _, ok := s.dir(slug); !ok {
+		return ErrNotFound
+	}
+	unlock, err := s.lock(false)
+	if errors.Is(err, fs.ErrNotExist) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	m := s.ReadMeta(slug)
+	if m == nil {
+		return ErrNotFound
+	}
+	if last := m.LastNumber(); version != last {
+		return conflict(usererr.New("answer_version", slug, version, last))
+	}
+	got, err := s.readAnswers(slug)
+	if err != nil {
+		return err
+	}
+	if got == nil || got.Page != m.ID {
+		got = &answers{Page: m.ID, Answers: map[string]*ask.Kept{}, Confirmed: nil, Read: nil}
+	}
+	before, err := json.Marshal(got)
+	if err != nil {
+		return fmt.Errorf("encode %s: %w", answersName, err)
+	}
+	if err = change(m, got); err != nil {
+		return err
+	}
+	// Unchanged, written over by nothing: a change that finds nothing to do is no write
+	if after, err := json.Marshal(got); err == nil && bytes.Equal(before, after) {
+		return nil
+	}
+	return s.writeAnswers(slug, got)
+}
+
+// keepAnswers removes was, the answers the page slug held before m was saved (nil for none), when m is another page
+// than theirs. Those to an id m no longer asks stay, shown nowhere (Answers), for the id written again to bring them
+// back. A failure leaves them, which no reader shows, for the next publish to tidy: the page is saved.
+// LIMIT: answers.json grows by every id a page has asked and answered; prune them if a page's file grows large.
+func (s *Store) keepAnswers(slug string, m *Meta, was *answers) {
+	if was == nil || was.Page == m.ID {
+		return
+	}
+	gone := &answers{Page: was.Page, Answers: nil, Confirmed: nil, Read: nil}
+	_ = s.writeAnswers(slug, gone) //nolint:errcheck // shown nowhere
+}

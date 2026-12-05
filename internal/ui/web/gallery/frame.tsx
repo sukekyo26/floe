@@ -82,7 +82,8 @@ window.fetch = (input: string | URL | Request, init?: RequestInit) => {
   if (url.pathname === '/api/pages' && method === 'GET') return answer(json(entries));
   if (url.pathname === '/api/tasks')
     return answer(json({ shop: { '#128': { title: 'Checkout', state: 'doing', at: ago(3), rev: 1 } } }));
-  if (url.pathname === '/api/themes') return answer(json({ themes: THEMES, default: '', taskMode: false }));
+  if (url.pathname === '/api/themes')
+    return answer(json({ themes: THEMES, default: '', taskMode: false, waitAnswers: false }));
   if (url.pathname.endsWith('/versions')) return answer(json(VERSIONS));
   if (url.pathname.endsWith('/diff'))
     return answer(

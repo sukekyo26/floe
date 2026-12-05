@@ -1,0 +1,251 @@
+package cli_test
+
+import (
+	"encoding/json"
+	"io"
+	"maps"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"net/http/httputil"
+	"net/url"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"floe/internal/ask"
+	"floe/internal/cli"
+	"floe/internal/servetest"
+)
+
+// floe answers prints the page's questions as JSON, indented, with the slug and without the words the management page
+// shows, each with a null answer before any, then with what was answered, the words under Other too; a slug of no page
+// is refused in the CLI's words.
+func TestAnswers(t *testing.T) {
+	t.Parallel()
+
+	env, home := served(t)
+	src := "lang: en\ntemplate: report\ntitle: T\nsections:\n  - parts:\n      - asks:\n" +
+		"          - {id: pick, question: 'Pick **one**', options: [a, b], many: true, recommend: a}\n" +
+		"          - {id: day, question: Which day?, decided: Sunday}\n"
+	if err := os.WriteFile(filepath.Join(home, "q.yaml"), []byte(src), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if code, out, errs := runIn(home, env, "publish", "q.yaml", "--slug", "q"); code != 0 {
+		t.Fatalf("publish = %d, %q, %q", code, out, errs)
+	}
+	const want = `{
+  "slug": "q",
+  "version": 1,
+  "confirmed": false,
+  "questions": [
+    {
+      "id": "pick",
+      "number": 1,
+      "question": "Pick **one**",
+      "options": [
+        "a",
+        "b"
+      ],
+      "many": true,
+      "recommend": "a",
+      "answer": null
+    },
+    {
+      "id": "day",
+      "number": 2,
+      "question": "Which day?",
+      "options": [],
+      "many": false,
+      "recommend": "",
+      "decided": "Sunday",
+      "answer": null
+    }
+  ]
+}
+`
+	if code, out, errs := runIn(home, env, "answers", "q"); code != 0 || out != want {
+		t.Errorf("floe answers = %d, %q, %q, want\n%s", code, out, errs, want)
+	}
+	url := "http://127.0.0.1:" + env["FLOE_PORT"]
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPut, url+"/api/pages/q/answers/pick",
+		strings.NewReader(`{"picked":[1],"text":"and c","version":1}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Origin", url)
+	req.Header.Set("Content-Type", "application/json")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil || res.Body.Close() != nil || res.StatusCode != http.StatusOK {
+		t.Fatalf("answer pick: %v, %v", res, err)
+	}
+	answered := "\"answer\": {\n        \"picked\": [\n          \"b\"\n        ],\n        \"text\": \"and c\",\n"
+	if code, out, errs := runIn(home, env, "answers", "q"); code != 0 || !strings.Contains(out, answered) {
+		t.Errorf("floe answers once answered = %d, %q, %q, want %q in it", code, out, errs, answered)
+	}
+	if code, out, errs := runIn(home, env, "answers", "none"); code == 0 || errs != "floe: no page \"none\" (see floe list)\n" {
+		t.Errorf("floe answers none = %d, %q, %q", code, out, errs)
+	}
+}
+
+// floe answers --wait prints the answers once the reader confirms them on the page's last version, at once when they are
+// confirmed already or nothing is left to answer; past --timeout, it prints those so far and ends with 3, and while
+// Waiting for answers is You tell, with 4. A page removed while it waits and a settings.json it cannot
+// read are refused.
+func TestAnswersWait(t *testing.T) {
+	cli.SetAnswersWait()
+	t.Parallel()
+
+	s := servetest.Start(t, nil)
+	env, home := s.Env, filepath.Join(s.Dir, "home")
+	publish := func(questions string) {
+		t.Helper()
+		src := "lang: en\ntemplate: report\ntitle: T\nsections:\n  - parts:\n      - asks:\n" + questions
+		if err := os.WriteFile(filepath.Join(home, "q.yaml"), []byte(src), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if code, out, errs := runIn(home, env, "publish", "q.yaml", "--slug", "q"); code != 0 {
+			t.Fatalf("publish = %d, %q, %q", code, out, errs)
+		}
+	}
+	settings := func(text string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(env["FLOE_DIR"], "settings.json"), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put := func(path, body string) {
+		t.Helper()
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodPut, s.Base+path, strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Origin", s.Base)
+		req.Header.Set("Content-Type", "application/json")
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = res.Body.Close()
+		if res.StatusCode >= http.StatusMultipleChoices {
+			t.Fatalf("PUT %s: %d", path, res.StatusCode)
+		}
+	}
+	// read is what the server tells of floe answers' read of the answers
+	read := func() string {
+		t.Helper()
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, s.Base+"/api/pages/q/answers", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close() //nolint:errcheck // a read's
+		b, err := io.ReadAll(res.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got ask.Page
+		if err = json.Unmarshal(b, &got); err != nil {
+			t.Fatal(err)
+		}
+		return got.Read
+	}
+	type ran struct {
+		code      int
+		out, errs string
+	}
+	run := func(args ...string) ran {
+		code, out, errs := runIn(home, env, append([]string{"answers", "q"}, args...)...)
+		return ran{code, out, errs}
+	}
+	// A proxy in front of the server counts the reads of the answers, so that a write while it waits comes after its
+	// first read again
+	target, err := url.Parse(s.Base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var reads atomic.Int64
+	proxy := httptest.NewServer(&httputil.ReverseProxy{Rewrite: func(r *httputil.ProxyRequest) {
+		if strings.HasSuffix(r.In.URL.Path, "/answers") {
+			reads.Add(1)
+		}
+		r.SetURL(target)
+		// A write's Origin is the proxy's: the server takes its own alone
+		if r.Out.Header.Get("Origin") != "" {
+			r.Out.Header.Set("Origin", s.Base)
+		}
+	}})
+	t.Cleanup(proxy.Close)
+	viaProxy := maps.Clone(env)
+	viaProxy["FLOE_PORT"] = strconv.Itoa(proxy.Listener.Addr().(*net.TCPAddr).Port) //nolint:forcetypeassert,errcheck // a TCP listener's
+	// later runs floe answers through the proxy, given back once it has read the answers again while it waits
+	later := func(args ...string) <-chan ran {
+		done := make(chan ran, 1)
+		before := reads.Load()
+		go func() {
+			code, out, errs := runIn(home, viaProxy, append([]string{"answers", "q"}, args...)...)
+			done <- ran{code, out, errs}
+		}()
+		for end := time.Now().Add(10 * time.Second); reads.Load() < before+2; time.Sleep(5 * time.Millisecond) {
+			if time.Now().After(end) {
+				t.Fatal("floe answers --wait did not read the answers again")
+			}
+		}
+		return done
+	}
+	check := func(what string, got ran, code int, out, errs string) {
+		t.Helper()
+		// The keys the management page alone reads
+		dropped := []string{"waitAnswers", `"answered"`, `"seen"`, `"confirmedAt"`, `"readAt"`, `"read":`}
+		leaked := slices.ContainsFunc(dropped, func(k string) bool { return strings.Contains(got.out, k) })
+		if got.code != code || !strings.Contains(got.out, out) || !strings.Contains(got.errs, errs) || leaked {
+			t.Errorf("%s: floe answers = %d, %q, %q", what, got.code, got.out, got.errs)
+		}
+	}
+	const pick = "          - {id: pick, question: Pick, options: [a, b]}\n"
+	const day = "          - {id: day, question: Which day?, decided: Sunday}\n"
+
+	publish(pick + day)
+	check("--timeout alone", run("--timeout", "1s"), 2, "", "give --timeout with --wait only")
+	check("the user tells", run("--wait"), 4, `"confirmed": false`, "Waiting for answers is set to You tell in the management page's settings")
+	settings(`{"waitAnswers":true}`)
+	put("/api/pages/q/answers/pick", `{"picked":[0],"version":1}`)
+	check("answered, not confirmed, past --timeout", run("--wait", "--timeout", "100ms"), 3, `"picked": [`, "the answers are not confirmed yet after 100ms")
+	waiting := later("--wait", "--timeout", "1m")
+	if got := read(); got != "" {
+		t.Errorf("read %q before the answers are confirmed", got)
+	}
+	put("/api/pages/q/confirmed", `{"version":1}`)
+	check("confirmed while it waits", <-waiting, 0, `"confirmed": true`, "")
+	if got := read(); got != ask.Read {
+		t.Errorf("the answers confirmed printed, read %q", got)
+	}
+	check("confirmed before", run("--wait"), 0, `"confirmed": true`, "")
+	publish(pick + "          - {id: day, question: Which day?, decided: Monday}\n")
+	check("a version since", run("--wait", "--timeout", "100ms"), 3, `"confirmed": false`, "not confirmed yet")
+	waiting = later("--wait", "--timeout", "0")
+	settings(`{}`)
+	check("the settings changed while it waits", <-waiting, 4, `"confirmed": false`, "stop here")
+	if got := read(); got != ask.Read {
+		t.Errorf("the answers printed while the user tells, read %q", got)
+	}
+	settings(`{"waitAnswers":1}`)
+	check("a broken settings.json", run("--wait"), 1, "", "settings.json: ")
+	settings(`{"waitAnswers":true}`)
+	publish(day)
+	check("nothing to answer", run("--wait"), 0, `"confirmed": false`, "")
+	publish(pick)
+	waiting = later("--wait", "--timeout", "1m")
+	if code, out, errs := runIn(home, env, "rm", "q"); code != 0 {
+		t.Fatalf("rm = %d, %q, %q", code, out, errs)
+	}
+	check("the page removed while it waits", <-waiting, 1, "", `no page "q"`)
+}

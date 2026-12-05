@@ -10,7 +10,7 @@ import (
 // 100000px wide: auto-fit, auto-fill) and finds, for each, the kinds of its children (the same tag, part and look)
 // that differ from one child to another in their borders' widths, styles and corners, padding, margins, or their
 // ::before and ::after (content, borders, size), and those of one tone whose borders' colours differ.
-// A child in a state marked by a class (options' pick) is of its siblings' kind, so that a class does not set the
+// A child in a state marked by a class (options' decided) is of its siblings' kind, so that a class does not set the
 // first child apart: a state is drawn by an outline, a ground or --floe-inset, not by a border or room, as a theme's
 // decoration is. A disabled child is left out, and a side without a line is not read for its colour (a picked tab's).
 // It returns {seen, amiss}: the lists that wrap it measured, each once in all the states, and for each kind of child drawn apart, the part (or the element) it is in and how.

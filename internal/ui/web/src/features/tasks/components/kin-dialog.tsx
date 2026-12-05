@@ -278,7 +278,7 @@ export function KinDialog({
         <p id="kin-note" hidden={!there?.note} className="m-0 text-small text-muted">
           {there?.note ?? ''}
         </p>
-        <NoteBox id="kin-error" tone="mistake" alert hidden={!error}>
+        <NoteBox id="kin-error" tone="error" alert hidden={!error}>
           {error}
         </NoteBox>
         <DialogActions>

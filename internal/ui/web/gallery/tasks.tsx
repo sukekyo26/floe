@@ -135,7 +135,8 @@ window.fetch = (input: string | URL | Request, init?: RequestInit) => {
   if (url.pathname === '/api/pages')
     return answer(json(data === 'throw' && ++pagesRead <= 2 ? [...entries, null] : entries));
   // The settings' themes and a page's own, written in nothing
-  if (url.pathname === '/api/themes') return answer(json({ themes: THEMES, default: '', taskMode: false }));
+  if (url.pathname === '/api/themes')
+    return answer(json({ themes: THEMES, default: '', taskMode: false, waitAnswers: false }));
   if (url.pathname === '/api/settings' || url.pathname.endsWith('/read')) return answer(new Response(''));
   if (url.pathname.endsWith('/theme')) return answer(new Response(''));
   // A page's star, archive and the rest of its own fields, as PATCH /api/pages/{slug} writes them

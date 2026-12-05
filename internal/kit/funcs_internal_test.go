@@ -73,6 +73,27 @@ func TestMarkdown(t *testing.T) {
 }
 
 // markdownLabel draws a line as markdownLine does, a link written or found as its words, and raw HTML as written.
+// PlainLine leaves a line's marks out and keeps what it shows: code's text as written (its escapes, entities and
+// spaces too), a link's words, an autolink, raw HTML as written, an escape and an entity resolved, a soft break as a
+// space.
+func TestPlainLine(t *testing.T) {
+	t.Parallel()
+	for in, want := range map[string]string{
+		"**Pick** `one` of [the two](https://x.test)": "Pick one of the two",
+		"see https://x.test now":                      "see https://x.test now",
+		"a <b>raw</b> tag":                            "a <b>raw</b> tag",
+		`\*not\* emphasis &amp; &#x41;`:               "*not* emphasis & A",
+		"two\nlines":                                  "two lines",
+		"- not a list":                                "- not a list",
+		"`a\\*b` x `&amp;  y\u00a0z`":                 "a\\*b x &amp;  y\u00a0z",
+		"two `code\nlines`":                           "two code lines",
+	} {
+		if got := PlainLine(in); got != want {
+			t.Errorf("PlainLine(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
 func TestMarkdownLabel(t *testing.T) {
 	t.Parallel()
 

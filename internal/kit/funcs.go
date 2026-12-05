@@ -214,6 +214,56 @@ func Fenced(text string) int {
 	return line
 }
 
+// PlainLine returns text, a line of Markdown as markdownLine reads it, as the words it shows: its marks (emphasis,
+// code, links) left out, and the rest as markdownLine draws it: an escape and an entity resolved but in code, which
+// keeps them and its spaces as written, an autolink as its text, raw HTML as written, a line break as a space. It is
+// for a place that shows text alone, as the questions on the management page.
+func PlainLine(text string) string {
+	src := []byte(text)
+	doc := markdownLine.Parser().Parse(gmtext.NewReader(src))
+	var b strings.Builder
+	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) { //nolint:errcheck // fn fails nothing
+		if !entering {
+			return ast.WalkContinue, nil
+		}
+		switch n := n.(type) {
+		case *ast.CodeSpan:
+			writeCode(&b, n, src)
+			return ast.WalkSkipChildren, nil
+		case *ast.Text:
+			b.Write(util.UnescapePunctuations(util.ResolveNumericReferences(util.ResolveEntityNames(n.Segment.Value(src)))))
+			if n.SoftLineBreak() || n.HardLineBreak() {
+				b.WriteByte(' ')
+			}
+		case *ast.String:
+			b.Write(n.Value)
+		case *ast.AutoLink:
+			b.Write(n.Label(src))
+			return ast.WalkSkipChildren, nil
+		case *ast.RawHTML:
+			for i := range n.Segments.Len() {
+				seg := n.Segments.At(i)
+				b.Write(seg.Value(src))
+			}
+		}
+		return ast.WalkContinue, nil
+	})
+	return b.String()
+}
+
+// writeCode writes code, a code span of src, as goldmark's renderCodeSpan draws it: as written, a line's end a space.
+func writeCode(b *strings.Builder, code *ast.CodeSpan, src []byte) {
+	for c := code.FirstChild(); c != nil; c = c.NextSibling() {
+		if t, ok := c.(*ast.Text); ok {
+			value, cut := bytes.CutSuffix(t.Segment.Value(src), []byte("\n"))
+			b.Write(value)
+			if cut {
+				b.WriteByte(' ')
+			}
+		}
+	}
+}
+
 // ErrFunc marks floe's own failure in a function of page.html or part.html: text/template wraps what a function
 // returns as it wraps a template's mistake (index out of range), and drawing tells this one as floe's.
 var ErrFunc = errors.New("a function of floe failed")

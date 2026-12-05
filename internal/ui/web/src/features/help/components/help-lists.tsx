@@ -17,7 +17,7 @@ export type Listed = 'templates' | 'parts' | 'themes';
 
 // Why the lists are not shown: still read, failed, or one's own that cannot be read, its mistakes as the server words them
 export function ListsWhy({ state }: { readonly state: HelpState }) {
-  if (state.failed) return <NoteBox tone="mistake">{state.failed}</NoteBox>;
+  if (state.failed) return <NoteBox tone="error">{state.failed}</NoteBox>;
   const drawing = state.read?.drawing;
   return drawing ? <OwnMistakes drawing={drawing} title="ui_help_lists_broken" /> : null;
 }

@@ -4,6 +4,7 @@ import { unreadFocus } from '@/components/focus-places';
 import { pageReads as sharedReads, type PageReads } from '@/features/reader/stores/page-reads';
 import { usePageMessages } from '@/hooks/use-page-messages';
 import type { OpenAt } from '@/stores/open-page';
+import type { ReadMark } from '@/types/page';
 import { rawHref } from '@/utils/page-urls';
 
 interface FramePageProps {
@@ -17,6 +18,15 @@ interface FramePageProps {
   readonly keys: ReadonlySet<string>;
   readonly onKey: (key: string) => void;
   readonly reads?: PageReads;
+  // ask is told of the page served and of its question's button pressed (askOpen): post tells the page in the iframe
+  readonly ask?: FrameAsk;
+}
+
+export interface FrameAsk {
+  served: (mark: ReadMark, post: (data: object) => void) => void;
+  open: (id: string) => void;
+  // left is told the page in the iframe is left, for a link's page or another version
+  left: () => void;
 }
 
 // FramePage is the page whole in its iframe, and what the page tells of itself. The iframe is always there, hidden till
@@ -25,7 +35,7 @@ interface FramePageProps {
 // anew, a move within the iframe and its scroll would be lost. The page's moves within itself are written into the
 // URL's fragment, and the URL's into the page's (hashchange); the read is told of the page whole's own slug (ui.md),
 // and its opening is the screen's, whose first read is of a page a person opened
-export function FramePage({ at, found, diff, name, keys, onKey, reads = sharedReads }: FramePageProps) {
+export function FramePage({ at, found, diff, name, keys, onKey, reads = sharedReads, ask }: FramePageProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const href = rawHref(at);
   const [src, setSrc] = useState<string | null>(null);
@@ -41,6 +51,14 @@ export function FramePage({ at, found, diff, name, keys, onKey, reads = sharedRe
     },
     onServed: (mark) => {
       void reads.served(at.slug, mark, unreadFocus);
+      // The page is sandboxed, of origin null: * is the one way to reach it
+      ask?.served(mark, (data) => frame.current?.contentWindow?.postMessage(data, '*'));
+    },
+    onAskOpen: (id) => {
+      ask?.open(id);
+    },
+    onAskLeft: () => {
+      ask?.left();
     },
   });
   // A fragment written above fires no hashchange, so the two do not echo. No fragment is the empty one, which moves to
@@ -68,7 +86,7 @@ export function FramePage({ at, found, diff, name, keys, onKey, reads = sharedRe
       data-version={String(at.v)}
       allow="clipboard-write *; fullscreen *"
       hidden={!found || diff}
-      className="ms-[var(--side,0px)] block w-[calc(100%-var(--side,0px))] flex-1 border-0 bg-frame-bg print:hidden"
+      className="ms-[var(--side,0px)] block w-[calc(100%-var(--side,0px)-var(--ask,0px))] flex-1 border-0 bg-frame-bg print:hidden"
     />
   );
 }

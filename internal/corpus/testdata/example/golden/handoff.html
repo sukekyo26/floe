@@ -271,25 +271,45 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 <style>
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="asks"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-/* One question to a row, its letter a word of the page's language and its number the counter's, which reads out. A question
-   decided has a round check at its right, a drawn shape as a sign of a font stands off the middle, whose word is read and not
-   seen; its option decided a ring in its tone and a pill
-   in words, and the others are quiet, a ring alone telling nothing without colour.
+/* One question to a row, its letter a word of the page's language and its number the page's, written by floe. The
+   option recommended has a pill alone; a question decided has a pill Answered at its right, and its option decided a
+   ring in its tone and a pill in words, the others quiet, a ring alone telling nothing without colour.
    LIMIT: words.yaml keeps Q in Japanese too, on purpose, and a screen reader reads the letter as it is */
-:scope { grid-template-columns: minmax(0, 1fr); counter-reset: floe-asks; }
-:scope > .card { counter-increment: floe-asks; }
+:scope { grid-template-columns: minmax(0, 1fr); }
 :scope .no { font-family: var(--mono); color: var(--accent); }
-:scope .no::after { content: counter(floe-asks); content: counter(floe-asks) / counter(floe-asks); }
 :scope .head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--floe-room); }
 :scope .head > .title { min-width: 0; }
-:scope .check { flex: none; display: grid; place-items: center; width: 1.9em; height: 1.9em; border-radius: 50%; background: var(--tone-soft); color: var(--tone); font-family: var(--font); font-weight: 700; }
-:scope .check svg { display: block; width: 1.3em; height: 1.3em; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+:scope .answered { flex: none; }
 :scope .choices { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--floe-room); font-size: inherit; }
 :scope .choices > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.4rem; padding: var(--floe-row-pad) var(--floe-pad-inline); border: 1px solid var(--line); border-radius: var(--radius-small); background: var(--surface); color: var(--fg); }
 :scope .choices > li > span { min-width: 0; --floe-pill-wrap: normal; }
 :scope .choices > li.marked { outline: 2px solid var(--tone); outline-offset: -1px; }
 :scope .choices > li.other { color: var(--muted); }
 :scope .line { color: var(--fg); font-size: inherit; }
+/* Cards are parts in a card: --floe-room from the question and the lines under them, as between parts, never less
+   than the card's gap, so that a theme's shadow on them reaches neither */
+:scope .cards, :scope .cards + * { margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+/* The button floe's script makes in the placeholder of a question to answer, in the management page's frame alone:
+   round, framed in the accent and filled when pointed at, so that it reads as one to press */
+:scope [data-floe-ask-open] { flex: none; }
+/* Where the question is narrow, the button goes under it rather than squeeze it */
+:scope .head:has([data-floe-ask-open] button) { flex-wrap: wrap; }
+:scope .head:has([data-floe-ask-open] button) > .title { flex: 1 1 12em; }
+:scope [data-floe-ask-open] button {
+  display: inline-flex; align-items: center; gap: 0.35em;
+  padding: 0.15em 0.75em; border: 1px solid var(--tone); border-radius: var(--radius-pill); cursor: pointer;
+  background: var(--surface); color: var(--tone); font: inherit; font-size: var(--floe-text-small); font-weight: 700; line-height: 1.5; white-space: nowrap;
+}
+/* The soft ground while the frame's pane is open, as the frame's own button */
+:scope [data-floe-ask-open] button[data-floe-pane-open] { background: var(--tone-soft); }
+:scope [data-floe-ask-open] button:hover, :scope [data-floe-ask-open] button:focus-visible { background: var(--tone); color: var(--on-fill); }
+:scope [data-floe-ask-open] button:focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }
+/* The question Show in page of the frame's pane brought into sight, marked a moment by floe's script: ringed in the
+   accent, as the pane rings the card the page asks for, fading in and out but where motion is to be reduced; brought
+   to the top, it keeps room over it for the ring to show whole */
+:scope > .card { transition: outline-color 0.3s; outline: 2px solid transparent; outline-offset: 2px; scroll-margin-top: var(--floe-room); }
+:scope > .card[data-floe-ask-lit] { outline-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { :scope > .card { transition: none; } }
 }
 }
 </style>
@@ -539,9 +559,9 @@ main > section { display: grid; gap: var(--floe-room); }
 <main class="floe-column">
 <section class="asks"><h2 id="asks">To decide</h2>
 <ul data-floe-part="asks">
-<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q</span> When to stop production for the upgrade, about 30 minutes?</div></div><ul class="choices"><li data-floe-tone="accent" class="marked"><span>Saturday night</span><span data-floe-tone="accent" data-floe-part="cell">Recommended</span></li><li><span>A weekday night</span></li></ul><p>Sales operations do not enter orders on Saturday nights</p><p>Who decides: Aya Sato</p></li>
-<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q</span> How long to keep the backup taken just before the production upgrade?</div></div><p>Who decides: Daichi Ito</p></li>
-<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q</span> Go from 14 straight to 16, or through 15?</div><span class="check" data-floe-tone="good"><span class="floe-hidden">Decided</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.7 11.5 12.5 4.5"></path></svg></span></div><ul class="choices"><li data-floe-tone="good" class="marked"><span>Straight to 16</span><span data-floe-tone="good" data-floe-part="cell">Decided</span></li><li class="other"><span>Through 15</span></li></ul></li>
+<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q1</span> When to stop production for the upgrade, about 30 minutes?</div></div><ul class="choices"><li><span>Saturday night</span><span data-floe-tone="accent" data-floe-part="cell">Recommended</span></li><li><span>A weekday night</span></li></ul><p>Sales operations do not enter orders on Saturday nights</p><p>Who decides: Aya Sato</p></li>
+<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q2</span> How long to keep the backup taken just before the production upgrade?</div></div><p>Who decides: Daichi Ito</p></li>
+<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q3</span> Go from 14 straight to 16, or through 15?</div><span class="answered" data-floe-part="cell" data-floe-tone="good">Answered</span></div><ul class="choices"><li data-floe-tone="good" class="marked"><span>Straight to 16</span><span data-floe-tone="good" data-floe-part="cell">Decided</span></li><li class="other"><span>Through 15</span></li></ul></li>
 </ul>
 </section>
 <div class="board">
