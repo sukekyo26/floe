@@ -432,8 +432,8 @@ func never(t *testing.T, what string, happened func() bool) {
 	}
 }
 
-// TestUIAnswersConfirm confirms the answers while agents wait for them: the head over the cards asks for an answer,
-// then shows the button, then Confirmed. An answer changed after asks first: No keeps the confirming and the card's choice, Yes writes
+// TestUIAnswersConfirm confirms the answers while agents wait for them: the head over the cards asks for every
+// question to be answered, shows the button once they are, then Confirmed. An answer changed after asks first: No keeps the confirming and the card's choice, Yes writes
 // it and takes the confirming away.
 func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := answersSite(t)
@@ -450,6 +450,9 @@ func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser t
 	}
 	press := func(sel string) {
 		b.until(sel, "document.querySelector("+js(sel)+") !== null")
+		// The cards scroll under the head: the one pressed is brought into sight first
+		b.eval("document.querySelector(" + js(sel) + ").scrollIntoView({ block: 'center' })")
+		b.still()
 		r := b.rect("document.querySelector(" + js(sel) + ")")
 		b.click(r.X+r.Width/2, r.Y+r.Height/2)
 	}
@@ -461,9 +464,20 @@ func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser t
 	if got := b.eval("const c = document.getElementById('answers-confirm'); [String(" + button + " === null), c.parentElement.id, c.previousElementSibling.contains(document.getElementById('answers-title'))].join(' ')"); got != "true answers true" {
 		t.Errorf("before an answer, the button is none, the head is in, under: %q, want true answers true", got)
 	}
+	send := func(id string) {
+		b.pressIn("answer-"+id, "Send")
+		b.until(id+" kept", "document.querySelector('#answer-"+id+"').dataset.answered === 'true' && !document.querySelector('#answer-"+id+"').dataset.changed")
+	}
 	press("#answer-layout label:nth-of-type(2)")
-	b.pressIn("answer-layout", "Send")
-	b.until("the button", button+" !== null")
+	send("layout")
+	press("#answer-screens label:nth-of-type(1)")
+	send("screens")
+	if got := b.eval("String(" + button + " === null)"); got != "true" {
+		t.Errorf("the button shows with a question left to answer")
+	}
+	press("#answer-colors label:nth-of-type(1)")
+	send("colors")
+	b.until("the button once every question is answered", button+" !== null")
 	b.eval(button + ".click()")
 	b.until("confirmed", "document.getElementById('answers-confirm').dataset.confirmed === 'true'")
 	if got := confirmed(); got != "true" {
@@ -480,7 +494,7 @@ func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser t
 	if got := b.eval("[document.getElementById('answers-confirm').dataset.confirmed, document.querySelector('#answer-layout').dataset.changed].join(' ')"); got != "true true" {
 		t.Errorf("after No the confirming and the card's change are %q, want both kept", got)
 	}
-	if got := s.answers(t); got != "layout=Two screens=- colors=- day=-" {
+	if got := s.answers(t); got != "layout=Two screens=Wide colors= day=-" {
 		t.Errorf("after No %s", got)
 	}
 
@@ -488,7 +502,7 @@ func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser t
 	b.until("the question again", dialog)
 	b.eval("document.getElementById('unconfirm-yes').click()")
 	b.until("unconfirmed", "document.getElementById('answers-confirm').dataset.confirmed === 'false' && "+button+" !== null")
-	if got := s.answers(t) + " " + confirmed(); got != "layout=One screens=- colors=- day=- false" {
+	if got := s.answers(t) + " " + confirmed(); got != "layout=One screens=Wide colors= day=- false" {
 		t.Errorf("after Yes %s", got)
 	}
 }

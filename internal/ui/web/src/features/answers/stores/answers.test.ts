@@ -170,6 +170,26 @@ describe(createAnswers, () => {
     ]);
   });
 
+  it('reads after an answer written whether every question is answered, as the server tells it, not of a version since', async () => {
+    expect.assertions(2);
+    testBoot();
+    const kept1 = { picked: ['A'], text: '', at: 'now', version: 1, stale: false };
+    const a = createAnswers({
+      kept,
+      client: server([json(page(1)), json({ ...page(1), answered: true })], json(kept1)),
+    });
+    await a.load('s');
+    await a.pick('q', [0], '');
+    expect(a.state.get().page?.answered).toBe(true);
+    const b = createAnswers({
+      kept,
+      client: server([json(page(1)), json({ ...page(2), answered: true })], json(kept1)),
+    });
+    await b.load('s');
+    await b.pick('q', [0], '');
+    expect([b.state.get().page?.version, b.state.get().page?.answered]).toStrictEqual([1, undefined]);
+  });
+
   it('reads the newer version once a write is refused as of an older one, shown once read again', async () => {
     expect.assertions(3);
     testBoot();

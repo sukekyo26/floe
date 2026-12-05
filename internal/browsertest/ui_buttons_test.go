@@ -325,10 +325,15 @@ func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	}
 	s.floe(t, "publish", s.write(t, "asks.yaml", answersPage), "--slug", "asks")
 	b.navigate("/a/asks/")
-	b.until("the pane", "document.querySelector('#answer-colors label') !== null")
-	ok := b.rect("document.querySelector('#answer-colors label')")
-	b.click(ok.X+ok.Width/2, ok.Y+ok.Height/2)
-	b.pressIn("answer-colors", "送信")
+	// Every question answered, by its first option
+	for _, id := range []string{"layout", "screens", "colors"} {
+		label := "document.querySelector('#answer-" + id + " label')"
+		b.until("the card "+id, label+" !== null")
+		r := b.rect(label)
+		b.click(r.X+r.Width/2, r.Y+r.Height/2)
+		b.pressIn("answer-"+id, "送信")
+		b.until(id+" kept", "document.querySelector('#answer-"+id+"').dataset.answered === 'true' && !document.querySelector('#answer-"+id+"').dataset.changed")
+	}
 	b.until("the button to confirm", "document.getElementById('answers-confirm-button') !== null")
 	check("the Answers pane")
 	b.eval("document.getElementById('answers-confirm-button').click()")

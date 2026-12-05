@@ -1,6 +1,6 @@
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
-import { answered, open, type AnswerPage } from '@/features/answers/stores/answers';
+import { open, type AnswerPage } from '@/features/answers/stores/answers';
 import { t } from '@/lib/t';
 import { pressOnce } from '@/stores/press-once';
 
@@ -13,11 +13,11 @@ interface AnswerConfirmProps {
 
 // AnswerConfirm is the pane's head over the cards, while a question is left to answer: where the answers go, in words
 // of one line for each state, and, while agents wait for answers, the button that tells them the answers are given
-// once one is, Confirmed after it is pressed, till an answer changes
+// once every question is answered, as the server tells it, Confirmed after it is pressed, till an answer changes
 export function AnswerConfirm({ page, held, onConfirm }: AnswerConfirmProps) {
   const questions = open(page);
   if (questions.length === 0) return null;
-  const can = page.waitAnswers === true && !page.confirmed && answered(questions) > 0;
+  const can = page.waitAnswers === true && !page.confirmed && page.answered === true;
   const words = !page.waitAnswers
     ? 'ui_answer_kept'
     : page.confirmed

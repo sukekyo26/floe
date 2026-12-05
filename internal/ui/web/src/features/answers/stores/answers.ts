@@ -36,6 +36,8 @@ export interface AnswerPage {
   version: number;
   confirmed: boolean;
   waitAnswers?: boolean;
+  // answered: every question left to answer has an answer to it as it is, which the button to confirm by waits for
+  answered?: boolean;
   questions: Question[];
 }
 
@@ -168,6 +170,22 @@ export function createAnswers({ client = pageClient, kept = local }: { client?: 
     state.set({ ...now, page: written, said: done, error: false });
     return true;
   };
+  // settled reads, after an answer written, whether every question is answered now, as the server tells it: the pane
+  // does not count it. A read that fails, or of a version since, leaves it as it was
+  const settled = async (written: boolean): Promise<boolean> => {
+    const { slug, page } = state.get();
+    if (!written || !page) return written;
+    const asked = turn;
+    try {
+      const now = await read(slug);
+      const at = state.get();
+      if (asked === turn && at.page && now.version === at.page.version)
+        state.set({ ...at, page: { ...at.page, answered: now.answered === true } });
+    } catch {
+      // Said by the next read
+    }
+    return written;
+  };
   // answerOf is the write of the answer to id: the confirming taken away, said in its place when there was one
   const answerOf =
     (id: string, answer: (body: string) => Answer | null, saved: string) => (page: AnswerPage, body: string) => ({
@@ -187,24 +205,28 @@ export function createAnswers({ client = pageClient, kept = local }: { client?: 
     },
     pick: async (id, picked, text) => {
       const version = state.get().page?.version ?? 0;
-      return write(
-        `answers/${encodeURIComponent(id)}`,
-        {
-          method: 'PUT',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ picked, text, version }),
-        },
-        'ui_answer_failed',
-        answerOf(id, (body) => JSON.parse(body) as Answer, t('ui_answer_saved')),
+      return settled(
+        await write(
+          `answers/${encodeURIComponent(id)}`,
+          {
+            method: 'PUT',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ picked, text, version }),
+          },
+          'ui_answer_failed',
+          answerOf(id, (body) => JSON.parse(body) as Answer, t('ui_answer_saved')),
+        ),
       );
     },
     clear: async (id) => {
       const version = state.get().page?.version ?? 0;
-      return write(
-        `answers/${encodeURIComponent(id)}?version=${String(version)}`,
-        { method: 'DELETE' },
-        'ui_answer_failed',
-        answerOf(id, () => null, t('ui_answer_cleared')),
+      return settled(
+        await write(
+          `answers/${encodeURIComponent(id)}?version=${String(version)}`,
+          { method: 'DELETE' },
+          'ui_answer_failed',
+          answerOf(id, () => null, t('ui_answer_cleared')),
+        ),
       );
     },
     confirm: async () => {

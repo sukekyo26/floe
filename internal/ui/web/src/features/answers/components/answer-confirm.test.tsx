@@ -21,6 +21,7 @@ const page = (change: Partial<AnswerPage> = {}): AnswerPage => ({
   version: 1,
   confirmed: false,
   waitAnswers: true,
+  answered: true,
   questions: [question('a', { answer: done }), question('b'), question('c', { decided: 'One' })],
   ...change,
 });
@@ -41,11 +42,10 @@ describe(AnswerConfirm, () => {
     expect(draw(page({ questions: [question('c', { decided: 'One' })] }))).toBe('');
   });
 
-  it('says where the answers go in one line for each state, the button once an answer is given while agents wait', () => {
+  it('says where the answers go in one line for each state, the button once the server says every question is answered', () => {
     expect.assertions(5);
     expect(shown(draw(page({ waitAnswers: false })))).toStrictEqual(['ui_answer_kept', false, false]);
-    const none = page({ questions: [question('a', { answer: { ...done, stale: true } }), question('b')] });
-    expect(shown(draw(none))).toStrictEqual(['ui_answer_confirm_none', false, false]);
+    expect(shown(draw(page({ answered: false })))).toStrictEqual(['ui_answer_confirm_none', false, false]);
     expect(shown(draw(page()))).toStrictEqual(['ui_answer_confirm_about', true, false]);
     expect(shown(draw(page({ confirmed: true })))).toStrictEqual(['ui_answer_confirmed_about', false, true]);
     expect(draw(page(), true)).toMatch(/<fieldset[^>]*disabled=""/);
