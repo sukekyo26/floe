@@ -155,7 +155,7 @@ var messagesJA = map[string]string{
 	"draw_noscript":      "このファイルを描いたページに <noscript> があります。page.html、部品の part.html、format html の項目のどれかが書いています。floe はその中を確かめられず、スクリプトを切ると中が働くので、書かないでください",
 	"answer_version":     "ページ %[1]s は今は版 %[3]d で、%[2]d ではありません。問いを読み直してから答えてください",
 	"answer_decided":     "問い %q は、ページのデータでもう決まっています",
-	"answer_not_waiting": "設定では、答えはユーザーがエージェントに伝えるので、確定を待つものはありません。答えを読み直してください",
+	"answer_not_waiting": "設定の回答の待ち方が「ユーザーが伝える」なので、確定を待つものはありません。答えを読み直してください",
 	"answer_unanswered":  "問い %q には、今の問いへの答えがありません：全部の問いに答えてから確定してください",
 	"answer_pick_range":  "選択肢 %d はありません。この問いの選択肢は %d 個で、0 から数えます",
 	"answer_pick_twice":  "同じ選択肢を 2 度選んでいます。1 度ずつ選んでください",

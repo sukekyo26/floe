@@ -161,7 +161,7 @@ var messagesEN = map[string]string{
 	"draw_noscript":      "the page drawn from this file has a <noscript>, which page.html, a part's part.html or an item of format html writes: floe does not check what it holds, which works where scripts are off; leave it out",
 	"answer_version":     "page %[1]s is at version %[3]d now, not %[2]d: read its questions again and answer",
 	"answer_decided":     "question %q is decided already, as the page's data says",
-	"answer_not_waiting": "the settings have the user tell agents of the answers, so nothing waits for them to be confirmed: read the answers again",
+	"answer_not_waiting": "Waiting for answers is set to You tell in the settings, so nothing waits for them to be confirmed: read the answers again",
 	"answer_unanswered":  "question %q has no answer to it as it is: answer every question before you confirm",
 	"answer_pick_range":  "no option %d: the question has %d options, numbered from 0",
 	"answer_pick_twice":  "an option is picked twice: pick each once",
