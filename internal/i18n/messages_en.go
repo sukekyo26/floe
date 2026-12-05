@@ -1097,6 +1097,7 @@ var messagesEN = map[string]string{
 	"ui_answer_state_ready_about":  "Once you confirm, the agent reads them.",
 	"ui_answer_state_waiting":      "Waiting to be read",
 	"ui_answer_state_confirmed_at": "Confirmed %s",
+	"ui_answer_state_agent":        "Agent",
 	"ui_answer_state_read":         "Read",
 	"ui_answer_state_unread":       "Unread",
 	"ui_answer_state_changed":      "Changed since read",

@@ -34,6 +34,7 @@ export type MessageKey =
   | 'ui_answer_stale_both'
   | 'ui_answer_stale_ok'
   | 'ui_answer_stale_text'
+  | 'ui_answer_state_agent'
   | 'ui_answer_state_changed'
   | 'ui_answer_state_confirmed_at'
   | 'ui_answer_state_read'

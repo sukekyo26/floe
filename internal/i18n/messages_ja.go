@@ -1085,6 +1085,7 @@ var messagesJA = map[string]string{
 	"ui_answer_state_ready_about":  "確定するとエージェントが読みます。",
 	"ui_answer_state_waiting":      "既読待ち",
 	"ui_answer_state_confirmed_at": "%s 確定",
+	"ui_answer_state_agent":        "エージェント",
 	"ui_answer_state_read":         "既読",
 	"ui_answer_state_unread":       "未読",
 	"ui_answer_state_changed":      "既読の後に変更あり",

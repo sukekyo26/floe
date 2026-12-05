@@ -42,7 +42,7 @@ describe(AnswerConfirm, () => {
     expect(draw(page({ questions: [question('c', { decided: 'One' })] }))).toBe('');
   });
 
-  it('says the state of the answers in one line, the button once the server says every question is answered', () => {
+  it("says the state of the answers in one line, whose it is before the states of the agent's read, the button once the server says every question is answered", () => {
     expect.assertions(2);
     const tell = { waitAnswers: false, answered: false };
     expect(
@@ -58,13 +58,20 @@ describe(AnswerConfirm, () => {
     ).toStrictEqual([
       ['ui_answer_state_todo ui_answer_state_todo_about', false, false],
       ['ui_answer_state_ready ui_answer_state_ready_about', true, false],
-      ['ui_answer_state_waiting ui_answer_state_confirmed_at', false, false],
-      ['ui_answer_state_read', false, false],
-      ['ui_answer_state_unread ui_wait_answers_tell_about', false, false],
-      ['ui_answer_state_read', false, false],
-      ['ui_answer_state_changed ui_answer_state_read_at ui_answer_state_tell', false, true],
+      ['ui_answer_state_agent ui_answer_state_waiting ui_answer_state_confirmed_at', false, false],
+      ['ui_answer_state_agent ui_answer_state_read', false, false],
+      ['ui_answer_state_agent ui_answer_state_unread ui_wait_answers_tell_about', false, false],
+      ['ui_answer_state_agent ui_answer_state_read', false, false],
+      ['ui_answer_state_agent ui_answer_state_changed ui_answer_state_read_at ui_answer_state_tell', false, true],
     ]);
     expect(draw(page(), true)).toMatch(/<fieldset[^>]*disabled=""/);
+  });
+
+  it('reads out whose state it is with the name, as one, kept on one line', () => {
+    expect.assertions(1);
+    expect(draw(page({ waitAnswers: false, answered: false }))).toMatch(
+      /aria-live="polite"[^>]*><span[^>]*>ui_answer_state_agent:undefined <\/span><span[^>]*>ui_answer_state_unread/,
+    );
   });
 
   it('tells, once the answers changed since the agent read them, what to tell it in bold, the page slug in it', () => {
