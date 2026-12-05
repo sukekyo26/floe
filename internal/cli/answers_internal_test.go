@@ -19,7 +19,7 @@ import (
 // floe answers --wait reads a server that stopped answering again for serverGone, and then tells it, starting none in
 // its place: only the first read starts a server.
 func TestAnswersWaitServerGone(t *testing.T) {
-	SetAnswersWait(10*time.Millisecond, 300*time.Millisecond, 100*time.Millisecond)
+	SetAnswersWait()
 	t.Parallel()
 
 	var lc net.ListenConfig
@@ -39,7 +39,7 @@ func TestAnswersWaitServerGone(t *testing.T) {
 
 // A server that takes the connection and answers nothing is one gone too: each read gives up after answersRead.
 func TestAnswersWaitServerSilent(t *testing.T) {
-	SetAnswersWait(10*time.Millisecond, 300*time.Millisecond, 100*time.Millisecond)
+	SetAnswersWait()
 	t.Parallel()
 
 	var lc net.ListenConfig

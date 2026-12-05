@@ -98,7 +98,7 @@ func TestAnswers(t *testing.T) {
 // Waiting for answers is You tell, with 4. A page removed while it waits and a settings.json it cannot
 // read are refused.
 func TestAnswersWait(t *testing.T) {
-	cli.SetAnswersWait(10*time.Millisecond, 300*time.Millisecond, 100*time.Millisecond)
+	cli.SetAnswersWait()
 	t.Parallel()
 
 	s := servetest.Start(t, nil)
