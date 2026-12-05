@@ -290,7 +290,7 @@ updated	2026-11-15 10:20
 
 ## `floe answers <slug>`
 
-Print, as JSON, the questions of the page's last version and their answers, and write nothing (the server is started when it is not running). A question is an item of the part `asks` with an `id`, in the order the page shows them; the reader answers it in the Answers pane of the page in the management page. A slug of no page is refused, and so is a page whose `answers.json` was broken by hand: mend that file or delete it (deleting it drops the page's answers).
+Print, as JSON, the questions of the page's last version and their answers, writing nothing but, once it prints answers confirmed, that they were read, which the Answers pane shows (the server is started when it is not running). A question is an item of the part `asks` with an `id`, in the order the page shows them; the reader answers it in the Answers pane of the page in the management page. A slug of no page is refused, and so is a page whose `answers.json` was broken by hand: mend that file or delete it (deleting it drops the page's answers).
 
 | Key | Value |
 |---|---|
