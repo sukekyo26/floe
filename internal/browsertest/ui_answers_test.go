@@ -433,7 +433,8 @@ func never(t *testing.T, what string, happened func() bool) {
 }
 
 // TestUIAnswersConfirm confirms the answers while agents wait for them: the head over the cards asks for every
-// question to be answered, shows the button once they are, then Confirmed. An answer changed after asks first: No keeps the confirming and the card's choice, Yes writes
+// question to be answered, shows the button once they are, then Confirmed. A change before floe answers reads them
+// takes the confirming away unasked; after, it asks first. An answer changed after asks first: No keeps the confirming and the card's choice, Yes writes
 // it and takes the confirming away.
 func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := answersSite(t)
@@ -480,11 +481,25 @@ func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser t
 	b.until("the button once every question is answered", button+" !== null")
 	b.eval(button + ".click()")
 	b.until("confirmed", "document.getElementById('answers-confirm').dataset.confirmed === 'true'")
+	dialog := "document.getElementById('unconfirm-dialog').open"
+	// Not read by the agent yet: a change takes the confirming away unasked
+	press("#answer-layout label:nth-of-type(1)")
+	b.pressIn("answer-layout", "Send")
+	b.until("unconfirmed unasked", "document.getElementById('answers-confirm').dataset.confirmed === 'false' && "+button+" !== null")
+	if got := b.eval("String(" + dialog + ")"); got != "false" {
+		t.Errorf("asked before the agent read the answers")
+	}
+	press("#answer-layout label:nth-of-type(2)")
+	send("layout")
+	b.until("the button again", button+" !== null")
+	b.eval(button + ".click()")
+	b.until("confirmed again", "document.getElementById('answers-confirm').dataset.confirmed === 'true'")
+	// floe answers reads them, which the pane sees as it reads them again
 	if got := confirmed(); got != "true" {
 		t.Errorf("floe answers says confirmed %s after Confirm", got)
 	}
+	b.until("read by the agent", "document.getElementById('answers-confirm').dataset.read === 'true'")
 
-	dialog := "document.getElementById('unconfirm-dialog').open"
 	press("#answer-layout label:nth-of-type(1)")
 	b.pressIn("answer-layout", "Send")
 	b.until("the question", dialog)

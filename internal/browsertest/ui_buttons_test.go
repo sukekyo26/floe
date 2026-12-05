@@ -329,6 +329,9 @@ func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	for _, id := range []string{"layout", "screens", "colors"} {
 		label := "document.querySelector('#answer-" + id + " label')"
 		b.until("the card "+id, label+" !== null")
+		// The cards scroll under the pane's head: the one pressed is brought into sight first
+		b.eval(label + ".scrollIntoView({ block: 'center' })")
+		b.still()
 		r := b.rect(label)
 		b.click(r.X+r.Width/2, r.Y+r.Height/2)
 		b.pressIn("answer-"+id, "送信")
@@ -338,6 +341,8 @@ func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	check("the Answers pane")
 	b.eval("document.getElementById('answers-confirm-button').click()")
 	b.until("confirmed", "document.getElementById('answers-confirm').dataset.confirmed === 'true'")
+	s.floe(t, "answers", "asks")
+	b.until("read by the agent", "document.getElementById('answers-confirm').dataset.read === 'true'")
 	modal("unconfirm-dialog", func() { b.pressIn("answer-colors", "取り消す") })
 
 	// The diff and a page not found, last: publishing a again may take it off its task

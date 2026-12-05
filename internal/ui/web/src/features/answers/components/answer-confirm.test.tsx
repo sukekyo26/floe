@@ -47,7 +47,10 @@ describe(AnswerConfirm, () => {
     expect(shown(draw(page({ waitAnswers: false })))).toStrictEqual(['ui_answer_kept', false, false]);
     expect(shown(draw(page({ answered: false })))).toStrictEqual(['ui_answer_confirm_none', false, false]);
     expect(shown(draw(page()))).toStrictEqual(['ui_answer_confirm_about', true, false]);
-    expect(shown(draw(page({ confirmed: true })))).toStrictEqual(['ui_answer_confirmed_about', false, true]);
+    expect([shown(draw(page({ confirmed: true }))), shown(draw(page({ confirmed: true, read: true })))]).toStrictEqual([
+      ['ui_answer_confirmed_waiting', false, true],
+      ['ui_answer_confirmed_read', false, true],
+    ]);
     expect(draw(page(), true)).toMatch(/<fieldset[^>]*disabled=""/);
   });
 });

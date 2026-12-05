@@ -51,8 +51,6 @@ const said = (now: MessageKey | '—' | ''): string => (now === '—' || now ===
 const mistaken = (now: Now): boolean =>
   now.kind === 'failed' || now.kind === 'ownBroken' || now.kind === 'settingsBroken';
 
-// NowMistake is why there are no cards, or that settings.json cannot be read: one's own mistakes in the cards' place,
-// in a box that shrinks and scrolls, so that many keep the buttons in the modal
 const WHAT = 'grid min-w-0 flex-1 gap-0.5 [&_b]:text-body [&_small]:text-small [&_small]:text-muted';
 
 // Choice is a choice of the settings' parts, a box of its control and its words: its name in <b>, more in <span> and
@@ -80,6 +78,8 @@ function Choice({
   );
 }
 
+// NowMistake is why there are no cards, or that settings.json cannot be read: one's own mistakes in the cards' place,
+// in a box that shrinks and scrolls, so that many keep the buttons in the modal
 function NowMistake({ now }: { readonly now: Now }) {
   switch (now.kind) {
     case 'failed':

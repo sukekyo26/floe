@@ -66,6 +66,8 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
   const there = answer && questions.length > 0;
   const beside = there && !narrow && side.open;
   const over = there && narrow && up;
+  // Shown, the pane looks for the agent to read the answers confirmed
+  useEffect(() => (beside || over ? answers.watch() : undefined), [answers, beside, over]);
   const width = clampPane(side.width, innerWidth);
   useEffect(() => {
     onPane(beside || over);

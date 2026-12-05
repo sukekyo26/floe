@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { testBoot } from '@/components/test-boot';
 import {
@@ -16,6 +16,7 @@ import {
 import type { Client } from '@/lib/api-client';
 import { createStore } from '@/lib/store';
 import type { Kept } from '@/lib/storage';
+import { testTab } from '@/stores/test-tab';
 
 const asked: Question = {
   id: 'q',
@@ -170,24 +171,94 @@ describe(createAnswers, () => {
     ]);
   });
 
-  it('reads after an answer written whether every question is answered, as the server tells it, not of a version since', async () => {
-    expect.assertions(2);
+  it('reads after a write what the server tells of the answers, not waited for, the last read alone taken', async () => {
+    expect.assertions(3);
     testBoot();
     const kept1 = { picked: ['A'], text: '', at: 'now', version: 1, stale: false };
-    const a = createAnswers({
-      kept,
-      client: server([json(page(1)), json({ ...page(1), answered: true })], json(kept1)),
-    });
+    // The reads after the two writes answer in the other order: the first one's, older, comes last
+    let first: (r: Response) => void = () => undefined;
+    const reads = [
+      json(page(1)),
+      () => new Promise<Response>((ok) => (first = ok)),
+      json({ ...page(1), answered: true }),
+    ];
+    const a = createAnswers({ kept, client: server(reads, json(kept1)) });
     await a.load('s');
-    await a.pick('q', [0], '');
+    await expect(a.pick('q', [0], '')).resolves.toBe(true);
+    expect(a.state.get().page?.answered).toBeUndefined();
+    await a.pick('q', [1], '');
+    await vi.waitUntil(() => a.state.get().page?.answered === true);
+    first(new Response(JSON.stringify(page(1))));
+    await new Promise((next) => setTimeout(next, 0));
     expect(a.state.get().page?.answered).toBe(true);
+  });
+
+  it('takes nothing of a read of a version since', async () => {
+    expect.assertions(1);
+    testBoot();
+    const kept1 = { picked: ['A'], text: '', at: 'now', version: 1, stale: false };
     const b = createAnswers({
       kept,
       client: server([json(page(1)), json({ ...page(2), answered: true })], json(kept1)),
     });
     await b.load('s');
     await b.pick('q', [0], '');
+    await new Promise((next) => setTimeout(next, 0));
     expect([b.state.get().page?.version, b.state.get().page?.answered]).toStrictEqual([1, undefined]);
+  });
+
+  it('reads the answers again while confirmed and not read, the tab shown and no newer version waiting, till stopped', async () => {
+    expect.assertions(5);
+    testBoot();
+    vi.useFakeTimers();
+    const tab = testTab();
+    let n = 0;
+    const counted = (p: AnswerPage) => () => {
+      n++;
+      return json(p)();
+    };
+    const confirmed = { ...page(1), confirmed: true };
+    const a = createAnswers({
+      kept,
+      shown: () => tab.doc as unknown as Document,
+      pollMs: 3000,
+      client: server(
+        [
+          json(page(1)),
+          counted(confirmed),
+          counted(confirmed),
+          counted(confirmed),
+          counted({ ...confirmed, read: true }),
+        ],
+        json('', 500),
+      ),
+    });
+    await a.load('s');
+    const stop = a.watch();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(n).toBe(0);
+    a.state.set({ ...a.state.get(), page: confirmed });
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(n).toBe(1);
+    tab.doc.hidden = true;
+    await vi.advanceTimersByTimeAsync(3000);
+    a.state.set({ ...a.state.get(), newer: page(2) });
+    tab.doc.hidden = false;
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(n).toBe(1);
+    a.state.set({ ...a.state.get(), newer: null });
+    tab.show();
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(3000);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect([n, a.state.get().page?.read]).toStrictEqual([4, true]);
+    await vi.advanceTimersByTimeAsync(3000);
+    stop();
+    a.state.set({ ...a.state.get(), page: confirmed });
+    await vi.advanceTimersByTimeAsync(6000);
+    tab.show();
+    expect(n).toBe(4);
+    vi.useRealTimers();
   });
 
   it('reads the newer version once a write is refused as of an older one, shown once read again', async () => {
@@ -265,7 +336,7 @@ describe(askFirst, () => {
     const log: string[] = [];
     const state = createStore<AnswersState>({
       slug: 's',
-      page: { version: 1, confirmed, questions: [] },
+      page: { version: 1, confirmed, read: confirmed, questions: [] },
       newer: null,
       said: '',
       error: false,
