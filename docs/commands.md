@@ -298,7 +298,7 @@ Print, as JSON, the questions of the page's last version and their answers, writ
 |---|---|
 | `slug`, `version` | The page and its last version |
 | `confirmed` | Whether the reader pressed Confirm in the Answers pane on that version. The pane shows the button only once every question not `decided` is answered, while Waiting for answers is Agents wait in the settings, so `confirmed` is always `false` while the user tells you; publishing a new version takes it away |
-| `id`, `number` | The question's `id`, and its number on the page (Q1 is `1`) |
+| `id`, `number` | The question's `id`, and its number on the page, through the page (Q1 is `1`; a question without an `id` counts, so numbers may skip) |
 | `question`, `options` | As the data file writes them, Markdown kept; `options` is the `title` of each card for a question of `cards`, none for a question answered by OK |
 | `many` | Whether the reader checks any number of options |
 | `recommend` | The option recommended: the item's `recommend` when it is one of the options or the cards' titles, else `""` |
