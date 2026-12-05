@@ -27,7 +27,7 @@ const page = (change: Partial<AnswerPage> = {}): AnswerPage => ({
 });
 const draw = (p: AnswerPage, held = false) => {
   testBoot();
-  return renderToString(<AnswerConfirm page={p} held={held} onConfirm={() => Promise.resolve(true)} />);
+  return renderToString(<AnswerConfirm page={p} slug="s" held={held} onConfirm={() => Promise.resolve(true)} />);
 };
 // shown is the words drawn, and whether the button and the pill Confirmed are
 const shown = (html: string) => [
@@ -47,10 +47,26 @@ describe(AnswerConfirm, () => {
     expect(shown(draw(page({ waitAnswers: false })))).toStrictEqual(['ui_answer_kept', false, false]);
     expect(shown(draw(page({ answered: false })))).toStrictEqual(['ui_answer_confirm_none', false, false]);
     expect(shown(draw(page()))).toStrictEqual(['ui_answer_confirm_about', true, false]);
-    expect([shown(draw(page({ confirmed: true }))), shown(draw(page({ confirmed: true, read: true })))]).toStrictEqual([
+    expect([
+      shown(draw(page({ confirmed: true }))),
+      shown(draw(page({ confirmed: true, read: 'read' }))),
+    ]).toStrictEqual([
       ['ui_answer_confirmed_waiting', false, true],
-      ['ui_answer_confirmed_read', false, true],
+      ['ui_answer_read', false, true],
     ]);
     expect(draw(page(), true)).toMatch(/<fieldset[^>]*disabled=""/);
+  });
+
+  it('says, while the user tells the agent, when it read the answers, and what to tell it once they changed since', () => {
+    expect.assertions(2);
+    const tell = (read: '' | 'read' | 'changed') => draw(page({ waitAnswers: false, read }));
+    expect([shown(tell(''))[0], shown(tell('read'))[0], tell('read').includes('answers-changed')]).toStrictEqual([
+      'ui_answer_kept',
+      'ui_answer_read',
+      false,
+    ]);
+    expect(tell('changed')).toMatch(
+      /ui_answer_kept[\s\S]*id="answers-changed"[\s\S]*ui_answer_changed_since_read[\s\S]*<strong id="answers-changed-say"[^>]*>ui_answer_unconfirm_say:s</,
+    );
   });
 });

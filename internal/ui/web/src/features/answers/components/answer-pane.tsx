@@ -56,7 +56,7 @@ interface AnswerPaneProps {
 // opens and closes it, and a question the page's button names opens it at its card, which takes the focus. It is shown
 // only for a page that asks something
 export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, onPane }: AnswerPaneProps) {
-  const { page, newer, said, error } = useStore(answers.state);
+  const { slug, page, newer, said, error } = useStore(answers.state);
   const side = useStore(answers.pane.side());
   const narrow = useMedia(ONE_COLUMN);
   const innerWidth = useWindowWidth();
@@ -188,7 +188,9 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
           </IconButton>
         </div>
         {/* Over the cards, kept in sight as they scroll */}
-        {page ? <AnswerConfirm page={page} held={newer !== null} onConfirm={() => answers.confirm()} /> : null}
+        {page ? (
+          <AnswerConfirm page={page} slug={slug} held={newer !== null} onConfirm={() => answers.confirm()} />
+        ) : null}
         <div className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto px-4 pt-2 pb-4">
           {newer ? (
             <NoteBox

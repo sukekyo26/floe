@@ -218,7 +218,7 @@ describe(createAnswers, () => {
     expect.assertions(1);
     testBoot();
     const kept1 = { picked: ['A'], text: '', at: 'now', version: 1, stale: false };
-    const confirmed = { ...page(1), confirmed: true, read: true, answered: true };
+    const confirmed = { ...page(1), confirmed: true, read: 'read' as const, answered: true };
     let answerRead: (r: Response) => void = () => undefined;
     let answerWrite: (r: Response) => void = () => undefined;
     const a = createAnswers({
@@ -231,7 +231,7 @@ describe(createAnswers, () => {
       ),
     });
     await a.load('s');
-    a.state.set({ ...a.state.get(), page: { ...confirmed, read: false } });
+    a.state.set({ ...a.state.get(), page: { ...confirmed, read: '' } });
     const stop = a.watch();
     await new Promise((next) => setTimeout(next, 10));
     stop();
@@ -270,7 +270,7 @@ describe(createAnswers, () => {
       n++;
       return json(p)();
     };
-    const confirmed = { ...page(1), confirmed: true };
+    const confirmed = { ...page(1), confirmed: true, waitAnswers: true };
     const a = createAnswers({
       kept,
       shown: () => tab.doc as unknown as Document,
@@ -281,7 +281,7 @@ describe(createAnswers, () => {
           counted(confirmed),
           counted(confirmed),
           counted(confirmed),
-          counted({ ...confirmed, read: true }),
+          counted({ ...confirmed, read: 'read' }),
         ],
         json('', 500),
       ),
@@ -304,13 +304,49 @@ describe(createAnswers, () => {
     await vi.advanceTimersByTimeAsync(0);
     await vi.advanceTimersByTimeAsync(3000);
     await vi.advanceTimersByTimeAsync(3000);
-    expect([n, a.state.get().page?.read]).toStrictEqual([4, true]);
+    expect([n, a.state.get().page?.read]).toStrictEqual([4, 'read']);
     await vi.advanceTimersByTimeAsync(3000);
     stop();
     a.state.set({ ...a.state.get(), page: confirmed });
     await vi.advanceTimersByTimeAsync(6000);
     tab.show();
     expect(n).toBe(4);
+    vi.useRealTimers();
+  });
+
+  it('reads the answers again while the user tells the agent, some answered and not read as they are', async () => {
+    expect.assertions(3);
+    testBoot();
+    vi.useFakeTimers();
+    const tab = testTab();
+    let n = 0;
+    const counted = (p: AnswerPage) => () => {
+      n++;
+      return json(p)();
+    };
+    const answered = {
+      ...page(1),
+      questions: [{ ...asked, answer: { picked: ['A'], text: '', at: 'now', version: 1, stale: false } }],
+    };
+    const a = createAnswers({
+      kept,
+      shown: () => tab.doc as unknown as Document,
+      pollMs: 3000,
+      client: server(
+        [json(page(1)), counted({ ...answered, read: 'changed' }), counted({ ...answered, read: 'read' })],
+        json('', 500),
+      ),
+    });
+    await a.load('s');
+    const stop = a.watch();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(n).toBe(0);
+    a.state.set({ ...a.state.get(), page: answered });
+    await vi.advanceTimersByTimeAsync(6000);
+    expect([n, a.state.get().page?.read]).toStrictEqual([2, 'read']);
+    await vi.advanceTimersByTimeAsync(6000);
+    stop();
+    expect(n).toBe(2);
     vi.useRealTimers();
   });
 
@@ -385,7 +421,7 @@ describe(createAnswers, () => {
 
 describe(askFirst, () => {
   // asking is a write and a question that log what they were asked, the question answered yes
-  function asking(confirmed: boolean, read: boolean, yes: boolean) {
+  function asking(confirmed: boolean, read: '' | 'read', yes: boolean) {
     const log: string[] = [];
     const state = createStore<AnswersState>({
       slug: 's',
@@ -408,14 +444,16 @@ describe(askFirst, () => {
   }
 
   it('asks before a write once the agent read the answers confirmed, and writes nothing for no', async () => {
-    expect.assertions(4);
-    const no = asking(true, true, false);
+    expect.assertions(5);
+    const no = asking(true, 'read', false);
     expect([await no.run(), no.log]).toStrictEqual([false, ['asked of s']]);
-    const yes = asking(true, true, true);
+    const yes = asking(true, 'read', true);
     expect([await yes.run(), yes.log]).toStrictEqual([true, ['asked of s', 'written']]);
-    const unread = asking(true, false, false);
+    const unread = asking(true, '', false);
     expect([await unread.run(), unread.log]).toStrictEqual([true, ['written']]);
-    const unconfirmed = asking(false, false, false);
+    const unconfirmed = asking(false, '', false);
+    const told = asking(false, 'read', false);
+    expect([await told.run(), told.log]).toStrictEqual([true, ['written']]);
     expect([await unconfirmed.run(), unconfirmed.log]).toStrictEqual([true, ['written']]);
   });
 });
