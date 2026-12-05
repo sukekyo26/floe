@@ -505,6 +505,69 @@ func tellKeys(drawn, diff bool) string {
 		"if (!key) return; e.preventDefault(); window.parent.postMessage({ pageKey: key }, here); });}"
 }
 
+// askLit is the mark the question shown wears for askLitMS, which part asks lights, as the pane lights the card the
+// page asks for (its LIT_MS).
+const (
+	askLit   = "data-floe-ask-lit"
+	askLitMS = 700
+)
+
+// askIcon is the path of the answers' mark, in a box of 24, the management page's AnswerIcon's
+const askIcon = "M20 15a2 2 0 0 1-2 2H8l-4 3.5V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"
+
+// showAsk makes, in a page floe drew, the buttons of the questions the frame names (askMarks): one in each
+// placeholder asks' part.html draws for a question to answer, of the answers' mark and its words, which tells the
+// frame of the question pressed (askOpen) and is shown pressed while the frame's pane is open (askPane): only marked
+// (data-floe-pane-open), not expanded, as it opens the pane at its card and never closes it. It brings
+// the question the frame names into sight (askShow), opening each details around it and picking each tab it is in,
+// by its radio as a press of the tab's title does, as a question in a closed details or a tab not picked has no box
+// to scroll to, and marks it lit a moment (askLit). It takes the frame's word alone, of
+// this origin, so that a page downloaded, drawn by floe render, opened alone or framed by another site shows no
+// button. It reads no answer and writes none: the frame's pane does.
+// LIMIT: the page's own script can make a button of its own and tell askOpen; the frame does no more than open its
+// pane at a question it shows.
+// It tells the frame the page is left (askLeft), not when the frame is kept with it (bfcache), which the frame does
+// not tell the page again. LIMIT: the page's own script can stop askLeft and move the frame to another site, which is
+// then told askMarks and askShow: the ids of the page's own questions alone.
+func showAsk(drawn bool) string {
+	if !drawn {
+		return ""
+	}
+	return "{const here = location.protocol + '//' + location.host; let lit = null, unlit = 0;" +
+		"window.addEventListener('message', (e) => {" +
+		"if (window.parent === window || e.source !== window.parent || e.origin !== here) return;" +
+		"const marks = e.data?.askMarks;" +
+		"if (window.Array.isArray(marks)) for (const at of window.document.querySelectorAll('[data-floe-ask-open]')) {" +
+		"const id = at.getAttribute('data-floe-ask-open');" +
+		"if (!marks.includes(id) || at.firstChild) continue;" +
+		"const b = window.document.createElement('button'); b.type = 'button';" +
+		"const svg = window.document.createElementNS('http://www.w3.org/2000/svg', 'svg');" +
+		"for (const [k, v] of [['viewBox', '0 0 24 24'], ['width', '1.1em'], ['height', '1.1em'], ['fill', 'none'], " +
+		"['stroke', 'currentColor'], ['stroke-width', '1.8'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round'], " +
+		"['aria-hidden', 'true']]) svg.setAttribute(k, v);" +
+		"const path = window.document.createElementNS('http://www.w3.org/2000/svg', 'path');" +
+		"path.setAttribute('d', '" + askIcon + "'); svg.append(path);" +
+		"b.append(svg, at.getAttribute('data-floe-ask-label'));" +
+		"b.addEventListener('click', () => window.parent.postMessage({ askOpen: id, pagePath: location.pathname }, here));" +
+		"at.append(b); }" +
+		"const pane = e.data?.askPane;" +
+		"if (typeof pane === 'boolean') for (const b of window.document.querySelectorAll('[data-floe-ask-open] > button')) " +
+		"b.toggleAttribute('data-floe-pane-open', pane);" +
+		"const show = e.data?.askShow;" +
+		"const q = typeof show === 'string' ? window.document.getElementById('ask:' + show) : null;" +
+		"if (q) { for (let e = q.parentElement; e; e = e.parentElement) {" +
+		"if (e.localName === 'details') e.open = true;" +
+		"const tab = e.previousElementSibling;" +
+		"if (e.parentElement?.getAttribute('data-floe-part') === 'tabs' && tab?.localName === 'label') " +
+		"for (const r of tab.querySelectorAll('input[type=radio]')) r.checked = true; }" +
+		"q.scrollIntoView({ block: 'start' });" +
+		"lit?.removeAttribute('" + askLit + "'); window.clearTimeout(unlit); lit = q; q.setAttribute('" + askLit + "', '');" +
+		"unlit = window.setTimeout(() => q.removeAttribute('" + askLit + "'), " + strconv.Itoa(askLitMS) + "); }" +
+		"});" +
+		"if (window.parent !== window) window.addEventListener('pagehide', (e) => { if (!e.persisted) " +
+		"window.parent.postMessage({ askLeft: true, pagePath: location.pathname }, here); });}"
+}
+
 // askEvery is how often a page shown asks whether it changed: about as often as the drawing is watched, and set
 // apart from it so that the page's asking does not follow a test's shorter watching.
 const askEvery = time.Second
@@ -520,7 +583,7 @@ const tellChanged = "window.parent.postMessage({ pageChanged: true, pagePath: lo
 // after 5 s so that one left hanging (a connection half open after sleep) does not stop the asking, and once more
 // when it is shown again. A tab not shown asks nothing, and reloads when shown.
 // A version v of a stored page (0 for none) asks of that version. read is what it tells the frame it served (tellRead).
-// drawn tells a page floe drew (tellKeys).
+// drawn tells a page floe drew (tellKeys, showAsk).
 // LIMIT: that a tab not shown asks nothing is not checked in a browser: headless Chrome showed no tab hidden. Were it
 // broken, a tab not shown asks every second, holding nothing.
 func servedScript(slug, rest, version string, v int, read *Read, drawn bool, diff diffOf) string {
@@ -552,7 +615,7 @@ func servedScript(slug, rest, version string, v int, read *Read, drawn bool, dif
 		"busy = false; };" +
 		"window.setInterval(look, " + strconv.FormatInt(askEvery.Milliseconds(), 10) + ");" +
 		"window.document.addEventListener('visibilitychange', look); look();" +
-		leaveFrame + tellRead(read) + tellKeys(drawn, diff.from > 0) + "}</script>\n"
+		leaveFrame + tellRead(read) + tellKeys(drawn, diff.from > 0) + showAsk(drawn && diff.from == 0) + "}</script>\n"
 }
 
 // changed answers whether the page of slug (of rest under a link) is no longer of the version since: "changed" or

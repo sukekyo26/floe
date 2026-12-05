@@ -16,13 +16,13 @@ main { display: grid; gap: 2.6rem; align-content: start; min-width: 0; }
 .fields .wide { grid-column: 1 / -1; }
 .fields dt { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
 .fields dd { margin: 0; }
-/* The conclusion without a fill: a frame in the accent, the picks in it */
+/* The conclusion without a fill: a frame in the accent, the options taken in it */
 .verdict { padding: var(--floe-pad-block) var(--floe-pad-inline); border: 2px solid var(--accent); border-radius: var(--radius); display: grid; gap: 0.6rem; }
 .verdict h2 { font-size: 0.8rem; letter-spacing: 0.15em; color: var(--on-face, var(--accent)); }
 .verdict ol { display: grid; gap: 0.8rem; }
 .verdict li { display: grid; gap: 0.1rem; }
 .verdict .question { font-size: 0.9rem; }
-.verdict .pick { font-size: 1.35rem; line-height: 1.4; }
+.verdict .taken { font-size: 1.35rem; line-height: 1.4; }
 .verdict .why { font-size: 0.9rem; color: var(--muted); }
 .block { display: grid; gap: var(--floe-room); }
 .block > h2 { font-size: 1.3rem; }

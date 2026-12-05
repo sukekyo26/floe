@@ -355,7 +355,7 @@ func TestChildOtherBuild(t *testing.T) {
 	var out bytes.Buffer
 	if err := drawproc.Serve(bytes.NewReader(req), &out, build, time.Hour, func(int) {}, func(drawproc.Job) drawproc.Result {
 		t.Error("a request of another build drawn")
-		return drawproc.Result{Page: nil, Warnings: nil, Err: nil, Read: nil, Places: nil}
+		return drawproc.Result{Page: nil, Warnings: nil, Err: nil, Read: nil, Places: nil, Questions: nil}
 	}); err != nil {
 		t.Fatal(err)
 	}

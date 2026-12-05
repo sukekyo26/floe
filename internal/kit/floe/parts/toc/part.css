@@ -1,6 +1,7 @@
 /* Contents: a quiet list on a line down its side, the place a page is read at (aria-current, by {{contents}}'s script) in
    the accent. Where it stands and when it sticks are the template's. A ring keeps inside the links, as what sticks
-   scrolls and clips what stands out of it. Paper holds no place to go to */
+   scrolls and clips what stands out of it. Paper holds no place to go to. A template changes its look by overriding it
+   in page.css, copying none of these rules */
 :scope { border-left: 1px solid var(--on-face, var(--line)); padding-left: 0.9rem; line-height: 1.45; }
 :scope .title { font-size: var(--floe-text-aside); color: var(--on-face, var(--muted)); margin-bottom: 0.3rem; }
 :scope ol, :scope ul { display: block; list-style: none; margin: 0; padding: 0; }

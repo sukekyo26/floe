@@ -181,12 +181,12 @@ sections:
             text: 'Two days of read-only, as [the plan](https://example.com/plan) says: `export --all`.'
             pros: [Simple]
             cons: [Longer freeze]
-            pick: Recommended
+            recommend: true
           - title: Copy by space
             parts:
               - options:
-                  - { title: Docs first, text: The most read space. }
-                  - { title: By size, text: The smallest space first. }
+                  - { title: Docs first, text: The most read space., recommend: true }
+                  - { title: By size, text: The smallest space first., decided: true }
               - bars:
                   - { label: Docs, value: 400, of: 1840 }
             text: |
@@ -302,6 +302,17 @@ sections:
           - question: Which day?
             recommend: A Saturday
             decided: Sunday
+          - question: Which way to copy?
+            cards:
+              - title: All at once
+                text: Two days of read-only.
+                pros: [One cut-over]
+              - title: By space
+                parts:
+                  - code: { lang: sh, text: sync --space docs }
+                cons: [A week of two hosts]
+            recommend: All at once
+            decided: By space
       - checks:
           - title: Do names in Japanese go through?
             result: ok

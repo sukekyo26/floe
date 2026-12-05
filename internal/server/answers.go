@@ -1,0 +1,124 @@
+package server
+
+import (
+	"net/http"
+	"strconv"
+
+	"floe/internal/store"
+)
+
+// Pick is the body of PUT /api/pages/{slug}/answers/{id}: the indexes of the options picked, from 0, none for a
+// question answered by OK, the words written under Other ("" or left out for none: the answer is written whole, so
+// they replace the words written before), and the version of the page they are options of, its last.
+type Pick struct {
+	Picked  []int  `json:"picked"`
+	Text    string `json:"text"`
+	Version int    `json:"version"`
+}
+
+// Confirm is the body of PUT /api/pages/{slug}/confirmed: the version of the page whose answers the reader confirms,
+// its last.
+type Confirm struct {
+	Version int `json:"version"`
+}
+
+// ReadAnswers is the body of PUT /api/pages/{slug}/answers-read: the version floe answers read the answers of, and
+// their mark as it printed them (the answers' seen).
+type ReadAnswers struct {
+	Version int    `json:"version"`
+	Seen    string `json:"seen"`
+}
+
+// readAnswers keeps that floe answers read the answers of the page slug, as ReadAnswers tells. Only floe answers asks
+// it: the management page reads the answers without it. Its path is beside answers/{id}, as read may be a question's
+// id.
+func (s *Server) readAnswers(w http.ResponseWriter, r *http.Request) {
+	slug := r.PathValue("slug")
+	if !store.ValidSlug(slug) {
+		notFound(w)
+		return
+	}
+	in := decodeStrict[ReadAnswers](w, r, maxBody)
+	if in == nil {
+		return
+	}
+	if err := s.cfg.Store.ReadBy(slug, in.Version, in.Seen); err != nil {
+		refuse(w, r, err)
+		return
+	}
+	noContent(w)
+}
+
+// answers answers the questions the page slug asks, those of its last version, each with its answer, as Answers
+// does: not found for no page.
+// LIMIT: a pane open as the setting changes shows its button as before until it reads the answers again. Tell the
+// pane of the change if that comes to mislead someone.
+func (s *Server) answers(w http.ResponseWriter, r *http.Request) {
+	got, err := s.cfg.Store.Answers(r.PathValue("slug"))
+	if err != nil {
+		refuse(w, r, err)
+		return
+	}
+	sendJSON(w, http.StatusOK, got)
+}
+
+// confirm keeps that the reader confirmed the answers of the page slug, on the version Confirm names.
+func (s *Server) confirm(w http.ResponseWriter, r *http.Request) {
+	slug := r.PathValue("slug")
+	if !store.ValidSlug(slug) {
+		notFound(w)
+		return
+	}
+	in := decodeStrict[Confirm](w, r, maxBody)
+	if in == nil {
+		return
+	}
+	if err := s.cfg.Store.Confirm(slug, in.Version); err != nil {
+		refuse(w, r, err)
+		return
+	}
+	noContent(w)
+}
+
+// answer keeps the answer Pick to the question id of the page slug, and answers it.
+func (s *Server) answer(w http.ResponseWriter, r *http.Request) {
+	slug, id := r.PathValue("slug"), r.PathValue("id")
+	if !store.ValidSlug(slug) {
+		notFound(w)
+		return
+	}
+	in := decodeStrict[Pick](w, r, maxBody)
+	if in == nil {
+		return
+	}
+	// A body without picked, or with null, would keep an answer of none over the one there.
+	if in.Picked == nil {
+		send(w, http.StatusBadRequest, "picked must be the list of the indexes picked, [] for none")
+		return
+	}
+	got, err := s.cfg.Store.Answer(slug, id, in.Picked, in.Text, in.Version)
+	if err != nil {
+		refuse(w, r, err)
+		return
+	}
+	sendJSON(w, http.StatusOK, got)
+}
+
+// unanswer removes the answer to the question id of the page slug, on its version ?version=, its last.
+func (s *Server) unanswer(w http.ResponseWriter, r *http.Request) {
+	slug, id := r.PathValue("slug"), r.PathValue("id")
+	if !store.ValidSlug(slug) {
+		notFound(w)
+		return
+	}
+	version, err := strconv.Atoi(r.URL.Query().Get("version"))
+	if err != nil {
+		send(w, http.StatusBadRequest, "version must be the number of the page's last version")
+		return
+	}
+	if err = s.cfg.Store.Unanswer(slug, id, version); err != nil {
+		refuse(w, r, err)
+		return
+	}
+	noContent(w)
+}

@@ -26,7 +26,9 @@ import (
 )
 
 // Kit is the parts, looks, themes and templates read at stage 1, over those of a base. It is not changed
-// once read: reading more makes a new Kit, so that one Kit may serve every run at once.
+// once read: reading more makes a new Kit, so that one Kit may serve every run at once. Its fields are unexported and
+// what it gives is a copy, []byte too: Floe()'s Kit is shared by the whole process, and a caller that changed what it
+// was given would change every run's.
 type Kit struct {
 	base        *Kit
 	baseCSS     []byte // floe's base.css, of floe's Kit alone

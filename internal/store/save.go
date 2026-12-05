@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 
+	"floe/internal/ask"
 	"floe/internal/doc"
 	"floe/internal/files"
 	"floe/internal/kit"
@@ -42,7 +43,8 @@ func (o Owner) owns(m *Meta) bool {
 // when its entry is o's (owns), else the first of the file's entries by slug, else base, which a link takes when free,
 // else base-2, base-3 … so that two index.html files never take over each other. base is checked only then: a file
 // whose name makes no slug still finds its page. It only reads, taking no lock: a publish calls it outside the lock,
-// and Save again inside it (pickAgain).
+// and Save again inside it (pickAgain). It is the one place that picks the slug a publish leaves out: neither the CLI
+// nor a handler picks one.
 // LIMIT: unless base is the file's, every meta.json is read, under the store's lock too when Save picks again. Keep the
 // slugs of the files apart if publishing slows.
 // LIMIT: of two pages of one file (a publish with --slug, or one before publishes found the file's page), base's is
@@ -111,6 +113,8 @@ type Entry struct {
 	OffTask string
 	// Warnings are those of the page drawn, which Save does not keep.
 	Warnings []*usererr.Error
+	// Questions are what the page drawn asks, which Save writes to meta.json; none for a link.
+	Questions []ask.Question
 
 	// What NewEntry fills from its Seed and settle builds Meta from, with the data's title: and the theme of the Meta it
 	// replaces: the publish's options, the project published from (a new page's), and the file it is of. settle and
@@ -171,7 +175,7 @@ func (s *Store) NewEntry(in Seed) (*Entry, error) {
 	e := &Entry{
 		Slug: in.Slug, Source: src,
 		Meta: seedMeta(in.Owner.Path, cmp.Or(in.Owner.Path, in.File), in.Data, in.Options, in.Themes),
-		Page: nil, Images: nil, Prev: nil, OffTask: "", Warnings: nil, opts: in.Options, project: in.Project,
+		Page: nil, Images: nil, Prev: nil, OffTask: "", Warnings: nil, Questions: nil, opts: in.Options, project: in.Project,
 		owner: in.Owner, named: named, file: in.File, seen: in.Themes.Seen,
 	}
 	if in.Owner.link() {
@@ -226,6 +230,7 @@ func (e *Entry) settle(prev *Meta) error {
 	e.OffTask = offTaskOf(&e.Meta, ProjectKey(base.Project)).Name
 	e.Meta.Theme, e.Meta.GivenTheme = was.Theme, was.GivenTheme
 	e.Meta.Template = was.Template
+	e.Meta.Questions = e.Questions
 	// A folder's link lost its folder would serve its parent's files.
 	e.Meta.Folder = was.Folder
 	e.Prev = prev
@@ -297,6 +302,7 @@ func newMeta(opts Options, o Owner, project string, base *Meta, own, slug string
 		Tags:          base.Tags,
 		Task:          base.Task,
 		Versions:      base.Versions,
+		Questions:     nil, // the page drawn's, which settle sets
 		CreatedAt:     cmp.Or(base.CreatedAt, now),
 		UpdatedAt:     now,
 	}
@@ -437,6 +443,11 @@ func (s *Store) commit(e *Entry, mark string, pre *pressed) error {
 	if err = e.settle(prev); err != nil {
 		return err
 	}
+	// Read before anything is written: answers.json broken stops the publish, the page and its answers as they were.
+	answered, err := s.readAnswers(e.Slug)
+	if err != nil {
+		return err
+	}
 	if prev != nil && prev.ID != e.Meta.ID {
 		if err = s.forgetRead(prev); err != nil {
 			return err
@@ -459,6 +470,9 @@ func (s *Store) commit(e *Entry, mark string, pre *pressed) error {
 	// does not list it. One that was there (its meta.json unreadable) stays.
 	if err != nil && made {
 		_ = files.RemoveAll(dir) //nolint:errcheck // the error is the save's
+	}
+	if err == nil {
+		s.keepAnswers(e.Slug, &e.Meta, answered)
 	}
 	return err
 }

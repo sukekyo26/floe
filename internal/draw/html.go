@@ -45,6 +45,14 @@ type items struct {
 	icons    diagram.Icons
 	diagrams int
 	warnings []*usererr.Error // of the items drawn
+	asked    []asked          // the questions of the parts asks drawn, as written
+	options  []drawnPart      // the parts options drawn, for markCards to draw again
+}
+
+// drawnPart is a part drawn: its path and its value ready.
+type drawnPart struct {
+	at    []string
+	ready any
 }
 
 // image is an image read, or its mistake.
@@ -60,7 +68,8 @@ func newItems(images fs.FS, imagesDir string, imageAt func(name string, line, co
 	secret := strings.ToLower(rand.Text())
 	return &items{
 		secret: secret, edge: secret + "p", html: nil, texts: nil, images: images, imagesDir: imagesDir,
-		imageAt: imageAt, read: map[string]image{}, icons: icons, diagrams: 0, warnings: nil,
+		imageAt: imageAt, read: map[string]image{}, icons: icons, diagrams: 0, warnings: nil, asked: nil,
+		options: nil,
 	}
 }
 

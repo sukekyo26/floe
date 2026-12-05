@@ -1,18 +1,21 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "asks",
-  "description": "What the reader is asked to decide, numbered Q1, Q2 and on: each a question, its options, the one recommended and why, who is to decide, and what was decided once it is. For the options of one decision with their pros and cons, write options; for the record of a decision with its reasons, decision",
+  "description": "What the reader is asked to decide, numbered Q1, Q2 and on through the page: each a question, its options, the one recommended and why, who is to decide, and what was decided once it is. For the options of one decision with their pros and cons, write options; for the record of a decision with its reasons, decision",
   "type": "array",
   "minItems": 1,
   "items": {
     "type": "object",
     "properties": {
+      "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$", "description": "Lets the reader answer it on floe's management page, beside the page, as floe answers reads: a name of lower case letters, digits and -, other than any other id of the page. Read floe answers guide before publishing a page with one" },
       "question": { "type": "string", "minLength": 1, "description": "A line of Markdown" },
-      "options": { "type": "array", "minItems": 2, "items": { "type": "string", "minLength": 1, "description": "A line of Markdown" } },
-      "recommend": { "type": "string", "minLength": 1, "description": "The option recommended, marked among the options when written the same, else on a line of its own; a line of Markdown" },
+      "options": { "type": "array", "minItems": 2, "uniqueItems": true, "items": { "type": "string", "minLength": 1, "description": "A line of Markdown" } },
+      "recommend": { "type": "string", "minLength": 1, "description": "The option recommended, or the title of the card, which gets a pill when written the same, else is on a line of its own; a line of Markdown" },
       "why": { "type": "string", "minLength": 1, "description": "Why it is recommended; a line of Markdown" },
       "by": { "type": "string", "minLength": 1, "description": "Who is to decide" },
-      "decided": { "type": "string", "minLength": 1, "description": "What was decided, marked among the options when written the same, else on a line of its own; a line of Markdown" }
+      "cards": { "$ref": "floe:///parts/options.json", "minItems": 2, "description": "Cards to pick among, in place of options, each of its own title: the answer is a card's title. Write the card recommended and the one decided by their titles as recommend and decided, not recommend or decided on a card" },
+      "decided": { "type": "string", "minLength": 1, "description": "What was decided, an option or the title of a card, which is ringed when written the same, else is on a line of its own; a line of Markdown" },
+      "many": { "type": "boolean", "description": "With options and an id: any number of the options may be picked, not one" }
     },
     "required": ["question"],
     "additionalProperties": false

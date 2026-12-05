@@ -98,6 +98,15 @@ func TestSettings(t *testing.T) {
 	if b, err := os.ReadFile(filepath.Join(root, "settings.json")); err != nil || string(b) != `{"theme":"app"}`+"\n" {
 		t.Errorf("the task mode off: %q, %v", b, err)
 	}
+	if set, err := s.SetSettings(store.SettingsEdit{WaitAnswers: &on}); err != nil || set != (store.Settings{Theme: "app", WaitAnswers: true}) {
+		t.Errorf("waiting for answers on: %+v, %v", set, err)
+	}
+	if b, err := os.ReadFile(filepath.Join(root, "settings.json")); err != nil || string(b) != `{"theme":"app","waitAnswers":true}`+"\n" {
+		t.Errorf("waiting for answers written: %q, %v", b, err)
+	}
+	if _, err := s.SetSettings(store.SettingsEdit{WaitAnswers: &off}); err != nil {
+		t.Fatal(err)
+	}
 	file := filepath.Join(root, "settings.json")
 	for _, broken := range []string{`{"theme": 1}`, `{"theme": "a", "theme": "b"}`, `{"theme": "a", "x": 1}`, `{`, ``} {
 		if err := os.WriteFile(file, []byte(broken), 0o600); err != nil {

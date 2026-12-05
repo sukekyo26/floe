@@ -16,6 +16,7 @@ const read: ThemesRead = {
   ],
   default: 'mine',
   taskMode: true,
+  waitAnswers: false,
 };
 const draw = (state: Partial<SettingsState>, page: Page | null) => {
   testBoot();
@@ -41,8 +42,8 @@ const radios = (html: string) =>
   );
 
 describe(SettingsDialog, () => {
-  it('opens on its list, with the values read and its part told, the theme chosen checked', () => {
-    expect.assertions(4);
+  it('opens on its list in its groups, with the values read and its part told, the theme chosen checked', () => {
+    expect.assertions(5);
     const html = draw({}, null);
     expect(attrs(html, '<dialog')).toMatch(/data-panel="list"[^>]*w-\[min\(40rem/);
     // The head's two marks, by name on the svg itself, the page's hidden
@@ -51,7 +52,20 @@ describe(SettingsDialog, () => {
         (m) => `${String(m[1])}:${String(m[2]?.includes('hidden=""'))}`,
       ),
     ).toStrictEqual(['page-icon:true', 'settings-icon:false']);
-    expect(html).toMatch(/id="settings-theme-now"[^>]*>mine<.*id="settings-mode-now"[^>]*>ui_mode_on/s);
+    // Its parts in three groups, each under its heading
+    expect(
+      [...html.matchAll(/<section[^>]*><h3[^>]*>([^<]*)<\/h3>(.*?)<\/section>/gs)].map(
+        (m) =>
+          `${String(m[1])}:${[...String(m[2]).matchAll(/data-panel="([^"]*)"/g)].map((p) => String(p[1])).join(',')}`,
+      ),
+    ).toStrictEqual([
+      'ui_settings_group_theme:undefined:theme',
+      'ui_settings_group_page:undefined:answers',
+      'ui_settings_group_task:undefined:mode',
+    ]);
+    expect(html).toMatch(
+      /id="settings-theme-now"[^>]*>mine<.*id="settings-answers-now"[^>]*>ui_wait_answers_tell.*id="settings-mode-now"[^>]*>ui_mode_on/s,
+    );
     expect(radios(html)).toStrictEqual(['default:false', 'mine:true']);
   });
 

@@ -39,7 +39,9 @@ ul, ol { padding-left: 1.3rem; display: grid; gap: 0.3rem; }
    holds draws on the part's own ground, without them, nor a --floe-pill-wrap set around the part; the part's box stays
    in the face, its ring too. An element that paints a light ground of its own (a panel, a note) sets its text's colour
    with it and takes no face either, and a theme that takes the ground away gives both back; one that sets a colour on
-   no ground of its own writes it as var(--on-face, …) */
+   no ground of its own writes it as var(--on-face, …). A part whose root is a face sets both on its root and on the
+   root's children, as what it holds takes them away. Write no rule that sets the text colour of a part's box from
+   outside it */
 :where([data-floe-part]) > * { --face: initial; --on-face: initial; --floe-pill-wrap: initial; }
 /* Markdown a part holds, a text's too, in a box of no part (MarkdownFlow), and a template's own Markdown in a box of
    its own (Markdown): its blocks stand --floe-room apart, as parts do, and what places the box spaces it alone, not
@@ -269,32 +271,54 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 <style>
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="asks"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-/* One question to a row, its letter a word of the page's language and its number the counter's, which reads out. A question
-   decided has a round check at its right, a drawn shape as a sign of a font stands off the middle, whose word is read and not
-   seen; its option decided a ring in its tone and a pill
-   in words, and the others are quiet, a ring alone telling nothing without colour.
+/* One question to a row, its letter a word of the page's language and its number the page's, written by floe. The
+   option recommended has a pill alone; a question decided has a pill Answered at its right, and its option decided a
+   ring in its tone and a pill in words, the others quiet, a ring alone telling nothing without colour.
    LIMIT: words.yaml keeps Q in Japanese too, on purpose, and a screen reader reads the letter as it is */
-:scope { grid-template-columns: minmax(0, 1fr); counter-reset: floe-asks; }
-:scope > .card { counter-increment: floe-asks; }
+:scope { grid-template-columns: minmax(0, 1fr); }
 :scope .no { font-family: var(--mono); color: var(--accent); }
-:scope .no::after { content: counter(floe-asks); content: counter(floe-asks) / counter(floe-asks); }
 :scope .head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--floe-room); }
 :scope .head > .title { min-width: 0; }
-:scope .check { flex: none; display: grid; place-items: center; width: 1.9em; height: 1.9em; border-radius: 50%; background: var(--tone-soft); color: var(--tone); font-family: var(--font); font-weight: 700; }
-:scope .check svg { display: block; width: 1.3em; height: 1.3em; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+:scope .answered { flex: none; }
 :scope .choices { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--floe-room); font-size: inherit; }
 :scope .choices > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.4rem; padding: var(--floe-row-pad) var(--floe-pad-inline); border: 1px solid var(--line); border-radius: var(--radius-small); background: var(--surface); color: var(--fg); }
 :scope .choices > li > span { min-width: 0; --floe-pill-wrap: normal; }
 :scope .choices > li.marked { outline: 2px solid var(--tone); outline-offset: -1px; }
 :scope .choices > li.other { color: var(--muted); }
 :scope .line { color: var(--fg); font-size: inherit; }
+/* Cards are parts in a card: --floe-room from the question and the lines under them, as between parts, never less
+   than the card's gap, so that a theme's shadow on them reaches neither */
+:scope .cards, :scope .cards + * { margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+/* The button floe's script makes in the placeholder of a question to answer, in the management page's frame alone:
+   round, framed in the accent and filled when pointed at, so that it reads as one to press */
+:scope [data-floe-ask-open] { flex: none; }
+/* Where the question is narrow, the button goes under it rather than squeeze it */
+:scope .head:has([data-floe-ask-open] button) { flex-wrap: wrap; }
+:scope .head:has([data-floe-ask-open] button) > .title { flex: 1 1 12em; }
+:scope [data-floe-ask-open] button {
+  display: inline-flex; align-items: center; gap: 0.35em;
+  padding: 0.15em 0.75em; border: 1px solid var(--tone); border-radius: var(--radius-pill); cursor: pointer;
+  background: var(--surface); color: var(--tone); font: inherit; font-size: var(--floe-text-small); font-weight: 700; line-height: 1.5; white-space: nowrap;
+}
+/* The soft ground while the frame's pane is open, as the frame's own button */
+:scope [data-floe-ask-open] button[data-floe-pane-open] { background: var(--tone-soft); }
+:scope [data-floe-ask-open] button:hover, :scope [data-floe-ask-open] button:focus-visible { background: var(--tone); color: var(--on-fill); }
+:scope [data-floe-ask-open] button:focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }
+/* The question Show in page of the frame's pane brought into sight, marked a moment by floe's script: ringed in the
+   accent, as the pane rings the card the page asks for, fading in and out but where motion is to be reduced; brought
+   to the top, it keeps room over it for the ring to show whole */
+:scope > .card { transition: outline-color 0.3s; outline: 2px solid transparent; outline-offset: 2px; scroll-margin-top: var(--floe-room); }
+:scope > .card[data-floe-ask-lit] { outline-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { :scope > .card { transition: none; } }
 }
 }
 </style>
 <style>
 @layer floe.looks.depth0 {
 @scope ([data-floe-look~="band"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-/* A band filled with the accent, a face (base.css): its text, links, code and focus ring in the colour on a fill */
+/* A band filled with the accent, a face (base.css): its text, links, code and focus ring in the colour on a fill. A
+   template writes no band filled with --accent in page.css: page.css writes the band's padding and the layout in it
+   alone */
 :scope { --face: var(--accent); --on-face: var(--on-fill); background: var(--face); color: var(--on-face); }
 /* A part on a ground of its own (a panel, a note) sets its text's colour with it; one of none draws in the band's,
    its tone told by its word alone (a pill of a theme that gives it no ground), as in any face.
@@ -310,7 +334,10 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @scope ([data-floe-part="cell"]:where(:is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A pill: a short status in the colour of its tone, in the text's own face wherever it stands (a template's line of
    fixed-width text too). It keeps to one line, in a table's or a grid's column too, unless what holds it sets
-   --floe-pill-wrap: normal; one that wraps is a label of round corners (defaults.css's --floe-pill-end) */
+   --floe-pill-wrap: normal; one that wraps is a label of round corners (defaults.css's --floe-pill-end).
+   A template draws a pill or a notice as a part's box in page.html (data-floe-part="cell" or "note", its colour by
+   data-floe-tone), not as a look; its page.css places the box alone. Text a writer writes freely is no cell: it has no
+   bound of length */
 :scope {
   display: inline-block; font-family: var(--font); font-size: var(--floe-text-small); font-weight: 600; letter-spacing: normal; line-height: 1.6;
   padding: 0.1em 0.75em; border-radius: min(var(--radius-pill), var(--floe-pill-end)); white-space: var(--floe-pill-wrap, nowrap);
@@ -324,7 +351,10 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @scope ([data-floe-part="cell"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A pill: a short status in the colour of its tone, in the text's own face wherever it stands (a template's line of
    fixed-width text too). It keeps to one line, in a table's or a grid's column too, unless what holds it sets
-   --floe-pill-wrap: normal; one that wraps is a label of round corners (defaults.css's --floe-pill-end) */
+   --floe-pill-wrap: normal; one that wraps is a label of round corners (defaults.css's --floe-pill-end).
+   A template draws a pill or a notice as a part's box in page.html (data-floe-part="cell" or "note", its colour by
+   data-floe-tone), not as a look; its page.css places the box alone. Text a writer writes freely is no cell: it has no
+   bound of length */
 :scope {
   display: inline-block; font-family: var(--font); font-size: var(--floe-text-small); font-weight: 600; letter-spacing: normal; line-height: 1.6;
   padding: 0.1em 0.75em; border-radius: min(var(--radius-pill), var(--floe-pill-end)); white-space: var(--floe-pill-wrap, nowrap);
@@ -529,9 +559,9 @@ main > section { display: grid; gap: var(--floe-room); }
 <main class="floe-column">
 <section class="asks"><h2 id="asks">To decide</h2>
 <ul data-floe-part="asks">
-<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q</span> When to stop production for the upgrade, about 30 minutes?</div></div><ul class="choices"><li data-floe-tone="accent" class="marked"><span>Saturday night</span><span data-floe-tone="accent" data-floe-part="cell">Recommended</span></li><li><span>A weekday night</span></li></ul><p>Sales operations do not enter orders on Saturday nights</p><p>Who decides: Aya Sato</p></li>
-<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q</span> How long to keep the backup taken just before the production upgrade?</div></div><p>Who decides: Daichi Ito</p></li>
-<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q</span> Go from 14 straight to 16, or through 15?</div><span class="check" data-floe-tone="good"><span class="floe-hidden">Decided</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.7 11.5 12.5 4.5"></path></svg></span></div><ul class="choices"><li data-floe-tone="good" class="marked"><span>Straight to 16</span><span data-floe-tone="good" data-floe-part="cell">Decided</span></li><li class="other"><span>Through 15</span></li></ul></li>
+<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q1</span> When to stop production for the upgrade, about 30 minutes?</div></div><ul class="choices"><li><span>Saturday night</span><span data-floe-tone="accent" data-floe-part="cell">Recommended</span></li><li><span>A weekday night</span></li></ul><p>Sales operations do not enter orders on Saturday nights</p><p>Who decides: Aya Sato</p></li>
+<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q2</span> How long to keep the backup taken just before the production upgrade?</div></div><p>Who decides: Daichi Ito</p></li>
+<li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q3</span> Go from 14 straight to 16, or through 15?</div><span class="answered" data-floe-part="cell" data-floe-tone="good">Answered</span></div><ul class="choices"><li data-floe-tone="good" class="marked"><span>Straight to 16</span><span data-floe-tone="good" data-floe-part="cell">Decided</span></li><li class="other"><span>Through 15</span></li></ul></li>
 </ul>
 </section>
 <div class="board">

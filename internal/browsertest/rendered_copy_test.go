@@ -419,10 +419,11 @@ bares:
   - text: echo short
 `
 
-// measureRoom reads, for each part with a copy button, its code scrolled to the end: how far left of the button the
-// text ends ("ok" when it does, else how far under it), or for a short one, whether it scrolls and whether a diff's line
-// reaches the code's right edge; then, for each bare, whether its long line keeps code's room (its line's padding at the left, --floe-code-pad) after it scrolled
-// to the end ("room", else how wide it is), or a short one does not scroll.
+// measureRoom reads, for each part with a copy button, whether its code scrolls sideways (" scrolls"), whether a line of
+// code's or a diff's reaches the code's right edge (" reaches", else " stops short"), and whether its text runs under the
+// button (" under the button"); then a code whose line would just fit with no room for the button; then, for each
+// bare, whether it scrolls and whether its text keeps code's room (its line's padding at the left, --floe-code-pad)
+// before the right edge (" room", else how wide it is).
 const measureRoom = `(() => {
   const textEnd = (pre) => {
     const w = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
@@ -433,35 +434,27 @@ const measureRoom = `(() => {
     }
     return end;
   };
+  const edge = (pre) => pre.getBoundingClientRect().left + pre.clientLeft + pre.clientWidth;
+  const scrolls = (pre) => pre.scrollWidth - pre.clientWidth > 1 ? ' scrolls' : '';
+  const under = (part) => textEnd(part.querySelector('pre')) < part.querySelector('.floe-copy').getBoundingClientRect().left ? '' : ' under the button';
   return [...document.querySelectorAll('[data-floe-part]:has(> .floe-copy)')].map((part) => {
-    const pre = part.querySelector('pre'), button = part.querySelector('.floe-copy').getBoundingClientRect();
-    if (pre.scrollWidth - pre.clientWidth <= 1) {
-      const line = pre.querySelector('code > span:last-child');
-      const edge = pre.getBoundingClientRect().left + pre.clientLeft + pre.clientWidth;
-      return part.dataset.floePart + ' short' + (line ? ' ' + (Math.abs(line.getBoundingClientRect().right - edge) < 0.5 ? 'reaches' : 'stops short') : '') +
-        (textEnd(pre) < button.left ? '' : ' under the button');
-    }
-    pre.scrollLeft = pre.scrollWidth;
-    const clear = button.left - textEnd(pre);
-    return part.dataset.floePart + ' ' + (clear > 0 ? 'ok' : 'under by ' + Math.round(-clear));
+    const pre = part.querySelector('pre'), line = pre.querySelector('code > span:last-child');
+    return part.dataset.floePart + scrolls(pre) + (line ? (Math.abs(line.getBoundingClientRect().right - edge(pre)) < 0.5 ? ' reaches' : ' stops short') : '') + under(part);
   }).concat([...document.querySelectorAll('[data-floe-part=code]:has(> .floe-copy)')].slice(0, 1).map((part) => {
-    // A line that would just fit with no room for the button: the room makes it scroll, so that its end is clear of it.
+    // A line that would just fit with no room for the button: the room makes it fold, so that its end is clear of it.
     const pre = part.querySelector('pre');
-    pre.scrollLeft = 0;
     const r = document.createRange(); r.selectNodeContents(pre.querySelector('[data-floe-copy]'));
-    const box = r.getBoundingClientRect(), pad = box.left - pre.getBoundingClientRect().left;
-    part.style.width = (part.getBoundingClientRect().width - pre.clientWidth + 2 * pad + box.width + 5) + 'px';
-    pre.scrollLeft = pre.scrollWidth;
-    const clear = part.querySelector('.floe-copy').getBoundingClientRect().left - textEnd(pre);
+    const rects = [...r.getClientRects()], pad = rects[0].left - pre.getBoundingClientRect().left;
+    const width = Math.max(...rects.map((x) => x.right)) - rects[0].left;
+    part.style.width = (part.getBoundingClientRect().width - pre.clientWidth + 2 * pad + width + 5) + 'px';
+    const got = 'near' + scrolls(pre) + under(part);
     part.style.width = '';
-    return 'near ' + (clear > 0 ? 'ok' : 'under by ' + Math.round(-clear));
+    return got;
   })).concat([...document.querySelectorAll('[data-floe-part=bare]')].map((part) => {
     const pre = part.querySelector('pre');
-    if (pre.scrollWidth - pre.clientWidth <= 1) return 'bare short';
-    pre.scrollLeft = pre.scrollWidth;
-    const room = pre.getBoundingClientRect().left + pre.clientLeft + pre.clientWidth - textEnd(pre);
+    const room = edge(pre) - textEnd(pre);
     const pad = parseFloat(getComputedStyle(pre.firstElementChild).paddingLeft);
-    return 'bare ' + (pad > 0 && room >= pad - 0.5 ? 'room' : 'room ' + Math.round(room) + ' of ' + pad);
+    return 'bare' + scrolls(pre) + (pad > 0 && room >= pad - 0.5 ? ' room' : ' room ' + Math.round(room) + ' of ' + pad);
   })).join(', ');
 })()`
 
@@ -483,10 +476,10 @@ const measureLines = `(() => {
   return [...out].join(', ');
 })()`
 
-// TestRenderedCopyRoom scrolls each long line of code, a terminal and a diff to its end: it ends left of the copy button, in
-// every theme; a short one does not scroll (within a pixel, which rounding a rem may take), a short code's or diff's line
-// still reaching the right edge, and its text clear of the button, measured by its text, as a line's box always reaches
-// the edge. A line that would just fit with no room for the button scrolls instead, its end clear of it. Without a button, in a part of one's own in code's look, a long line keeps 1.1rem after it.
+// TestRenderedCopyRoom draws long and short lines of code, a terminal and a diff in every theme: none scrolls (within a
+// pixel, which rounding a rem may take), a long line folding, and its text ends left of the copy button, measured by its
+// text, as a code's or diff's line's box reaches the right edge. A line that would just fit with no room for the button
+// folds, its end clear of it. Without a button, in a part of one's own in code's look, a line keeps 1.1rem after it.
 // The room at a line's sides is on the line, 1.1rem, and none on pre, and the faint text is faded by its colour.
 // Printed, with the button hidden, a line keeps the code's own padding after it, 1.1rem.
 func TestRenderedCopyRoom(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
@@ -509,8 +502,8 @@ func TestRenderedCopyRoom(t *testing.T) { //nolint:paralleltest // the browser t
 		s.floe(t, "publish", file, "--slug", "room-"+name, "--theme", name)
 		b.navigate("/a/room-" + name + "/?raw")
 		out = append(out, name+": "+b.eval(measureRoom), name+": "+b.eval(measureLines))
-		want = append(want, name+": bare room, bare short",
-			name+": code ok, code ok, terminal ok, diff ok, code short reaches, diff short reaches, terminal short, diff ok, near ok",
+		want = append(want, name+": bare room, bare room",
+			name+": code reaches, code reaches, terminal, diff reaches, code reaches, diff reaches, terminal, diff reaches, near",
 			name+": code pre 0px 0px line 17.6px, terminal pre 0px 0px line 17.6px, diff pre 0px 0px line 17.6px, file faint, head faint, out faint, meta faint")
 	}
 	b.media("print")

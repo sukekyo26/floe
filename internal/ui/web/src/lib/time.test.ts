@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { setBoot, type Boot } from '@/config/boot';
-import { ago, fmt } from '@/lib/time';
+import { ago, clock, fmt } from '@/lib/time';
 
 describe(ago, () => {
   it('says how long ago in its largest unit, just now under a minute, and nothing of what is no time', () => {
@@ -21,5 +21,18 @@ describe(ago, () => {
     setBoot({ lang: 'en', messages: {} } as unknown as Boot);
     expect(fmt('')).toBe('');
     expect(fmt('2026-11-21T12:00:00Z')).not.toBe('');
+  });
+});
+
+describe(clock, () => {
+  it('writes the time alone of today, the date too of another day, and nothing of what is no time', () => {
+    expect.assertions(3);
+    setBoot({ lang: 'en', messages: {} } as unknown as Boot);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 21, 18, 0));
+    expect(clock(new Date(2026, 10, 21, 14, 3).toISOString())).toBe('2:03 PM');
+    expect(clock(new Date(2026, 10, 20, 14, 3).toISOString())).toBe(fmt(new Date(2026, 10, 20, 14, 3).toISOString()));
+    expect(clock('')).toBe('');
+    vi.useRealTimers();
   });
 });

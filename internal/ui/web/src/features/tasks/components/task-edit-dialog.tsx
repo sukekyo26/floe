@@ -389,7 +389,7 @@ export function TaskEditDialog({
               </>
             )}
           </InputBlock>
-          <NoteBox id="edit-task-error" tone="mistake" alert hidden={!error}>
+          <NoteBox id="edit-task-error" tone="error" alert hidden={!error}>
             {error}
           </NoteBox>
           <DialogActions>

@@ -143,7 +143,8 @@ const boxes = "@layer floe.parts.boxes { :is(ul, ol, menu)[data-floe-part] { " +
 // in (class floe-column), --column-width wide, the palette's --page-width unless the template sets it. Scoped as the
 // template's page.css is, in a sublayer of floe.page under it, so that page.css wins over it whatever its selectors, as
 // when each template wrote it, and the theme's base.css and the looks do not. floe's own and fixed, it goes unchecked
-// by css.Check.
+// by css.Check. A template writes no max-width, margin-inline or padding-inline of its column and no font size of its
+// page in page.css, and makes no look of the column.
 // LIMIT: --column-width is the template's to set; a theme that sets it in its palette widens the column of a template
 // that sets none (report, tech-spec, prd, design, handoff, meeting, postmortem) alone, as adr's and runbook's page.css
 // win over it. Nothing checks it; set it in a template's page.css alone.
@@ -299,7 +300,9 @@ func cssOf(k *kit.Kit, name string) []byte {
 // marks is the layout of the rows with a mark at their left, in the layer floe.marks: of the parts and looks the
 // page names, and the looks they take, those whose part.yaml's marks: says so (box, items or joined), each row under
 // the root of the name the page names. It places and sizes the mark (::before); in a row of joined the line to the
-// next (::after). Colours, corners and content are theirs.
+// next (::after). Colours, corners and content are theirs. The room between what a row holds is > * + *'s margin-top.
+// Not marks: a character or an ornament before a title, ::marker, code's line numbers and lines (the rows floe picks
+// are a part's root or its > li, which reach no <code>), and the left line of a row that holds parts.
 // LIMIT: a template's page.css, a part's part.css, a look a part takes and a theme's file of a part, all in layers
 // over floe.marks, that write a row's display, gap or grid-template win over it unsaid; the look rule marks
 // (TestLookRule/marks) measures floe's.

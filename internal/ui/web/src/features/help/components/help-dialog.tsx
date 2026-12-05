@@ -13,6 +13,7 @@ import { useStore } from '@/hooks/use-store';
 import { t } from '@/lib/t';
 import type { MessageKey } from '@/types/messages.gen';
 import type { Screen } from '@/types/screen';
+import { SETTING_GROUPS } from '@/utils/settings-parts';
 import { nextTab } from '@/utils/tabs';
 
 interface HelpDialogProps {
@@ -26,7 +27,7 @@ interface HelpDialogProps {
 
 const LEAD = 'm-0 text-small leading-relaxed text-fg';
 const DL =
-  'm-0 grid grid-cols-[8.5rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2 text-small [&_dd]:m-0 [&_dd]:text-muted [&_dt]:font-semibold';
+  'm-0 grid grid-cols-[minmax(8.5rem,max-content)_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2 text-small narrow:grid-cols-[8.5rem_minmax(0,1fr)] [&_dd]:m-0 [&_dd]:text-muted [&_dt]:font-semibold [&_dt]:[word-break:auto-phrase]';
 
 // Part is a part of a section under its heading
 const Part = ({ title, children }: { readonly title: MessageKey; readonly children: ReactNode }) => (
@@ -215,22 +216,18 @@ export function HelpDialog({ open, screen, mac, onClosed, lists = pageLists }: H
           <>
             <p className={LEAD}>{t('ui_help_settings_text')}</p>
             <Terms
-              rows={[
-                [
-                  'ui_settings_theme',
-                  <>
-                    <span className="block">{t('ui_settings_theme_about')}</span>
-                    <span className="block">{t('ui_help_theme_text')}</span>
-                  </>,
-                ],
-                [
-                  'ui_task_mode',
-                  <>
-                    <span className="block">{t('ui_task_mode_about')}</span>
-                    <span className="block">{t('ui_task_mode_more')}</span>
-                  </>,
-                ],
-              ]}
+              rows={SETTING_GROUPS.flatMap((group) =>
+                group.parts.map(
+                  ({ title, about, more }) =>
+                    [
+                      title,
+                      <>
+                        <span className="block">{t(about)}</span>
+                        <span className="block">{t(more)}</span>
+                      </>,
+                    ] as const,
+                ),
+              )}
             />
           </>
         );

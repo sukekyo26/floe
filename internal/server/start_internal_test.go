@@ -65,8 +65,8 @@ func (st *stall) in(t *testing.T) {
 	}
 }
 
-// ask sends a GET of path to addr, all of it, before it returns: the answer is read by answer.
-func ask(t *testing.T, addr, path string) net.Conn {
+// sendGet sends a GET of path to addr, all of it, before it returns: the answer is read by answer.
+func sendGet(t *testing.T, addr, path string) net.Conn {
 	t.Helper()
 
 	var d net.Dialer
@@ -116,7 +116,7 @@ func TestHealthBeforeRead(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	addr, done := started(ctx, t, s)
 	st.in(t)
-	if code, body := answer(t, ask(t, addr, "/api/health")); code != http.StatusOK {
+	if code, body := answer(t, sendGet(t, addr, "/api/health")); code != http.StatusOK {
 		t.Errorf("health while the drawing is read = %d %s", code, body)
 	}
 	stopped(t, st, cancel, done)
@@ -156,7 +156,7 @@ func TestOpenWaitsForRead(t *testing.T) {
 			ctx, cancel := context.WithCancel(t.Context())
 			addr, done := started(ctx, t, s)
 			st.in(t)
-			page, changed := ask(t, addr, "/a/l/?raw"), ask(t, addr, "/api/changed/l?since="+since)
+			page, changed := sendGet(t, addr, "/a/l/?raw"), sendGet(t, addr, "/api/changed/l?since="+since)
 			st.let()
 			code, body := answer(t, page)
 			switch {

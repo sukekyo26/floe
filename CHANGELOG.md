@@ -8,6 +8,29 @@ entry that breaks says **BREAKING**.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-05
+
+### Added
+
+- Add `decided: true` to an option of the part `options`: the option decided is ringed in green under the pill Decided, and the other options are quiet, the one recommended keeping its pill.
+- Add `cards` to an item of the part `asks`, in place of `options`: each option is a card, as an option of the part `options` is, and `recommend` and `decided` name a card by its title.
+- Add `floe answers <slug>`, which prints as JSON, for the agent, the questions of a page (the items of `asks` with an `id`) and the reader's answers, with what is recommended and decided, `stale: true` for an answer to a question changed since, and `confirmed`. `--wait` waits until the reader confirms them (`--timeout`, 10 minutes by default; exit code 3 past it, 4 while the user tells, as the setting Waiting for answers says), and `floe answers guide` tells agents how to ask and read the answers.
+- Add answers to a page's questions in the management page: an item of the part `asks` with an `id` is answered in the Answers pane of the page whole, by one option, by checks with `many: true`, or by OK, the option picked kept once Send is pressed (OK too); under Other, the reader writes an answer in their own words in place of the options or of OK, or beside the checks. A button in the bar over the page, of a speech bubble's mark, counts the questions answered (Answers 1 / 3) and opens and closes the pane, which takes none of the page's height while closed; over an older version it leads to the latest, the pane open there. The pane's edge is dragged, or moved by the arrow keys, to widen it, and the width is kept. In a narrow window the pane covers the page under the bar. A question answered is marked Answered and may be cleared, one changed since its answer is asked again, and an answer to a question taken off the page stays, to come back with its `id`; a page open beside the list has the same button in its bar, which leads to the page whole, the pane open there. In the frame, a button by each question to answer (Answer →), of the same mark and shown pressed while the pane is open, opens the pane with that question's card at its top, lit a moment; a page downloaded or drawn by `floe render` has none.
+- Add a setting to the management page, Waiting for answers, to have agents wait for the answers or the user tell them (the user tells by default; `floe answers guide` tells agents how to ask and read the answers in either): while agents wait, a button Confirm over the pane's cards, once every question is answered, tells them the answers are given, and `floe answers <slug> --wait` waits for it; a line under the pane's head shows whether and when `floe answers` read the answers, and when they were confirmed (while you tell, also what to tell the agent once they changed since), and an answer changed after takes the confirming away, asked first once they were read.
+
+### Changed
+
+- **BREAKING**: Change the part `options` to mark an option with `recommend: true` (the pill Recommended) or `decided: true` (the pill Decided), in the page's language, and refuse `pick` (`additional properties 'pick' not allowed`): write `recommend: true` for an option recommended, `decided: true` for the one taken, and who recommended or decided it in its `text` or `pros`. The template `tech-spec` heads the page with the option `decided: true` of each decision; its `computed.yaml` names the titles `taken`, not `picks`, and its class `pick` is `taken`.
+- **BREAKING**: Change the part `options` to show the option recommended by its pill alone, without its ground (`--accent-soft`) or the mark each of floe's themes gave it. A theme of your own that styles `.option.pick` styles nothing now: the classes are `.recommend` and `.decided`. In `default`, the ground and the pill of the same colour told the option apart poorly.
+- **BREAKING**: Change the part `asks` to mark the option recommended by its pill alone, without the ring, which only the option decided has now, and a question decided by a pill Answered at its top right in place of the round check: a theme of your own that styles the part's `.check` styles nothing now: the pill is `.answered`.
+- **BREAKING**: Change the part `asks` to refuse a question whose `options` holds the same option twice (`items at 0 and 1 are equal`): write each option once.
+- Change the part `asks` to number its questions through the page: a second `asks` on a page goes on from the first (Q4 after Q3) in place of starting again at Q1, a question in a tab or a `details` counted wherever it shows.
+- Change the long lines of `code`, `diff` and `terminal` to fold at the part's width on screen, as they do on paper, so that code side by side in `columns` reads whole without scrolling sideways (they scrolled on screen and folded on paper alone). A line's number stands on its first row, the rows it folds to start right of the number, and a line that starts with a long word no longer leaves its number alone on the first row. What the copy button copies is as it was. A part of one's own that takes `looks: [code]` folds too. Text whose columns line up, or a drawing in characters, wider than the part comes apart: write a `table` or a `diagram`. A page shown changes when it is published again or by `floe rebuild`.
+- Change `floe part list` to show the keys of a part whose schema requires a key beside another (`dependentRequired`), as it shows those of one with `required`: the built-in `stats` among them, and a part of your own. They were shown as `-`.
+- Change the management page's settings to list their items under three headings, Theme, Pages and Tasks, and rename the task mode to Put pages on tasks, which says what it does; `settings.json` keeps `taskMode`.
+- Change the check box of Put pages on tasks (the task mode) in the management page's settings to the look of the list's check boxes: 16px, ink with a white tick once checked, in place of the browser's blue one of 18px.
+- Change the example requests to an agent in the management page's help (adding icons, making a template of your own, making a page) and in its empty page list to say floe, so the words said to an agent as they are tell it what they are about.
+
 ## [0.6.2] - 2026-12-04
 
 ### Changed
@@ -276,7 +299,8 @@ entry that breaks says **BREAKING**.
 - Add a page's CSP and sandbox, which keep its scripts to floe's own.
 - Add `floe licenses`, which prints the licenses of floe and of what is built into it.
 
-[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.6.2...HEAD
+[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/sukekyo26/floe/compare/v0.6.2...v0.7.0
 [0.6.2]: https://github.com/sukekyo26/floe/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/sukekyo26/floe/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/sukekyo26/floe/compare/v0.5.0...v0.6.0

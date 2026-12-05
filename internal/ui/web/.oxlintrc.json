@@ -37,7 +37,7 @@
     "jsx_a11y/iframe-has-title": "error",
     "jsx_a11y/img-redundant-alt": "error",
     "jsx_a11y/interactive-supports-focus": "error",
-    "jsx_a11y/label-has-associated-control": "error",
+    "jsx_a11y/label-has-associated-control": ["error", { "controlComponents": ["Checkbox", "Radio"] }],
     "jsx_a11y/lang": "error",
     "jsx_a11y/media-has-caption": "error",
     "jsx_a11y/mouse-events-have-key-events": "error",

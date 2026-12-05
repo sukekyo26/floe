@@ -15,7 +15,8 @@ import (
 // the text, or the document's FootComment.
 // LIMIT: a comment after a | or > text at its right place, as deep as its key or shallower (t: |, "  x", "# c"),
 // and one after the - of the next item (- # c), are refused too: v4's tree gives them as it gives one that cut the
-// text, and floe refuses the one form alike (the user decided).
+// text, and floe refuses the one form alike: passing it would let through the comment that cut the text, which v4's
+// tree tells not apart.
 // LIMIT: a comment right after a | or > text past --- or ... ("---", "# c"), or after an empty | text, is refused
 // too, and so is one after an empty [] or {} item that follows the text (- |, x, - [], "# c"): the walk follows
 // scalars alone.

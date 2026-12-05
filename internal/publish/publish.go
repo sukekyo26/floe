@@ -182,6 +182,7 @@ func PrepareData(
 	}
 	e.Page = page
 	e.Warnings = warnings
+	e.Questions = drew.Questions
 	e.Images = map[string][]byte{}
 	for _, name := range drew.Read {
 		if b, ok := up.Images[name]; ok {

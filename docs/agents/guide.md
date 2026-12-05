@@ -10,6 +10,7 @@ floe draws a page from a YAML data file you write, checks it, and serves it at t
 | show the user a page | *Writing a page*, then *Publishing* |
 | show a page again after changing its data file | *Publishing a file again* |
 | write a diagram | `floe diagram guide`; it tells of the icons too (`lucide`, built in, for users, servers, databases and other common things, and those of AWS, Google Cloud and Azure, and `simple-icons` for logos of companies and products) |
+| ask the user questions to answer on a page, or read their answers | `floe answers guide` |
 | put a page on a task, or read or change the user's tasks, when the user asks | `floe task guide` |
 | make or change a template of your own | `floe template guide` (its commands: `floe template --help`) |
 | make or change a part, a look or a shared schema of your own | `floe part guide` (`floe part --help`) |
@@ -155,6 +156,7 @@ Each item of `parts` is one key naming the part. `floe part list` says what each
 | Code; commands with what they printed | `code`; `terminal` (write no `$ `) |
 
 - Do not draw a table or a diagram with characters in `text` or `code`: use `table` or `diagram`.
+- For questions the user is to answer, give each item of `asks` an `id` (`id: layout`), and read `floe answers guide` before you publish the page: the user answers them in the Answers pane.
 
 ```yaml
 - text: |

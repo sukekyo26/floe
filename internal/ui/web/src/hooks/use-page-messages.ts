@@ -17,6 +17,8 @@ export interface PageMessageCalls {
   onChanged?: () => void;
   onHash?: (hash: string) => void;
   onServed?: (mark: ReadMark) => void;
+  onAskOpen?: (id: string) => void;
+  onAskLeft?: () => void;
 }
 
 // usePageMessages takes the messages of the page in frame (pageMessage decides), and tells the page, each time it is
@@ -50,6 +52,8 @@ export function usePageMessages(
         else window.location.assign(action.href);
       } else if (action.kind === 'changed') calls.onChanged?.();
       else if (action.kind === 'hash') calls.onHash?.(action.hash);
+      else if (action.kind === 'askOpen') calls.onAskOpen?.(action.id);
+      else if (action.kind === 'askLeft') calls.onAskLeft?.();
       else calls.onServed?.(action.mark);
     }
   });

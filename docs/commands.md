@@ -43,6 +43,8 @@ Flags are in each command's section below.
 | `floe theme default` | Print the default theme chosen in the management page's settings |
 | `floe list` | List pages, newest first |
 | `floe info <slug>` | Print a page's project, task, data file and the rest floe keeps of it |
+| `floe answers <slug>` | Print, as JSON, the questions of a page and what the reader answered each in the management page; with `--wait`, once the reader confirms them |
+| `floe answers guide` | Print how to ask the user questions on a page and read their answers |
 | `floe rm <slug>...` | Delete pages |
 | `floe archive <slug>...` | Take pages off the lists, keeping them; they can be given back |
 | `floe tag <slug>...` | Put tags on pages and take them off |
@@ -65,7 +67,7 @@ Flags are in each command's section below.
 
 ## `floe guide`
 
-Print the guide for agents, [guide.md](agents/guide.md): how to write, check and publish a page, pick the template and the parts, write YAML that floe reads as meant, and read its mistakes; for a document a repository keeps, it points to `floe repository guide`. It is a summary of these docs, for an agent to read before it writes a page. Its Tasks section points to `floe task guide`; its Ask after publishing, which has the agent ask the user, in a dialog of choices, which task to put each new page on and under which of its categories, is printed only when the task mode is on in the management page's settings; it reads them from the store the other commands send to (`FLOE_DIR`) without starting the server. With no store to be had (`HOME`, `USERPROFILE` on Windows, not an absolute path and no `FLOE_DIR`) it prints the guide without that section; a `settings.json` that cannot be read, or a `FLOE_DIR` that cannot be used, is refused as `floe theme default` refuses it. It takes no arguments.
+Print the guide for agents, [guide.md](agents/guide.md): how to write, check and publish a page, pick the template and the parts, write YAML that floe reads as meant, and read its mistakes; for a document a repository keeps, it points to `floe repository guide`. It is a summary of these docs, for an agent to read before it writes a page. Its Tasks section points to `floe task guide`; its Ask after publishing, which has the agent ask the user, in a dialog of choices, which task to put each new page on and under which of its categories, is printed only when the task mode is on in the management page's settings, which it reads from the store the other commands send to (`FLOE_DIR`) without starting the server. With no store to be had (`HOME`, `USERPROFILE` on Windows, not an absolute path and no `FLOE_DIR`) it prints the guide without that part; a `settings.json` that cannot be read, or a `FLOE_DIR` that cannot be used, is refused as `floe theme default` refuses it. It takes no arguments.
 
 ## `floe skill install <agent>`
 
@@ -78,6 +80,8 @@ Draw the page of a data file with the template it names, store the page as it wa
 Pages are drawn from data files (`.yaml`, `.yml`); [pages.md](pages.md) tells how to write one. The data file is copied to `<slug>/source-<id>/data.yaml` under `FLOE_DIR`, with the images it shows at the paths it names them by; take it back from there if the original is lost. Each publish writes a new copy and then removes the one before, so a publish that fails leaves the page as it was. A relative path is resolved against the working directory.
 
 The stored page stays as it was drawn: changing the template, a part or a theme changes it only when `floe rebuild` draws it again. A stored page has one theme. A new page takes `--theme`, else its data's `theme:`, else the theme for new pages chosen in the management page's settings, else `default`; choosing another theme for new pages changes the pages stored from then on only. A theme picked for the page in its menu on the management page (Theme) becomes its theme and draws its last version again at once. A publish changes the page's theme only when its `--theme`, else its `theme:`, names another theme than the last publish did: publishing the same again keeps the theme picked. Another file, such as an HTML file, is not stored: link it with `--link` to show it as it is.
+
+A publish to a page whose `answers.json` (the reader's answers to its questions, `<slug>/answers.json` under `FLOE_DIR`) was broken by hand is refused, saying what is wrong in it: mend that file or delete it (deleting it drops the page's answers).
 
 The server draws each page in a process of its own, which may hold up to 512 MiB of memory and take up to 30 seconds for a page, counted from when the process takes the page, not while it starts, and refuses a page larger than 80 MiB as `floe check` does: past any of these, the page is refused at its data file (`page.yaml: drawing it needed more than 512 MiB of memory, …`, `page.yaml: drawing it took more than 30 seconds, …`, `page.yaml: the page drawn is 96 MiB, over the 80 MiB a page may be, …`), and the server serves on. So is a linked data file's page when it is opened, a page drawn in a theme picked for it, and a page `floe rebuild` draws again. Drawing in that process makes publishing, and opening a linked data file's page, about 0.1 seconds slower.
 
@@ -287,6 +291,74 @@ version	3
 updated	2026-11-15 10:20
 ```
 
+## `floe answers <slug>`
+
+Print, as JSON, the questions of the page's last version and their answers, writing nothing but that it read the answers it printed, which the Answers pane shows (the server is started when it is not running). A question is an item of the part `asks` with an `id`, in the order the page shows them; the reader answers it in the Answers pane of the page in the management page. A slug of no page is refused, and so is a page whose `answers.json` was broken by hand: mend that file or delete it (deleting it drops the page's answers).
+
+| Key | Value |
+|---|---|
+| `slug`, `version` | The page and its last version |
+| `confirmed` | Whether the reader pressed Confirm in the Answers pane on that version. The pane shows the button only once every question not `decided` is answered, while Waiting for answers is Agents wait in the settings, so `confirmed` is always `false` while the user tells you; publishing a new version takes it away |
+| `id`, `number` | The question's `id`, and its number on the page, through the page (Q1 is `1`; a question without an `id` counts, so numbers may skip) |
+| `question`, `options` | As the data file writes them, Markdown kept; `options` is the `title` of each card for a question of `cards`, none for a question answered by OK |
+| `many` | Whether the reader checks any number of options |
+| `recommend` | The option recommended: the item's `recommend` when it is one of the options or the cards' titles, else `""` |
+| `decided` | The question's `decided`, left out when it has none |
+| `answer` | `null` for no answer yet; else `picked` (the options picked, as written, none for OK), `text` (what the reader wrote under Other, `""` for none: the answer in place of the options or of OK, and beside the options checked with `many`), `at` (when, UTC) and `version` (the page's version it was given on) |
+| `answer.stale` | `true` when the question, its options or `many` have changed since: the answer was to the question as it was, and the pane asks for it again |
+
+With `--wait`, it reads the answers again each second until the reader confirms them, then prints them as above; a page with no question but those `decided` is printed at once, and so is one confirmed already on its last version. It waits only while Waiting for answers is Agents wait in the management page's settings.
+
+| Flag | What it does | Default |
+|---|---|---|
+| `--wait` | Wait for the reader to confirm the answers | off |
+| `--timeout <duration>` | How long `--wait` waits, as `90s` or `10m`; `0` for no limit. Given without `--wait`, it is a usage error (exit code 2) | `10m` |
+
+| Exit code | When |
+|---|---|
+| 0 | The answers printed; with `--wait`, once confirmed |
+| 1 | A failure: no page of the slug (removed while waiting too), `answers.json` or `settings.json` that cannot be read, or the server not answering for 30 seconds while waiting |
+| 2 | A usage error |
+| 3 | `--timeout` passed before the answers were confirmed: the answers so far are printed, and stderr says so |
+| 4 | Waiting for answers is You tell in the settings, so the user tells you when they answered, when it starts or while it waits: the answers so far are printed, and stderr says to stop and wait for the user |
+
+```text
+$ floe answers design-notes
+{
+  "slug": "design-notes",
+  "version": 2,
+  "confirmed": true,
+  "questions": [
+    {
+      "id": "layout",
+      "number": 1,
+      "question": "Which layout?",
+      "options": [
+        "One column",
+        "Two columns"
+      ],
+      "many": false,
+      "recommend": "One column",
+      "answer": {
+        "picked": [
+          "One column"
+        ],
+        "text": "",
+        "at": "2026-12-04T15:31:13.840Z",
+        "version": 2,
+        "stale": false
+      }
+    }
+  ]
+}
+```
+
+A page named `guide` is read with `floe answers -- guide`, as `floe answers guide` is the command below.
+
+## `floe answers guide`
+
+Print how to ask the user questions on a page and read their answers, [answers.md](agents/answers.md), with the one of its sections The user tells you and Wait for answers that Waiting for answers in the management page's settings chooses. It reads the settings from the store the other commands send to (`FLOE_DIR`) without starting the server. With no store to be had (`HOME`, `USERPROFILE` on Windows, not an absolute path and no `FLOE_DIR`) it prints The user tells you; a `settings.json` that cannot be read, or a `FLOE_DIR` that cannot be used, is refused as `floe theme default` refuses it. `floe guide` points to it. It takes no arguments.
+
 ## `floe rm <slug>...`
 
 Delete the pages in order through the server (it is started when it is not running), stopping at the first failure (such as a page that does not exist). A linked file itself is left alone; only its registration is removed.
@@ -490,7 +562,7 @@ List the icons of the set (`lucide`, `aws`, `gcp`, `azure`, `simple-icons`) whos
 - The scripts of a page drawn from a data file cannot send what it holds out with `fetch`, XHR, images from elsewhere or forms, its download included. Linked HTML loads what it loads.
 - A page opens at the part its URL names (`/a/<slug>/#part`), and a move to a part inside it is kept in the URL, so that a copy of the URL or a reload opens that part.
 - The management page downloads a page as one file: the stored page, or a linked file, with its CSP in a `<meta>`.
-- The management page's settings (the gear at the end of the list's bar, on a window wider than 40rem; a page shown whole has none) open on their list, each with its value: Theme for new pages and Mode. A part is opened from its row, and the settings link over its heading goes back to the list. Theme for new pages chooses the default theme, from a card of a sample page drawn in each theme, floe's and your own. A page that names no theme takes it when it is first stored; the pages stored already do not change, even when stored again, which a note over the cards says too (a page's own theme is changed from its menu's Theme). Mode turns the task mode on or off: on, `floe guide` prints its Tasks section's Ask after publishing, which has an agent ask which task to put each new page on and under which of its categories; an agent reads the change when it reads the guide again. The store keeps both in `settings.json`, and saving one keeps the other; a `settings.json` that cannot be read refuses a new page drawn from a data file until one is saved again, which writes it anew.
+- The management page's settings (the gear at the end of the list's bar, on a window wider than 40rem; a page shown whole has none) open on their list, each item with its value under a heading: Theme for new pages under Theme, Waiting for answers under Pages, and Put pages on tasks under Tasks. A part is opened from its row, and the settings link over its heading goes back to the list. Theme for new pages chooses the default theme, from a card of a sample page drawn in each theme, floe's and your own. A page that names no theme takes it when it is first stored; the pages stored already do not change, even when stored again, which a note over the cards says too (a page's own theme is changed from its menu's Theme). Waiting for answers chooses how an agent learns that the user answered a page's questions: with Agents wait, `floe answers guide` prints its Wait for answers section, and an agent waits for the user to confirm in the Answers pane; with You tell, the user tells the agent in its terminal; an agent reads this change when it reads the guide again. Put pages on tasks is turned on or off: on, `floe guide` prints its Tasks section's Ask after publishing, which has an agent ask which task to put each new page on and under which of its categories; an agent reads the change when it reads the guide again. The store keeps all three in `settings.json`, and saving one keeps the others; a `settings.json` that cannot be read refuses a new page drawn from a data file until one is saved again, which writes it anew.
 - A page's menu (…) has Edit, which changes its title and description, and its slug and project under Slug and project, which is folded: the project's name is typed in its Project.
 - A page's menu (…) has Theme, for a page drawn from a data file, stored or linked: the theme picked there becomes the page's theme and draws its last version again, the versions before staying as they were drawn. It stays, rebuilt too, until a publish names another theme with `--theme` or `theme:`, and a page that replaces another file's (`--force`) is new. A linked data file is drawn in the theme its file's `theme:` names once that is not the one it named when linked or last picked. A theme the page cannot be drawn in leaves it as it was.
 - A stored page of two versions or more shows what changed between any two of them on the later version's page itself, in its theme and parts: words added are underlined in green, words gone struck through in red where they were, and what is gone of a list, a section or a part goes back in its shape by the part it was in (before it when it came before all that is left of it, else after), struck through; a table's rows and cells gone stay in their place in it, an ol's items with their numbers. A diagram or image that changed is framed, and its earlier version opens under it. A block is framed only where its words cannot show what changed. The contents list the sections that changed; `n` and `p` go from one change to the next. It opens from `Diff` over the page, and a page newly at another version says what changed since the one read. Opening it reads nothing; closing it opens the page, which reads it. A link and a folder have no versions. Bold, a link's target and CSS do not show; an image in a line of text is compared by its alt. A diff whose later version is the last is drawn in the page's theme; one between two versions before it, and a version before the last opened, show the theme that version was drawn in.
