@@ -20,6 +20,9 @@ func TestUIBoxesForced(t *testing.T) { //nolint:paralleltest // the browser test
 	other := map[string]string{"layout": "0", "screens": "1", "colors": "1"}
 	for id, i := range checked {
 		box := "document.querySelectorAll('#answer-" + id + " input')[" + i + "]"
+		// In the pane's middle: the last card's box may stand past the window's foot
+		b.eval(box + ".scrollIntoView({ block: 'center' })")
+		b.still()
 		r := b.rect(box)
 		b.click(r.X+r.Width/2, r.Y+r.Height/2)
 		b.until(id+" checked", box+".checked")

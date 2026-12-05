@@ -3,6 +3,7 @@ package browsertest_test
 import (
 	"context"
 	"encoding/json"
+	"math"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -214,6 +215,9 @@ func TestUIAnswers(t *testing.T) { //nolint:paralleltest // the browser tests sh
 
 	press := func(sel string) {
 		b.until(sel, "document.querySelector("+js(sel)+") !== null")
+		// In the pane's middle, clear of a toast at its foot
+		b.eval("document.querySelector(" + js(sel) + ").scrollIntoView({ block: 'center' })")
+		b.still()
 		r := b.rect("document.querySelector(" + js(sel) + ")")
 		b.click(r.X+r.Width/2, r.Y+r.Height/2)
 	}
@@ -298,6 +302,18 @@ func TestUIAnswersOpen(t *testing.T) { //nolint:paralleltest // the browser test
 	b := s.b
 	b.navigate("/a/asks/")
 	b.until("the pane", "document.getElementById('answers') !== null")
+	// The pane's title and its close button stand on the line of the tag line beside them
+	mid := func(expr string) float64 { r := b.rect(expr); return r.Y + r.Height/2 }
+	tags := mid("document.querySelector('#frame-tags > span')")
+	if title, hide := mid("document.getElementById('answers-title')"), mid("document.getElementById('answers-hide')"); math.Abs(title-tags) > 1 || math.Abs(hide-tags) > 1 {
+		t.Errorf("the pane's title at %v and its close button at %v, the tag line at %v", title, hide, tags)
+	}
+	// As much space over the title, from the bar's line, as under the words over the cards, to their line
+	bar, head := b.rect("document.querySelector('header')"), b.rect("document.getElementById('answers-title')")
+	confirm, words := b.rect("document.getElementById('answers-confirm')"), b.rect("document.querySelector('#answers-confirm p')")
+	if over, under := head.Y-(bar.Y+bar.Height), confirm.Y+confirm.Height-1-(words.Y+words.Height); math.Abs(over-under) > 1 {
+		t.Errorf("%v over the pane's title, %v under the words over the cards", over, under)
+	}
 	shown := "document.getElementById('answers-show').getAttribute('aria-expanded')"
 	controls := "String(document.getElementById('answers-show').getAttribute('aria-controls'))"
 	if got := b.eval(shown + " + ' ' + " + controls); got != "true answers" {
