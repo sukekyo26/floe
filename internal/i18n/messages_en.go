@@ -1090,7 +1090,7 @@ var messagesEN = map[string]string{
 	"ui_wait_answers_wait":         "Agents wait",
 	"ui_wait_answers_wait_about":   "Answer in the Answers pane and press Confirm, and the waiting agent goes on.",
 	"ui_wait_answers_tell":         "You tell",
-	"ui_wait_answers_tell_about":   "Once you answered, tell the agent in its terminal.",
+	"ui_wait_answers_tell_about":   "Once you have answered them all, tell the agent in its terminal.",
 	"ui_wait_answers_set":          "Waiting for answers is now: %s",
 	"ui_wait_answers_failed":       "Failed to save Waiting for answers: %s",
 	"ui_answer_confirm":            "Confirm",
