@@ -9,7 +9,7 @@ The user answers a page's questions in the Answers pane beside the page in the m
 
 ## Read the answers
 
-- Do not run `floe answers <slug>` to see whether the user answered (each run shows the user in the pane that you read the answers it printed): the section of the setting says when to read.
+- Do not run `floe answers <slug>` to see whether the user answered (each run marks the answers it printed as read, for the pane to show the user): the section of the setting says when to read.
 - `picked` holds the options as you wrote them and `text` what the user wrote under Other: with `many`, act on both; else `text`, when there, is the whole answer.
 - Do not act on an answer with `stale: true` (it answers the question before you changed it, and the pane asks it again).
 - Ask the user where `text` leaves what to do unclear.
