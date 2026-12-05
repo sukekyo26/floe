@@ -37,9 +37,9 @@ var bandText = "lang: en\ntemplate: mine\ntitle: Band\ntext: |\n  A [link](https
 	"  > A quote with [a link](https://example.com/) and `code`.\n\n  ```\n  fenced" + strings.Repeat(" wide", 60) + "\n  ```\n" +
 	"words: \"## Said\\n\\nA text with [a link](https://example.com/) and `code`.\"\n"
 
-// bandHeld is parts in a band that hold Markdown: details holding a heading, and options, one of them recommended.
+// bandHeld is parts in a band that hold Markdown: details holding a heading, and options, one of them recommended and decided, the other quiet.
 var bandHeld = "details: { title: Held, open: true, parts: [{ text: \"## Held\\n\\nIn details.\" }] }\n" +
-	"options: [{ title: Card, text: \"A card's text.\" }, { title: Taken, recommend: true, text: \"The `recommended` one.\" }]\n"
+	"options: [{ title: Card, text: \"A card's text.\" }, { title: Taken, recommend: true, decided: true, text: \"The `recommended` one, decided.\" }]\n"
 
 // bandParts is parts in a band: a note with a title, a link and a line's code, a table with a link in its heading and as wide
 // as to scroll, and code as wide as to scroll.

@@ -185,8 +185,8 @@ sections:
           - title: Copy by space
             parts:
               - options:
-                  - { title: Docs first, text: The most read space. }
-                  - { title: By size, text: The smallest space first. }
+                  - { title: Docs first, text: The most read space., recommend: true }
+                  - { title: By size, text: The smallest space first., decided: true }
               - bars:
                   - { label: Docs, value: 400, of: 1840 }
             text: |

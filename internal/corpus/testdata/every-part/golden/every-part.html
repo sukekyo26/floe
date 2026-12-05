@@ -638,6 +638,23 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 }
 </style>
 <style>
+@layer floe.parts.depth5 {
+@scope ([data-floe-part="cell"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
+/* A pill: a short status in the colour of its tone, in the text's own face wherever it stands (a template's line of
+   fixed-width text too). It keeps to one line, in a table's or a grid's column too, unless what holds it sets
+   --floe-pill-wrap: normal; one that wraps is a label of round corners (defaults.css's --floe-pill-end).
+   A template draws a pill or a notice as a part's box in page.html (data-floe-part="cell" or "note", its colour by
+   data-floe-tone), not as a look; its page.css places the box alone. Text a writer writes freely is no cell: it has no
+   bound of length */
+:scope {
+  display: inline-block; font-family: var(--font); font-size: var(--floe-text-small); font-weight: 600; letter-spacing: normal; line-height: 1.6;
+  padding: 0.1em 0.75em; border-radius: min(var(--radius-pill), var(--floe-pill-end)); white-space: var(--floe-pill-wrap, nowrap);
+  background: var(--tone-soft); color: var(--tone);
+}
+}
+}
+</style>
+<style>
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="chart"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* Sizes in rem, as chart.go counts the room of the labels and the height of the plot in them */
@@ -2064,9 +2081,13 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @scope ([data-floe-part="options"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 .option .title > span { margin-left: 0.4rem; vertical-align: 0.1em; }
 /* The option recommended has its pill alone; the one decided is ringed in its tone (good), and the others are quiet,
-   keeping their pills, as the options of a question */
+   keeping their pills, as the options of a question. Quiet in what the card holds, not the card, whose number and
+   frame a theme may draw in --fg on a ground the muted does not read on; under the title by --fg, which a theme's
+   text in a card is written in (var(--on-face, var(--fg))), so that it takes in every theme, and the title by its
+   colour alone, as a theme's pill in it may be written in --fg on its fill */
 .option.decided { outline: 2px solid var(--tone); outline-offset: -1px; }
-.option.other, .option.other .title, .option.other li.pro { color: var(--muted); }
+.option.other > * { color: var(--on-face, var(--muted)); }
+.option.other > :not(.title) { --fg: var(--muted); }
 /* The pros and cons alone, not a list in the text, their signs as the look marked places them */
 .option .points { gap: 0.2rem; }
 /* Of no ground of their own: in the face's colour within a face, a theme's filled card */
@@ -2109,9 +2130,13 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @scope ([data-floe-part="options"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 .option .title > span { margin-left: 0.4rem; vertical-align: 0.1em; }
 /* The option recommended has its pill alone; the one decided is ringed in its tone (good), and the others are quiet,
-   keeping their pills, as the options of a question */
+   keeping their pills, as the options of a question. Quiet in what the card holds, not the card, whose number and
+   frame a theme may draw in --fg on a ground the muted does not read on; under the title by --fg, which a theme's
+   text in a card is written in (var(--on-face, var(--fg))), so that it takes in every theme, and the title by its
+   colour alone, as a theme's pill in it may be written in --fg on its fill */
 .option.decided { outline: 2px solid var(--tone); outline-offset: -1px; }
-.option.other, .option.other .title, .option.other li.pro { color: var(--muted); }
+.option.other > * { color: var(--on-face, var(--muted)); }
+.option.other > :not(.title) { --fg: var(--muted); }
 /* The pros and cons alone, not a list in the text, their signs as the look marked places them */
 .option .points { gap: 0.2rem; }
 /* Of no ground of their own: in the face's colour within a face, a theme's filled card */
@@ -2154,9 +2179,13 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @scope ([data-floe-part="options"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 .option .title > span { margin-left: 0.4rem; vertical-align: 0.1em; }
 /* The option recommended has its pill alone; the one decided is ringed in its tone (good), and the others are quiet,
-   keeping their pills, as the options of a question */
+   keeping their pills, as the options of a question. Quiet in what the card holds, not the card, whose number and
+   frame a theme may draw in --fg on a ground the muted does not read on; under the title by --fg, which a theme's
+   text in a card is written in (var(--on-face, var(--fg))), so that it takes in every theme, and the title by its
+   colour alone, as a theme's pill in it may be written in --fg on its fill */
 .option.decided { outline: 2px solid var(--tone); outline-offset: -1px; }
-.option.other, .option.other .title, .option.other li.pro { color: var(--muted); }
+.option.other > * { color: var(--on-face, var(--muted)); }
+.option.other > :not(.title) { --fg: var(--muted); }
 /* The pros and cons alone, not a list in the text, their signs as the look marked places them */
 .option .points { gap: 0.2rem; }
 /* Of no ground of their own: in the face's colour within a face, a theme's filled card */
@@ -2815,6 +2844,14 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 <style>
 @layer floe.parts.depth4 {
 @scope ([data-floe-part="cell"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
+:scope { display: inline-flex; align-items: center; gap: 0.45em; padding-left: 0.6em; }
+:scope::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+}
+}
+</style>
+<style>
+@layer floe.parts.depth5 {
+@scope ([data-floe-part="cell"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 :scope { display: inline-flex; align-items: center; gap: 0.45em; padding-left: 0.6em; }
 :scope::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 }
@@ -4100,8 +4137,8 @@ main > .body, .body > .sections { display: grid; gap: 2.5rem; grid-template-colu
   else init();
 })({"frame":"floe-zoom","tools":"floe-zoom-tools","words":{"en":{"zoom_fit":"Fit","zoom_fit_label":"Show the whole figure","zoom_frame":"Zoomable figure","zoom_hint":"Ctrl / ⌘ + wheel or pinch to zoom. Click or Tab to the figure, then + - 0 to zoom in, out and fit. Drag or use the arrow keys to move while zoomed","zoom_in":"Zoom in","zoom_one":"1:1","zoom_one_label":"Show at actual size","zoom_out":"Zoom out"},"ja":{"zoom_fit":"全体","zoom_fit_label":"全体を表示","zoom_frame":"拡大できる図","zoom_hint":"Ctrl / ⌘ + ホイール・ピンチで拡大。クリックか Tab で図を選ぶと + - 0 で拡大・縮小・全体。拡大中はドラッグか矢印キーで移動","zoom_in":"拡大","zoom_one":"原寸","zoom_one_label":"原寸で表示","zoom_out":"縮小"}}});</script><div class="floe-zoom"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAIAAABwJOjsAAAAJElEQVR42mOwqTgxIIhh1OJRi0ctHrV41OJRi0ctHrV45FgMAGfIo72jTm6ZAAAAAElFTkSuQmCC" alt="The old host&#39;s pages moved in one go"/></div></figure></div></div><div class="body"><div data-floe-text=""><p>Two days of read-only, as <a href="https://example.com/plan">the plan</a> says: <code>export --all</code>.</p></div><ul class="points" data-floe-look="marked"><li class="pro"><span><span class="floe-hidden">Pro: </span>Simple</span></li><li class="con"><span><span class="floe-hidden">Con: </span>Longer freeze</span></li></ul></div></div>
 <div class="card option" data-floe-look="panel"><div class="title">Copy by space</div><div class="parts"><div data-floe-part="stack"><div class="numbered" data-floe-part="options">
-<div class="card option" data-floe-look="panel"><div class="title">Docs first</div><div class="body"><div data-floe-text=""><p>The most read space.</p></div></div></div>
-<div class="card option" data-floe-look="panel"><div class="title">By size</div><div class="body"><div data-floe-text=""><p>The smallest space first.</p></div></div></div>
+<div class="card option other recommend" data-floe-look="panel"><div class="title">Docs first <span data-floe-part="cell" data-floe-tone="accent">Recommended</span></div><div class="body"><div data-floe-text=""><p>The most read space.</p></div></div></div>
+<div class="card option decided" data-floe-tone="good" data-floe-look="panel"><div class="title">By size <span data-floe-part="cell" data-floe-tone="good">Decided</span></div><div class="body"><div data-floe-text=""><p>The smallest space first.</p></div></div></div>
 </div><div data-floe-part="bars">
 <div><span class="label">Docs</span><span class="track" role="progressbar" aria-label="Docs" aria-valuemin="0" aria-valuenow="400" aria-valuemax="1840" aria-valuetext="400 / 1,840"><span style="width: 21.73913043478261%"></span></span><span class="value">400 / 1,840</span></div>
 </div></div></div><div class="body"><div data-floe-text=""><p>Each space is copied apart:</p>

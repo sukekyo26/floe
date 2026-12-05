@@ -440,9 +440,13 @@ blockquote { --face: var(--fg); --on-face: var(--bg); border: 0; padding: 1.1rem
 @scope ([data-floe-part="options"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 .option .title > span { margin-left: 0.4rem; vertical-align: 0.1em; }
 /* The option recommended has its pill alone; the one decided is ringed in its tone (good), and the others are quiet,
-   keeping their pills, as the options of a question */
+   keeping their pills, as the options of a question. Quiet in what the card holds, not the card, whose number and
+   frame a theme may draw in --fg on a ground the muted does not read on; under the title by --fg, which a theme's
+   text in a card is written in (var(--on-face, var(--fg))), so that it takes in every theme, and the title by its
+   colour alone, as a theme's pill in it may be written in --fg on its fill */
 .option.decided { outline: 2px solid var(--tone); outline-offset: -1px; }
-.option.other, .option.other .title, .option.other li.pro { color: var(--muted); }
+.option.other > * { color: var(--on-face, var(--muted)); }
+.option.other > :not(.title) { --fg: var(--muted); }
 /* The pros and cons alone, not a list in the text, their signs as the look marked places them */
 .option .points { gap: 0.2rem; }
 /* Of no ground of their own: in the face's colour within a face, a theme's filled card */
