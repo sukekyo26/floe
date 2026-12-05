@@ -174,6 +174,12 @@ export const DiffIcon = () => (
     <path d="M3 4.5h7.5v15H3zM13.5 4.5H21v15h-7.5zM5.5 9h2.5M5.5 15h2.5M16 9h2.5M16 15h2.5" />
   </Line>
 );
+// The mark of the answers: the same path draws the button floe's script makes in a page (server's askIcon)
+export const AnswerIcon = () => (
+  <Line>
+    <path d="M20 15a2 2 0 0 1-2 2H8l-4 3.5V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z" />
+  </Line>
+);
 export const CloseIcon = () => (
   <Line width={2}>
     <path d="M6 6l12 12M18 6 6 18" />

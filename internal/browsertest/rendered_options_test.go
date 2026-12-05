@@ -113,3 +113,36 @@ func TestRenderedOptions(t *testing.T) { //nolint:paralleltest // the browser te
 		})
 	}
 }
+
+// quietPage is options decided: the one decided and the others, each with its text, pros and cons.
+const quietPage = "template: report\nlang: en\ntitle: Quiet\nsections:\n  - heading: Options\n    parts:\n" +
+	"      - options:\n" +
+	"          - { title: Kept, recommend: true, text: Words of one recommended., pros: [Good], cons: [Bad] }\n" +
+	"          - { title: Taken, decided: true, text: Words of the one decided., pros: [Good], cons: [Bad] }\n"
+
+// TestRenderedOptionsQuiet draws quietPage in every theme: the option not decided is quiet, its title, text, pros and
+// cons each in the palette's --muted, whatever colour a theme writes a card's text in.
+func TestRenderedOptionsQuiet(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
+	s := newSite(t)
+	k, err := kit.Floe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, themes, _ := k.Names()
+	page := s.write(t, "quiet.yaml", quietPage)
+	const colours = `(() => {
+  const other = document.querySelector('.option.other'), probe = other.appendChild(document.createElement('span'));
+  probe.style.color = 'var(--muted)';
+  const muted = getComputedStyle(probe).color;
+  probe.remove();
+  return ['.title', '.body p', 'li.pro', 'li.con'].filter((q) => getComputedStyle(other.querySelector(q)).color !== muted).join(', ');
+})()`
+	for _, theme := range themes {
+		s.floe(t, "publish", page, "--slug", "quiet-"+theme, "--theme", theme)
+		s.b.navigate("/a/quiet-" + theme + "/?raw")
+		s.b.until("the options", "!!document.querySelector('.option.other')")
+		if got := s.b.eval(colours); got != "" {
+			t.Errorf("%s: the option not decided is not quiet: %s not in --muted", theme, got)
+		}
+	}
+}

@@ -8,7 +8,7 @@ sections:
             text: 'Two days of read-only, as [the plan](/a/plan/) says: `export --all`.'
             pros: ['Simple', 'One check of the links']
             cons: ['Longer freeze']
-            pick: 'Recommended'
+            recommend: true
           - title: 'Copy by space'
             text: 'Each space is copied apart, the most read first.'
             pros: ['Short freezes']

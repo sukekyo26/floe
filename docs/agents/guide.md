@@ -155,7 +155,7 @@ Each item of `parts` is one key naming the part. `floe part list` says what each
 | Code; commands with what they printed | `code`; `terminal` (write no `$ `) |
 
 - Do not draw a table or a diagram with characters in `text` or `code`: use `table` or `diagram`.
-- For questions the user is to answer, give each item of `asks` an `id` (`id: layout`): the user answers it in the pane beside the page in the management page, and `floe answers <slug>` prints the answers as JSON, `picked` holding the options as you wrote them. Read them when the user says they answered; an answer with `stale: true` was to the question before you changed it, not an answer to it now. Once a question is settled, write its `decided` and publish again: the pane stops asking it. Answers are kept by `id`: one to a question taken off the page stays, and comes back with its `id`.
+- For questions the user is to answer, give each item of `asks` an `id` (`id: layout`): the user answers it in the Answers pane of the page in the management page, and `floe answers <slug>` prints the answers as JSON, `picked` holding the options as you wrote them. Read them when the user says they answered; an answer with `stale: true` was to the question before you changed it, not an answer to it now. Once a question is settled, write its `decided` and publish again: the pane stops asking it. Answers are kept by `id`: one to a question taken off the page stays, and comes back with its `id`.
 
 ```yaml
 - text: |

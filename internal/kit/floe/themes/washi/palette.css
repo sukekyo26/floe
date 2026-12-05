@@ -7,7 +7,7 @@
   --font: "Hiragino Mincho ProN", "Yu Mincho", YuMincho, "Noto Serif JP", "Noto Serif CJK JP", serif;
   --code-bg: #24211e; --code-fg: #eee8dc; --code-prompt: #f29a80;
   /* Sumi and vermilion, apart from the palette's colours a template may set otherwise. Vermilion draws two things
-     alone: the brush strokes of heads, and the seals of what is marked (the pick, a thing done, a code's language) */
+     alone: the brush strokes of heads, and the seals of what is marked (a thing done, a code's language) */
   --washi-shu: #c13b23; --washi-sumi: #1f1c19; --washi-usuzumi: #ebe5d9;
   /* Washi a little uneven under the page.
      LIMIT: the unevenness sits at the same places of the page whatever its length, and is printed */

@@ -47,7 +47,10 @@ export function PageReader({ openers, keys, onKey, what = null }: PageReaderProp
       page={page}
       actions={
         page && at ? (
-          <BarActions id="read-actions" place="list" page={page} at={at} openers={openers} onDiffOpen={keepDrawn} />
+          <>
+            {page.missing || at.file ? null : <BesideAnswers slug={at.slug} href={pageHref({ ...at, v: 0 })} />}
+            <BarActions id="read-actions" place="list" page={page} at={at} openers={openers} onDiffOpen={keepDrawn} />
+          </>
         ) : null
       }
       version={read ? <VersionSelect at={at} page={page} /> : null}
@@ -59,9 +62,6 @@ export function PageReader({ openers, keys, onKey, what = null }: PageReaderProp
           hidden={!page || Boolean(at?.file) || Boolean(page.missing)}
           onEdit={openers.onTags}
         />
-      }
-      asks={
-        <BesideAnswers slug={page && at && !page.missing ? at.slug : ''} href={at ? pageHref({ ...at, v: 0 }) : ''} />
       }
       onServed={(slug, mark) => {
         void beside.seen(slug, mark.n);

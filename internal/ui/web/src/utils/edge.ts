@@ -1,11 +1,17 @@
-// edgeStep is the width a key moves an edge to: 16 px either way from the width shown, Home and End its bounds; null
-// for any other key
-export function edgeStep(key: string, now: number, min: number, max: number): number | null {
+// edgeStep is the width a key moves an edge to: 16 px either way from the width shown, the edge going the arrow's way
+// (for a column on the right, from: right, left widens it), Home and End its bounds; null for any other key
+export function edgeStep(
+  key: string,
+  now: number,
+  min: number,
+  max: number,
+  from: 'left' | 'right' = 'left',
+): number | null {
+  const wider = from === 'left' ? 'ArrowRight' : 'ArrowLeft';
   switch (key) {
     case 'ArrowLeft':
-      return now - 16;
     case 'ArrowRight':
-      return now + 16;
+      return key === wider ? now + 16 : now - 16;
     case 'Home':
       return min;
     case 'End':

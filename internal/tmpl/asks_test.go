@@ -66,7 +66,7 @@ func TestDrawAsked(t *testing.T) {
 
 // An id written twice on a page is refused at the second, in another section too, and nothing is told asked; the
 // schema refuses a bad id, an option written twice and one card, and the part's checks many without options, options
-// with cards, a pick, a badge or a decided on a card of a question and a card's title written twice, in a question
+// with cards, a recommend or a decided on a card of a question and a card's title written twice, in a question
 // without an id too.
 func TestAskedRefused(t *testing.T) {
 	t.Parallel()
@@ -82,9 +82,8 @@ func TestAskedRefused(t *testing.T) {
 		{"  - parts: [{asks: [{question: x, cards: [{title: p}]}]}]\n", "r.yaml:5:35: minItems: got 1, want 2"},
 		{"  - parts: [{asks: [{question: x, options: [p, q], cards: [{title: p}, {title: q}]}]}]\n", "r.yaml:5:21: write options or cards, not both"},
 		{"  - parts: [{asks: [{question: x, many: true, cards: [{title: p}, {title: q}]}]}]\n", "r.yaml:5:21: write many only with options"},
-		{"  - parts: [{asks: [{question: x, cards: [{title: p, pick: z}, {title: q}]}]}]\n", "r.yaml:5:21: write the card recommended as recommend"},
-		{"  - parts: [{asks: [{question: x, cards: [{title: p}, {title: q, badge: z}]}]}]\n", "r.yaml:5:21: write the card recommended as recommend"},
-		{"  - parts: [{asks: [{question: x, cards: [{title: p, decided: z}, {title: q}]}]}]\n", "r.yaml:5:21: write the card recommended as recommend"},
+		{"  - parts: [{asks: [{question: x, cards: [{title: p, recommend: true}, {title: q}]}]}]\n", "r.yaml:5:21: write the card recommended as recommend"},
+		{"  - parts: [{asks: [{question: x, cards: [{title: p}, {title: q, decided: true}]}]}]\n", "r.yaml:5:21: write the card recommended as recommend"},
 		{"  - parts: [{asks: [{question: x}, {question: y, cards: [{title: p}, {title: p}]}]}]\n", "r.yaml:5:36: give each card its own title"},
 	} {
 		asked := false
@@ -128,7 +127,7 @@ func TestAskedInPageOrder(t *testing.T) {
 func TestAskPlaceholder(t *testing.T) {
 	t.Parallel()
 
-	for lang, words := range map[string]string{"en": "Answer in the side pane →", "ja": "右の欄で答える →"} {
+	for lang, words := range map[string]string{"en": "Answer →", "ja": "回答する →"} {
 		src := "template: report\nlang: " + lang + "\ntitle: x\nsections:\n  - parts:\n      - asks:\n" +
 			"          - {id: copy, question: Copy?, options: [A, B]}\n" +
 			"          - {id: day, question: Day?, decided: Sunday}\n" +
@@ -145,10 +144,10 @@ func TestAskPlaceholder(t *testing.T) {
 	}
 }
 
-// A question's recommend and decided mark the card of that title as they mark an option: the one recommended a badge
-// alone (no pick, which a theme draws on a ground of its own), the one decided ringed with its badge and the others
-// quiet, the recommended keeping its badge. A title none of the cards has is on a line, the cards as written; options
-// outside a question are as written, decided on one of them marking it. An option recommended has its pill and no ring.
+// A question's recommend and decided mark the card of that title as options' recommend and decided do: the one
+// recommended its pill alone, the one decided ringed with its pill and the others quiet, the recommended keeping its
+// pill. A title none of the cards has is on a line, the cards as written; options outside a question are as written.
+// An option of a question recommended has its pill and no ring.
 func TestAskCardsMarked(t *testing.T) {
 	t.Parallel()
 
@@ -159,7 +158,7 @@ func TestAskCardsMarked(t *testing.T) {
 		"          - {id: same, question: q, " + cards + ", recommend: A, decided: A}\n" +
 		"          - {id: none, question: q, " + cards + ", recommend: D}\n" +
 		"          - {id: words, question: q, options: [A, B], recommend: A}\n" +
-		"      - options: [{title: A, pick: Take}, {title: B, decided: Done}]\n"
+		"      - options: [{title: A, recommend: true}, {title: B, decided: true}]\n"
 	page, _, err := tmpl.Draw(floeKit(t), "r.yaml", []byte(src), tmpl.Options{})
 	if err != nil {
 		t.Fatal(told(err))
@@ -184,10 +183,10 @@ func TestAskCardsMarked(t *testing.T) {
 		want  []string
 		never []string
 	}{
-		{"before", []string{card(""), "A " + pill("", "Recommended")}, []string{" pick", " decided", " other", "Recommended:"}},
-		{"after", []string{card(" decided"), card(" other"), card(" other"), "A " + pill("", "Recommended"), "B " + pill("good", "Decided"), "Answered"}, []string{" pick", "Decision:"}},
-		{"same", []string{"A " + pill("good", "Decided") + " " + pill("", "Recommended")}, []string{" pick"}},
-		{"none", []string{"Recommended:</b> D"}, []string{" pick", pill("", "Recommended")}},
+		{"before", []string{card(" recommend") + ` data-floe-look="panel"><div class="title">A ` + pill("accent", "Recommended"), card("") + ` data-floe-look="panel"><div class="title">B</div>`}, []string{"option decided", "option other", "Recommended:"}},
+		{"after", []string{card(" other recommend") + ` data-floe-look="panel"><div class="title">A ` + pill("accent", "Recommended"), card(" decided") + ` data-floe-tone="good" data-floe-look="panel"><div class="title">B ` + pill("good", "Decided"), card(" other") + ` data-floe-look="panel"><div class="title">C</div>`, "Answered"}, []string{"Decision:"}},
+		{"same", []string{"A " + pill("good", "Decided") + " " + pill("accent", "Recommended")}, nil},
+		{"none", []string{"Recommended:</b> D"}, []string{pill("accent", "Recommended"), "option recommend"}},
 		{"words", []string{`<li><span>A</span><span data-floe-tone="accent" data-floe-part="cell">Recommended</span></li>`}, []string{"marked"}},
 	} {
 		q := of(tt.id)
@@ -203,8 +202,8 @@ func TestAskCardsMarked(t *testing.T) {
 		}
 	}
 	_, alone, _ := strings.Cut(of("words"), "</li>")
-	if !strings.Contains(alone, card(" decided")) || !strings.Contains(alone, card(" other")) ||
-		!strings.Contains(alone, pill("", "Take")) || strings.Contains(alone, " pick") {
+	if !strings.Contains(alone, card(" decided")) || !strings.Contains(alone, card(" other recommend")) ||
+		!strings.Contains(alone, "A "+pill("accent", "Recommended")) {
 		t.Errorf("options alone, decided on one:\n%s", alone)
 	}
 }

@@ -62,7 +62,7 @@ describe(ReaderPane, () => {
     expect.assertions(2);
     const bar = <span id="read-actions">x</span>;
     expect(pane({ at: { slug: 'a', file: '', v: 0 }, page: page(), actions: bar })).toMatch(
-      /<span class="ms-auto"><span id="read-actions">x<\/span><\/span>/,
+      /<span class="ms-auto flex items-center"><span id="read-actions">x<\/span><\/span>/,
     );
     expect(pane({ actions: bar })).not.toContain('read-actions');
   });

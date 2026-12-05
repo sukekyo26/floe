@@ -1,7 +1,8 @@
 import { client as pageClient, type Client } from '@/lib/api-client';
-import { local, type Kept } from '@/lib/storage';
+import { local, session, type Kept } from '@/lib/storage';
 import { createStore, type Store } from '@/lib/store';
 import { t } from '@/lib/t';
+import { createKeptSide, type KeptSide } from '@/stores/kept-side';
 import { PAGES_API } from '@/utils/page-urls';
 
 // An answer as the server keeps it: the options picked in words, none for OK
@@ -53,15 +54,33 @@ export interface Answers {
   pick: (id: string, picked: number[]) => Promise<boolean>;
   clear: (id: string) => Promise<boolean>;
   reread: () => void;
-  // folded tells whether the pane is folded, kept in the browser (ui.md)
-  folded: Store<boolean>;
+  // pane is the pane's width and whether it is open beside the page, kept in the browser (ui.md)
+  pane: KeptSide;
   fold: (folded: boolean) => void;
   // up tells whether the pane is open over the page in a narrow window, kept nowhere and closed for another page
   up: Store<boolean>;
 }
 
 const empty: AnswersState = { slug: '', page: null, newer: null, said: '', error: false };
-const FOLDED = 'floe.answersFolded';
+// The pane's width till dragged, and its bounds: the cards' row of buttons fits in the least, and the page keeps at least
+// as much as the pane up to the most
+export const PANE_WIDTH = 340;
+export const PANE_MIN = 280;
+export const paneMax = (innerWidth: number): number => Math.max(PANE_MIN, Math.min(640, Math.floor(innerWidth / 2)));
+export const clampPane = (width: number, innerWidth: number): number =>
+  Math.min(Math.max(Math.round(width), PANE_MIN), paneMax(innerWidth));
+
+// A link to the page whole where the pane answers (AnswerButton's) asks it open there: the tab keeps the page's slug,
+// taken once as the frame starts, so that a reload or a way back opens nothing
+const OPEN_ON_ARRIVAL = 'answers.open';
+export const keepOpen = (slug: string, storage: Kept = session): void => {
+  storage.write(OPEN_ON_ARRIVAL, slug);
+};
+export const takeOpen = (slug: string, storage: Kept = session): boolean => {
+  const kept = storage.read(OPEN_ON_ARRIVAL);
+  storage.remove(OPEN_ON_ARRIVAL);
+  return kept === slug;
+};
 
 // open is the questions to answer: those not decided
 export const open = (page: AnswerPage | null): Question[] => page?.questions.filter((q) => !q.decided) ?? [];
@@ -72,7 +91,7 @@ export const answered = (questions: readonly Question[]): number =>
 
 export function createAnswers({ client = pageClient, kept = local }: { client?: Client; kept?: Kept } = {}): Answers {
   const state = createStore<AnswersState>(empty);
-  const folded = createStore(kept.read(FOLDED) === 'true');
+  const pane = createKeptSide('floe.answersPane', PANE_WIDTH, { storage: kept });
   const up = createStore(false);
   let turn = 0;
   const base = (slug: string) => `${PAGES_API}/${encodeURIComponent(slug)}/answers`;
@@ -167,11 +186,11 @@ export function createAnswers({ client = pageClient, kept = local }: { client?: 
       const now = state.get();
       if (now.newer) state.set({ ...now, page: now.newer, newer: null, said: '', error: false });
     },
-    folded,
+    pane,
     up,
     fold: (to) => {
-      folded.set(to);
-      kept.write(FOLDED, String(to));
+      pane.setOpen(!to);
+      pane.keep();
     },
   };
 }

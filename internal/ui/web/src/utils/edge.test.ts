@@ -11,6 +11,12 @@ describe(edgeStep, () => {
     expect(edgeStep('End', 200, 100, 400)).toBe(400);
     expect(edgeStep('Enter', 200, 100, 400)).toBeNull();
   });
+
+  it('widens a column on the right by the left arrow, its edge going left', () => {
+    expect.assertions(2);
+    expect(edgeStep('ArrowLeft', 200, 100, 400, 'right')).toBe(216);
+    expect(edgeStep('ArrowRight', 200, 100, 400, 'right')).toBe(184);
+  });
 });
 
 describe(clampSide, () => {

@@ -413,15 +413,15 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 <style>
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="options"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-/* The one to take on a ground of its own, the accent's soft colour; a line's code in it on the surface, as code's own
-   ground is that colour too */
-.option.pick { background-color: var(--accent-soft); }
-.option.pick :not(pre) > code { background: var(--face, var(--surface)); }
 .option .title > span { margin-left: 0.4rem; vertical-align: 0.1em; }
-/* Once decided, the option decided is ringed in its tone (good), as an option decided of a question is, and the others
-   are quiet, keeping their pills; part.html takes pick's class off, which a theme's options.css would draw over this */
+/* The option recommended has its pill alone; the one decided is ringed in its tone (good), and the others are quiet,
+   keeping their pills, as the options of a question. Quiet in what the card holds, not the card, whose number and
+   frame a theme may draw in --fg on a ground the muted does not read on; under the title by --fg, which a theme's
+   text in a card is written in (var(--on-face, var(--fg))), so that it takes in every theme, and the title by its
+   colour alone, as a theme's pill in it may be written in --fg on its fill */
 .option.decided { outline: 2px solid var(--tone); outline-offset: -1px; }
-.option.other, .option.other .title, .option.other li.pro { color: var(--muted); }
+.option.other > * { color: var(--on-face, var(--muted)); }
+.option.other > :not(.title) { --fg: var(--muted); }
 /* The pros and cons alone, not a list in the text, their signs as the look marked places them */
 .option .points { gap: 0.2rem; }
 /* Of no ground of their own: in the face's colour within a face, a theme's filled card */
@@ -557,14 +557,6 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
   content: counter(floe-card, decimal-leading-zero); content: counter(floe-card, decimal-leading-zero) / counter(floe-card, decimal-leading-zero); background: none;
   font-family: var(--mono); font-size: var(--floe-text-small); font-weight: 400;
 }
-}
-}
-</style>
-<style>
-@layer floe.parts.depth0 {
-@scope ([data-floe-part="options"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-/* The one to take on a light blue green, the clearest off a white card whose green + still reads 4.5:1 on it (AA) */
-.option.pick { background-color: #d3ebee; }
 }
 }
 </style>
@@ -774,7 +766,7 @@ over two lines.</p>
 </tbody>
 </table></div>
 <div class="numbered" data-floe-part="options">
-<div class="card option pick" data-floe-look="panel"><div class="title">An option with <code>code</code>, <strong>strong</strong>, <em>em</em>, a <a href="https://example.com/o">link</a> and &lt;b&gt;raw&lt;/b&gt; in its title <span data-floe-part="cell">Recommended</span></div></div>
+<div class="card option recommend" data-floe-look="panel"><div class="title">An option with <code>code</code>, <strong>strong</strong>, <em>em</em>, a <a href="https://example.com/o">link</a> and &lt;b&gt;raw&lt;/b&gt; in its title <span data-floe-part="cell" data-floe-tone="accent">Recommended</span></div></div>
 <div class="card option" data-floe-look="panel"><div class="title">A plain title</div></div>
 </div>
 </section>

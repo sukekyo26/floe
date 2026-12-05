@@ -145,17 +145,12 @@ func (s *items) noteParts(k *kit.Kit, d *doc.Data, it schema.Item, ready any) (a
 }
 
 // markCards returns ready, the value of it, a part asks, with the cards of each question whose recommend or decided
-// is one of their titles drawn again: that card's badge and decided set to the part's words for them, as the options
-// of a question are marked; a badge, not a pick, which a theme draws on a ground of its own. What is written stays, for
-// the schema's checks and floe answers to read.
+// is one of their titles drawn again: that card's recommend or decided set to true, as the options of a question are
+// marked. What is written stays, for the schema's checks and floe answers to read.
 func (s *items) markCards(k *kit.Kit, d *doc.Data, it schema.Item, ready any) (any, error) {
 	list, ok := it.Value.([]any)
 	drawn, isList := ready.([]any)
 	if !ok || !isList {
-		return ready, nil
-	}
-	asks, ok := k.Part(askPart)
-	if !ok {
 		return ready, nil
 	}
 	drawn = slices.Clone(drawn)
@@ -173,8 +168,7 @@ func (s *items) markCards(k *kit.Kit, d *doc.Data, it schema.Item, ready any) (a
 		if !isList || !isMap || len(cards) != len(titles) || !slices.ContainsFunc(titles, named) {
 			continue
 		}
-		marked, ok := markedCards(cards, titles, mark{recommend, asks.Word(d.Lang, "recommend")},
-			mark{decided, asks.Word(d.Lang, "decided")})
+		marked, ok := markedCards(cards, titles, recommend, decided)
 		if !ok {
 			continue
 		}
@@ -190,13 +184,9 @@ func (s *items) markCards(k *kit.Kit, d *doc.Data, it schema.Item, ready any) (a
 	return drawn, nil
 }
 
-// mark is the title of the card a question marks, and the word it marks it with.
-type mark struct{ title, word string }
-
-// markedCards returns a copy of cards, the cards of a question as drawn ready, titles as written: the one titled as
-// recommend with its word as a badge and the one titled as decided with its word as decided; false for a card not a
-// map.
-func markedCards(cards, titles []any, recommend, decided mark) ([]any, bool) {
+// markedCards returns a copy of cards, the cards of a question as drawn ready, titles as written, with the one titled
+// recommend recommended and the one titled decided decided; false for a card not a map.
+func markedCards(cards, titles []any, recommend, decided string) ([]any, bool) {
 	marked := make([]any, len(cards))
 	for j, c := range cards {
 		card, ok := c.(map[string]any)
@@ -204,12 +194,12 @@ func markedCards(cards, titles []any, recommend, decided mark) ([]any, bool) {
 			return nil, false
 		}
 		card = maps.Clone(card)
-		card["pick"], card["badge"], card["decided"] = nil, nil, nil
-		if titleOf(titles[j]) == recommend.title {
-			card["badge"] = recommend.word
+		card["recommend"], card["decided"] = nil, nil
+		if titleOf(titles[j]) == recommend {
+			card["recommend"] = true
 		}
-		if titleOf(titles[j]) == decided.title {
-			card["decided"] = decided.word
+		if titleOf(titles[j]) == decided {
+			card["decided"] = true
 		}
 		marked[j] = card
 	}

@@ -41,7 +41,7 @@
 <ol>
 {{- range $i, $d := .}}
 <li><span class="question">{{markdownLine $d.question}}</span>
-{{- with index $.Calc.picks $i}}<strong class="pick">{{markdownLine .}}</strong>{{else}}<strong class="pick undecided">{{word "undecided"}}</strong>{{end}}
+{{- with index $.Calc.taken $i}}<strong class="taken">{{markdownLine .}}</strong>{{else}}<strong class="taken undecided">{{word "undecided"}}</strong>{{end}}
 {{- with $d.why}}<span class="why">{{markdownLine .}}</span>{{end}}</li>
 {{- end}}
 </ol>
