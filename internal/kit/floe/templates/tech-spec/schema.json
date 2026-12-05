@@ -17,7 +17,7 @@
     "diagram": { "$ref": "floe:///parts/diagram.json", "description": "How the pieces fit, under the solution" },
     "decisions": {
       "type": "array", "minItems": 1,
-      "description": "Each a question and its options; the one taken, marked with pick, heads the page, and one without is undecided",
+      "description": "Each a question and its options; the one decided, marked with decided: true, heads the page, and one without is undecided",
       "items": {
         "type": "object",
         "properties": {

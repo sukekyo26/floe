@@ -1,3 +1,3 @@
 /* A pill the tone's frame and words on the tone's pale face, on a face in the face's colours. One sumi as the accent
-   is; the pick of options fills its own in vermilion (options.css) */
+   is */
 :scope { background: var(--face, var(--tone-soft)); border: 1.5px solid currentColor; color: var(--on-face, var(--tone)); font-weight: 700; letter-spacing: 0.05em; }

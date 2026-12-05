@@ -181,12 +181,12 @@ sections:
             text: 'Two days of read-only, as [the plan](https://example.com/plan) says: `export --all`.'
             pros: [Simple]
             cons: [Longer freeze]
-            pick: Recommended
+            recommend: true
           - title: Copy by space
             parts:
               - options:
-                  - { title: Docs first, text: The most read space. }
-                  - { title: By size, text: The smallest space first. }
+                  - { title: Docs first, text: The most read space., recommend: true }
+                  - { title: By size, text: The smallest space first., decided: true }
               - bars:
                   - { label: Docs, value: 400, of: 1840 }
             text: |
@@ -305,7 +305,7 @@ sections:
           - question: Which way to copy?
             cards:
               - title: All at once
-                pick: Recommended
+                recommend: true
                 text: Two days of read-only.
                 pros: [One cut-over]
               - title: By space

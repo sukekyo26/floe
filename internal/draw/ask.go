@@ -50,15 +50,15 @@ func (s *items) noteAsks(it schema.Item) {
 				q.Recommended = append(q.Recommended, text(o))
 			}
 		}
-		// LIMIT: a pick moved to the card decided, decided not written, is told recommended: the page words it decided,
-		// the management page recommended and still asks. floe reads not what a pick says.
+		// LIMIT: a card marked decided, the question's decided not written, still asks: the page marks it decided, the
+		// management page does not. S246-8b writes both on the question.
 		for _, c := range array(item["cards"]) {
 			card, ok := c.(map[string]any)
 			if !ok {
 				continue
 			}
 			q.Options = append(q.Options, text(card["title"]))
-			if card["pick"] != nil {
+			if card["recommend"] == true {
 				q.Recommended = append(q.Recommended, text(card["title"]))
 			}
 		}

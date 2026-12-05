@@ -18,7 +18,7 @@ func TestRenderedLists(t *testing.T) { //nolint:paralleltest // the browser test
 	if err != nil {
 		t.Fatal(err)
 	}
-	decided := `(() => { const c = getComputedStyle(document.querySelector('.decided'));
+	decided := `(() => { const c = getComputedStyle(document.querySelector('ul.decided'));
   return [c.display, c.listStyleType, c.paddingInlineStart, c.rowGap].join(' '); })()`
 	techSpecFile := s.write(t, "tech-spec.yaml", string(techSpec))
 	s.floe(t, "publish", techSpecFile, "--slug", "lists-tech-spec-plain", "--theme", "plain")
