@@ -160,6 +160,8 @@ export function createAnswers({
     const { slug, page } = state.get();
     if (!page) return false;
     const asked = turn;
+    // A read under way when the write is sent may answer as of before it: it is dropped
+    looks++;
     let res: Response;
     try {
       res = await client.api(`${PAGES_API}/${encodeURIComponent(slug)}/${path}`, init);

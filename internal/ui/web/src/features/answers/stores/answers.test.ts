@@ -193,6 +193,38 @@ describe(createAnswers, () => {
     expect(a.state.get().page?.answered).toBe(true);
   });
 
+  it('drops a read under way when a write is sent, though it answers first, and says the confirming taken away', async () => {
+    expect.assertions(1);
+    testBoot();
+    const kept1 = { picked: ['A'], text: '', at: 'now', version: 1, stale: false };
+    const confirmed = { ...page(1), confirmed: true, read: true, answered: true };
+    let answerRead: (r: Response) => void = () => undefined;
+    let answerWrite: (r: Response) => void = () => undefined;
+    const a = createAnswers({
+      kept,
+      shown: () => testTab().doc as unknown as Document,
+      pollMs: 1,
+      client: server(
+        [json(confirmed), () => new Promise<Response>((ok) => (answerRead = ok))],
+        () => new Promise<Response>((ok) => (answerWrite = ok)),
+      ),
+    });
+    await a.load('s');
+    a.state.set({ ...a.state.get(), page: { ...confirmed, read: false } });
+    const stop = a.watch();
+    await new Promise((next) => setTimeout(next, 10));
+    stop();
+    const written = a.pick('q', [0], '');
+    answerRead(new Response(JSON.stringify({ ...page(1), answered: true })));
+    await new Promise((next) => setTimeout(next, 0));
+    answerWrite(new Response(JSON.stringify(kept1)));
+    await written;
+    expect([a.state.get().page?.confirmed, a.state.get().said]).toStrictEqual([
+      false,
+      'ui_answer_unconfirmed_said:undefined',
+    ]);
+  });
+
   it('takes nothing of a read of a version since', async () => {
     expect.assertions(1);
     testBoot();
@@ -332,11 +364,11 @@ describe(createAnswers, () => {
 
 describe(askFirst, () => {
   // asking is a write and a question that log what they were asked, the question answered yes
-  function asking(confirmed: boolean, yes: boolean) {
+  function asking(confirmed: boolean, read: boolean, yes: boolean) {
     const log: string[] = [];
     const state = createStore<AnswersState>({
       slug: 's',
-      page: { version: 1, confirmed, read: confirmed, questions: [] },
+      page: { version: 1, confirmed, read, questions: [] },
       newer: null,
       said: '',
       error: false,
@@ -354,13 +386,15 @@ describe(askFirst, () => {
     return { log, run: () => askFirst({ state }, ask, write) };
   }
 
-  it('asks before a write while the answers are confirmed, and writes nothing for no', async () => {
-    expect.assertions(3);
-    const no = asking(true, false);
+  it('asks before a write once the agent read the answers confirmed, and writes nothing for no', async () => {
+    expect.assertions(4);
+    const no = asking(true, true, false);
     expect([await no.run(), no.log]).toStrictEqual([false, ['asked']]);
-    const yes = asking(true, true);
+    const yes = asking(true, true, true);
     expect([await yes.run(), yes.log]).toStrictEqual([true, ['asked', 'written']]);
-    const unconfirmed = asking(false, false);
+    const unread = asking(true, false, false);
+    expect([await unread.run(), unread.log]).toStrictEqual([true, ['written']]);
+    const unconfirmed = asking(false, false, false);
     expect([await unconfirmed.run(), unconfirmed.log]).toStrictEqual([true, ['written']]);
   });
 });
