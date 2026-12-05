@@ -23,11 +23,13 @@ import (
 // the screens (#screens a, links of a nav in a switch, the screen shown on its thumb: the user's choice) and a page whole's way back to a
 // task's page, a plain link (the user's choice, S422-P10), nor the link of words to a sample larger (the help's cards and
 // the theme cards')
-// LIMIT: nor the Answers pane's (#answers *) and the bar's button to it (#answers-show), measured first here with the
-// question over the pane, of another form: take them away once they are of the form
+// LIMIT: nor, measured first with the Answers pane (S597), the bar's button to it (#answers-show: 30px high, round),
+// Confirm and a card's Send and Clear (Button, with no icon on the screen), and a card's Show in page (20px high, no
+// corner, no icon). Take them away once they are of the form
 const notButtons = "#shelf *, #filter-dialog #shelf-more *, [data-testid=settings-item], #settings-back, [data-testid=menu] *, " +
 	"[data-testid=brand], #list li [data-testid=title], #find-list li [data-testid=title], [data-testid=task-tag], #list li [data-testid=tagpill], [data-testid=kin-row], #diff-toc button, [role=tab], #news, " +
-	"#screens a, #back, [data-testid=sample-larger], #answers *, #answers-show"
+	"#screens a, #back, [data-testid=sample-larger], " +
+	"#answers-show, #answers-confirm-button, #answers [data-ask] button"
 
 func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
@@ -328,6 +330,7 @@ func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	b.click(ok.X+ok.Width/2, ok.Y+ok.Height/2)
 	b.pressIn("answer-colors", "送信")
 	b.until("the button to confirm", "document.getElementById('answers-confirm-button') !== null")
+	check("the Answers pane")
 	b.eval("document.getElementById('answers-confirm-button').click()")
 	b.until("confirmed", "document.getElementById('answers-confirm').dataset.confirmed === 'true'")
 	modal("unconfirm-dialog", func() { b.pressIn("answer-colors", "取り消す") })
