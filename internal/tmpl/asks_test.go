@@ -226,7 +226,7 @@ func TestAskCardsMarkedOnce(t *testing.T) {
 		t.Fatal(told(err))
 	}
 	if strings.Join(got, " ") != "outer inner" || strings.Count(string(page), `id="ask:inner"`) != 1 ||
-		strings.Count(string(page), `<div data-floe-part="diagram">`) != 1 || !strings.Contains(string(page), "option decided") {
+		strings.Count(string(page), `<div data-floe-part="diagram">`) != 1 || !strings.Contains(string(page), `class="card option decided`) {
 		t.Errorf("questions %v, want outer inner once, a diagram once and A decided:\n%s", got, page)
 	}
 }
