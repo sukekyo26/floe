@@ -104,11 +104,14 @@ func (c client) answers(ctx context.Context, slug string) (ask.Page, error) {
 }
 
 // confirmRead tells the server the answers of slug confirmed on version were read, after they are printed: one that
-// fails is told, and changes nothing else, as the answers are printed already.
+// fails, or takes longer than a read while waiting, is told, and changes nothing else, as the answers are printed
+// already.
 // LIMIT: an answer changed between the read and this is taken as read: the agent holds the one before, and the pane
 // takes the confirming away unasked. Make the read and this one request if that comes to mislead someone.
 func (a *app) confirmRead(ctx context.Context, c client, slug string, version int) {
 	path := "/api/pages/" + url.PathEscape(slug) + "/confirmed/read"
+	ctx, cancel := context.WithTimeout(ctx, answersRead)
+	defer cancel()
 	err := c.do(ctx, http.MethodPut, path, server.Confirm{Version: version}, nil)
 	if err != nil {
 		a.warn("cli_answers_read_untold", err)

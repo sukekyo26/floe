@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	floepublish "floe/internal/publish"
 	"floe/internal/store"
@@ -74,12 +75,43 @@ func TestConfirm(t *testing.T) {
 	}
 	answer()
 	read("answered", "answered true, confirmed false, read false")
+	file := filepath.Join(root, "q", "answers.json")
+	// kept is the file as it is, its time set back first by was: a write of the same words still moves the time
+	old := time.Date(2020, 1, 2, 3, 4, 5, 0, time.UTC)
+	kept := func() string {
+		t.Helper()
+		b, err := os.ReadFile(file) //nolint:gosec // G304: the test's own store
+		if err != nil {
+			t.Fatal(err)
+		}
+		info, err := os.Stat(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return info.ModTime().UTC().String() + "\n" + string(b)
+	}
+	setBack := func() string {
+		t.Helper()
+		if err := os.Chtimes(file, old, old); err != nil {
+			t.Fatal(err)
+		}
+		return kept()
+	}
+	was := setBack()
 	readBy(1)
 	read("read before a confirming", "answered true, confirmed false, read false")
+	if kept() != was {
+		t.Error("a read of answers not confirmed wrote them")
+	}
 	confirm(1)
 	read("confirmed", "answered true, confirmed true, read false")
 	readBy(1)
 	read("read by the agent", "answered true, confirmed true, read true")
+	was = setBack()
+	readBy(1)
+	if kept() != was {
+		t.Error("a second read wrote the answers again, its time in place of the first")
+	}
 	wait(false)
 	read("the setting off", "answered true, confirmed false, read false")
 	wait(true)

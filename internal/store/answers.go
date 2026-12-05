@@ -1,6 +1,7 @@
 package store
 
 import (
+	"bytes"
 	"encoding/json"
 	jsonv2 "encoding/json/v2"
 	"errors"
@@ -80,13 +81,23 @@ func (s *Store) readAnswers(slug string) (*answers, error) {
 			return nil, broken("the answer to %s has %s", id, what)
 		}
 	}
-	if c := got.Confirmed; c != nil && (c.Version < 1 || timeOf(c.At).IsZero()) {
-		return nil, broken("confirmed has the version %d and the time %q", c.Version, c.At)
-	}
-	if c := got.Confirmed; c != nil && c.Read != "" && timeOf(c.Read).IsZero() {
-		return nil, broken("confirmed has the read time %q", c.Read)
+	if what := unconfirmable(got.Confirmed); what != "" {
+		return nil, broken("confirmed has %s", what)
 	}
 	return got, nil
+}
+
+// unconfirmable says what of a confirming no write may hold, "" for nothing (none among it).
+func unconfirmable(c *confirmed) string {
+	switch {
+	case c == nil:
+		return ""
+	case c.Version < 1 || timeOf(c.At).IsZero():
+		return fmt.Sprintf("the version %d and the time %q", c.Version, c.At)
+	case c.Read != "" && timeOf(c.Read).IsZero():
+		return fmt.Sprintf("the read time %q", c.Read)
+	}
+	return ""
 }
 
 // unwritable says what of a no write may hold, "" for nothing.
@@ -251,14 +262,14 @@ func (s *Store) Confirm(slug string, version int) error {
 		if left != "" {
 			return usererr.New("answer_unanswered", left)
 		}
-		got.Confirmed = &confirmed{Version: version, At: Now()}
+		got.Confirmed = &confirmed{Version: version, At: Now(), Read: ""}
 		return nil
 	})
 }
 
 // ConfirmRead keeps that floe answers read the answers of the page slug confirmed on its version version, the first
-// time alone. It writes nothing, and answers no mistake, when they are confirmed on no such version: a version published
-// or an answer changed since took the confirming away, and nothing is left to tell.
+// time alone. It writes nothing, and answers no mistake, when they are confirmed on no such version: a version
+// published or an answer changed since took the confirming away, and nothing is left to tell.
 func (s *Store) ConfirmRead(slug string, version int) error {
 	err := s.withAnswers(slug, version, func(_ *Meta, got *answers) error {
 		if c := got.Confirmed; c != nil && c.Version == version && c.Read == "" {
@@ -299,7 +310,8 @@ func (s *Store) changeAnswers(slug, id string, version int, change func(ask.Ques
 }
 
 // withAnswers changes, under the lock, the answers of the page slug by change, on its version version, and writes
-// them: not found for no page, a Conflict for a version not its last, refused for answers.json broken.
+// them when change changed them: not found for no page, a Conflict for a version not its last, refused for
+// answers.json broken.
 func (s *Store) withAnswers(slug string, version int, change func(*Meta, *answers) error) error {
 	if _, ok := s.dir(slug); !ok {
 		return ErrNotFound
@@ -326,8 +338,16 @@ func (s *Store) withAnswers(slug string, version int, change func(*Meta, *answer
 	if got == nil || got.Page != m.ID {
 		got = &answers{Page: m.ID, Answers: map[string]*ask.Kept{}, Confirmed: nil}
 	}
+	before, err := json.Marshal(got)
+	if err != nil {
+		return fmt.Errorf("encode %s: %w", answersName, err)
+	}
 	if err = change(m, got); err != nil {
 		return err
+	}
+	// Unchanged, written over by nothing: a change that finds nothing to do is no write
+	if after, err := json.Marshal(got); err == nil && bytes.Equal(before, after) {
+		return nil
 	}
 	return s.writeAnswers(slug, got)
 }
