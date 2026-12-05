@@ -273,6 +273,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/pages/{slug}/answers", s.answers)
 	mux.HandleFunc("PUT /api/pages/{slug}/answers/{id}", s.answer)
 	mux.HandleFunc("DELETE /api/pages/{slug}/answers/{id}", s.unanswer)
+	mux.HandleFunc("PUT /api/pages/{slug}/confirmed", s.confirm)
+	mux.HandleFunc("PUT /api/pages/{slug}/confirmed/read", s.confirmRead)
 	mux.HandleFunc("GET /api/pages/{slug}/diff", s.diff)
 	mux.HandleFunc("GET /api/changed/{slug}", s.changed)
 	mux.HandleFunc("GET /api/changed/{slug}/{rest...}", s.changed)

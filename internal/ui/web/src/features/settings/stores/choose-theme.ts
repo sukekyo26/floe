@@ -1,4 +1,8 @@
-import { putPageTheme as putPageThemeOf, putSettings as putSettingsOf } from '@/features/settings/api/themes';
+import {
+  putPageTheme as putPageThemeOf,
+  putSettings as putSettingsOf,
+  type SettingChange,
+} from '@/features/settings/api/themes';
 import { client } from '@/lib/api-client';
 import { t } from '@/lib/t';
 import { pages as pagePages, type Pages } from '@/stores/pages';
@@ -22,12 +26,13 @@ export interface ThemeWrites {
     whileHeld: WhileHeld;
     saved: () => void;
   }) => Promise<Written>;
-  // saveTaskMode writes the task mode alone, the default theme as it is
+  // saveTaskMode writes the task mode alone, saveWaitAnswers whether agents wait for answers alone, the others as they are
   saveTaskMode: (call: { on: boolean; whileHeld: WhileHeld; saved: () => void }) => Promise<Written>;
+  saveWaitAnswers: (call: { on: boolean; whileHeld: WhileHeld; saved: () => void }) => Promise<Written>;
 }
 
 interface Deps {
-  putSettings?: (body: { theme: string } | { taskMode: boolean }) => Promise<string>;
+  putSettings?: (body: SettingChange) => Promise<string>;
   putPageTheme?: (slug: string, theme: string) => Promise<string>;
   toasts?: Toasts;
   pages?: Pages;
@@ -40,6 +45,25 @@ export function createThemeWrites({
   toasts = pageToasts,
   pages = pagePages,
 }: Deps = {}): ThemeWrites {
+  // saveSetting writes change, saying it in a toast, set, or its refusal, failed with the reason
+  const saveSetting = async (
+    change: SettingChange,
+    { whileHeld, saved }: { whileHeld: WhileHeld; saved: () => void },
+    set: string,
+    failed: (why: string) => string,
+  ): Promise<Written> => {
+    let why = '';
+    const ran = await whileHeld(async () => {
+      why = await putSettings(change);
+    });
+    if (!ran) return { ran, why };
+    if (why) toasts.toast(failed(why), { tone: 'error' });
+    else {
+      saved();
+      toasts.toast(set);
+    }
+    return { ran, why };
+  };
   return {
     chooseTheme: async ({ page, theme, whileHeld, saved }) => {
       let why = '';
@@ -57,19 +81,17 @@ export function createThemeWrites({
       }
       return { ran, why };
     },
-    saveTaskMode: async ({ on, whileHeld, saved }) => {
-      let why = '';
-      const ran = await whileHeld(async () => {
-        why = await putSettings({ taskMode: on });
-      });
-      if (!ran) return { ran, why };
-      if (why) toasts.toast(t('ui_task_mode_failed', why), { tone: 'error' });
-      else {
-        saved();
-        toasts.toast(t(on ? 'ui_task_mode_set_on' : 'ui_task_mode_set_off'));
-      }
-      return { ran, why };
-    },
+    saveTaskMode: ({ on, ...call }) =>
+      saveSetting({ taskMode: on }, call, t(on ? 'ui_task_mode_set_on' : 'ui_task_mode_set_off'), (why) =>
+        t('ui_task_mode_failed', why),
+      ),
+    saveWaitAnswers: ({ on, ...call }) =>
+      saveSetting(
+        { waitAnswers: on },
+        call,
+        t('ui_wait_answers_set', t(on ? 'ui_wait_answers_wait' : 'ui_wait_answers_tell')),
+        (why) => t('ui_wait_answers_failed', why),
+      ),
   };
 }
 

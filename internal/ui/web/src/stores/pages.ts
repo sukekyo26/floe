@@ -45,6 +45,9 @@ export interface Pages {
   drawFailed: (why: string) => void;
 }
 
+// POLL_MS is how often a screen reads again what may change on the server: the list, the answers awaiting the agent
+export const POLL_MS = 3000;
+
 // What a page is told of the reads of the list, for the browser tests to wait on: the reads begun and ended
 export type Counted = (begun: number, ended: number) => void;
 const countOnPage: Counted = (begun, ended) => {
@@ -80,7 +83,7 @@ export function createPages({
   shown = () => document,
   count = countOnPage,
   readMs = 10000,
-  pollMs = 3000,
+  pollMs = POLL_MS,
   pressMs = 2000,
 }: Deps = {}): Pages {
   const state = createStore<PagesState>({ read: false, entries: [], tasks: NO_TASKS, readWhy: '', drawWhy: '' });

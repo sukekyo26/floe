@@ -6,7 +6,16 @@ import { IconButton } from '@/components/icon-button';
 import { AnswerIcon, CloseIcon } from '@/components/icons';
 import { NoteBox } from '@/components/note-box';
 import { AnswerCard } from '@/features/answers/components/answer-card';
-import { clampPane, open, PANE_MIN, paneMax, type Answers } from '@/features/answers/stores/answers';
+import { AnswerConfirm } from '@/features/answers/components/answer-confirm';
+import {
+  askFirst,
+  clampPane,
+  open,
+  PANE_MIN,
+  paneMax,
+  unconfirmAsk,
+  type Answers,
+} from '@/features/answers/stores/answers';
 import { useMedia } from '@/hooks/use-media';
 import { useStore } from '@/hooks/use-store';
 import { useWindowWidth } from '@/hooks/use-window-width';
@@ -53,9 +62,12 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
   const innerWidth = useWindowWidth();
   const up = useStore(answers.up);
   const questions = open(page);
+  const unconfirmFirst = (write: () => Promise<boolean>) => askFirst(answers, unconfirmAsk, write);
   const there = answer && questions.length > 0;
   const beside = there && !narrow && side.open;
   const over = there && narrow && up;
+  // Shown, the pane looks for the agent to read the answers confirmed
+  useEffect(() => (beside || over ? answers.watch() : undefined), [answers, beside, over]);
   const width = clampPane(side.width, innerWidth);
   useEffect(() => {
     onPane(beside || over);
@@ -173,6 +185,8 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
             <CloseIcon />
           </IconButton>
         </div>
+        {/* Over the cards, kept in sight as they scroll */}
+        {page ? <AnswerConfirm page={page} held={newer !== null} onConfirm={() => answers.confirm()} /> : null}
         <div className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto px-4 pt-2 pb-4">
           {newer ? (
             <NoteBox
@@ -201,8 +215,8 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
               key={JSON.stringify([q.id, q.question, q.options, q.many])}
               q={q}
               held={newer !== null}
-              onPick={(picked, text) => answers.pick(q.id, picked, text)}
-              onClear={() => answers.clear(q.id)}
+              onPick={(picked, text) => unconfirmFirst(() => answers.pick(q.id, picked, text))}
+              onClear={() => unconfirmFirst(() => answers.clear(q.id))}
               onShow={() => {
                 // Over the page, the pane closes for the question to be seen
                 if (over) close();
@@ -217,7 +231,6 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
           <p id="answers-said" aria-live="polite" className="sr-only">
             {error ? '' : said}
           </p>
-          <p className="m-0 text-label text-muted">{t('ui_answer_foot')}</p>
         </div>
       </aside>
     </>

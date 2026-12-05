@@ -43,7 +43,7 @@ Flags are in each command's section below.
 | `floe theme default` | Print the default theme chosen in the management page's settings |
 | `floe list` | List pages, newest first |
 | `floe info <slug>` | Print a page's project, task, data file and the rest floe keeps of it |
-| `floe answers <slug>` | Print, as JSON, the questions of a page and what the reader answered each in the management page |
+| `floe answers <slug>` | Print, as JSON, the questions of a page and what the reader answered each in the management page; with `--wait`, once the reader confirms them |
 | `floe rm <slug>...` | Delete pages |
 | `floe archive <slug>...` | Take pages off the lists, keeping them; they can be given back |
 | `floe tag <slug>...` | Put tags on pages and take them off |
@@ -290,11 +290,12 @@ updated	2026-11-15 10:20
 
 ## `floe answers <slug>`
 
-Print, as JSON, the questions of the page's last version and their answers, and write nothing (the server is started when it is not running). A question is an item of the part `asks` with an `id`, in the order the page shows them; the reader answers it in the Answers pane of the page in the management page. A slug of no page is refused, and so is a page whose `answers.json` was broken by hand: mend that file or delete it (deleting it drops the page's answers).
+Print, as JSON, the questions of the page's last version and their answers, writing nothing but, once it prints answers confirmed, that they were read, which the Answers pane shows (the server is started when it is not running). A question is an item of the part `asks` with an `id`, in the order the page shows them; the reader answers it in the Answers pane of the page in the management page. A slug of no page is refused, and so is a page whose `answers.json` was broken by hand: mend that file or delete it (deleting it drops the page's answers).
 
 | Key | Value |
 |---|---|
 | `slug`, `version` | The page and its last version |
+| `confirmed` | Whether the reader pressed Confirm in the Answers pane on that version. The pane shows the button only once every question not `decided` is answered, while the settings have agents wait for answers, so `confirmed` is always `false` while the user tells you; publishing a new version takes it away |
 | `id`, `number` | The question's `id`, and its number on the page (Q1 is `1`) |
 | `question`, `options` | As the data file writes them, Markdown kept; `options` is the `title` of each card for a question of `cards`, none for a question answered by OK |
 | `many` | Whether the reader checks any number of options |
@@ -303,11 +304,27 @@ Print, as JSON, the questions of the page's last version and their answers, and 
 | `answer` | `null` for no answer yet; else `picked` (the options picked, as written, none for OK), `text` (what the reader wrote under Other, `""` for none: the answer in place of the options or of OK, and beside the options checked with `many`), `at` (when, UTC) and `version` (the page's version it was given on) |
 | `answer.stale` | `true` when the question, its options or `many` have changed since: the answer was to the question as it was, and the pane asks for it again |
 
+With `--wait`, it reads the answers again each second until the reader confirms them, then prints them as above; a page with no question but those `decided` is printed at once, and so is one confirmed already on its last version. It waits only while the management page's settings have agents wait for answers (Receiving answers: Agents wait).
+
+| Flag | What it does | Default |
+|---|---|---|
+| `--wait` | Wait for the reader to confirm the answers | off |
+| `--timeout <duration>` | How long `--wait` waits, as `90s` or `10m`; `0` for no limit. Given without `--wait`, it is a usage error (exit code 2) | `10m` |
+
+| Exit code | When |
+|---|---|
+| 0 | The answers printed; with `--wait`, once confirmed |
+| 1 | A failure: no page of the slug (removed while waiting too), `answers.json` or `settings.json` that cannot be read, or the server not answering for 30 seconds while waiting |
+| 2 | A usage error |
+| 3 | `--timeout` passed before the answers were confirmed: the answers so far are printed, and stderr says so |
+| 4 | The settings have the user tell you when they answered (Receiving answers: You tell), when it starts or while it waits: the answers so far are printed, and stderr says to stop and wait for the user |
+
 ```text
 $ floe answers design-notes
 {
   "slug": "design-notes",
   "version": 2,
+  "confirmed": true,
   "questions": [
     {
       "id": "layout",

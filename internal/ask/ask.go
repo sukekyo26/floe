@@ -31,9 +31,17 @@ type Shown struct {
 }
 
 // Page is a page's questions with their answers, as GET /api/pages/{slug}/answers answers: the version they are of,
-// the page's last (0 for a link, which asks none).
+// the page's last (0 for a link, which asks none), and whether the reader confirmed the answers on it.
 type Page struct {
-	Version   int     `json:"version"`
+	Version   int  `json:"version"`
+	Confirmed bool `json:"confirmed"`
+	// Read is whether floe answers read the answers confirmed, for the management page to ask before one is changed
+	Read bool `json:"read,omitzero"`
+	// WaitAnswers is the setting of the same name, for the management page to show the button to confirm by
+	WaitAnswers bool `json:"waitAnswers,omitzero"`
+	// Answered is whether every question left to answer, one at least, has an answer to it as it is: the answers may be
+	// confirmed then, and only then
+	Answered  bool    `json:"answered,omitzero"`
 	Questions []Asked `json:"questions"`
 }
 

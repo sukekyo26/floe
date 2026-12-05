@@ -41,15 +41,16 @@ func openScreen(b *browser, path string) {
 // LIMIT: read as the screens hold them closed; a screen that puts a dialog in only as it opens would need it opened.
 func TestUIDialogCloseWords(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	// A page whole: the modals every screen has alone
-	frame := []string{"edit-dialog", "find", "keys", "move-dialog", "set-dialog", "settings", "tag-dialog"}
+	frame := []string{"edit-dialog", "find", "keys", "move-dialog", "set-dialog", "settings", "tag-dialog", "unconfirm-dialog"}
 	// The React page list: the modals every screen has, its shelf's (filter-dialog) and its link to add (add-dialog)
 	list := []string{
 		"add-dialog", "edit-dialog", "filter-dialog", "find", "keys", "move-dialog", "set-dialog", "settings", "tag-dialog",
+		"unconfirm-dialog",
 	}
 	// A task's page: no shelf (filter-dialog) and no link to add (add-dialog); the add modal of the task's edit
 	taskPage := []string{
 		"add-category-dialog", "add-page-dialog", "edit-add-dialog", "edit-dialog", "edit-task-dialog", "find", "keys",
-		"kin-dialog", "move-dialog", "set-dialog", "settings", "tag-dialog",
+		"kin-dialog", "move-dialog", "set-dialog", "settings", "tag-dialog", "unconfirm-dialog",
 	}
 	inEveryLanguage(t, func(t *testing.T, lang i18n.Lang, msg func(string, ...any) string) {
 		t.Helper()
@@ -85,6 +86,9 @@ func TestUIDialogCloseWords(t *testing.T) { //nolint:paralleltest // the browser
 				}
 				if id == "move-dialog" {
 					word = msg("ui_no")
+				}
+				if id == "unconfirm-dialog" {
+					word = msg("ui_answer_unconfirm_no")
 				}
 				if id == "settings" {
 					word = msg("ui_close")

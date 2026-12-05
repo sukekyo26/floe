@@ -3,6 +3,9 @@ package browsertest_test
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -426,5 +429,104 @@ func never(t *testing.T, what string, happened func() bool) {
 			t.Errorf("%s", what)
 			return
 		}
+	}
+}
+
+// TestUIAnswersConfirm confirms the answers while agents wait for them: the head over the cards asks for every
+// question to be answered, shows the button once they are, then Confirmed. A change before floe answers reads them
+// takes the confirming away unasked; after, it asks first. An answer changed after asks first: No keeps the confirming and the card's choice, Yes writes
+// it and takes the confirming away.
+func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
+	s := answersSite(t)
+	b := s.b
+	if err := os.WriteFile(filepath.Join(s.Env["FLOE_DIR"], "settings.json"), []byte(`{"waitAnswers":true}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	confirmed := func() string {
+		var got struct{ Confirmed bool }
+		if err := json.Unmarshal([]byte(s.floe(t, "answers", "asks")), &got); err != nil {
+			t.Fatal(err)
+		}
+		return strconv.FormatBool(got.Confirmed)
+	}
+	press := func(sel string) {
+		b.until(sel, "document.querySelector("+js(sel)+") !== null")
+		// The cards scroll under the head: the one pressed is brought into sight first
+		b.eval("document.querySelector(" + js(sel) + ").scrollIntoView({ block: 'center' })")
+		b.still()
+		r := b.rect("document.querySelector(" + js(sel) + ")")
+		b.click(r.X+r.Width/2, r.Y+r.Height/2)
+	}
+	button := "document.getElementById('answers-confirm-button')"
+
+	b.navigate("/a/asks/")
+	b.until("the head", "document.getElementById('answers-confirm') !== null")
+	// Over the cards, out of what scrolls: right under the pane's title
+	if got := b.eval("const c = document.getElementById('answers-confirm'); [String(" + button + " === null), c.parentElement.id, c.previousElementSibling.contains(document.getElementById('answers-title'))].join(' ')"); got != "true answers true" {
+		t.Errorf("before an answer, the button is none, the head is in, under: %q, want true answers true", got)
+	}
+	send := func(id string) {
+		b.pressIn("answer-"+id, "Send")
+		b.until(id+" kept", "document.querySelector('#answer-"+id+"').dataset.answered === 'true' && !document.querySelector('#answer-"+id+"').dataset.changed")
+	}
+	press("#answer-layout label:nth-of-type(2)")
+	send("layout")
+	press("#answer-screens label:nth-of-type(1)")
+	send("screens")
+	if got := b.eval("String(" + button + " === null)"); got != "true" {
+		t.Errorf("the button shows with a question left to answer")
+	}
+	press("#answer-colors label:nth-of-type(1)")
+	send("colors")
+	b.until("the button once every question is answered", button+" !== null")
+	b.eval(button + ".click()")
+	b.until("confirmed", "document.getElementById('answers-confirm').dataset.confirmed === 'true'")
+	dialog := "document.getElementById('unconfirm-dialog').open"
+	// Not read by the agent yet: a change takes the confirming away unasked
+	press("#answer-layout label:nth-of-type(1)")
+	b.pressIn("answer-layout", "Send")
+	b.until("unconfirmed unasked", "document.getElementById('answers-confirm').dataset.confirmed === 'false' && "+button+" !== null")
+	if got := b.eval("String(" + dialog + ")"); got != "false" {
+		t.Errorf("asked before the agent read the answers")
+	}
+	press("#answer-layout label:nth-of-type(2)")
+	send("layout")
+	b.until("the button again", button+" !== null")
+	b.eval(button + ".click()")
+	b.until("confirmed again", "document.getElementById('answers-confirm').dataset.confirmed === 'true'")
+	// floe answers reads them, which the pane sees as it reads them again
+	if got := confirmed(); got != "true" {
+		t.Errorf("floe answers says confirmed %s after Confirm", got)
+	}
+	b.until("read by the agent", "document.getElementById('answers-confirm').dataset.read === 'true'")
+
+	press("#answer-layout label:nth-of-type(1)")
+	b.pressIn("answer-layout", "Send")
+	b.until("the question", dialog)
+	// What the change does, then what to do after it
+	if got := b.eval("document.getElementById('unconfirm-lead').innerText"); got != "The agent has read these answers already. An answer changed after this reaches the agent only when it next reads the answers. "+
+		"Once you have changed it, confirm again, then tell the agent:\n\n“I changed my answers on the floe page asks; read them again”" {
+		t.Errorf("the question says %q", got)
+	}
+	// The words to tell stand out, and are read out as a part of the question
+	if got := b.eval("String(getComputedStyle(document.getElementById('unconfirm-say')).fontWeight >= 700 && document.getElementById('unconfirm-dialog').getAttribute('aria-describedby') === 'unconfirm-lead')"); got != "true" {
+		t.Errorf("the words to tell are not bold in the lead the question is described by")
+	}
+	b.untilFocus("the question", "unconfirm-no")
+	b.eval("document.activeElement.click()")
+	b.until("the question closed", "!"+dialog)
+	if got := b.eval("[document.getElementById('answers-confirm').dataset.confirmed, document.querySelector('#answer-layout').dataset.changed].join(' ')"); got != "true true" {
+		t.Errorf("after No the confirming and the card's change are %q, want both kept", got)
+	}
+	if got := s.answers(t); got != "layout=Two screens=Wide colors= day=-" {
+		t.Errorf("after No %s", got)
+	}
+
+	b.pressIn("answer-layout", "Send")
+	b.until("the question again", dialog)
+	b.eval("document.getElementById('unconfirm-yes').click()")
+	b.until("unconfirmed", "document.getElementById('answers-confirm').dataset.confirmed === 'false' && "+button+" !== null")
+	if got := s.answers(t) + " " + confirmed(); got != "layout=One screens=Wide colors= day=- false" {
+		t.Errorf("after Yes %s", got)
 	}
 }

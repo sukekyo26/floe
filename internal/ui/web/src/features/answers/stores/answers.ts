@@ -2,7 +2,10 @@ import { client as pageClient, type Client } from '@/lib/api-client';
 import { local, session, type Kept } from '@/lib/storage';
 import { createStore, type Store } from '@/lib/store';
 import { t } from '@/lib/t';
+import { createAsk, type Ask } from '@/stores/ask';
 import { createKeptSide, type KeptSide } from '@/stores/kept-side';
+import type { MessageKey } from '@/types/messages.gen';
+import { POLL_MS } from '@/stores/pages';
 import { PAGES_API } from '@/utils/page-urls';
 
 // An answer as the server keeps it: the options picked in words, none for OK, and the words written, '' for none
@@ -28,8 +31,16 @@ export interface Question {
   answer: Answer | null;
 }
 
+// The questions of a version, whether the reader confirmed their answers on it, and whether agents wait for answers,
+// which shows the button to confirm by
 export interface AnswerPage {
   version: number;
+  confirmed: boolean;
+  waitAnswers?: boolean;
+  // answered: every question left to answer has an answer to it as it is, which the button to confirm by waits for
+  answered?: boolean;
+  // read: the agent read the answers confirmed (floe answers), after which a change to one is asked first
+  read?: boolean;
   questions: Question[];
 }
 
@@ -52,8 +63,14 @@ export interface Answers {
   seen: (slug: string, n: number) => Promise<void>;
   // pick answers id with the options of indexes picked (none for OK) and the words written; clear takes its answer away. Both are of the
   // version read, which the server refuses (409) once the page has a newer one: that one is read, to be shown by reread
+  // A write to an answer takes the confirming away, as the server does
   pick: (id: string, picked: number[], text: string) => Promise<boolean>;
   clear: (id: string) => Promise<boolean>;
+  // confirm tells the agent the answers are given, on the version read, as pick and clear are
+  confirm: () => Promise<boolean>;
+  // watch reads the answers again every pollMs, and as the tab shows again, while they are confirmed and not read by
+  // the agent, the tab shows and no newer version waits: to see the agent read them. It returns what stops that
+  watch: () => () => void;
   reread: () => void;
   // pane is the pane's width and whether it is open beside the page, kept in the browser (ui.md)
   pane: KeptSide;
@@ -90,11 +107,25 @@ export const open = (page: AnswerPage | null): Question[] => page?.questions.fil
 export const answered = (questions: readonly Question[]): number =>
   questions.filter((q) => q.answer && !q.answer.stale).length;
 
-export function createAnswers({ client = pageClient, kept = local }: { client?: Client; kept?: Kept } = {}): Answers {
+export function createAnswers({
+  client = pageClient,
+  kept = local,
+  shown = () => document,
+  pollMs = POLL_MS,
+}: {
+  client?: Client;
+  kept?: Kept;
+  // shown is the tab's document, whether it is hidden and when that changes
+  shown?: () => Pick<Document, 'hidden' | 'addEventListener' | 'removeEventListener'>;
+  pollMs?: number;
+} = {}): Answers {
   const state = createStore<AnswersState>(empty);
   const pane = createKeptSide('floe.answersPane', PANE_WIDTH, { storage: kept });
   const up = createStore(false);
   let turn = 0;
+  // looks counts the reads of what the server alone tells (answered, confirmed, read), and the writes, which change
+  // it: a read is taken only when nothing was asked since
+  let looks = 0;
   const base = (slug: string) => `${PAGES_API}/${encodeURIComponent(slug)}/answers`;
 
   const read = async (slug: string): Promise<AnswerPage> => {
@@ -118,22 +149,24 @@ export function createAnswers({ client = pageClient, kept = local }: { client?: 
     }
   };
 
-  // write sends a write of id; after makes the question of what the server answered
+  // write sends a write to path, under the page's answers; after makes the page of what the server answered, and
+  // done its words, read out
   const write = async (
-    id: string,
+    path: string,
     init: RequestInit,
-    query: string,
-    done: string,
-    after: (q: Question, body: string) => Question,
+    failed: MessageKey,
+    after: (page: AnswerPage, body: string) => { page: AnswerPage; done: string },
   ): Promise<boolean> => {
     const { slug, page } = state.get();
     if (!page) return false;
     const asked = turn;
+    // A read under way when the write is sent may answer as of before it: it is dropped
+    looks++;
     let res: Response;
     try {
-      res = await client.api(`${base(slug)}/${encodeURIComponent(id)}${query}`, init);
+      res = await client.api(`${PAGES_API}/${encodeURIComponent(slug)}/${path}`, init);
     } catch (err) {
-      if (asked === turn) state.set({ ...state.get(), said: t('ui_answer_failed', messageOf(err)), error: true });
+      if (asked === turn) state.set({ ...state.get(), said: t(failed, messageOf(err)), error: true });
       return false;
     }
     if (asked !== turn) return false;
@@ -149,16 +182,53 @@ export function createAnswers({ client = pageClient, kept = local }: { client?: 
     }
     if (!res.ok) {
       const words = await res.text();
-      if (asked === turn) state.set({ ...state.get(), said: t('ui_answer_failed', words), error: true });
+      if (asked === turn) state.set({ ...state.get(), said: t(failed, words), error: true });
       return false;
     }
     const body = await res.text();
     const now = state.get();
     if (!now.page || asked !== turn) return false;
-    const questions = now.page.questions.map((q) => (q.id === id ? after(q, body) : q));
-    state.set({ ...now, page: { ...now.page, questions }, said: done, error: false });
+    looks++;
+    const { page: written, done } = after(now.page, body);
+    state.set({ ...now, page: written, said: done, error: false });
     return true;
   };
+  // look reads what the server alone tells of the answers: whether every question is answered, which the pane does not
+  // count, and whether they are confirmed and read by the agent. One overtaken by another read or a write, or of a
+  // version since, or that fails, leaves them as they were
+  const look = async () => {
+    const { slug, page } = state.get();
+    if (!page) return;
+    const asked = turn;
+    const mine = ++looks;
+    try {
+      const now = await read(slug);
+      const at = state.get();
+      if (asked === turn && mine === looks && at.page && now.version === at.page.version)
+        state.set({
+          ...at,
+          page: { ...at.page, answered: now.answered === true, confirmed: now.confirmed, read: now.read === true },
+        });
+    } catch {
+      // Said by the next read
+    }
+  };
+  // settled reads, after an answer written, what the server tells of the answers, not waited for
+  const settled = (written: boolean): boolean => {
+    if (written) void look();
+    return written;
+  };
+  // answerOf is the write of the answer to id: the confirming taken away, said in its place when there was one
+  const answerOf =
+    (id: string, answer: (body: string) => Answer | null, saved: string) => (page: AnswerPage, body: string) => ({
+      page: {
+        ...page,
+        confirmed: false,
+        read: false,
+        questions: page.questions.map((q) => (q.id === id ? { ...q, answer: answer(body) } : q)),
+      },
+      done: page.confirmed ? t('ui_answer_unconfirmed_said') : saved,
+    });
 
   return {
     state,
@@ -168,24 +238,50 @@ export function createAnswers({ client = pageClient, kept = local }: { client?: 
     },
     pick: async (id, picked, text) => {
       const version = state.get().page?.version ?? 0;
-      return write(
-        id,
-        {
-          method: 'PUT',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ picked, text, version }),
-        },
-        '',
-        t('ui_answer_saved'),
-        (q, body) => ({ ...q, answer: JSON.parse(body) as Answer }),
+      return settled(
+        await write(
+          `answers/${encodeURIComponent(id)}`,
+          {
+            method: 'PUT',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ picked, text, version }),
+          },
+          'ui_answer_failed',
+          answerOf(id, (body) => JSON.parse(body) as Answer, t('ui_answer_saved')),
+        ),
       );
     },
     clear: async (id) => {
       const version = state.get().page?.version ?? 0;
-      return write(id, { method: 'DELETE' }, `?version=${String(version)}`, t('ui_answer_cleared'), (q) => ({
-        ...q,
-        answer: null,
-      }));
+      return settled(
+        await write(
+          `answers/${encodeURIComponent(id)}?version=${String(version)}`,
+          { method: 'DELETE' },
+          'ui_answer_failed',
+          answerOf(id, () => null, t('ui_answer_cleared')),
+        ),
+      );
+    },
+    confirm: async () => {
+      const version = state.get().page?.version ?? 0;
+      return write(
+        'confirmed',
+        { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ version }) },
+        'ui_answer_confirm_failed',
+        (page) => ({ page: { ...page, confirmed: true, read: false }, done: t('ui_answer_confirmed_said') }),
+      );
+    },
+    watch: () => {
+      const poll = () => {
+        const { page, newer } = state.get();
+        if (!shown().hidden && page?.confirmed && !page.read && newer === null) void look();
+      };
+      shown().addEventListener('visibilitychange', poll);
+      const timer = setInterval(poll, pollMs);
+      return () => {
+        shown().removeEventListener('visibilitychange', poll);
+        clearInterval(timer);
+      };
     },
     reread: () => {
       const now = state.get();
@@ -201,6 +297,24 @@ export function createAnswers({ client = pageClient, kept = local }: { client?: 
 }
 
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+// askFirst writes an answer of answers, asked by ask first while the answers are confirmed and the agent read them: no,
+// and nothing is written
+// LIMIT: read as the pane read it, which sees the agent's read up to pollMs late (watch), and one confirmed since in
+// another tab not at all: an answer changed meanwhile is written unasked, and the pane shows it unconfirmed. Have the
+// server tell the pane, or refuse a write of a read not seen, if that comes to mislead someone
+export const askFirst = async (
+  answers: Pick<Answers, 'state'>,
+  ask: Pick<Ask<string>, 'ask'>,
+  write: () => Promise<boolean>,
+): Promise<boolean> => {
+  const { page, slug } = answers.state.get();
+  return page?.read === true && !(await ask.ask(slug)) ? false : write();
+};
+
+// unconfirmAsk is the question asked, of the page's slug, before an answer is written or taken away while the answers
+// are confirmed (UnconfirmDialog)
+export const unconfirmAsk = createAsk<string>();
 
 // answers is the frame's pane's; beside the strip's over the page beside the list
 export const answers = createAnswers();

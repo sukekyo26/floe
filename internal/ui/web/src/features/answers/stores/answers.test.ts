@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { testBoot } from '@/components/test-boot';
 import {
+  askFirst,
   answered,
   clampPane,
   createAnswers,
@@ -9,10 +10,13 @@ import {
   PANE_MIN,
   takeOpen,
   type AnswerPage,
+  type AnswersState,
   type Question,
 } from '@/features/answers/stores/answers';
 import type { Client } from '@/lib/api-client';
+import { createStore } from '@/lib/store';
 import type { Kept } from '@/lib/storage';
+import { testTab } from '@/stores/test-tab';
 
 const asked: Question = {
   id: 'q',
@@ -24,7 +28,7 @@ const asked: Question = {
   shown: { question: 'Q?', options: ['A', 'B'] },
   answer: null,
 };
-const page = (version: number): AnswerPage => ({ version, questions: [asked] });
+const page = (version: number): AnswerPage => ({ version, confirmed: false, questions: [asked] });
 
 // A server answering the reads in turn, the last again once all are given, and every write with write
 function server(reads: (() => Promise<Response>)[], write: (init: RequestInit) => Promise<Response>): Client {
@@ -130,6 +134,165 @@ describe(createAnswers, () => {
     expect(a.state.get().page?.questions[0]?.answer).toStrictEqual(kept1);
   });
 
+  it('confirms the answers of the version read, and an answer written or taken away since takes the confirming away', async () => {
+    expect.assertions(4);
+    testBoot();
+    const sent: string[] = [];
+    const kept1 = { picked: ['A'], text: '', at: 'now', version: 1, stale: false };
+    const none = () => Promise.resolve(new Response(null, { status: 204 }));
+    // The writes' answers in turn: confirm, pick, pick, confirm, clear
+    const answers = [none, json(kept1), json(kept1), none, none];
+    const a = createAnswers({
+      kept,
+      client: server([json(page(1))], (init) => {
+        sent.push(`${String(init.method)} ${init.body as string}`);
+        return (answers.shift() as () => Promise<Response>)();
+      }),
+    });
+    await a.load('s');
+    await a.confirm();
+    expect([sent, a.state.get().page?.confirmed, a.state.get().said]).toStrictEqual([
+      ['PUT {"version":1}'],
+      true,
+      'ui_answer_confirmed_said:undefined',
+    ]);
+    await a.pick('q', [0], '');
+    expect([a.state.get().page?.confirmed, a.state.get().said]).toStrictEqual([
+      false,
+      'ui_answer_unconfirmed_said:undefined',
+    ]);
+    await a.pick('q', [0], '');
+    expect(a.state.get().said).toBe('ui_answer_saved:undefined');
+    await a.confirm();
+    await a.clear('q');
+    expect([a.state.get().page?.confirmed, a.state.get().said]).toStrictEqual([
+      false,
+      'ui_answer_unconfirmed_said:undefined',
+    ]);
+  });
+
+  it('reads after a write what the server tells of the answers, not waited for, the last read alone taken', async () => {
+    expect.assertions(3);
+    testBoot();
+    const kept1 = { picked: ['A'], text: '', at: 'now', version: 1, stale: false };
+    // The reads after the two writes answer in the other order: the first one's, older, comes last
+    let first: (r: Response) => void = () => undefined;
+    const reads = [
+      json(page(1)),
+      () => new Promise<Response>((ok) => (first = ok)),
+      json({ ...page(1), answered: true }),
+    ];
+    const a = createAnswers({ kept, client: server(reads, json(kept1)) });
+    await a.load('s');
+    await expect(a.pick('q', [0], '')).resolves.toBe(true);
+    expect(a.state.get().page?.answered).toBeUndefined();
+    await a.pick('q', [1], '');
+    await vi.waitUntil(() => a.state.get().page?.answered === true);
+    first(new Response(JSON.stringify(page(1))));
+    await new Promise((next) => setTimeout(next, 0));
+    expect(a.state.get().page?.answered).toBe(true);
+  });
+
+  it('drops a read under way when a write is sent, though it answers first, and says the confirming taken away', async () => {
+    expect.assertions(1);
+    testBoot();
+    const kept1 = { picked: ['A'], text: '', at: 'now', version: 1, stale: false };
+    const confirmed = { ...page(1), confirmed: true, read: true, answered: true };
+    let answerRead: (r: Response) => void = () => undefined;
+    let answerWrite: (r: Response) => void = () => undefined;
+    const a = createAnswers({
+      kept,
+      shown: () => testTab().doc as unknown as Document,
+      pollMs: 1,
+      client: server(
+        [json(confirmed), () => new Promise<Response>((ok) => (answerRead = ok))],
+        () => new Promise<Response>((ok) => (answerWrite = ok)),
+      ),
+    });
+    await a.load('s');
+    a.state.set({ ...a.state.get(), page: { ...confirmed, read: false } });
+    const stop = a.watch();
+    await new Promise((next) => setTimeout(next, 10));
+    stop();
+    const written = a.pick('q', [0], '');
+    answerRead(new Response(JSON.stringify({ ...page(1), answered: true })));
+    await new Promise((next) => setTimeout(next, 0));
+    answerWrite(new Response(JSON.stringify(kept1)));
+    await written;
+    expect([a.state.get().page?.confirmed, a.state.get().said]).toStrictEqual([
+      false,
+      'ui_answer_unconfirmed_said:undefined',
+    ]);
+  });
+
+  it('takes nothing of a read of a version since', async () => {
+    expect.assertions(1);
+    testBoot();
+    const kept1 = { picked: ['A'], text: '', at: 'now', version: 1, stale: false };
+    const b = createAnswers({
+      kept,
+      client: server([json(page(1)), json({ ...page(2), answered: true })], json(kept1)),
+    });
+    await b.load('s');
+    await b.pick('q', [0], '');
+    await new Promise((next) => setTimeout(next, 0));
+    expect([b.state.get().page?.version, b.state.get().page?.answered]).toStrictEqual([1, undefined]);
+  });
+
+  it('reads the answers again while confirmed and not read, the tab shown and no newer version waiting, till stopped', async () => {
+    expect.assertions(5);
+    testBoot();
+    vi.useFakeTimers();
+    const tab = testTab();
+    let n = 0;
+    const counted = (p: AnswerPage) => () => {
+      n++;
+      return json(p)();
+    };
+    const confirmed = { ...page(1), confirmed: true };
+    const a = createAnswers({
+      kept,
+      shown: () => tab.doc as unknown as Document,
+      pollMs: 3000,
+      client: server(
+        [
+          json(page(1)),
+          counted(confirmed),
+          counted(confirmed),
+          counted(confirmed),
+          counted({ ...confirmed, read: true }),
+        ],
+        json('', 500),
+      ),
+    });
+    await a.load('s');
+    const stop = a.watch();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(n).toBe(0);
+    a.state.set({ ...a.state.get(), page: confirmed });
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(n).toBe(1);
+    tab.doc.hidden = true;
+    await vi.advanceTimersByTimeAsync(3000);
+    a.state.set({ ...a.state.get(), newer: page(2) });
+    tab.doc.hidden = false;
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(n).toBe(1);
+    a.state.set({ ...a.state.get(), newer: null });
+    tab.show();
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(3000);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect([n, a.state.get().page?.read]).toStrictEqual([4, true]);
+    await vi.advanceTimersByTimeAsync(3000);
+    stop();
+    a.state.set({ ...a.state.get(), page: confirmed });
+    await vi.advanceTimersByTimeAsync(6000);
+    tab.show();
+    expect(n).toBe(4);
+    vi.useRealTimers();
+  });
+
   it('reads the newer version once a write is refused as of an older one, shown once read again', async () => {
     expect.assertions(3);
     testBoot();
@@ -196,5 +359,42 @@ describe(createAnswers, () => {
     expect(a.up.get()).toBe(true);
     await a.load('t');
     expect(a.up.get()).toBe(false);
+  });
+});
+
+describe(askFirst, () => {
+  // asking is a write and a question that log what they were asked, the question answered yes
+  function asking(confirmed: boolean, read: boolean, yes: boolean) {
+    const log: string[] = [];
+    const state = createStore<AnswersState>({
+      slug: 's',
+      page: { version: 1, confirmed, read, questions: [] },
+      newer: null,
+      said: '',
+      error: false,
+    });
+    const ask = {
+      ask: (slug: string) => {
+        log.push(`asked of ${slug}`);
+        return Promise.resolve(yes);
+      },
+    };
+    const write = () => {
+      log.push('written');
+      return Promise.resolve(true);
+    };
+    return { log, run: () => askFirst({ state }, ask, write) };
+  }
+
+  it('asks before a write once the agent read the answers confirmed, and writes nothing for no', async () => {
+    expect.assertions(4);
+    const no = asking(true, true, false);
+    expect([await no.run(), no.log]).toStrictEqual([false, ['asked of s']]);
+    const yes = asking(true, true, true);
+    expect([await yes.run(), yes.log]).toStrictEqual([true, ['asked of s', 'written']]);
+    const unread = asking(true, false, false);
+    expect([await unread.run(), unread.log]).toStrictEqual([true, ['written']]);
+    const unconfirmed = asking(false, false, false);
+    expect([await unconfirmed.run(), unconfirmed.log]).toStrictEqual([true, ['written']]);
   });
 });

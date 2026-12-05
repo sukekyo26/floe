@@ -61,6 +61,8 @@ func TestWritesOfOthers(t *testing.T) {
 		{http.MethodDelete, "/api/pages/none", "", ""},
 		{http.MethodDelete, "/api/pages/none/read", "", ""},
 		{http.MethodDelete, "/api/pages/none/answers/x?version=1", "", ""},
+		{http.MethodPut, "/api/pages/none/confirmed", `{"version":1}`, jsonType},
+		{http.MethodPut, "/api/pages/none/confirmed/read", `{"version":1}`, jsonType},
 		{http.MethodDelete, "/api/tasks?taskProject=p&task=none", "", ""},
 		{http.MethodPost, "/api/stop", `{"pid":1}`, jsonType},
 		{http.MethodPatch, "/api/pages/d", "{", jsonType},

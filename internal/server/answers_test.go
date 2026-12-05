@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"floe/internal/server"
+	"floe/internal/store"
 )
 
 // A page's questions are those of its last publish, each with no answer yet; a page asking none, and a link, answer
@@ -23,18 +24,18 @@ func TestAnswersAPI(t *testing.T) {
 	asks := "lang: en\ntemplate: report\ntitle: T\nsections:\n  - parts:\n      - asks:\n" +
 		"          - {id: pick, question: 'Pick **one**', options: [a, b]}\n          - {question: no id}\n"
 	e.publish(t, "q", asks, nil)
-	const first = `{"version":1,"questions":[{"id":"pick","number":1,"question":"Pick **one**","options":["a","b"],"many":false,` +
+	const first = `{"version":1,"confirmed":false,"questions":[{"id":"pick","number":1,"question":"Pick **one**","options":["a","b"],"many":false,` +
 		`"recommend":"","shown":{"question":"Pick one","options":["a","b"]},"answer":null}]}`
 	if w := e.do(t, http.MethodGet, "/api/pages/q/answers", ""); w.Code != http.StatusOK || w.Body.String() != first {
 		t.Errorf("answers %d %s, want %s", w.Code, w.Body, first)
 	}
 	e.publish(t, "q", report, nil)
-	if w := e.do(t, http.MethodGet, "/api/pages/q/answers", ""); w.Body.String() != `{"version":2,"questions":[]}` {
+	if w := e.do(t, http.MethodGet, "/api/pages/q/answers", ""); w.Body.String() != `{"version":2,"confirmed":false,"questions":[]}` {
 		t.Errorf("answers after the questions went %s", w.Body)
 	}
 	writeFiles(t, filepath.Join(e.home, "proj"), map[string]string{"h.html": "<title>h</title>"})
 	want(t, e.write(t, http.MethodPost, "/api/pages", server.Link{Path: filepath.Join(e.home, "proj", "h.html")}), http.StatusCreated, `"slug":"h"`) //nolint:exhaustruct // the rest not given
-	if w := e.do(t, http.MethodGet, "/api/pages/h/answers", ""); w.Body.String() != `{"version":0,"questions":[]}` {
+	if w := e.do(t, http.MethodGet, "/api/pages/h/answers", ""); w.Body.String() != `{"version":0,"confirmed":false,"questions":[]}` {
 		t.Errorf("a link's answers %s", w.Body)
 	}
 	want(t, e.do(t, http.MethodGet, "/api/pages/none/answers", ""), http.StatusNotFound, "not found")
@@ -106,6 +107,65 @@ func TestAnswerWrites(t *testing.T) {
 	}
 }
 
+// The answers are confirmed on the page's last version alone, once every question left to answer has an answer to it
+// as it is, which the answers tell; a write to an answer takes the confirming away, and a version published since
+// reads it as none, as does the setting that has the user tell.
+func TestAnswersConfirmed(t *testing.T) {
+	t.Parallel()
+
+	e := newEnv(t)
+	e.publish(t, "q", asking, nil)
+	wait := func(on bool) {
+		t.Helper()
+		if _, err := store.New(e.root).SetSettings(store.SettingsEdit{WaitAnswers: &on}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	wait(true)
+	confirmed := func(what, want string) {
+		t.Helper()
+		if got := e.do(t, http.MethodGet, "/api/pages/q/answers", "").Body.String(); !strings.Contains(got, want) {
+			t.Errorf("%s: answers %s, want %s in it", what, got, want)
+		}
+	}
+	confirm := func(version string) *httptest.ResponseRecorder {
+		t.Helper()
+		return e.do(t, http.MethodPut, "/api/pages/q/confirmed", `{"version":`+version+`}`, "Origin", origin, "Content-Type", jsonType)
+	}
+	answer := func(version string, ids ...string) {
+		t.Helper()
+		for _, id := range ids {
+			body := map[string]string{"one": `{"picked":[0],"version":` + version + `}`, "ok": `{"picked":[],"version":` + version + `}`, "many": `{"picked":[1],"version":` + version + `}`}[id]
+			want(t, e.write(t, http.MethodPut, "/api/pages/q/answers/"+id, json.RawMessage(body)), http.StatusOK, "picked")
+		}
+	}
+	confirmed("none yet", `{"version":1,"confirmed":false,"waitAnswers":true,"questions":`)
+	want(t, confirm("2"), http.StatusConflict, "is at version 1 now, not 2")
+	want(t, e.do(t, http.MethodPut, "/api/pages/none/confirmed", `{"version":1}`, "Origin", origin, "Content-Type", jsonType), http.StatusNotFound, "")
+	answer("1", "one", "ok")
+	want(t, confirm("1"), http.StatusBadRequest, `question "many" has no answer to it as it is`)
+	confirmed("one left", `"confirmed":false,"waitAnswers":true,"questions":`)
+	answer("1", "many")
+	confirmed("every one answered", `"confirmed":false,"waitAnswers":true,"answered":true,`)
+	want(t, confirm("1"), http.StatusNoContent, "")
+	confirmed("confirmed, read by the pane alone", `"confirmed":true,"waitAnswers":true,"answered":true,`)
+	want(t, e.do(t, http.MethodPut, "/api/pages/q/confirmed/read", `{"version":1}`, "Origin", origin, "Content-Type", jsonType), http.StatusNoContent, "")
+	confirmed("read by the agent", `"confirmed":true,"read":true,"waitAnswers":true,"answered":true,`)
+	answer("1", "one")
+	confirmed("an answer since", `"confirmed":false`)
+	want(t, confirm("1"), http.StatusNoContent, "")
+	want(t, e.do(t, http.MethodDelete, "/api/pages/q/answers/one?version=1", "", "Origin", origin), http.StatusNoContent, "")
+	confirmed("an answer removed since", `"confirmed":false,"waitAnswers":true,"questions":`)
+	answer("1", "one")
+	want(t, confirm("1"), http.StatusNoContent, "")
+	e.publish(t, "q", strings.Replace(asking, "Pick one", "Pick one now", 1), nil)
+	confirmed("a version since, an answer stale", `{"version":2,"confirmed":false,"waitAnswers":true,"questions":`)
+	answer("2", "one")
+	want(t, confirm("2"), http.StatusNoContent, "")
+	wait(false)
+	confirmed("the user tells", `{"version":2,"confirmed":false,"answered":true,"questions":`)
+}
+
 // A publish keeps the answers, stale where their words changed. Those to a question the page no longer asks are shown
 // nowhere and take no write, and come back with its id; another page of the slug reads none of the last one's.
 func TestAnswersPublishedAgain(t *testing.T) {
@@ -173,6 +233,9 @@ func TestAnswersBroken(t *testing.T) {
 		{"words untrimmed", `{"page":"x","answers":{"one":{"picked":[],"text":" black",` + answer + `}}}`, "words with blanks before or after them"},
 		{"words too long", `{"page":"x","answers":{"one":{"picked":[],"text":"` + strings.Repeat("a", 2001) + `",` + answer + `}}}`, "words of more than 2000 characters"},
 		{"no time", `{"page":"x","answers":{"one":{"picked":["a"],"at":"now","version":1,"asked":{"question":"q","options":["a"],"many":false}}}}`, "not one like 2026-01-02T15:04:05Z"},
+		{"confirmed on no version", `{"page":"x","answers":{},"confirmed":{"version":0,"at":"2026-01-02T15:04:05Z"}}`, "confirmed has the version 0"},
+		{"confirmed at no time", `{"page":"x","answers":{},"confirmed":{"version":1,"at":""}}`, "confirmed has the version 1 and the time"},
+		{"read at no time", `{"page":"x","answers":{},"confirmed":{"version":1,"at":"2026-01-02T15:04:05Z","read":"soon"}}`, `confirmed has the read time \"soon\"`},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
