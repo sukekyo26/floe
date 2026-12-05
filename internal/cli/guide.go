@@ -78,8 +78,8 @@ func agentsNamed() string {
 }
 
 // guideCmd is floe guide: guide.md, without its Tasks section's Ask after publishing unless the task mode is on in the
-// management page's settings, and without Wait for answers unless Waiting for answers is Agents wait there. With no store to be
-// had (no HOME to put it under), both are off, so that an agent reads the guide anyway.
+// management page's settings, and without Wait for answers unless Waiting for answers is Agents wait there. With no
+// store to be had (no HOME to put it under), both are off, so that an agent reads the guide anyway.
 // LIMIT: an agent reads the guide as its session starts, and a setting changed since reaches its next session. The
 // settings say so; tell a session running if that comes to mislead someone.
 func (a *app) guideCmd() *cobra.Command {
