@@ -273,21 +273,20 @@
   [p] Two days of read-only
   [p] Who decides: The platform team
   [div] Q Keep the old host?
-  [div] Decided
-  [svg] 
+  [div] Answered
   [li] A month Decided
   [li] For good
   [div] Q Who writes the notice?
   [div] Q Which day?
-  [div] Decided
-  [svg] 
+  [div] Answered
   [p] Decision: Sunday
   [p] Recommended: A Saturday
   [div] Q Which way to copy?
+  [div] Answered
   [div] All at once Recommended
   [p] Two days of read-only.
   [li] Pro: One cut-over
-  [div] By space
+  [div] By space Decided
   [figcaption] sh
   [pre] sync --space docs
   [li] Con: A week of two hosts

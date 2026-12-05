@@ -20,7 +20,7 @@ const asked: Question = {
   question: 'Q?',
   options: ['A', 'B'],
   many: false,
-  recommended: [],
+  recommended: '',
   shown: { question: 'Q?', options: ['A', 'B'] },
   answer: null,
 };

@@ -24,7 +24,7 @@ func TestAnswersAPI(t *testing.T) {
 		"          - {id: pick, question: 'Pick **one**', options: [a, b]}\n          - {question: no id}\n"
 	e.publish(t, "q", asks, nil)
 	const first = `{"version":1,"questions":[{"id":"pick","number":1,"question":"Pick **one**","options":["a","b"],"many":false,` +
-		`"recommended":[],"shown":{"question":"Pick one","options":["a","b"]},"answer":null}]}`
+		`"recommended":"","shown":{"question":"Pick one","options":["a","b"]},"answer":null}]}`
 	if w := e.do(t, http.MethodGet, "/api/pages/q/answers", ""); w.Code != http.StatusOK || w.Body.String() != first {
 		t.Errorf("answers %d %s, want %s", w.Code, w.Body, first)
 	}
@@ -92,7 +92,7 @@ func TestAnswerWrites(t *testing.T) {
 	want(t, e.do(t, http.MethodDelete, "/api/pages/q/answers/one?version=2", "", "Origin", origin), http.StatusConflict, "")
 	want(t, e.do(t, http.MethodDelete, "/api/pages/q/answers/one?version=x", "", "Origin", origin), http.StatusBadRequest, "version must be")
 	want(t, e.do(t, http.MethodDelete, "/api/pages/q/answers/one?version=1", "", "Origin", origin), http.StatusNoContent, "")
-	if got := e.do(t, http.MethodGet, "/api/pages/q/answers", "").Body.String(); !strings.Contains(got, `"id":"one","number":1,"question":"Pick one","options":["a","b"],"many":false,"recommended":[],"shown":{"question":"Pick one","options":["a","b"]},"answer":null`) {
+	if got := e.do(t, http.MethodGet, "/api/pages/q/answers", "").Body.String(); !strings.Contains(got, `"id":"one","number":1,"question":"Pick one","options":["a","b"],"many":false,"recommended":"","shown":{"question":"Pick one","options":["a","b"]},"answer":null`) {
 		t.Errorf("answers after the removal %s", got)
 	}
 }

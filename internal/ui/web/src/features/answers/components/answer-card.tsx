@@ -80,7 +80,7 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
         </legend>
         {q.options.map((option, i) => {
           const shown = q.shown.options[i] ?? option;
-          const recommended = q.recommended.includes(option);
+          const recommended = q.recommended === option;
           return (
             <label key={option} className={`${row} border-line`}>
               {q.many ? (

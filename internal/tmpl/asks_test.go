@@ -11,8 +11,8 @@ import (
 )
 
 // The page's questions are the items of asks with an id, the part used in any section, numbered as the page numbers
-// them, from 1 in each part; each li of one is named ask:<id>. The options of cards are their titles, those with
-// recommend: true recommended; of text, the one written as recommend, none for a recommend that is no option.
+// them, from 1 in each part; each li of one is named ask:<id>. The options of cards are their titles; the one recommended
+// is the one written as recommend, none for a recommend that is no option.
 func TestDrawAsked(t *testing.T) {
 	t.Parallel()
 
@@ -21,9 +21,9 @@ func TestDrawAsked(t *testing.T) {
 		"      - asks:\n" +
 		"          - {id: copy, question: 'Copy in **one** go?', options: [One go, 'By `space`'], many: true, recommend: One go}\n" +
 		"          - {question: 'No id'}\n" +
-		"          - {id: look, question: Look?, cards: [{title: '**Tiles**', recommend: true, parts: [{code: {text: x}}]}, {title: Rows}, {title: List, recommend: true}]}\n" +
-		"          - {id: none, question: None?, cards: [{title: A}, {title: B}]}\n" +
-		"          - {id: one, question: One?, cards: [{title: A}, {title: B, recommend: true}]}\n" +
+		"          - {id: look, question: Look?, cards: [{title: '**Tiles**', parts: [{code: {text: x}}]}, {title: Rows}, {title: List}], recommend: '**Tiles**'}\n" +
+		"          - {id: none, question: None?, cards: [{title: A}, {title: B}], recommend: C}\n" +
+		"          - {id: one, question: One?, cards: [{title: A}, {title: B}], recommend: B, decided: A}\n" +
 		"  - parts:\n" +
 		"      - asks: [{id: day, question: Which day?, recommend: Monday, decided: Sunday}]\n"
 	var got []ask.Question
@@ -33,25 +33,25 @@ func TestDrawAsked(t *testing.T) {
 	}
 	want := []ask.Question{
 		{
-			ID: "copy", Number: 1, Question: "Copy in **one** go?", Options: []string{"One go", "By `space`"}, Many: true, Recommended: []string{"One go"},
+			ID: "copy", Number: 1, Question: "Copy in **one** go?", Options: []string{"One go", "By `space`"}, Many: true, Recommended: "One go",
 			Decided: "",
 			Shown:   ask.Shown{Question: "Copy in one go?", Options: []string{"One go", "By space"}},
 		},
 		{
 			ID: "look", Number: 3, Question: "Look?", Options: []string{"**Tiles**", "Rows", "List"}, Many: false,
-			Recommended: []string{"**Tiles**", "List"}, Decided: "",
+			Recommended: "**Tiles**", Decided: "",
 			Shown: ask.Shown{Question: "Look?", Options: []string{"Tiles", "Rows", "List"}},
 		},
 		{
-			ID: "none", Number: 4, Question: "None?", Options: []string{"A", "B"}, Many: false, Recommended: []string{},
+			ID: "none", Number: 4, Question: "None?", Options: []string{"A", "B"}, Many: false, Recommended: "",
 			Decided: "", Shown: ask.Shown{Question: "None?", Options: []string{"A", "B"}},
 		},
 		{
-			ID: "one", Number: 5, Question: "One?", Options: []string{"A", "B"}, Many: false, Recommended: []string{"B"},
-			Decided: "", Shown: ask.Shown{Question: "One?", Options: []string{"A", "B"}},
+			ID: "one", Number: 5, Question: "One?", Options: []string{"A", "B"}, Many: false, Recommended: "B",
+			Decided: "A", Shown: ask.Shown{Question: "One?", Options: []string{"A", "B"}},
 		},
 		{
-			ID: "day", Number: 1, Question: "Which day?", Options: []string{}, Many: false, Recommended: []string{},
+			ID: "day", Number: 1, Question: "Which day?", Options: []string{}, Many: false, Recommended: "",
 			Decided: "Sunday",
 			Shown:   ask.Shown{Question: "Which day?", Options: []string{}},
 		},
@@ -66,7 +66,8 @@ func TestDrawAsked(t *testing.T) {
 
 // An id written twice on a page is refused at the second, in another section too, and nothing is told asked; the
 // schema refuses a bad id, an option written twice and one card, and the part's checks many without options, options
-// with cards, recommend with cards and a card's title written twice, in a question without an id too.
+// with cards, a recommend or a decided on a card of a question and a card's title written twice, in a question
+// without an id too.
 func TestAskedRefused(t *testing.T) {
 	t.Parallel()
 
@@ -81,8 +82,9 @@ func TestAskedRefused(t *testing.T) {
 		{"  - parts: [{asks: [{question: x, cards: [{title: p}]}]}]\n", "r.yaml:5:35: minItems: got 1, want 2"},
 		{"  - parts: [{asks: [{question: x, options: [p, q], cards: [{title: p}, {title: q}]}]}]\n", "r.yaml:5:21: write options or cards, not both"},
 		{"  - parts: [{asks: [{question: x, many: true, cards: [{title: p}, {title: q}]}]}]\n", "r.yaml:5:21: write many only with options"},
-		{"  - parts: [{asks: [{question: x, recommend: p, cards: [{title: p}, {title: q}]}]}]\n", "r.yaml:5:21: mark the card to recommend with recommend: true on the card"},
-		{"  - parts: [{asks: [{question: x}, {question: y, cards: [{title: p}, {title: p, recommend: true}]}]}]\n", "r.yaml:5:36: give each card its own title"},
+		{"  - parts: [{asks: [{question: x, cards: [{title: p, recommend: true}, {title: q}]}]}]\n", "r.yaml:5:21: write the card recommended as recommend"},
+		{"  - parts: [{asks: [{question: x, cards: [{title: p}, {title: q, decided: true}]}]}]\n", "r.yaml:5:21: write the card recommended as recommend"},
+		{"  - parts: [{asks: [{question: x}, {question: y, cards: [{title: p}, {title: p}]}]}]\n", "r.yaml:5:36: give each card its own title"},
 	} {
 		asked := false
 		_, _, err := tmpl.Draw(floeKit(t), "r.yaml", []byte("template: report\nlang: en\ntitle: x\nsections:\n"+tt.data),
@@ -139,5 +141,92 @@ func TestAskPlaceholder(t *testing.T) {
 		if !strings.Contains(got, want) || strings.Count(got, "data-floe-ask-open=") != 1 || strings.Contains(got, "<button") {
 			t.Errorf("%s: placeholders of\n%s", lang, got)
 		}
+	}
+}
+
+// A question's recommend and decided mark the card of that title as options' recommend and decided do: the one
+// recommended its pill alone, the one decided ringed with its pill and the others quiet, the recommended keeping its
+// pill. A title none of the cards has is on a line, the cards as written; options outside a question are as written.
+// An option of a question recommended has its pill and no ring.
+func TestAskCardsMarked(t *testing.T) {
+	t.Parallel()
+
+	cards := "cards: [{title: A}, {title: B}, {title: C}]"
+	src := "template: report\nlang: en\ntitle: x\nsections:\n  - parts:\n      - asks:\n" +
+		"          - {id: before, question: q, " + cards + ", recommend: A}\n" +
+		"          - {id: after, question: q, " + cards + ", recommend: A, decided: B}\n" +
+		"          - {id: same, question: q, " + cards + ", recommend: A, decided: A}\n" +
+		"          - {id: none, question: q, " + cards + ", recommend: D}\n" +
+		"          - {id: words, question: q, options: [A, B], recommend: A}\n" +
+		"      - options: [{title: A, recommend: true}, {title: B, decided: true}]\n"
+	page, _, err := tmpl.Draw(floeKit(t), "r.yaml", []byte(src), tmpl.Options{})
+	if err != nil {
+		t.Fatal(told(err))
+	}
+	got := string(page)
+	of := func(id string) string {
+		_, rest, _ := strings.Cut(got, `id="ask:`+id+`"`)
+		q, _, _ := strings.Cut(rest, `id="ask:`)
+		return q
+	}
+	pill := func(tone, word string) string {
+		if tone == "" {
+			return `<span data-floe-part="cell">` + word + `</span>`
+		}
+		return `<span data-floe-part="cell" data-floe-tone="` + tone + `">` + word + `</span>`
+	}
+	card := func(class string) string {
+		return `<div class="card option` + class + `"`
+	}
+	for _, tt := range []struct {
+		id    string
+		want  []string
+		never []string
+	}{
+		{"before", []string{card(" recommend") + ` data-floe-look="panel"><div class="title">A ` + pill("accent", "Recommended"), card("") + ` data-floe-look="panel"><div class="title">B</div>`}, []string{"option decided", "option other", "Recommended:"}},
+		{"after", []string{card(" other recommend") + ` data-floe-look="panel"><div class="title">A ` + pill("accent", "Recommended"), card(" decided") + ` data-floe-tone="good" data-floe-look="panel"><div class="title">B ` + pill("good", "Decided"), card(" other") + ` data-floe-look="panel"><div class="title">C</div>`, "Answered"}, []string{"Decision:"}},
+		{"same", []string{"A " + pill("good", "Decided") + " " + pill("accent", "Recommended")}, nil},
+		{"none", []string{"Recommended:</b> D"}, []string{pill("accent", "Recommended"), "option recommend"}},
+		{"words", []string{`<li><span>A</span><span data-floe-tone="accent" data-floe-part="cell">Recommended</span></li>`}, []string{"marked"}},
+	} {
+		q := of(tt.id)
+		for _, w := range tt.want {
+			if !strings.Contains(q, w) {
+				t.Errorf("%s: no %s in\n%s", tt.id, w, q)
+			}
+		}
+		for _, n := range tt.never {
+			if strings.Contains(q, n) {
+				t.Errorf("%s: %s in\n%s", tt.id, n, q)
+			}
+		}
+	}
+	_, alone, _ := strings.Cut(of("words"), "</li>")
+	if !strings.Contains(alone, card(" decided")) || !strings.Contains(alone, card(" other recommend")) ||
+		!strings.Contains(alone, "A "+pill("accent", "Recommended")) {
+		t.Errorf("options alone, decided on one:\n%s", alone)
+	}
+}
+
+// A card marked is drawn again from what was drawn of it: a question and a diagram in its parts are there once.
+func TestAskCardsMarkedOnce(t *testing.T) {
+	t.Parallel()
+
+	src := "template: report\nlang: en\ntitle: x\nsections:\n  - parts:\n      - asks:\n" +
+		"          - id: outer\n            question: q\n            recommend: A\n            decided: A\n            cards:\n" +
+		"              - {title: A, parts: [{asks: [{id: inner, question: i}]}, {diagram: {width: 300, height: 100, title: p, parts: [{box: {x: 20, y: 20, w: 120, h: 50, rows: [pic]}}]}}]}\n" +
+		"              - {title: B}\n"
+	var got []string
+	page, _, err := tmpl.Draw(floeKit(t), "r.yaml", []byte(src), tmpl.Options{Asked: func(qs []ask.Question) {
+		for _, q := range qs {
+			got = append(got, q.ID)
+		}
+	}})
+	if err != nil {
+		t.Fatal(told(err))
+	}
+	if strings.Join(got, " ") != "outer inner" || strings.Count(string(page), `id="ask:inner"`) != 1 ||
+		strings.Count(string(page), `<div data-floe-part="diagram">`) != 1 || !strings.Contains(string(page), `class="card option decided`) {
+		t.Errorf("questions %v, want outer inner once, a diagram once and A decided:\n%s", got, page)
 	}
 }
