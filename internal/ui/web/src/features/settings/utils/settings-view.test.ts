@@ -35,7 +35,7 @@ describe(settingsView, () => {
       'ui_close',
     ]);
     expect(pick(settingsView('mode', false, read(), '', 'broken'))).toStrictEqual([
-      'ui_settings_mode',
+      'ui_task_mode',
       true,
       false,
       false,
