@@ -22,6 +22,9 @@ const (
 	exitOK    = 0
 	exitFail  = 1
 	exitUsage = 2
+	// floe answers --wait ended before every question was answered: past --timeout, or the settings stop agents waiting
+	exitNotYet     = 3
+	exitNotWaiting = 4
 )
 
 // Env is what floe takes from its process.
@@ -46,6 +49,20 @@ func (e usageError) Error() string {
 }
 
 func (e usageError) Unwrap() error {
+	return e.err
+}
+
+// exitError is a command's end with an exit code of its own, err told as any mistake is.
+type exitError struct {
+	code int
+	err  *usererr.Error
+}
+
+func (e exitError) Error() string {
+	return e.err.Error()
+}
+
+func (e exitError) Unwrap() error {
 	return e.err
 }
 
@@ -89,6 +106,9 @@ func Run(args []string, env Env) int {
 	_, _ = fmt.Fprintln(env.Stderr, r.Render(named)) //nolint:errcheck // nowhere left to report
 	if errors.As(err, new(usageError)) {
 		return exitUsage
+	}
+	if e, ok := errors.AsType[exitError](err); ok {
+		return e.code
 	}
 	return exitFail
 }

@@ -91,7 +91,7 @@ only when the task mode is on in the management page's settings, read from the s
 		RunE: func(_ *cobra.Command, _ []string) error {
 			set, err := a.settings()
 			if e, ok := errors.AsType[*usererr.Error](err); ok && e.Key == "store_no_dir" {
-				set, err = store.Settings{Theme: "", TaskMode: false}, nil
+				set, err = store.Settings{Theme: "", TaskMode: false, WaitAnswers: false}, nil
 			}
 			if err != nil {
 				return err
