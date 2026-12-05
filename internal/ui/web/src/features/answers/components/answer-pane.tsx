@@ -172,7 +172,9 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
         className={`fixed top-bar right-0 bottom-0 z-2 flex flex-col border-line bg-bg print:hidden ${over ? 'left-0' : 'border-l'}`}
         style={over ? undefined : { width }}
       >
-        <div className="flex flex-none items-center gap-2 px-4 pt-3">
+        {/* On the line of the tag line beside it: as that line, 4px over the close button's height, under the bar's
+            line, which lies over the pane's first pixel (top-bar) and above the tag line */}
+        <div className="mt-px flex flex-none items-center gap-2 px-4 pt-1">
           <h2
             id="answers-title"
             tabIndex={-1}
