@@ -37,7 +37,7 @@ func TestAnswers(t *testing.T) {
         "b"
       ],
       "many": true,
-      "recommended": "a",
+      "recommend": "a",
       "answer": null
     },
     {
@@ -46,7 +46,7 @@ func TestAnswers(t *testing.T) {
       "question": "Which day?",
       "options": [],
       "many": false,
-      "recommended": "",
+      "recommend": "",
       "decided": "Sunday",
       "answer": null
     }

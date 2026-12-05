@@ -14,14 +14,14 @@ import (
 // number of the options may be picked, the option recommended (recommend when it is one of the options, "" for none),
 // what was decided ("" for nothing yet), and the words the management page shows of it.
 type Question struct {
-	ID          string   `json:"id"`
-	Number      int      `json:"number"`
-	Question    string   `json:"question"`
-	Options     []string `json:"options"` // none for a question answered by OK
-	Many        bool     `json:"many"`
-	Recommended string   `json:"recommended"`
-	Decided     string   `json:"decided,omitzero"`
-	Shown       Shown    `json:"shown,omitzero"` // left out of floe answers
+	ID        string   `json:"id"`
+	Number    int      `json:"number"`
+	Question  string   `json:"question"`
+	Options   []string `json:"options"` // none for a question answered by OK
+	Many      bool     `json:"many"`
+	Recommend string   `json:"recommend"`
+	Decided   string   `json:"decided,omitzero"`
+	Shown     Shown    `json:"shown,omitzero"` // left out of floe answers
 }
 
 // Shown is a question's words as text, its Markdown's marks left out: what the management page shows, as text.
