@@ -17,8 +17,9 @@ func TestTechSpecDecidedAlone(t *testing.T) {
 		!strings.Contains(alone, "<strong>dead</strong>") {
 		t.Errorf("decided without decisions is not drawn in a section of its own, in the contents:\n%s", alone)
 	}
-	weighed := drawPage(t, k, base+"decisions:\n  - { question: q, options: [{ title: a, pick: Taken }] }\n", none)
-	if strings.Contains(weighed, `<h2 id="decided">`) || !strings.Contains(weighed, "<strong>dead</strong>") {
-		t.Errorf("decided with decisions is not drawn under them:\n%s", weighed)
+	weighed := drawPage(t, k, base+"decisions:\n  - { question: q, options: [{ title: a, decided: true }, { title: b }] }\n", none)
+	if strings.Contains(weighed, `<h2 id="decided">`) || !strings.Contains(weighed, "<strong>dead</strong>") ||
+		!strings.Contains(weighed, `<strong class="taken">a</strong>`) {
+		t.Errorf("decided with decisions is not drawn under them, or the option decided does not head the page:\n%s", weighed)
 	}
 }

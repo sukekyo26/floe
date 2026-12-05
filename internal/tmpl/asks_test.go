@@ -11,8 +11,8 @@ import (
 )
 
 // The page's questions are the items of asks with an id, the part used in any section, numbered as the page numbers
-// them, from 1 in each part; each li of one is named ask:<id>. The options of cards are their titles, those with a pick
-// recommended; of text, the one written as recommend, none for a recommend that is no option.
+// them, from 1 in each part; each li of one is named ask:<id>. The options of cards are their titles, those with
+// recommend: true recommended; of text, the one written as recommend, none for a recommend that is no option.
 func TestDrawAsked(t *testing.T) {
 	t.Parallel()
 
@@ -21,9 +21,9 @@ func TestDrawAsked(t *testing.T) {
 		"      - asks:\n" +
 		"          - {id: copy, question: 'Copy in **one** go?', options: [One go, 'By `space`'], many: true, recommend: One go}\n" +
 		"          - {question: 'No id'}\n" +
-		"          - {id: look, question: Look?, cards: [{title: '**Tiles**', pick: Pick, parts: [{code: {text: x}}]}, {title: Rows}, {title: List, pick: Pick}]}\n" +
+		"          - {id: look, question: Look?, cards: [{title: '**Tiles**', recommend: true, parts: [{code: {text: x}}]}, {title: Rows}, {title: List, recommend: true}]}\n" +
 		"          - {id: none, question: None?, cards: [{title: A}, {title: B}]}\n" +
-		"          - {id: one, question: One?, cards: [{title: A}, {title: B, pick: Pick}]}\n" +
+		"          - {id: one, question: One?, cards: [{title: A}, {title: B, recommend: true}]}\n" +
 		"  - parts:\n" +
 		"      - asks: [{id: day, question: Which day?, recommend: Monday, decided: Sunday}]\n"
 	var got []ask.Question
@@ -81,8 +81,8 @@ func TestAskedRefused(t *testing.T) {
 		{"  - parts: [{asks: [{question: x, cards: [{title: p}]}]}]\n", "r.yaml:5:35: minItems: got 1, want 2"},
 		{"  - parts: [{asks: [{question: x, options: [p, q], cards: [{title: p}, {title: q}]}]}]\n", "r.yaml:5:21: write options or cards, not both"},
 		{"  - parts: [{asks: [{question: x, many: true, cards: [{title: p}, {title: q}]}]}]\n", "r.yaml:5:21: write many only with options"},
-		{"  - parts: [{asks: [{question: x, recommend: p, cards: [{title: p}, {title: q}]}]}]\n", "r.yaml:5:21: mark the card to recommend with its pick"},
-		{"  - parts: [{asks: [{question: x}, {question: y, cards: [{title: p}, {title: p, pick: z}]}]}]\n", "r.yaml:5:36: give each card its own title"},
+		{"  - parts: [{asks: [{question: x, recommend: p, cards: [{title: p}, {title: q}]}]}]\n", "r.yaml:5:21: mark the card to recommend with recommend: true on the card"},
+		{"  - parts: [{asks: [{question: x}, {question: y, cards: [{title: p}, {title: p, recommend: true}]}]}]\n", "r.yaml:5:36: give each card its own title"},
 	} {
 		asked := false
 		_, _, err := tmpl.Draw(floeKit(t), "r.yaml", []byte("template: report\nlang: en\ntitle: x\nsections:\n"+tt.data),
