@@ -2,6 +2,7 @@ import type { KeyboardEventHandler, MouseEventHandler, ReactNode } from 'react';
 
 import { FolderMark, LinkMark } from '@/components/icons';
 import { RowCard } from '@/components/row-card';
+import { Checkbox } from '@/components/check';
 import { t } from '@/lib/t';
 import { fmt } from '@/lib/time';
 import type { Page } from '@/types/page';
@@ -90,18 +91,9 @@ export function PageRow({
         onSelect ? (
           <label
             data-testid="pick"
-            className="group/pick relative z-1 hidden h-[1.4em] cursor-pointer place-items-center [grid-area:lead] in-data-selecting:grid"
+            className="relative z-1 hidden h-[1.4em] cursor-pointer place-items-center [grid-area:lead] in-data-selecting:grid"
           >
-            <input
-              type="checkbox"
-              data-testid="sel"
-              checked={selected}
-              aria-label={t('ui_select_named', title)}
-              onChange={(e) => {
-                onSelect(e.currentTarget.checked);
-              }}
-              className="m-0 size-4 cursor-pointer appearance-none rounded-small border-[1.5px] border-box-line bg-panel transition-colors duration-120 group-hover/pick:border-ink checked:border-transparent checked:bg-ink checked:[background-image:var(--tick)] checked:[background-size:12px] checked:[background-position:center] checked:[background-repeat:no-repeat]"
-            />
+            <Checkbox testid="sel" checked={selected} label={t('ui_select_named', title)} onChange={onSelect} />
           </label>
         ) : null
       }

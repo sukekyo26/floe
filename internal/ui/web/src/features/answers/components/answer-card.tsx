@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 
 import { Button } from '@/components/button';
 import type { Question } from '@/features/answers/stores/answers';
+import { Checkbox, Radio } from '@/components/check';
 import { t } from '@/lib/t';
 import { LINK_LOOK } from '@/components/text-link';
 import { pressOnce } from '@/stores/press-once';
@@ -83,16 +84,14 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
           return (
             <label key={option} className={`${row} border-line`}>
               {q.many ? (
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={checked.includes(i)}
                   onChange={() => {
                     choose(i);
                   }}
                 />
               ) : (
-                <input
-                  type="radio"
+                <Radio
                   name={`ask-${q.id}`}
                   checked={checked.includes(i)}
                   onChange={() => {
