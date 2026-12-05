@@ -7,7 +7,7 @@
   "items": {
     "type": "object",
     "properties": {
-      "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$", "description": "Lets the reader answer it on floe's management page, beside the page, as floe answers reads: a name of lower case letters, digits and -, other than any other id of the page" },
+      "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$", "description": "Lets the reader answer it on floe's management page, beside the page, as floe answers reads: a name of lower case letters, digits and -, other than any other id of the page. Read floe answers guide before publishing a page with one" },
       "question": { "type": "string", "minLength": 1, "description": "A line of Markdown" },
       "options": { "type": "array", "minItems": 2, "uniqueItems": true, "items": { "type": "string", "minLength": 1, "description": "A line of Markdown" } },
       "recommend": { "type": "string", "minLength": 1, "description": "The option recommended, or the title of the card, which gets a pill when written the same, else is on a line of its own; a line of Markdown" },
