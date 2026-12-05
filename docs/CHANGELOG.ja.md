@@ -7,6 +7,8 @@ floe の主要な変更を記録します。フォーマットは
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-05
+
 ### 追加
 
 - 追加：部品 `options` の案に `decided: true` を書けるようにした。決めた案に緑の枠と「決定」の札が付き、ほかの案は薄い字になる（勧めの案の札は残る）。
@@ -296,7 +298,8 @@ floe の主要な変更を記録します。フォーマットは
 - 追加：ページの CSP とサンドボックス。ページの script を floe のものだけにする。
 - 追加：`floe licenses`。floe と、floe に入っているもののライセンスを出す。
 
-[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.6.2...HEAD
+[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/sukekyo26/floe/compare/v0.6.2...v0.7.0
 [0.6.2]: https://github.com/sukekyo26/floe/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/sukekyo26/floe/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/sukekyo26/floe/compare/v0.5.0...v0.6.0
