@@ -1059,7 +1059,6 @@ var messagesEN = map[string]string{
 	"ui_answer_send":               "Send",
 	"ui_answer_ok":                 "OK",
 	"ui_answer_other":              "Other",
-	"ui_answer_other_ok":           "Other than OK",
 	"ui_answer_text_over":          "%d characters: write %d at most",
 	"ui_answer_width":              "Width of the answer pane",
 	"ui_answer_done":               "Answered",

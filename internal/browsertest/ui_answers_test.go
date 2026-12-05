@@ -241,18 +241,17 @@ func TestUIAnswers(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	if got := s.answers(t); got != "layout=Two screens=Wide+Narrow colors=- day=-" {
 		t.Errorf("answered %s", got)
 	}
-	b.pressIn("answer-colors", "OK")
-	b.until("the OK", "document.querySelector('#answer-colors').dataset.answered === 'true'")
-	b.untilFocus("OK", "answer-colors")
-	okDisabled := "[...document.querySelectorAll('#answer-colors button')].find((e) => e.textContent === 'OK')?.disabled"
-	if got := b.eval("String(" + okDisabled + ")"); got != "true" {
-		t.Errorf("OK once answered is disabled: %s, want true", got)
+	okSend := "[...document.querySelectorAll('#answer-colors button')].find((e) => e.textContent === 'Send')?.disabled"
+	if got := b.eval("String(" + okSend + ")"); got != "true" {
+		t.Errorf("Send of a question of OK before OK is picked is disabled: %s, want true", got)
 	}
+	press("#answer-colors label:nth-of-type(1)")
+	submit("colors")
 	b.pressIn("answer-colors", "Clear")
 	b.until("the OK cleared", "document.querySelector('#answer-colors').dataset.answered === 'false'")
 	b.untilFocus("Clear", "answer-colors")
-	if got := b.eval("String(" + okDisabled + ")"); got != "false" {
-		t.Errorf("OK once cleared is disabled: %s, want false", got)
+	if got := b.eval("String(" + okSend + ")"); got != "true" {
+		t.Errorf("Send once cleared is disabled: %s, want true, OK not picked", got)
 	}
 	if got := b.eval("document.getElementById('answers-said').getBoundingClientRect().width"); got != "1" {
 		t.Errorf("the words of a write are %s pixels wide, want read out alone", got)

@@ -9,7 +9,7 @@ import (
 // TestUIAnswersOther answers by Other, with real keys and presses. The keyboard passes Other's box on to Send, the
 // option picked kept; typing chooses Other in place of it, sent trimmed and in the box once read again. Picking an
 // option again leaves the words unsent, and Clear takes back what was not sent too. A press on Other of many goes on
-// to its box; a question of OK asks Send once words are written in place of OK, and OK again once they are gone.
+// to its box; a question of OK is answered by Other's words in place of OK, and by its option OK, the words left.
 func TestUIAnswersOther(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := answersSite(t)
 	b := s.b
@@ -59,8 +59,9 @@ func TestUIAnswersOther(t *testing.T) { //nolint:paralleltest // the browser tes
 	if got := s.answers(t); got != "layout=- screens=- colors=(Wait) day=-" {
 		t.Errorf("answered in place of OK %s", got)
 	}
-	b.fill("#answer-colors-text", "")
-	b.pressIn("answer-colors", "OK")
+	pressBox("#answer-colors label:nth-of-type(1) input")
+	b.until("the words left unsent", "document.querySelector('#answer-colors').dataset.changed === 'true'")
+	b.pressIn("answer-colors", "Send")
 	b.until("OK kept", "document.querySelector('#answer-colors').dataset.changed === undefined")
 	if got := s.answers(t); got != "layout=- screens=- colors= day=-" {
 		t.Errorf("answered by OK %s", got)

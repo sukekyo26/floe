@@ -22,7 +22,6 @@ export type MessageKey =
   | 'ui_answer_newer'
   | 'ui_answer_ok'
   | 'ui_answer_other'
-  | 'ui_answer_other_ok'
   | 'ui_answer_read_failed'
   | 'ui_answer_recommended'
   | 'ui_answer_reread'

@@ -1047,7 +1047,6 @@ var messagesJA = map[string]string{
 	"ui_answer_send":               "送信",
 	"ui_answer_ok":                 "OK",
 	"ui_answer_other":              "その他",
-	"ui_answer_other_ok":           "OK 以外",
 	"ui_answer_text_over":          "%d 字あります。%d 字までにしてください",
 	"ui_answer_width":              "答えの欄の幅",
 	"ui_answer_done":               "回答済",

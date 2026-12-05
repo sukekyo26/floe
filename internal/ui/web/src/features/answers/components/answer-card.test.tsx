@@ -2,7 +2,7 @@ import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { testBoot } from '@/components/test-boot';
-import { AnswerCard } from '@/features/answers/components/answer-card';
+import { AnswerCard, draft, TEXT_MAX } from '@/features/answers/components/answer-card';
 import type { Question } from '@/features/answers/stores/answers';
 
 const question = (change: Partial<Question> = {}): Question => ({
@@ -60,15 +60,19 @@ describe(AnswerCard, () => {
     expect(html).toMatch(/<textarea[^>]*>Black<\/textarea>[^]*<button[^>]*disabled=""[^>]*>ui_answer_send:/);
   });
 
-  it('asks a question of OK by OK, or by Send once words are written in place of it', () => {
+  it('asks a question of OK by the options OK and Other, neither picked at first, sent by Send', () => {
     expect.assertions(4);
     const ok = question({ options: [], shown: { question: 'Fine?', options: [] } });
     const fresh = card(ok);
-    expect(fresh).not.toContain('type="radio"');
-    expect(fresh).toMatch(/id="answer-layout-other"[^>]*>ui_answer_other_ok:[^<]*<!-- --> <small[^>]*>ui_optional/);
-    expect(fresh).toMatch(/<button[^>]*>ui_answer_ok:/);
+    expect(fresh).toMatch(
+      /type="radio"[^>]*\/><span[^>]*>ui_answer_ok:[^]*type="radio"[^>]*\/><span id="answer-layout-other">/,
+    );
+    expect(fresh).not.toContain('checked=""');
+    expect(card({ ...ok, answer: { picked: [], text: '', at: '', version: 1, stale: false } })).toMatch(
+      /type="radio"[^>]*checked=""[^>]*\/><span[^>]*>ui_answer_ok:/,
+    );
     expect(card({ ...ok, answer: { picked: [], text: 'Wait', at: '', version: 1, stale: false } })).toMatch(
-      /<textarea[^>]*>Wait<\/textarea>[^]*<button[^>]*disabled=""[^>]*>ui_answer_send:/,
+      /type="radio"[^>]*checked=""[^>]*\/><span id="answer-layout-other">[^]*>Wait<\/textarea>/,
     );
   });
 
@@ -93,5 +97,49 @@ describe(AnswerCard, () => {
   it('marks the options recommended', () => {
     expect.assertions(1);
     expect(card(question({ recommended: ['Two'] })).match(/ui_answer_recommended/g)).toHaveLength(1);
+  });
+});
+
+describe(draft, () => {
+  const none = { checks: null, words: null, other: null };
+
+  it('counts the words as the server does, by code points, and holds Send past the most', () => {
+    expect.assertions(4);
+    const at = (n: number) => draft(question(), { ...none, words: '😀'.repeat(n), other: true });
+    expect([at(TEXT_MAX).over, at(TEXT_MAX).changed]).toStrictEqual([false, true]);
+    expect([at(TEXT_MAX + 1).count, at(TEXT_MAX + 1).over, at(TEXT_MAX + 1).changed]).toStrictEqual([
+      TEXT_MAX + 1,
+      true,
+      false,
+    ]);
+    const shown = card(
+      question({ answer: { picked: [], text: '😀'.repeat(TEXT_MAX), at: '', version: 1, stale: false } }),
+    );
+    expect(shown).not.toContain('ui_answer_text_over');
+    expect(shown).toMatch(/<p id="answer-layout-over" aria-live="polite"[^>]*><\/p>/);
+  });
+
+  it('sends nothing for Other chosen with blanks alone, and the words trimmed', () => {
+    expect.assertions(2);
+    expect(draft(question(), { ...none, words: ' \n\t', other: true }).changed).toBe(false);
+    expect(draft(question(), { ...none, words: '  Black\n', other: true })).toMatchObject({
+      text: 'Black',
+      changed: true,
+    });
+  });
+
+  it('sends the checks and the words together with many, and none picked for a question of OK', () => {
+    expect.assertions(2);
+    expect(draft(question({ many: true }), { checks: [0, 1], words: 'Corners', other: true })).toMatchObject({
+      picked: [0, 1],
+      text: 'Corners',
+      changed: true,
+    });
+    const ok = question({ options: [], shown: { question: 'Fine?', options: [] } });
+    expect(draft(ok, { checks: [0], words: 'Wait', other: false })).toMatchObject({
+      picked: [],
+      text: '',
+      changed: true,
+    });
   });
 });

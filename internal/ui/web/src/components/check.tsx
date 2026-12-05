@@ -20,6 +20,8 @@ interface CheckboxProps {
 
 // pointerChecked calls then on a press of the pointer, on the box or its label, that leaves the box checked: not on
 // the keys' (arrows and Space click with a detail of 0)
+// LIMIT: the detail of a press on the label is checked in Chrome alone; where another browser or a screen reader gives
+// 0, the focus stays on the box, nothing lost. Look again if a reader says the box does not take the focus
 const pointerChecked = (then: (() => void) | undefined) => (e: MouseEvent<HTMLInputElement>) => {
   if (then && e.detail > 0 && e.currentTarget.checked) then();
 };

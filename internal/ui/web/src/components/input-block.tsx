@@ -1,15 +1,17 @@
 import type { ReactNode } from 'react';
 
+import { Said } from '@/components/said';
 import { t } from '@/lib/t';
 
+// The shape of a box to write in; its words' size is of each kind, one class of it (two would win by Tailwind's order)
 const BOX =
-  'w-full min-w-0 rounded-small border border-line bg-panel px-3 text-body font-normal text-fg shadow-sm placeholder:text-faint';
+  'w-full min-w-0 rounded-small border border-line bg-panel px-3 font-normal text-fg shadow-sm placeholder:text-faint';
 
 // The class of a control's own box: an input or a select
-export const TEXT = `h-9 ${BOX}`;
+export const TEXT = `h-9 text-body ${BOX}`;
 
-// The class of a textarea's box, as high as its rows
-export const AREA = `${BOX} resize-y py-1.5`;
+// The class of a textarea's box, as high as its rows, in the small words of the rows it stands among
+export const AREA = `resize-y py-1.5 text-small ${BOX}`;
 
 const HINT = 'font-normal text-faint';
 
@@ -73,11 +75,7 @@ export function InputBlock({ id, label, optional, hint, said, note, group, hidde
         </label>
       )}
       {children({ id, labelledBy: `${id}-head`, describedBy })}
-      {said === undefined ? null : (
-        <p id={`${id}-said`} aria-live="polite" className="m-0 font-normal text-danger empty:hidden">
-          {said}
-        </p>
-      )}
+      {said === undefined ? null : <Said id={`${id}-said`} said={said} />}
       {note === undefined ? null : (
         <p id={`${id}-note`} aria-live="polite" className="m-0 font-normal wrap-anywhere text-faint empty:sr-only">
           {note}
