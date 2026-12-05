@@ -404,7 +404,7 @@ var dialogHoldWant = []string{
 	"page theme, held: true none 0 / sent 1",
 	"page theme, answered: false closerequest 8 / list More for T plan-a / sent 1",
 	"mode, held: true none 0 / sent 1",
-	"mode, answered: true closerequest 20 / settings BUTTON Task mode: OnAgents work with the task list, putting pages on tasks. / sent 1",
+	"mode, answered: true closerequest 20 / settings BUTTON Put pages on tasks: OnAgents work with the task list, putting pages on tasks. / sent 1",
 	"edit, read, held: true none 0 / sent 1",
 	"set, read, held: true none 0 / sent 1",
 	"add page, read, held: true none 0 / sent 1",

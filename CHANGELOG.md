@@ -15,12 +15,13 @@ entry that breaks says **BREAKING**.
 
 ### Changed
 
+- Change the management page's settings to list their items under three headings, Theme, Pages and Tasks, and rename the task mode to Put pages on tasks, which says what it does; `settings.json` keeps `taskMode`.
 - **BREAKING**: Change the part `options` to mark an option with `recommend: true` (the pill Recommended) or `decided: true` (the pill Decided), in the page's language, and refuse `pick` (`additional properties 'pick' not allowed`): write `recommend: true` for an option recommended, `decided: true` for the one taken, and who recommended or decided it in its `text` or `pros`. The template `tech-spec` heads the page with the option `decided: true` of each decision; its `computed.yaml` names the titles `taken`, not `picks`, and its class `pick` is `taken`.
 - **BREAKING**: Change the part `options` to show the option recommended by its pill alone, without its ground (`--accent-soft`) or a theme's mark of it (`app`'s and `pebble`'s number, `washi`'s vermilion stroke, number and pill). A theme of your own that styles `.option.pick` styles nothing now. In `default`, the ground and the pill of the same colour told the option apart poorly.
 - **BREAKING**: Change the part `asks` to mark the option recommended by its pill alone, without the ring, which only the option decided has now, and a question decided by a pill Answered at its top right in place of the round check: a theme of your own that styles the part's `.check` styles nothing now.
 - **BREAKING**: Change the part `asks` to refuse a question whose `options` holds the same option twice (`items at 0 and 1 are equal`): write each option once.
 - Change `floe part list` to show the keys of a part whose schema requires a key beside another (`dependentRequired`), as it shows those of one with `required`: the built-in `stats` among them, and a part of your own. They were shown as `-`.
-- Change the check box of the task mode in the management page's settings to the look of the list's check boxes: 16px, ink with a white tick once checked, in place of the browser's blue one of 18px.
+- Change the check box of Put pages on tasks (the task mode) in the management page's settings to the look of the list's check boxes: 16px, ink with a white tick once checked, in place of the browser's blue one of 18px.
 - Change the example requests to an agent in the management page's help (adding icons, making a template of your own, making a page) and in its empty page list to say floe, so the words said to an agent as they are tell it what they are about.
 
 ## [0.6.2] - 2026-12-04

@@ -98,9 +98,14 @@ describe(HelpDialog, () => {
     );
   });
 
-  it('tells the task mode among the settings, not on the task list, and what a task’s URLs are for', () => {
-    expect.assertions(4);
+  it('tells the settings in the order of their list, not on the task list, and what a task’s URLs are for', () => {
+    expect.assertions(5);
     const settings = draw('settings');
+    expect([...settings.matchAll(/<dt>([^<:]*)/g)].map((m) => m[1])).toStrictEqual([
+      'ui_settings_theme',
+      'ui_wait_answers',
+      'ui_task_mode',
+    ]);
     expect(settings).toMatch(/ui_task_mode:.*ui_task_mode_about.*ui_task_mode_more/s);
     expect(settings).toMatch(/ui_settings_theme:.*ui_settings_theme_about.*ui_help_theme_text/s);
     const tasks = draw('tasks', 'taskList');
