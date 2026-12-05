@@ -129,9 +129,10 @@ func TestLinksOfAShape(t *testing.T) {
 
 // TestMistakesInNoteBox keeps a mistake said in components/note-box.tsx, the mistake's box with its mark: a red ground,
 // red words or a role="alert" written elsewhere is one said another way. The others: an input block's refusal under
-// it, red words alone (a box there would say it twice over a field's own checks), and what is no mistake: a dangerous
-// action's red (a button, an icon button armed to delete), the server's unreached mark, and the settings' theme gone, a
-// word in the line of the theme now.
+// it, and the answer pane's under the box of Other, a box of its own named by its radio; red words alone (a box there
+// would say it twice over a field's own checks), and what is no mistake: a dangerous action's red (a button, an icon
+// button armed to delete), the server's unreached mark, and the settings' theme gone, a word in the line of the theme
+// now.
 // LIMIT: the texts alone are looked for, by file: red words of a mistake added to a file listed here pass, and so does a
 // colour's variable written as it is (bg-[var(--color-danger-soft)]). Read the classes' tree if one comes to be written.
 func TestMistakesInNoteBox(t *testing.T) {
@@ -145,7 +146,8 @@ func TestMistakesInNoteBox(t *testing.T) {
 		{"bg-danger-soft", []string{"components/icon-button.tsx", "components/note-box.tsx"}},
 		{"text-danger", []string{
 			"components/button.tsx", "components/icon-button.tsx", "components/input-block.tsx", "components/note-box.tsx",
-			"components/server-state.tsx", "components/toasts.tsx", "features/settings/components/settings-dialog.tsx",
+			"components/server-state.tsx", "components/toasts.tsx", "features/answers/components/answer-card.tsx",
+			"features/settings/components/settings-dialog.tsx",
 		}},
 		{`role="alert"`, nil},
 		{"'alert'", []string{"components/note-box.tsx"}},
