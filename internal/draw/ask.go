@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 	"strconv"
+	"strings"
 
 	"golang.org/x/net/html"
 
@@ -32,7 +33,7 @@ type asked struct {
 }
 
 // noteAsks keeps the questions of it, a value of the part asks as written, which its schema checked: each item with
-// an id, numbered as the part numbers it, from 1 in each.
+// an id, numbered once the page is drawn (numberAsks).
 func (s *items) noteAsks(it schema.Item) {
 	list, ok := it.Value.([]any)
 	if !ok {
@@ -44,7 +45,7 @@ func (s *items) noteAsks(it schema.Item) {
 			continue
 		}
 		q := ask.Question{
-			ID: text(item["id"]), Number: i + 1, Question: text(item["question"]), Options: []string{},
+			ID: text(item["id"]), Number: 0, Question: text(item["question"]), Options: []string{},
 			Many: item["many"] == true, Recommend: "", Decided: text(item["decided"]),
 			Shown: ask.Shown{Question: kit.PlainLine(text(item["question"])), Options: []string{}},
 		}
@@ -102,32 +103,71 @@ func (s *items) questions(d *doc.Data, found *usererr.List) []ask.Question {
 	return qs
 }
 
-// inPageOrder sorts qs, the page's questions in the order written, in the order the page drawn as tree shows them,
-// by the li the part asks names each by: as the reader reads them, which the template's order of its keys decides. A
-// question the template does not draw goes last, in the order written.
-// LIMIT: an item of format html that writes id="ask:<id>" before the question's li puts the question there. Name the
-// questions with a mark of floe's own if that comes to mislead a page.
-func inPageOrder(tree *html.Node, qs []ask.Question) {
-	at := map[string]int{}
-	for n := range tree.Descendants() {
-		if n.Type != html.ElementNode {
-			continue
+// askNumber is the mark part asks puts on the element its question's number is written after.
+const askNumber = "data-floe-ask-no"
+
+// numberAsks numbers the questions of the page drawn as tree, from 1 through the page in the order it shows them, and
+// sorts qs, the page's questions in the order written, in that order: each element marked askNumber, whether its
+// question has an id or not, takes the next number after its words, and the mark is taken away. A question is
+// numbered by the mark within its li, which the part asks names ask:<id>. A question the template does not draw goes
+// last, in the order written, numbered on.
+// LIMIT: an item of format html, or a template's or a part's own HTML, that writes id="ask:<id>" or the mark puts a
+// question or a number there, and the numbers after it move on (HTML in Markdown is escaped, and writes neither). Name
+// them with a mark the writer cannot reach if that comes to mislead.
+func numberAsks(tree *html.Node, qs []ask.Question) {
+	number := map[string]int{}
+	n := 0
+	var marked []*html.Node
+	for e := range tree.Descendants() {
+		if e.Type == html.ElementNode && slices.ContainsFunc(e.Attr, isAskNumber) {
+			marked = append(marked, e)
 		}
-		for _, a := range n.Attr {
-			if a.Namespace == "" && a.Key == "id" && len(a.Val) > len(askID) && a.Val[:len(askID)] == askID {
-				if _, ok := at[a.Val[len(askID):]]; !ok {
-					at[a.Val[len(askID):]] = len(at)
-				}
+	}
+	for _, e := range marked {
+		n++
+		e.Attr = slices.DeleteFunc(e.Attr, isAskNumber)
+		e.AppendChild(&html.Node{Type: html.TextNode, Data: strconv.Itoa(n)})
+		if id, ok := askOf(e); ok {
+			if _, seen := number[id]; !seen {
+				number[id] = n
 			}
 		}
 	}
 	place := func(q ask.Question) int {
-		if i, ok := at[q.ID]; ok {
+		if i, ok := number[q.ID]; ok {
 			return i
 		}
-		return len(at)
+		return n + 1
 	}
 	slices.SortStableFunc(qs, func(a, b ask.Question) int { return cmp.Compare(place(a), place(b)) })
+	for i := range qs {
+		if got, ok := number[qs[i].ID]; ok {
+			qs[i].Number = got
+		} else {
+			n++
+			qs[i].Number = n
+		}
+	}
+}
+
+// isAskNumber is whether a is the mark askNumber.
+func isAskNumber(a html.Attribute) bool {
+	return a.Namespace == "" && a.Key == askNumber
+}
+
+// askOf is the id of the question whose li, named ask:<id>, holds e; false for none.
+func askOf(e *html.Node) (string, bool) {
+	for up := e.Parent; up != nil; up = up.Parent {
+		if up.Type != html.ElementNode {
+			continue
+		}
+		for _, a := range up.Attr {
+			if a.Namespace == "" && a.Key == "id" && strings.HasPrefix(a.Val, askID) && len(a.Val) > len(askID) {
+				return a.Val[len(askID):], true
+			}
+		}
+	}
+	return "", false
 }
 
 // noteParts keeps what asks and options tell of it, an item of a part, and returns ready, with the cards of a part asks

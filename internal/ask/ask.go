@@ -9,7 +9,7 @@ import (
 	"unicode/utf8"
 )
 
-// Question is a question of a page: its id, its number as the page shows it (Q1, from 1 in each part asks), its
+// Question is a question of a page: its id, its number as the page shows it (Q1, from 1 through the page, a question without an id counted), its
 // question and options as the data file writes them (Markdown, a card's title for a question of cards), whether any
 // number of the options may be picked, the option recommended (recommend when it is one of the options, "" for none),
 // what was decided ("" for nothing yet), and the words the management page shows of it.
