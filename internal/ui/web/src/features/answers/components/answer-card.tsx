@@ -99,16 +99,18 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
   const toBox = () => {
     box.current?.focus();
   };
-  const legend = `ask-${q.id}-q`;
+  // A part's id puts _ after the question's id, which holds none, so that question x's x_stale is no other question's
+  const part = (name: string) => `answer-${q.id}_${name}`;
+  const legend = part('question');
   const stale = q.answer?.stale ? q.answer : null;
   const area = (
     <>
       <textarea
         ref={box}
-        id={`answer-${q.id}-text`}
-        aria-labelledby={`answer-${q.id}-other`}
+        id={part('text')}
+        aria-labelledby={part('other')}
         aria-invalid={over ? true : undefined}
-        aria-describedby={`answer-${q.id}-over`}
+        aria-describedby={part('over')}
         rows={2}
         value={written}
         onChange={(e) => {
@@ -117,7 +119,7 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
         }}
         className={`${AREA} ${!chosen && written !== '' ? 'opacity-50' : ''}`}
       />
-      <Said id={`answer-${q.id}-over`} said={over ? t('ui_answer_text_over', count, TEXT_MAX) : ''} />
+      <Said id={part('over')} said={over ? t('ui_answer_text_over', count, TEXT_MAX) : ''} />
     </>
   );
   return (
@@ -129,13 +131,13 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
       data-changed={changed ? 'true' : undefined}
       data-stale={stale ? 'true' : undefined}
       aria-labelledby={legend}
-      aria-describedby={stale ? `answer-${q.id}-stale` : undefined}
+      aria-describedby={stale ? part('stale') : undefined}
       tabIndex={-1}
       className="scroll-mt-2 rounded-menu border border-line bg-panel p-3 transition-[border-color,box-shadow] duration-300 focus-visible:outline-2 focus-visible:outline-new data-lit:border-new data-lit:ring-2 data-lit:ring-new"
     >
       <fieldset
         disabled={held}
-        aria-describedby={stale ? `answer-${q.id}-stale` : undefined}
+        aria-describedby={stale ? part('stale') : undefined}
         className="m-0 grid min-w-0 gap-2 border-0 p-0"
       >
         {/* The legend holds the pill of the answer, so that whether the question is answered is read with it; the note of
@@ -152,7 +154,7 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
           ) : null}
         </legend>
         {stale ? (
-          <NoteBox id={`answer-${q.id}-stale`} testid="stale-note" tone="warning" unmarked quote={stale.text}>
+          <NoteBox id={part('stale')} testid="stale-note" tone="warning" unmarked quote={stale.text}>
             {stale.text === ''
               ? stale.picked.length === 0
                 ? t('ui_answer_stale_ok', stale.version)
@@ -207,7 +209,7 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
             ) : (
               <Radio name={`ask-${q.id}`} checked={chosen} onChange={choseOther} onPointerChecked={toBox} />
             )}
-            <span id={`answer-${q.id}-other`}>{t('ui_answer_other')}</span>
+            <span id={part('other')}>{t('ui_answer_other')}</span>
           </label>
           {area}
         </div>
