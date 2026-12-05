@@ -153,7 +153,7 @@ func TestMistakesInNoteBox(t *testing.T) {
 		{"'alert'", []string{"components/note-box.tsx"}},
 	} {
 		if got := namedIn(sources, tt.text); !slices.Equal(got, tt.want) {
-			t.Errorf("%s is written in %v, want %v: a mistake is a NoteBox of tone mistake", tt.text, got, tt.want)
+			t.Errorf("%s is written in %v, want %v: a mistake is a NoteBox of tone error", tt.text, got, tt.want)
 		}
 	}
 }

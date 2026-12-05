@@ -10,7 +10,7 @@ export function ErrorBar({ notice = pageNotice }: { readonly notice?: Notice }) 
   // React puts beside the box never stands on the element moved
   return (
     <div data-home="error" className="contents">
-      <NoteBox id="error" tone="mistake" alert hidden={!message} place="mx-4 mt-3">
+      <NoteBox id="error" tone="error" alert hidden={!message} place="mx-4 mt-3">
         {message}
       </NoteBox>
     </div>

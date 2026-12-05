@@ -7,9 +7,9 @@ interface NoteBoxProps {
   readonly hidden?: boolean;
   readonly testid?: string;
   readonly title?: string;
-  // tone is what the box says: a note to read before going on, what changed since, or a mistake
-  readonly tone?: 'note' | 'change' | 'mistake';
-  // alert reads a mistake out as it comes, the outcome of what was just done
+  // tone is what the box says: info to read before going on, a warning of what changed since, or an error
+  readonly tone?: 'info' | 'warning' | 'error';
+  // alert reads an error out as it comes, the outcome of what was just done
   readonly alert?: boolean;
   // place is the box's margins where it stands, nothing of its look
   readonly place?: string;
@@ -23,21 +23,21 @@ interface NoteBoxProps {
 }
 
 const TONES = {
-  note: { box: 'border-new/40 bg-new-soft [&>svg]:text-new', title: '', Icon: InfoIcon },
-  // LIMIT: change takes mistake's mark, or none unmarked: in forced colours, where the colours go, the two look alike,
-  // told apart by their words alone (a change says no mistake). Give change a mark of its own if a reader takes one
+  info: { box: 'border-new/40 bg-new-soft [&>svg]:text-new', title: '', Icon: InfoIcon },
+  // LIMIT: warning takes error's mark, or none unmarked: in forced colours, where the colours go, the two look alike,
+  // told apart by their words alone (a warning says no mistake). Give warning a mark of its own if a reader takes one
   // for the other
-  change: { box: 'border-chg/40 bg-chg-soft [&>svg]:text-chg', title: 'text-chg', Icon: AlertIcon },
-  mistake: { box: 'border-danger/40 bg-danger-soft [&>svg]:text-danger', title: 'text-danger', Icon: AlertIcon },
+  warning: { box: 'border-chg/40 bg-chg-soft [&>svg]:text-chg', title: 'text-chg', Icon: AlertIcon },
+  error: { box: 'border-danger/40 bg-danger-soft [&>svg]:text-danger', title: 'text-danger', Icon: AlertIcon },
 } as const;
 
-// NoteBox is a note to read before going on, what changed since, or a mistake: its title, if it has one, over what it says, by its mark
+// NoteBox is info to read before going on, a warning of what changed since, or an error: its title, if it has one, over what it says, by its mark
 export function NoteBox({
   id,
   hidden,
   testid,
   title,
-  tone = 'note',
+  tone = 'info',
   alert,
   place,
   children,
@@ -50,7 +50,7 @@ export function NoteBox({
     <div
       id={id}
       data-testid={testid}
-      role={tone === 'mistake' ? (alert ? 'alert' : undefined) : 'note'}
+      role={tone === 'error' ? (alert ? 'alert' : undefined) : 'note'}
       hidden={hidden}
       className={`flex items-start gap-3 rounded-menu border ${look.box} px-4 py-3 text-small text-fg [&>svg]:mt-0.5 [&>svg]:size-5 [&>svg]:flex-none${place ? ` ${place}` : ''}`}
     >

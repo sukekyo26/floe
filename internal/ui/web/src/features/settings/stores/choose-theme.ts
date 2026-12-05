@@ -57,7 +57,7 @@ export function createThemeWrites({
       why = await putSettings(change);
     });
     if (!ran) return { ran, why };
-    if (why) toasts.toast(failed(why), { tone: 'mistake' });
+    if (why) toasts.toast(failed(why), { tone: 'error' });
     else {
       saved();
       toasts.toast(set);
@@ -74,7 +74,7 @@ export function createThemeWrites({
         await pages.load();
       });
       if (!ran) return { ran, why };
-      if (why) toasts.toast(t(page ? 'ui_theme_page_failed' : 'ui_theme_set_failed', why), { tone: 'mistake' });
+      if (why) toasts.toast(t(page ? 'ui_theme_page_failed' : 'ui_theme_set_failed', why), { tone: 'error' });
       else if (!page) {
         saved();
         toasts.toast(t('ui_theme_set', theme));

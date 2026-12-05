@@ -28,7 +28,7 @@ describe(Toasts, () => {
     expect.assertions(1);
     vi.useFakeTimers();
     const store = createToasts();
-    store.toast('broke', { tone: 'mistake' });
+    store.toast('broke', { tone: 'error' });
     store.toast('done');
     const html = renderToString(<Toasts store={store} />);
     vi.useRealTimers();

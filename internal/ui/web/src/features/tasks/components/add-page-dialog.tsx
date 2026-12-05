@@ -330,7 +330,7 @@ function AddPageBody({
           {t(all.length === 0 ? 'ui_page_add_none' : 'ui_nomatch')}
         </strong>
       </div>
-      <NoteBox id="add-page-error" tone="mistake" alert hidden={!error}>
+      <NoteBox id="add-page-error" tone="error" alert hidden={!error}>
         {error}
       </NoteBox>
       <DialogActions>

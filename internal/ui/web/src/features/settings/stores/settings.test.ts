@@ -112,16 +112,13 @@ describe(createThemeWrites, () => {
     ]);
     const refused = made('no');
     await refused.writes.chooseTheme({ page, theme: '', whileHeld: refused.whileHeld, saved: refused.saved });
-    expect(texts(refused.toasts)).toStrictEqual(['mistake ui_theme_page_failed:no']);
+    expect(texts(refused.toasts)).toStrictEqual(['error ui_theme_page_failed:no']);
     const unset = made('no');
     await unset.writes.chooseTheme({ page: null, theme: 'mine', whileHeld: unset.whileHeld, saved: unset.saved });
-    expect([unset.log.includes('saved'), texts(unset.toasts)]).toStrictEqual([
-      false,
-      ['mistake ui_theme_set_failed:no'],
-    ]);
+    expect([unset.log.includes('saved'), texts(unset.toasts)]).toStrictEqual([false, ['error ui_theme_set_failed:no']]);
     const mode = made('no');
     await mode.writes.saveTaskMode({ on: true, whileHeld: mode.whileHeld, saved: mode.saved });
-    expect([mode.log.includes('saved'), texts(mode.toasts)]).toStrictEqual([false, ['mistake ui_task_mode_failed:no']]);
+    expect([mode.log.includes('saved'), texts(mode.toasts)]).toStrictEqual([false, ['error ui_task_mode_failed:no']]);
   });
 
   it('writes the way answers are received alone and says it; a refusal is said and saved nothing', async () => {

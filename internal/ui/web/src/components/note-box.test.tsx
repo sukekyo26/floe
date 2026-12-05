@@ -16,25 +16,25 @@ describe(NoteBox, () => {
     expect(html).toMatch(/<b class="[^"]*">Read<\/b>/);
   });
 
-  it('says a mistake by the triangle, read out as it comes only when asked, and no bold line without a title', () => {
+  it('says an error by the triangle, read out as it comes only when asked, and no bold line without a title', () => {
     expect.assertions(4);
-    const quiet = renderToString(<NoteBox tone="mistake">bad</NoteBox>);
+    const quiet = renderToString(<NoteBox tone="error">bad</NoteBox>);
     expect(quiet).toContain(ALERT);
     expect(quiet).not.toContain('role=');
     expect(quiet).not.toContain('<b');
     expect(
       renderToString(
-        <NoteBox tone="mistake" alert>
+        <NoteBox tone="error" alert>
           bad
         </NoteBox>,
       ),
     ).toMatch(/^<div role="alert"/);
   });
 
-  it('says a change by the triangle in its own colour, as a note, with words quoted and a button under it', () => {
+  it('says a warning by the triangle in its own colour, as a note, with words quoted and a button under it', () => {
     expect.assertions(5);
     const html = renderToString(
-      <NoteBox tone="change" quote={'one\ntwo'} action={<button type="button">Read again</button>}>
+      <NoteBox tone="warning" quote={'one\ntwo'} action={<button type="button">Read again</button>}>
         changed
       </NoteBox>,
     );
@@ -43,7 +43,7 @@ describe(NoteBox, () => {
     expect(html).toMatch(
       /changed<\/span><span class="[^"]*whitespace-pre-wrap[^"]*">one\ntwo<\/span><span[^>]*><button/,
     );
-    const plain = renderToString(<NoteBox tone="change">changed</NoteBox>);
+    const plain = renderToString(<NoteBox tone="warning">changed</NoteBox>);
     expect(plain).not.toContain('<button');
     expect(plain.match(/<span/g)).toHaveLength(2);
   });
@@ -51,7 +51,7 @@ describe(NoteBox, () => {
   it('leaves the mark out unmarked, its words first in the box', () => {
     expect.assertions(2);
     const html = renderToString(
-      <NoteBox tone="change" unmarked>
+      <NoteBox tone="warning" unmarked>
         changed
       </NoteBox>,
     );

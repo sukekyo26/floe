@@ -51,8 +51,8 @@ export interface Toast {
   button: ToastButton | ToastLink | null;
   // focus: its button takes the focus as it is drawn, once (a change made from the keys)
   focus: boolean;
-  // tone mistake: it tells a failure, marked as a mistake is
-  tone: 'done' | 'mistake';
+  // tone error: it tells a failure, marked as an error is
+  tone: 'done' | 'error';
 }
 
 // A toast with a button is given its time: it holds while pointed at or focused, and goes once its time is out
