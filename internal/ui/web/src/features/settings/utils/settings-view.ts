@@ -3,14 +3,14 @@ import type { Drawing } from '@/types/kit';
 import type { MessageKey } from '@/types/messages.gen';
 import type { Page } from '@/types/page';
 
-// The part of the settings shown: the list, the default theme, the task mode, the answer wait mode; a page's
+// The part of the settings shown: the list, the default theme, the task mode, the way answers are waited for; a page's
 // themes are theme alone
 export type Panel = 'list' | 'theme' | 'mode' | 'answers';
 
 const TITLES: Record<Panel, MessageKey> = {
   list: 'ui_settings',
   theme: 'ui_settings_theme',
-  mode: 'ui_settings_mode',
+  mode: 'ui_task_mode',
   answers: 'ui_wait_answers',
 };
 
@@ -29,7 +29,7 @@ export interface SettingsView {
   themeNow: string;
   modeNow: MessageKey | '—' | '';
   answersNow: MessageKey | '—' | '';
-  // modeSaves tells the task mode, or the answer wait mode, can be saved: not before it is read, as saving
+  // modeSaves tells the task mode, or the way answers are waited for, can be saved: not before it is read, as saving
   // would write what it does not know
   modeSaves: boolean;
 }
@@ -55,7 +55,16 @@ export function settingsView(
     close: panel === 'list' ? 'ui_close' : 'ui_cancel',
     themeNow: read === null ? (failed ? '—' : '') : unread ? '—' : read.default || 'default',
     modeNow: read === null ? (failed ? '—' : '') : unread ? '—' : read.taskMode ? 'ui_mode_on' : 'ui_mode_off',
-    answersNow: read === null ? (failed ? '—' : '') : unread ? '—' : read.waitAnswers ? 'ui_mode_on' : 'ui_mode_off',
+    answersNow:
+      read === null
+        ? failed
+          ? '—'
+          : ''
+        : unread
+          ? '—'
+          : read.waitAnswers
+            ? 'ui_wait_answers_wait'
+            : 'ui_wait_answers_tell',
     modeSaves: read !== null,
   };
 }

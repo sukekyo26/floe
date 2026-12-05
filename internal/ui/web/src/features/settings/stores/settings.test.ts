@@ -121,13 +121,13 @@ describe(createThemeWrites, () => {
     expect([mode.log.includes('saved'), texts(mode.toasts)]).toStrictEqual([false, ['error ui_task_mode_failed:no']]);
   });
 
-  it('writes the answer wait mode alone and says it; a refusal is said and saved nothing', async () => {
+  it('writes the way answers are waited for alone and says it; a refusal is said and saved nothing', async () => {
     expect.assertions(2);
     const ok = made();
     await ok.writes.saveWaitAnswers({ on: true, whileHeld: ok.whileHeld, saved: ok.saved });
     expect([ok.log, texts(ok.toasts)]).toStrictEqual([
       ['hold', 'put settings {"waitAnswers":true}', 'let go', 'saved'],
-      ['done ui_wait_answers_set_on:undefined'],
+      ['done ui_wait_answers_set:ui_wait_answers_wait:undefined'],
     ]);
     const refused = made('no');
     await refused.writes.saveWaitAnswers({ on: false, whileHeld: refused.whileHeld, saved: refused.saved });

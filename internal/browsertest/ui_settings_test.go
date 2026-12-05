@@ -179,7 +179,7 @@ func TestUISettings(t *testing.T) { //nolint:paralleltest // the browser tests s
 	check(t, "settings", out, strings.Join([]string{
 		"true true", "false true",
 		"list / Settings / true / Close / false / true / true", "default / Off",
-		"mode / Mode / false / Cancel / true / true / false", "settings-title",
+		"mode / Task mode / false / Cancel / true / true / false", "settings-title",
 		"list / Settings / true / Close / false / true / true", "mode",
 		"theme / Theme for new pages / false / Cancel / true / false / true", "settings-title",
 		"true",
