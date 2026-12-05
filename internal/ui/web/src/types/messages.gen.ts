@@ -43,6 +43,7 @@ export type MessageKey =
   | 'ui_answer_text_over'
   | 'ui_answer_title'
   | 'ui_answer_unconfirm_no'
+  | 'ui_answer_unconfirm_say'
   | 'ui_answer_unconfirm_text'
   | 'ui_answer_unconfirm_then'
   | 'ui_answer_unconfirm_title'

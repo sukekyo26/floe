@@ -504,9 +504,13 @@ func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser t
 	b.pressIn("answer-layout", "Send")
 	b.until("the question", dialog)
 	// What the change does, then what to do after it
-	if got := b.eval("document.getElementById('unconfirm-lead').innerText"); got != "The agent has read these answers already. An answer changed after this reaches the agent only when it next reads the answers.\n"+
-		"Once you have changed it, confirm again, then tell the agent: “I changed my answers on the floe page asks; read them again.”" {
+	if got := b.eval("document.getElementById('unconfirm-lead').innerText"); got != "The agent has read these answers already. An answer changed after this reaches the agent only when it next reads the answers.\n\n"+
+		"Once you have changed it, confirm again, then tell the agent:\n\nI changed my answers on the floe page asks; read them again" {
 		t.Errorf("the question says %q", got)
+	}
+	// The words to tell stand out, and are read out as a part of the question
+	if got := b.eval("String(getComputedStyle(document.getElementById('unconfirm-say')).fontWeight >= 700 && document.getElementById('unconfirm-dialog').getAttribute('aria-describedby') === 'unconfirm-lead')"); got != "true" {
+		t.Errorf("the words to tell are not bold in the lead the question is described by")
 	}
 	b.untilFocus("the question", "unconfirm-no")
 	b.eval("document.activeElement.click()")
