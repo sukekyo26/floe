@@ -22,14 +22,16 @@ import (
 // the bar's count of the unread, a link of words: the user's choice, S422-P8), nor tabs (role=tab: the help's switches), nor the bar's links to
 // the screens (#screens a, links of a nav in a switch, the screen shown on its thumb: the user's choice) and a page whole's way back to a
 // task's page, a plain link (the user's choice, S422-P10), nor the link of words to a sample larger (the help's cards and
-// the theme cards')
-// LIMIT: nor, measured first with the Answers pane (S597), the bar's button to it (#answers-show: 30px high, round),
-// Confirm and a card's Send and Clear (Button, with no icon on the screen), and a card's Show in page (20px high, no
-// corner, no icon). Take them away once they are of the form
+// the theme cards'), nor the bar's count of the answers, pressed, as the count of the unread is (#answers-show: the user's
+// choice, S597), nor a card's Show in page, a link of words (the user's choice, S422-P8)
 const notButtons = "#shelf *, #filter-dialog #shelf-more *, [data-testid=settings-item], #settings-back, [data-testid=menu] *, " +
 	"[data-testid=brand], #list li [data-testid=title], #find-list li [data-testid=title], [data-testid=task-tag], #list li [data-testid=tagpill], [data-testid=kin-row], #diff-toc button, [role=tab], #news, " +
 	"#screens a, #back, [data-testid=sample-larger], " +
-	"#answers-show, #answers-confirm-button, #answers [data-ask] button"
+	"#answers-show, [data-testid=answer-show]"
+
+// noIcon are buttons of words on the screen with no icon, though one on the screen has one: the Answers pane's Confirm, and
+// a card's Send and Clear (the user's choice, S597). The rest of the form they keep
+const noIcon = "#answers-confirm-button, #answers [data-ask] button"
 
 func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
@@ -85,7 +87,7 @@ func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests sh
 			const want = e.closest('[data-testid=dialog-actions], [data-testid=find-foot]') ? 36 : 32;
 			if (e.id === 'tag-new' ? r.height < want - 0.5 : Math.abs(r.height - want) > 0.5) form.push('height ' + Math.round(r.height));
 			if (getComputedStyle(e).borderTopLeftRadius !== small) form.push('corner ' + getComputedStyle(e).borderTopLeftRadius);
-			if (Boolean(e.querySelector('svg')) === Boolean(e.closest('dialog, #bulk, [data-testid=toast]'))) form.push(e.querySelector('svg') ? 'an icon' : 'no icon');
+			if (!e.matches(` + js(noIcon) + `) && Boolean(e.querySelector('svg')) === Boolean(e.closest('dialog, #bulk, [data-testid=toast]'))) form.push(e.querySelector('svg') ? 'an icon' : 'no icon');
 			why.push(...form);
 			if (e.scrollHeight > e.clientHeight + 1) why.push('words over lines');
 			if (e.scrollWidth > e.clientWidth + 1) why.push('words cut off');

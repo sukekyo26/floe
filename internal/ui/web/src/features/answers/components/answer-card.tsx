@@ -248,7 +248,12 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
             ) : null}
           </span>
           {onShow ? (
-            <button type="button" onClick={onShow} className={`ms-auto cursor-pointer text-small text-fg ${LINK_LOOK}`}>
+            <button
+              type="button"
+              data-testid="answer-show"
+              onClick={onShow}
+              className={`ms-auto cursor-pointer text-small text-fg ${LINK_LOOK}`}
+            >
               {t('ui_answer_show')}
             </button>
           ) : null}
