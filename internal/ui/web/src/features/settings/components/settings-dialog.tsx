@@ -44,6 +44,12 @@ const ITEMS = {
   mode: { icon: <TaskModeIcon />, title: 'ui_task_mode', about: 'ui_task_mode_about' },
   answers: { icon: <AnswerIcon />, title: 'ui_wait_answers', about: 'ui_wait_answers_about' },
 } as const;
+// The list's groups, each under its heading, and their parts in order
+const GROUPS = [
+  { title: 'ui_settings_group_theme', parts: ['theme'] },
+  { title: 'ui_settings_group_page', parts: ['answers'] },
+  { title: 'ui_settings_group_task', parts: ['mode'] },
+] as const;
 // said is a value of the list in words: '' while read and — when it cannot be, as they are
 const said = (now: MessageKey | '—' | ''): string => (now === '—' || now === '' ? now : t(now));
 
@@ -288,31 +294,36 @@ export function SettingsDialog({
         <NoteBox id="settings-broken" tone="error" hidden={view.broken === null}>
           {view.broken}
         </NoteBox>
-        <div id="settings-list" ref={list} hidden={!view.list} className="grid gap-2.5">
-          {(['theme', 'answers', 'mode'] as const).map((part) => (
-            <button
-              key={part}
-              type="button"
-              data-testid="settings-item"
-              data-panel={part}
-              onClick={() => {
-                goTo(part);
-              }}
-              className={ITEM}
-            >
-              <span className={DOT}>{ITEMS[part].icon}</span>
-              <span className={WHAT}>
-                <b>
-                  {t(ITEMS[part].title)}
-                  {t('ui_settings_value_sep')}
-                  <span id={`settings-${part === 'theme' ? 'theme' : part}-now`}>
-                    {part === 'theme' ? view.themeNow : said(part === 'mode' ? view.modeNow : view.answersNow)}
+        <div id="settings-list" ref={list} hidden={!view.list} className="grid gap-5">
+          {GROUPS.map((group) => (
+            <section key={group.title} className="grid gap-2.5">
+              <h3 className="m-0 text-small font-semibold text-muted">{t(group.title)}</h3>
+              {group.parts.map((part) => (
+                <button
+                  key={part}
+                  type="button"
+                  data-testid="settings-item"
+                  data-panel={part}
+                  onClick={() => {
+                    goTo(part);
+                  }}
+                  className={ITEM}
+                >
+                  <span className={DOT}>{ITEMS[part].icon}</span>
+                  <span className={WHAT}>
+                    <b>
+                      {t(ITEMS[part].title)}
+                      {t('ui_settings_value_sep')}
+                      <span id={`settings-${part === 'theme' ? 'theme' : part}-now`}>
+                        {part === 'theme' ? view.themeNow : said(part === 'mode' ? view.modeNow : view.answersNow)}
+                      </span>
+                    </b>
+                    <small>{t(ITEMS[part].about)}</small>
                   </span>
-                </b>
-                <small>{t(ITEMS[part].about)}</small>
-              </span>
-              <ChevronIcon />
-            </button>
+                  <ChevronIcon />
+                </button>
+              ))}
+            </section>
           ))}
         </div>
         {/* The default theme is for the pages stored from now on alone: said over the cards, as its name was read as all
