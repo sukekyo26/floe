@@ -4,6 +4,15 @@ import { unconfirmAsk } from '@/features/answers/stores/answers';
 import { t } from '@/lib/t';
 
 // UnconfirmDialog asks before an answer confirmed is changed: Cancel writes nothing, the card's choice kept
+// unconfirmLead says what the change does, then what to tell the agent after it, of the page slug
+const unconfirmLead = (slug: string) => (
+  <>
+    {t('ui_answer_unconfirm_text')}
+    <br />
+    {t('ui_answer_unconfirm_then', slug)}
+  </>
+);
+
 export function UnconfirmDialog() {
   return (
     <AskDialog
@@ -11,13 +20,7 @@ export function UnconfirmDialog() {
       ask={unconfirmAsk}
       icon={<AnswerIcon />}
       title={t('ui_answer_unconfirm_title')}
-      lead={() => (
-        <>
-          {t('ui_answer_unconfirm_text')}
-          <br />
-          {t('ui_answer_unconfirm_then')}
-        </>
-      )}
+      lead={unconfirmLead}
       no="ui_answer_unconfirm_no"
       yes="ui_answer_unconfirm_yes"
     />

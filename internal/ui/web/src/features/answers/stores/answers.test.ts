@@ -374,8 +374,8 @@ describe(askFirst, () => {
       error: false,
     });
     const ask = {
-      ask: () => {
-        log.push('asked');
+      ask: (slug: string) => {
+        log.push(`asked of ${slug}`);
         return Promise.resolve(yes);
       },
     };
@@ -389,9 +389,9 @@ describe(askFirst, () => {
   it('asks before a write once the agent read the answers confirmed, and writes nothing for no', async () => {
     expect.assertions(4);
     const no = asking(true, true, false);
-    expect([await no.run(), no.log]).toStrictEqual([false, ['asked']]);
+    expect([await no.run(), no.log]).toStrictEqual([false, ['asked of s']]);
     const yes = asking(true, true, true);
-    expect([await yes.run(), yes.log]).toStrictEqual([true, ['asked', 'written']]);
+    expect([await yes.run(), yes.log]).toStrictEqual([true, ['asked of s', 'written']]);
     const unread = asking(true, false, false);
     expect([await unread.run(), unread.log]).toStrictEqual([true, ['written']]);
     const unconfirmed = asking(false, false, false);

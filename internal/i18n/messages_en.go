@@ -1098,7 +1098,7 @@ var messagesEN = map[string]string{
 	"ui_answer_unconfirmed_said":   "No longer confirmed",
 	"ui_answer_confirm_failed":     "Failed to confirm: %s",
 	"ui_answer_unconfirm_title":    "Take back the confirming?",
-	"ui_answer_unconfirm_then":     "Once you have changed it, confirm again, then tell the agent: “I changed my answers; read them again.”",
+	"ui_answer_unconfirm_then":     "Once you have changed it, confirm again, then tell the agent: “I changed my answers on the floe page %s; read them again.”",
 	"ui_answer_unconfirm_text":     "The agent has read these answers already. An answer changed after this reaches the agent only when it next reads the answers.",
 	"ui_answer_unconfirm_yes":      "Take it back and change",
 	"ui_answer_unconfirm_no":       "Cancel",

@@ -305,13 +305,16 @@ const messageOf = (err: unknown) => (err instanceof Error ? err.message : String
 // server tell the pane, or refuse a write of a read not seen, if that comes to mislead someone
 export const askFirst = async (
   answers: Pick<Answers, 'state'>,
-  ask: Pick<Ask<true>, 'ask'>,
+  ask: Pick<Ask<string>, 'ask'>,
   write: () => Promise<boolean>,
-): Promise<boolean> => (answers.state.get().page?.read === true && !(await ask.ask(true)) ? false : write());
+): Promise<boolean> => {
+  const { page, slug } = answers.state.get();
+  return page?.read === true && !(await ask.ask(slug)) ? false : write();
+};
 
-// unconfirmAsk is the question asked before an answer is written or taken away while the answers are confirmed
-// (UnconfirmDialog)
-export const unconfirmAsk = createAsk<true>();
+// unconfirmAsk is the question asked, of the page's slug, before an answer is written or taken away while the answers
+// are confirmed (UnconfirmDialog)
+export const unconfirmAsk = createAsk<string>();
 
 // answers is the frame's pane's; beside the strip's over the page beside the list
 export const answers = createAnswers();
