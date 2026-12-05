@@ -23,17 +23,15 @@ const time = (words: string) => <span className="text-label whitespace-nowrap te
 export function AnswerConfirm({ page, slug, held, onConfirm }: AnswerConfirmProps) {
   const questions = open(page);
   if (questions.length === 0) return null;
-  const agent = t('ui_answer_state_agent');
   const readAt = time(t('ui_answer_state_read_at', clock(page.readAt ?? '')));
   const state =
     page.read === 'read' && (page.confirmed || page.waitAnswers !== true) ? (
-      <AnswerState mark="read" name={t('ui_answer_state_read')} who={agent} side={time(clock(page.readAt ?? ''))} />
+      <AnswerState mark="read" name={t('ui_answer_state_read')} side={time(clock(page.readAt ?? ''))} />
     ) : page.waitAnswers !== true ? (
       page.read === 'changed' ? (
         <AnswerState
           mark="changed"
           name={t('ui_answer_state_changed')}
-          who={agent}
           side={readAt}
           box={
             <>
@@ -44,18 +42,12 @@ export function AnswerConfirm({ page, slug, held, onConfirm }: AnswerConfirmProp
           }
         />
       ) : (
-        <AnswerState
-          mark="none"
-          name={t('ui_answer_state_unread')}
-          who={agent}
-          about={t('ui_wait_answers_tell_about')}
-        />
+        <AnswerState mark="none" name={t('ui_answer_state_unread')} about={t('ui_wait_answers_tell_about')} />
       )
     ) : page.confirmed ? (
       <AnswerState
         mark="waiting"
         name={t('ui_answer_state_waiting')}
-        who={agent}
         side={time(t('ui_answer_state_confirmed_at', clock(page.confirmedAt ?? '')))}
       />
     ) : page.answered === true ? (

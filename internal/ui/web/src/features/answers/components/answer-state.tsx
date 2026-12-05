@@ -30,8 +30,6 @@ const MARKS: Record<Mark, ReactNode> = {
 interface AnswerStateProps {
   readonly mark: Mark;
   readonly name: string;
-  // who is whose state it is, quiet before the name and read out with it: the agent's read of the answers
-  readonly who?: string;
   // side is at the line's end: a time, or the button to act by
   readonly side?: ReactNode;
   // about is words under the line, of what to do next; box is a warning under it, of what to tell the agent
@@ -43,17 +41,15 @@ interface AnswerStateProps {
 // under it only when there is something to do. A name that leaves no room for the end puts the end on a line of its
 // own, at the right, and breaks only when it is wider than the line alone. The name is read out once it changes, not
 // as the pane opens
-export function AnswerState({ mark, name, who, side, about, box }: AnswerStateProps) {
+export function AnswerState({ mark, name, side, about, box }: AnswerStateProps) {
   return (
     <>
       <div className="flex min-h-icon-btn flex-wrap items-center gap-x-2">
         <span aria-hidden="true" className="relative grid size-5 flex-none place-items-center">
           {MARKS[mark]}
         </span>
-        <span aria-live="polite" className="max-w-[calc(100%-1.75rem)] flex-[1_0_auto] text-small text-fg">
-          {/* A no-break space keeps who and the name on one line */}
-          {who === undefined ? null : <span className="text-muted">{`${who}\u00a0`}</span>}
-          <span className="font-bold">{name}</span>
+        <span aria-live="polite" className="max-w-[calc(100%-1.75rem)] flex-[1_0_auto] text-small font-bold text-fg">
+          {name}
         </span>
         {side === undefined ? null : <span className="ms-auto">{side}</span>}
       </div>
