@@ -15,8 +15,8 @@ floe の主要な変更を記録します。フォーマットは
 ### 変更
 
 - **BREAKING**: 変更：部品 `options` の案の印を、`recommend: true`（「勧め」の札）と `decided: true`（「決定」の札）にし、札の字はページの言語で出すようにした。`pick` は断る（`additional properties 'pick' not allowed`）。勧めの意味なら `recommend: true`、取った案なら `decided: true` に書き換え、誰が勧めた・決めたかは `text` や `pros` に書いてください。テンプレート `tech-spec` は各判断の `decided: true` の案を頭の結論に出す。その `computed.yaml` の題の並びの名前は `picks` から `taken` に、class `pick` は `taken` に変わった。
-- 変更：部品 `options` の勧めの案を札だけで示すようにした。タイルの地の色（`--accent-soft`）と、テーマの印（`app`・`pebble` の番号、`washi` の朱の線・番号・札）をやめた。自分のテーマで `.option.pick` を書いていれば、それはもう効かない。`default` では地と札が同じ色で、案が見分けにくかった。
-- 変更：部品 `asks` の勧めの案を、枠を付けずに札だけで示すようにした。枠は決定の案だけに付く。決まった問いの右上の丸い ✓ を、「回答済」の札にした。
+- **BREAKING**: 変更：部品 `options` の勧めの案を札だけで示すようにした。タイルの地の色（`--accent-soft`）と、テーマの印（`app`・`pebble` の番号、`washi` の朱の線・番号・札）をやめた。自分のテーマで `.option.pick` を書いていれば、それはもう効かない。`default` では地と札が同じ色で、案が見分けにくかった。
+- **BREAKING**: 変更：部品 `asks` の勧めの案を、枠を付けずに札だけで示すようにした。枠は決定の案だけに付く。決まった問いの右上の丸い ✓ を、「回答済」の札にした。自分のテーマでこの部品の `.check` を書いていれば、それはもう効かない。
 - **BREAKING**: 変更：部品 `asks` が、`options` に同じ選択肢が 2 度ある問いを断るようにした（`items at 0 and 1 are equal`）。選択肢は 1 度ずつ書いてください。
 - 変更：`floe part list` が、ある鍵を書けばほかの鍵も要る（`dependentRequired`）schema の部品の鍵を、`required` の部品と同じく出すようにした。組み込みの `stats` と自分の部品で、前は `-` と出ていた。
 - 変更：管理ページの設定のタスクモードのチェックボックスを、一覧のチェックボックスと同じ見た目にした。18px のブラウザの青から、16px で、選ぶと黒の地に白い印になる。

@@ -250,10 +250,19 @@ func (s *Store) Answer(slug, id string, picked []int, text string, version int) 
 }
 
 // Confirm keeps that the reader confirmed the answers of the page slug on its version version, its last (else
-// Conflict), once every question left to answer has an answer to it as it is (else refused), as Answers tells it. A
+// Conflict), while agents wait for answers and once every question left to answer has an answer to it as it is (else
+// refused), as Answers tells it. A
 // page with no question left to answer (a link's among them) has nothing to confirm: not found, as an answer to a
 // question it has not.
 func (s *Store) Confirm(slug string, version int) error {
+	// A confirming kept as the setting goes off shows again as it comes on: the same version and answers, still given
+	set, err := s.ReadSettings()
+	if err != nil {
+		return err
+	}
+	if !set.WaitAnswers {
+		return usererr.New("answer_not_waiting")
+	}
 	return s.withAnswers(slug, version, func(m *Meta, got *answers) error {
 		left, open := unanswered(got, m)
 		if !open {
