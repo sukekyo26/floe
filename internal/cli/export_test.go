@@ -38,7 +38,8 @@ func SetDrawTime(d time.Duration) {
 }
 
 // SetAnswersWait sets how often floe answers --wait reads the answers again, how long it reads a server gone, and how
-// long one read may take.
-func SetAnswersWait(every, gone, read time.Duration) {
-	answersEvery, serverGone, answersRead = every, gone, read
+// long one read may take, the same for every test, as the tests run side by side share them: a read is given seconds,
+// as one through a proxy on a slow machine (Windows on CI) takes more than 100ms, and is then told gone.
+func SetAnswersWait() {
+	answersEvery, serverGone, answersRead = 10*time.Millisecond, 3*time.Second, 2*time.Second
 }
