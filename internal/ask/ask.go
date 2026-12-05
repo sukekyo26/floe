@@ -35,6 +35,8 @@ type Shown struct {
 type Page struct {
 	Version   int  `json:"version"`
 	Confirmed bool `json:"confirmed"`
+	// Read is whether floe answers read the answers confirmed, for the management page to ask before one is changed
+	Read bool `json:"read,omitzero"`
 	// WaitAnswers is the setting of the same name, for the management page to show the button to confirm by
 	WaitAnswers bool `json:"waitAnswers,omitzero"`
 	// Answered is whether every question left to answer, one at least, has an answer to it as it is: the answers may be

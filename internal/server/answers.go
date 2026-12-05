@@ -22,6 +22,25 @@ type Confirm struct {
 	Version int `json:"version"`
 }
 
+// confirmRead keeps that floe answers read the answers of the page slug confirmed, on the version Confirm names.
+// Only floe answers asks it: the management page reads the answers without it.
+func (s *Server) confirmRead(w http.ResponseWriter, r *http.Request) {
+	slug := r.PathValue("slug")
+	if !store.ValidSlug(slug) {
+		notFound(w)
+		return
+	}
+	in := decodeStrict[Confirm](w, r, maxBody)
+	if in == nil {
+		return
+	}
+	if err := s.cfg.Store.ConfirmRead(slug, in.Version); err != nil {
+		refuse(w, r, err)
+		return
+	}
+	noContent(w)
+}
+
 // answers answers the questions the page slug asks, those of its last version, each with its answer, as Answers
 // does: not found for no page.
 // LIMIT: a pane open as the setting changes shows its button as before until it reads the answers again. Tell the

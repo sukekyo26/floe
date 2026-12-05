@@ -39,7 +39,7 @@ func TestConfirm(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if now := fmt.Sprintf("answered %t, confirmed %t", got.Answered, got.Confirmed); now != want {
+		if now := fmt.Sprintf("answered %t, confirmed %t, read %t", got.Answered, got.Confirmed, got.Read); now != want {
 			t.Errorf("%s: %s, want %s", what, now, want)
 		}
 	}
@@ -53,6 +53,12 @@ func TestConfirm(t *testing.T) {
 		}
 		return "confirmed"
 	}
+	readBy := func(version int) {
+		t.Helper()
+		if err := s.ConfirmRead("q", version); err != nil {
+			t.Fatal(err)
+		}
+	}
 	answer := func() {
 		t.Helper()
 		if _, err := s.Answer("q", "pick", []int{0}, "", 1); err != nil {
@@ -62,31 +68,37 @@ func TestConfirm(t *testing.T) {
 
 	wait(true)
 	publish(t, s, dw, "q.yaml", src("Pick?"), nil, store.Options{Slug: new("q")})
-	read("none yet", "answered false, confirmed false")
+	read("none yet", "answered false, confirmed false, read false")
 	if got := confirm(1); got != "answer_unanswered" {
 		t.Errorf("confirmed with no answer: %s", got)
 	}
 	answer()
-	read("answered", "answered true, confirmed false")
+	read("answered", "answered true, confirmed false, read false")
+	readBy(1)
+	read("read before a confirming", "answered true, confirmed false, read false")
 	confirm(1)
-	read("confirmed", "answered true, confirmed true")
+	read("confirmed", "answered true, confirmed true, read false")
+	readBy(1)
+	read("read by the agent", "answered true, confirmed true, read true")
 	wait(false)
-	read("the setting off", "answered true, confirmed false")
+	read("the setting off", "answered true, confirmed false, read false")
 	wait(true)
-	read("the setting on again", "answered true, confirmed true")
+	read("the setting on again", "answered true, confirmed true, read true")
 	answer()
-	read("an answer written", "answered true, confirmed false")
+	read("an answer written", "answered true, confirmed false, read false")
 	confirm(1)
 	if err := s.Unanswer("q", "pick", 1); err != nil {
 		t.Fatal(err)
 	}
-	read("an answer taken away", "answered false, confirmed false")
+	read("an answer taken away", "answered false, confirmed false, read false")
 	answer()
 	confirm(1)
 	publish(t, s, dw, "q.yaml", src("Pick?"), nil, store.Options{Slug: new("q")})
-	read("published the same", "answered true, confirmed true")
+	read("published the same", "answered true, confirmed true, read false")
 	publish(t, s, dw, "q.yaml", src("Pick one?"), nil, store.Options{Slug: new("q")})
-	read("a version since, the answer stale", "answered false, confirmed false")
+	read("a version since, the answer stale", "answered false, confirmed false, read false")
+	readBy(1)
+	read("read as of the version before", "answered false, confirmed false, read false")
 	if got := confirm(2); got != "answer_unanswered" {
 		t.Errorf("confirmed with a stale answer: %s", got)
 	}

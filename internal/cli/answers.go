@@ -15,6 +15,7 @@ import (
 
 	"floe/internal/ask"
 	"floe/internal/daemon"
+	"floe/internal/server"
 	"floe/internal/usererr"
 )
 
@@ -40,7 +41,8 @@ func (a *app) answersCmd() *cobra.Command {
 		Use:   "answers <slug>",
 		Short: "Print the questions a page asks and what the reader answered, as JSON",
 		Long: `Print, as JSON, the questions of the page slug names, those of its last version, with what the
-reader answered each on the management page, and write nothing. A question is an item of the part
+reader answered each on the management page, writing nothing but, once it prints answers confirmed,
+that they were read, which the management page shows. A question is an item of the part
 asks that has an id; question and options are as the data file writes them. answer is null for a
 question not answered yet; picked holds the options picked, as written, none for a question answered
 by OK; text holds what the reader wrote under Other, in their own words, "" for none: the answer in
@@ -80,6 +82,9 @@ answered, the answers so far printed.`,
 			if failed := a.printAnswers(slug, got); failed != nil {
 				return failed
 			}
+			if got.Confirmed {
+				a.confirmRead(cmd.Context(), c, slug, got.Version)
+			}
 			return err
 		},
 	}
@@ -98,9 +103,21 @@ func (c client) answers(ctx context.Context, slug string) (ask.Page, error) {
 	return got, err
 }
 
+// confirmRead tells the server the answers of slug confirmed on version were read, after they are printed: one that
+// fails is told, and changes nothing else, as the answers are printed already.
+// LIMIT: an answer changed between the read and this is taken as read: the agent holds the one before, and the pane
+// takes the confirming away unasked. Make the read and this one request if that comes to mislead someone.
+func (a *app) confirmRead(ctx context.Context, c client, slug string, version int) {
+	path := "/api/pages/" + url.PathEscape(slug) + "/confirmed/read"
+	err := c.do(ctx, http.MethodPut, path, server.Confirm{Version: version}, nil)
+	if err != nil {
+		a.warn("cli_answers_read_untold", err)
+	}
+}
+
 // printAnswers prints got as floe answers does, without the words the management page shows.
 func (a *app) printAnswers(slug string, got ask.Page) error {
-	got.WaitAnswers, got.Answered = false, false
+	got.WaitAnswers, got.Answered, got.Read = false, false, false
 	for i := range got.Questions {
 		got.Questions[i].Shown = ask.Shown{Question: "", Options: nil}
 	}

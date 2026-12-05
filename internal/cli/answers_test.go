@@ -1,6 +1,8 @@
 package cli_test
 
 import (
+	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -131,6 +133,24 @@ func TestAnswersWait(t *testing.T) {
 			t.Fatalf("PUT %s: %d", path, res.StatusCode)
 		}
 	}
+	// read is whether the server has the answers confirmed read by floe answers
+	read := func() bool {
+		t.Helper()
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, s.Base+"/api/pages/q/answers", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close() //nolint:errcheck // a read's
+		b, err := io.ReadAll(res.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.Contains(string(b), `"read":true`)
+	}
 	type ran struct {
 		code      int
 		out, errs string
@@ -151,12 +171,13 @@ func TestAnswersWait(t *testing.T) {
 			reads.Add(1)
 		}
 		r.SetURL(target)
+		// A write's Origin is the proxy's: the server takes its own alone
+		if r.Out.Header.Get("Origin") != "" {
+			r.Out.Header.Set("Origin", s.Base)
+		}
 	}})
 	t.Cleanup(proxy.Close)
-	viaProxy := map[string]string{}
-	for k, v := range env {
-		viaProxy[k] = v
-	}
+	viaProxy := maps.Clone(env)
 	viaProxy["FLOE_PORT"] = strconv.Itoa(proxy.Listener.Addr().(*net.TCPAddr).Port) //nolint:forcetypeassert,errcheck // a TCP listener's
 	// later runs floe answers through the proxy, given back once it has read the answers again while it waits
 	later := func(args ...string) <-chan ran {
@@ -175,7 +196,7 @@ func TestAnswersWait(t *testing.T) {
 	}
 	check := func(what string, got ran, code int, out, errs string) {
 		t.Helper()
-		if got.code != code || !strings.Contains(got.out, out) || !strings.Contains(got.errs, errs) || strings.Contains(got.out, "waitAnswers") {
+		if got.code != code || !strings.Contains(got.out, out) || !strings.Contains(got.errs, errs) || strings.Contains(got.out, "waitAnswers") || strings.Contains(got.out, `"answered"`) {
 			t.Errorf("%s: floe answers = %d, %q, %q", what, got.code, got.out, got.errs)
 		}
 	}
@@ -189,8 +210,14 @@ func TestAnswersWait(t *testing.T) {
 	put("/api/pages/q/answers/pick", `{"picked":[0],"version":1}`)
 	check("answered, not confirmed, past --timeout", run("--wait", "--timeout", "100ms"), 3, `"picked": [`, "the answers are not confirmed yet after 100ms")
 	waiting := later("--wait", "--timeout", "1m")
+	if read() {
+		t.Error("read before the answers are confirmed")
+	}
 	put("/api/pages/q/confirmed", `{"version":1}`)
 	check("confirmed while it waits", <-waiting, 0, `"confirmed": true`, "")
+	if !read() {
+		t.Error("the answers confirmed printed, not told read")
+	}
 	check("confirmed before", run("--wait"), 0, `"confirmed": true`, "")
 	publish(pick + "          - {id: day, question: Which day?, decided: Monday}\n")
 	check("a version since", run("--wait", "--timeout", "100ms"), 3, `"confirmed": false`, "not confirmed yet")

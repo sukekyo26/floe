@@ -32,6 +32,8 @@ type answers struct {
 type confirmed struct {
 	Version int    `json:"version"`
 	At      string `json:"at"`
+	// Read is when floe answers first read the answers confirmed, "" before
+	Read string `json:"read,omitzero"`
 }
 
 // readStrict reads b, a file of the store, into v, refusing a key v has no field for, a key twice and keys that differ
@@ -80,6 +82,9 @@ func (s *Store) readAnswers(slug string) (*answers, error) {
 	}
 	if c := got.Confirmed; c != nil && (c.Version < 1 || timeOf(c.At).IsZero()) {
 		return nil, broken("confirmed has the version %d and the time %q", c.Version, c.At)
+	}
+	if c := got.Confirmed; c != nil && c.Read != "" && timeOf(c.Read).IsZero() {
+		return nil, broken("confirmed has the read time %q", c.Read)
 	}
 	return got, nil
 }
@@ -135,8 +140,8 @@ func (s *Store) writeAnswers(slug string, got *answers) error {
 }
 
 // Answers returns the questions the page slug asks, of its last version, each with its answer: one of another page
-// that had the slug is none. Confirmed only while agents wait for answers, as settings.json says (no when it cannot be
-// read: the settings tell why), and on that version.
+// that had the slug is none. Confirmed only while agents wait for answers, as settings.json says (a settings.json that
+// cannot be read is refused, rather than read as no confirming), and on that version.
 func (s *Store) Answers(slug string) (ask.Page, error) {
 	m := s.ReadMeta(slug)
 	if m == nil {
@@ -147,15 +152,19 @@ func (s *Store) Answers(slug string) (ask.Page, error) {
 		return ask.Page{}, err
 	}
 	page := ask.Page{
-		Version: m.LastNumber(), Confirmed: false, WaitAnswers: false, Answered: false,
+		Version: m.LastNumber(), Confirmed: false, Read: false, WaitAnswers: false, Answered: false,
 		Questions: make([]ask.Asked, 0, len(m.Questions)),
 	}
 	left, open := unanswered(got, m)
 	page.Answered = open && left == ""
-	set, _ := s.ReadSettings() //nolint:errcheck // told by the settings
+	set, err := s.ReadSettings()
+	if err != nil {
+		return ask.Page{}, err
+	}
 	page.WaitAnswers = set.WaitAnswers
 	page.Confirmed = set.WaitAnswers && got != nil && got.Page == m.ID && got.Confirmed != nil &&
 		got.Confirmed.Version == page.Version
+	page.Read = page.Confirmed && got.Confirmed.Read != ""
 	for _, q := range m.Questions {
 		page.Questions = append(page.Questions, ask.Asked{Question: q, Answer: answerOf(got, m, q)})
 	}
@@ -245,6 +254,22 @@ func (s *Store) Confirm(slug string, version int) error {
 		got.Confirmed = &confirmed{Version: version, At: Now()}
 		return nil
 	})
+}
+
+// ConfirmRead keeps that floe answers read the answers of the page slug confirmed on its version version, the first
+// time alone. It writes nothing, and answers no mistake, when they are confirmed on no such version: a version published
+// or an answer changed since took the confirming away, and nothing is left to tell.
+func (s *Store) ConfirmRead(slug string, version int) error {
+	err := s.withAnswers(slug, version, func(_ *Meta, got *answers) error {
+		if c := got.Confirmed; c != nil && c.Version == version && c.Read == "" {
+			c.Read = Now()
+		}
+		return nil
+	})
+	if errors.As(err, new(*Conflict)) {
+		return nil
+	}
+	return err
 }
 
 // Unanswer removes the answer to the question id of the page slug, as Answer checks it: none is nothing to remove.

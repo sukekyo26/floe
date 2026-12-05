@@ -148,7 +148,9 @@ func TestAnswersConfirmed(t *testing.T) {
 	answer("1", "many")
 	confirmed("every one answered", `"confirmed":false,"waitAnswers":true,"answered":true,`)
 	want(t, confirm("1"), http.StatusNoContent, "")
-	confirmed("confirmed", `"confirmed":true,"waitAnswers":true,"answered":true,`)
+	confirmed("confirmed, read by the pane alone", `"confirmed":true,"waitAnswers":true,"answered":true,`)
+	want(t, e.do(t, http.MethodPut, "/api/pages/q/confirmed/read", `{"version":1}`, "Origin", origin, "Content-Type", jsonType), http.StatusNoContent, "")
+	confirmed("read by the agent", `"confirmed":true,"read":true,"waitAnswers":true,"answered":true,`)
 	answer("1", "one")
 	confirmed("an answer since", `"confirmed":false`)
 	want(t, confirm("1"), http.StatusNoContent, "")
@@ -233,6 +235,7 @@ func TestAnswersBroken(t *testing.T) {
 		{"no time", `{"page":"x","answers":{"one":{"picked":["a"],"at":"now","version":1,"asked":{"question":"q","options":["a"],"many":false}}}}`, "not one like 2026-01-02T15:04:05Z"},
 		{"confirmed on no version", `{"page":"x","answers":{},"confirmed":{"version":0,"at":"2026-01-02T15:04:05Z"}}`, "confirmed has the version 0"},
 		{"confirmed at no time", `{"page":"x","answers":{},"confirmed":{"version":1,"at":""}}`, "confirmed has the version 1 and the time"},
+		{"read at no time", `{"page":"x","answers":{},"confirmed":{"version":1,"at":"2026-01-02T15:04:05Z","read":"soon"}}`, `confirmed has the read time \"soon\"`},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
