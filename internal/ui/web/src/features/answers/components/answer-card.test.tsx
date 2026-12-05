@@ -79,9 +79,11 @@ describe(AnswerCard, () => {
   const stale = (picked: string[], text: string) =>
     card(question({ many: true, answer: { picked, text, at: '', version: 1, stale: true } }));
 
-  it('tells an answer to the question as it was by what it held', () => {
+  it('tells an answer to the question as it was by what it held, in a note after the question that the card names', () => {
     expect.assertions(3);
-    expect(stale(['Two'], '')).toContain('ui_answer_stale:');
+    expect(stale(['Two'], '')).toMatch(
+      /^<section [^>]*aria-describedby="answer-layout-stale"[^>]*><fieldset [^>]*aria-describedby="answer-layout-stale"[^]*<\/legend><div id="answer-layout-stale" data-testid="stale-note" role="note"[^>]*>[^]*ui_answer_stale:/,
+    );
     expect(stale([], '')).toContain('ui_answer_stale_ok:');
     expect(stale([], 'Black')).toContain('ui_answer_stale_text:');
   });
