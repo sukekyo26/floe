@@ -148,7 +148,7 @@ func TestAskNumbers(t *testing.T) {
 		t.Errorf("questions %v, want %s", got, want)
 	}
 	shown := regexp.MustCompile(`<span class="no">Q(\d+)</span>`).FindAllStringSubmatch(string(page), -1)
-	var numbers []string
+	numbers := make([]string, 0, len(shown))
 	for _, m := range shown {
 		numbers = append(numbers, m[1])
 	}

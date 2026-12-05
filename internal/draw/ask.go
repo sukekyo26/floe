@@ -126,7 +126,7 @@ func numberAsks(tree *html.Node, qs []ask.Question) {
 	for _, e := range marked {
 		n++
 		e.Attr = slices.DeleteFunc(e.Attr, isAskNumber)
-		e.AppendChild(&html.Node{Type: html.TextNode, Data: strconv.Itoa(n)})
+		e.AppendChild(node(html.TextNode, 0, strconv.Itoa(n)))
 		if id, ok := askOf(e); ok {
 			if _, seen := number[id]; !seen {
 				number[id] = n
