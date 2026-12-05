@@ -12,13 +12,13 @@ const toldAt = (m: Mistake): string =>
 export function OwnMistakes({ drawing, title }: { readonly drawing: Drawing; readonly title: MessageKey }) {
   if (drawing.failure) {
     return (
-      <NoteBox testid="own-mistakes" tone="mistake">
+      <NoteBox testid="own-mistakes" tone="error">
         {t('ui_own_read_failed', drawing.failure)}
       </NoteBox>
     );
   }
   return (
-    <NoteBox testid="own-mistakes" tone="mistake" title={t(title)}>
+    <NoteBox testid="own-mistakes" tone="error" title={t(title)}>
       <span className="font-mono">{(drawing.mistakes ?? []).map(toldAt).join('\n')}</span>
     </NoteBox>
   );

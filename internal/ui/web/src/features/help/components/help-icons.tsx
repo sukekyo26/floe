@@ -119,7 +119,7 @@ function SetCard({ set: s }: { readonly set: IconSet }) {
       {s.absent ? (
         <NoteBox testid="icons-absent">{t('ui_help_icons_ask', s.title)}</NoteBox>
       ) : s.said ? (
-        <NoteBox testid="icons-said" tone="mistake">
+        <NoteBox testid="icons-said" tone="error">
           <span className="font-mono">{s.said}</span>
         </NoteBox>
       ) : (
@@ -140,7 +140,7 @@ export function IconsGot({ got }: { readonly got: Search }) {
       return null;
     case 'failed':
       return (
-        <NoteBox testid="icons-failed" tone="mistake">
+        <NoteBox testid="icons-failed" tone="error">
           {got.said}
         </NoteBox>
       );

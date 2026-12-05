@@ -152,7 +152,7 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
           ) : null}
         </legend>
         {stale ? (
-          <NoteBox id={`answer-${q.id}-stale`} testid="stale-note" tone="change" unmarked quote={stale.text}>
+          <NoteBox id={`answer-${q.id}-stale`} testid="stale-note" tone="warning" unmarked quote={stale.text}>
             {stale.text === ''
               ? stale.picked.length === 0
                 ? t('ui_answer_stale_ok', stale.version)

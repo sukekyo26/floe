@@ -89,7 +89,7 @@ export function AddDialog({ open, onClosed, add = pageAddLink }: AddDialogProps)
             />
           )}
         </InputBlock>
-        <NoteBox id="add-error" tone="mistake" alert hidden={!error}>
+        <NoteBox id="add-error" tone="error" alert hidden={!error}>
           {error}
         </NoteBox>
         <DialogActions>

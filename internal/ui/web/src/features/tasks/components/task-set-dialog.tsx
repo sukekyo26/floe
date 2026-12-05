@@ -258,7 +258,7 @@ export function TaskSetDialog({ open, onClosed, pages = pagePages, acts = acts0,
           )}
         </InputBlock>
         {suggestCategory.box}
-        <NoteBox id="set-error" tone="mistake" alert hidden={!error}>
+        <NoteBox id="set-error" tone="error" alert hidden={!error}>
           {error}
         </NoteBox>
         <DialogActions>

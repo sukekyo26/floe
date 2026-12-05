@@ -109,9 +109,9 @@ function ToastView({ toast, store }: { readonly toast: Toast; readonly store: To
             }
           : undefined
       }
-      className={`flex items-center gap-2 rounded-corner border border-line bg-panel pl-3.75 text-small font-[550] text-fg shadow-md [&>svg]:size-4 [&>svg]:flex-none ${toast.tone === 'mistake' ? '[&>svg]:text-danger' : '[&>svg]:text-good'} ${button && !isToastLink(button) ? 'pointer-events-auto py-1.5 pr-1.5' : 'py-2.5 pr-3.75'} ${toast.timed ? 'max-w-[calc(100vw-32px)] animate-toast-in' : 'animate-toast'}`}
+      className={`flex items-center gap-2 rounded-corner border border-line bg-panel pl-3.75 text-small font-[550] text-fg shadow-md [&>svg]:size-4 [&>svg]:flex-none ${toast.tone === 'error' ? '[&>svg]:text-danger' : '[&>svg]:text-good'} ${button && !isToastLink(button) ? 'pointer-events-auto py-1.5 pr-1.5' : 'py-2.5 pr-3.75'} ${toast.timed ? 'max-w-[calc(100vw-32px)] animate-toast-in' : 'animate-toast'}`}
     >
-      {toast.tone === 'mistake' ? <AlertIcon /> : <DoneIcon />}
+      {toast.tone === 'error' ? <AlertIcon /> : <DoneIcon />}
       {toast.text}
       {button === null ? null : isToastLink(button) ? <ToastAnchor link={button} /> : <ToastAction button={button} />}
     </span>
