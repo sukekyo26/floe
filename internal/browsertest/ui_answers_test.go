@@ -294,7 +294,8 @@ func TestUIAnswers(t *testing.T) { //nolint:paralleltest // the browser tests sh
 }
 
 // TestUIAnswersShowHidden brings into sight, by Show in page, a question in a details closed, which it opens, and one
-// in a tab not picked, which it picks, as a press of its title does; the question shown first was hidden there.
+// in a tab not picked, which it picks, as a press of its title does; the question shown first was hidden there. The
+// question shown is marked lit a moment, the one shown before it no more.
 func TestUIAnswersShowHidden(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
 	s.floe(t, "publish", s.write(t, "hid.yaml", `template: report
@@ -316,10 +317,13 @@ sections:
 	if got := b.inFrame("['fold', 'two'].map((id) => document.getElementById('ask:' + id).checkVisibility()).join()"); got != "false,false" {
 		t.Fatalf("the questions in a details closed and a tab not picked are seen: %s, want false,false", got)
 	}
+	lit := "[...document.querySelectorAll('[data-floe-ask-lit]')].map((e) => e.id).join()"
 	for _, id := range []string{"fold", "two"} {
 		b.pressIn("answer-"+id, "Show in page")
-		b.untilInFrame(id+" in sight", "Math.abs(document.getElementById('ask:"+id+"').getBoundingClientRect().top) < 2")
+		b.untilInFrame(id+" in sight and lit alone", "Math.abs(document.getElementById('ask:"+id+"').getBoundingClientRect().top) < 2 && "+
+			lit+" === 'ask:"+id+"'")
 	}
+	b.untilInFrame("the question unlit", lit+" === ''")
 	if got := b.untilInFrame("the details and the tab", "[...document.querySelectorAll('details')].map((d) => d.open).join() + ' ' + "+
 		"document.querySelector('[data-floe-part=tabs] > label:has(:checked)').textContent"); got != "true,true Two" {
 		t.Errorf("details open and the tab picked: %s, want true,true Two", got)

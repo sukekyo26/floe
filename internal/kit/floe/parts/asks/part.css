@@ -33,3 +33,8 @@
 :scope [data-floe-ask-open] button[data-floe-pane-open] { background: var(--tone-soft); }
 :scope [data-floe-ask-open] button:hover, :scope [data-floe-ask-open] button:focus-visible { background: var(--tone); color: var(--on-fill); }
 :scope [data-floe-ask-open] button:focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }
+/* The question Show in page of the frame's pane brought into sight, marked a moment by floe's script: ringed in the
+   accent, as the pane rings the card the page asks for, fading in and out but where motion is to be reduced */
+:scope > .card { transition: outline-color 0.3s; outline: 2px solid transparent; outline-offset: 2px; }
+:scope > .card[data-floe-ask-lit] { outline-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { :scope > .card { transition: none; } }
