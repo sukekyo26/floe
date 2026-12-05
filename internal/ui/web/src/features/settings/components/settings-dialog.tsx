@@ -289,7 +289,7 @@ export function SettingsDialog({
           {view.broken}
         </NoteBox>
         <div id="settings-list" ref={list} hidden={!view.list} className="grid gap-2.5">
-          {(['theme', 'mode', 'answers'] as const).map((part) => (
+          {(['theme', 'answers', 'mode'] as const).map((part) => (
             <button
               key={part}
               type="button"
@@ -382,6 +382,7 @@ export function SettingsDialog({
                 }
               >
                 <b>{t(on ? 'ui_wait_answers_wait' : 'ui_wait_answers_tell')}</b>
+                <span>{t(on ? 'ui_wait_answers_wait_about' : 'ui_wait_answers_tell_about')}</span>
               </Choice>
             ))}
             <p className="m-0 text-small text-muted">{t('ui_wait_answers_more')}</p>

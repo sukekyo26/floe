@@ -22,7 +22,7 @@ const (
 	exitOK    = 0
 	exitFail  = 1
 	exitUsage = 2
-	// floe answers --wait ended before every question was answered: past --timeout, or the settings stop agents waiting
+	// floe answers --wait ended before the user confirmed the answers: past --timeout, or Waiting for answers is You tell
 	exitNotYet     = 3
 	exitNotWaiting = 4
 )

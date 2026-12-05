@@ -121,7 +121,7 @@ describe(createThemeWrites, () => {
     expect([mode.log.includes('saved'), texts(mode.toasts)]).toStrictEqual([false, ['error ui_task_mode_failed:no']]);
   });
 
-  it('writes the way answers are received alone and says it; a refusal is said and saved nothing', async () => {
+  it('writes the way answers are waited for alone and says it; a refusal is said and saved nothing', async () => {
     expect.assertions(2);
     const ok = made();
     await ok.writes.saveWaitAnswers({ on: true, whileHeld: ok.whileHeld, saved: ok.saved });

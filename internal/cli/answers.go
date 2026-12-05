@@ -49,16 +49,17 @@ by OK; text holds what the reader wrote under Other, in their own words, "" for 
 place of the options, or of OK, and beside the options checked of a question with many.
 
 confirmed is whether the reader confirmed the answers on the page's last version, with the button
-the management page shows once every question not decided is answered, only while its settings
-have agents wait for answers: false otherwise.
+the management page shows once every question not decided is answered, only while Waiting for
+answers is Agents wait in its settings: false otherwise.
 
 With --wait, it reads the answers again each second until the reader confirms them, then prints
-them; a page with no question but those decided is printed at once. It waits only while the
-settings have agents wait for answers, and for --timeout at most (10m by default, 0 for no limit).
+them; a page with no question but those decided is printed at once. It waits only while
+Waiting for answers is Agents wait in the management page's settings, and for --timeout at most (10m by
+default, 0 for no limit).
 
 Exit codes: 0 printed, confirmed with --wait; 1 failed; 2 usage error; 3 --timeout passed before the
-answers were confirmed, the answers so far printed; 4 the settings have the user tell you when they
-answered, the answers so far printed.`,
+answers were confirmed, the answers so far printed; 4 Waiting for answers is You tell, so the
+user tells you when they answered, the answers so far printed.`,
 		Args: usage(cobra.ExactArgs(1)),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if cmd.Flags().Changed("timeout") && !wait || timeout < 0 {
