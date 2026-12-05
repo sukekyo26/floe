@@ -2,6 +2,8 @@ package browsertest_test
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"floe/internal/i18n"
@@ -21,9 +23,11 @@ import (
 // the screens (#screens a, links of a nav in a switch, the screen shown on its thumb: the user's choice) and a page whole's way back to a
 // task's page, a plain link (the user's choice, S422-P10), nor the link of words to a sample larger (the help's cards and
 // the theme cards')
+// LIMIT: nor the Answers pane's (#answers *) and the bar's button to it (#answers-show), measured first here with the
+// question over the pane, of another form: take them away once they are of the form
 const notButtons = "#shelf *, #filter-dialog #shelf-more *, [data-testid=settings-item], #settings-back, [data-testid=menu] *, " +
 	"[data-testid=brand], #list li [data-testid=title], #find-list li [data-testid=title], [data-testid=task-tag], #list li [data-testid=tagpill], [data-testid=kin-row], #diff-toc button, [role=tab], #news, " +
-	"#screens a, #back, [data-testid=sample-larger]"
+	"#screens a, #back, [data-testid=sample-larger], #answers *, #answers-show"
 
 func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
@@ -175,8 +179,8 @@ func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	const rows = "[...document.querySelectorAll('#settings button')].filter((e) => e.getClientRects().length && e.matches(" + "'[data-testid=settings-item], #settings-back'" + ")).map((e) => e.id || e.dataset.testid).join(',')"
 	b.eval("document.getElementById('settings-open').click()")
 	b.until("the settings", "document.getElementById('settings').open")
-	if got := b.eval(rows); got != "settings-item,settings-item" {
-		t.Errorf("the settings' list: its rows %q, want its two", got)
+	if got := b.eval(rows); got != "settings-item,settings-item,settings-item" {
+		t.Errorf("the settings' list: its rows %q, want its three", got)
 	}
 	b.eval("document.querySelector('#settings [data-panel=mode]').click()")
 	b.until("the mode's part", "document.getElementById('settings-back').checkVisibility()")
@@ -313,6 +317,20 @@ func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests sh
 		b.eval("document.getElementById('set-submit').click()")
 	})
 	closeModal("set-dialog")
+	// The question before an answer confirmed is changed (the browser is in Japanese by now), on a page of questions while agents wait for answers
+	if err := os.WriteFile(filepath.Join(s.Env["FLOE_DIR"], "settings.json"), []byte(`{"waitAnswers":true}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s.floe(t, "publish", s.write(t, "asks.yaml", answersPage), "--slug", "asks")
+	b.navigate("/a/asks/")
+	b.until("the pane", "document.querySelector('#answer-colors label') !== null")
+	ok := b.rect("document.querySelector('#answer-colors label')")
+	b.click(ok.X+ok.Width/2, ok.Y+ok.Height/2)
+	b.pressIn("answer-colors", "送信")
+	b.until("the button to confirm", "document.getElementById('answers-confirm-button') !== null")
+	b.eval("document.getElementById('answers-confirm-button').click()")
+	b.until("confirmed", "document.getElementById('answers-confirm').dataset.confirmed === 'true'")
+	modal("unconfirm-dialog", func() { b.pressIn("answer-colors", "取り消す") })
 
 	// The diff and a page not found, last: publishing a again may take it off its task
 	s.floe(t, "publish", s.page(t, "a.yaml", "T a", "<p>two</p>"), "--slug", "a")

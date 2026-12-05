@@ -3,6 +3,9 @@ package browsertest_test
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -426,5 +429,65 @@ func never(t *testing.T, what string, happened func() bool) {
 			t.Errorf("%s", what)
 			return
 		}
+	}
+}
+
+// TestUIAnswersConfirm confirms the answers while agents wait for them: the foot asks for an answer, then shows the
+// button, then Confirmed. An answer changed after asks first: No keeps the confirming and the card's choice, Yes writes
+// it and takes the confirming away.
+func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
+	s := answersSite(t)
+	b := s.b
+	if err := os.WriteFile(filepath.Join(s.Env["FLOE_DIR"], "settings.json"), []byte(`{"waitAnswers":true}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	confirmed := func() string {
+		var got struct{ Confirmed bool }
+		if err := json.Unmarshal([]byte(s.floe(t, "answers", "asks")), &got); err != nil {
+			t.Fatal(err)
+		}
+		return strconv.FormatBool(got.Confirmed)
+	}
+	press := func(sel string) {
+		b.until(sel, "document.querySelector("+js(sel)+") !== null")
+		r := b.rect("document.querySelector(" + js(sel) + ")")
+		b.click(r.X+r.Width/2, r.Y+r.Height/2)
+	}
+	button := "document.getElementById('answers-confirm-button')"
+
+	b.navigate("/a/asks/")
+	b.until("the foot", "document.getElementById('answers-confirm') !== null")
+	if got := b.eval("String(" + button + " === null)"); got != "true" {
+		t.Errorf("the button shows before an answer")
+	}
+	press("#answer-layout label:nth-of-type(2)")
+	b.pressIn("answer-layout", "Send")
+	b.until("the button", button+" !== null")
+	b.eval(button + ".click()")
+	b.until("confirmed", "document.getElementById('answers-confirm').dataset.confirmed === 'true'")
+	if got := confirmed(); got != "true" {
+		t.Errorf("floe answers says confirmed %s after Confirm", got)
+	}
+
+	dialog := "document.getElementById('unconfirm-dialog').open"
+	press("#answer-layout label:nth-of-type(1)")
+	b.pressIn("answer-layout", "Send")
+	b.until("the question", dialog)
+	b.untilFocus("the question", "unconfirm-no")
+	b.eval("document.activeElement.click()")
+	b.until("the question closed", "!"+dialog)
+	if got := b.eval("[document.getElementById('answers-confirm').dataset.confirmed, document.querySelector('#answer-layout').dataset.changed].join(' ')"); got != "true true" {
+		t.Errorf("after No the confirming and the card's change are %q, want both kept", got)
+	}
+	if got := s.answers(t); got != "layout=Two screens=- colors=- day=-" {
+		t.Errorf("after No %s", got)
+	}
+
+	b.pressIn("answer-layout", "Send")
+	b.until("the question again", dialog)
+	b.eval("document.getElementById('unconfirm-yes').click()")
+	b.until("unconfirmed", "document.getElementById('answers-confirm').dataset.confirmed === 'false' && "+button+" !== null")
+	if got := s.answers(t) + " " + confirmed(); got != "layout=One screens=- colors=- day=- false" {
+		t.Errorf("after Yes %s", got)
 	}
 }
