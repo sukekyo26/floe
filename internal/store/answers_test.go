@@ -75,6 +75,11 @@ func TestConfirm(t *testing.T) {
 	}
 	answer()
 	read("answered", "answered true, confirmed false, read false")
+	wait(false)
+	if got := confirm(1); got != "answer_not_waiting" {
+		t.Errorf("confirmed while agents wait not: %s", got)
+	}
+	wait(true)
 	file := filepath.Join(root, "q", "answers.json")
 	// kept is the file as it is, its time set back first by was: a write of the same words still moves the time
 	old := time.Date(2020, 1, 2, 3, 4, 5, 0, time.UTC)
