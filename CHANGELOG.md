@@ -16,6 +16,7 @@ entry that breaks says **BREAKING**.
 
 - **BREAKING**: Change the part `asks` to refuse a question whose `options` holds the same option twice (`items at 0 and 1 are equal`): write each option once.
 - Change `floe part list` to show the keys of a part whose schema requires a key beside another (`dependentRequired`), as it shows those of one with `required`: the built-in `stats` among them, and a part of your own. They were shown as `-`.
+- Change the check box of the task mode in the management page's settings to the look of the list's check boxes: 16px, ink with a white tick once checked, in place of the browser's blue one of 18px.
 
 ## [0.6.2] - 2026-12-04
 
