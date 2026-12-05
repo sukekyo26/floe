@@ -16,7 +16,7 @@ The user answers a page's questions in the Answers pane beside the page in the m
 
 ## Act on the answers
 
-- Write `decided` on each question settled (the pane does not ask it).
+- Write `decided` on each question settled and publish the page again (the pane then does not ask it).
 - When the user says they changed the answers (the pane gives them the words `I changed my answers on the floe page <slug>; read them again`), run `floe answers <slug>` again.
 
 ## The user tells you
@@ -30,5 +30,5 @@ The user answers a page's questions in the Answers pane beside the page in the m
 - Then run `floe answers <slug> --wait` in the background. It ends when the user confirms, printing the answers as `floe answers` does.
 - A tool that cannot run it in the background ends it at its own limit with nothing printed: give `--timeout` shorter than that limit, and run it again when it ends with exit code 3.
 - Exit code 4: the user has you no longer wait. Stop, and read the answers when the user says they answered.
-- Do not wait again on a page you have not changed since the user confirmed (publishing the same content makes no new version, and a wait on the confirmed version ends at once): write `decided` on the questions settled and publish the page before you wait again.
+- Do not wait again on a page you have not changed since the user confirmed (publishing the same content makes no new version, and a wait on the confirmed version ends at once).
 - A changed answer takes the confirming away: the user confirms it again before telling you.
