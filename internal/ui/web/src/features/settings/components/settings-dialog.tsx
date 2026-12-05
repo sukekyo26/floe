@@ -14,7 +14,7 @@ import { useHold } from '@/hooks/use-hold';
 import { useMovedOverlay } from '@/hooks/use-moved-overlay';
 import { useShrink } from '@/hooks/use-shrink';
 import { useStore } from '@/hooks/use-store';
-import { Checkbox, Radio } from '@/components/check';
+import { Checkbox } from '@/components/check';
 import { t } from '@/lib/t';
 import type { FocusBack } from '@/types/focus';
 import type { MessageKey } from '@/types/messages.gen';
@@ -75,6 +75,35 @@ function Choice({
       {control}
       <span className={WHAT}>{children}</span>
     </label>
+  );
+}
+
+// ModeChoice is a mode of the settings' parts, switched by one check: its name, what it is and more
+function ModeChoice({
+  id,
+  checkId,
+  hidden,
+  checked,
+  onChange,
+  words: [name, about, more],
+}: {
+  readonly id: string;
+  readonly checkId: string;
+  readonly hidden: boolean;
+  readonly checked: boolean;
+  readonly onChange: (on: boolean) => void;
+  readonly words: readonly [MessageKey, MessageKey, MessageKey];
+}) {
+  return (
+    <Choice
+      id={id}
+      hidden={hidden}
+      control={<Checkbox id={checkId} checked={checked} onChange={onChange} place="mt-0.5" />}
+    >
+      <b>{t(name)}</b>
+      <span>{t(about)}</span>
+      <small>{t(more)}</small>
+    </Choice>
   );
 }
 
@@ -344,49 +373,26 @@ export function SettingsDialog({
             />
           ))}
         </div>
-        <Choice
+        <ModeChoice
           id="settings-mode"
+          checkId="task-mode"
           hidden={!view.mode}
-          control={
-            <Checkbox
-              id="task-mode"
-              checked={modeOn.on}
-              onChange={(on) => {
-                setModeOn({ of: read, on });
-              }}
-              place="mt-0.5"
-            />
-          }
-        >
-          <b>{t('ui_task_mode')}</b>
-          <span>{t('ui_task_mode_about')}</span>
-          <small>{t('ui_task_mode_more')}</small>
-        </Choice>
-        {/* Drawn in its part alone: its radios are not the theme cards' */}
-        {view.answers ? (
-          <fieldset id="settings-answers" className="m-0 grid gap-2.5 border-0 p-0">
-            <legend className="sr-only">{t('ui_wait_answers')}</legend>
-            {([true, false] as const).map((on) => (
-              <Choice
-                key={String(on)}
-                control={
-                  <Radio
-                    name="wait-answers"
-                    value={on ? 'wait' : 'tell'}
-                    checked={waitOn.on === on}
-                    onChange={() => {
-                      setWaitOn({ of: read, on });
-                    }}
-                    place="mt-0.5"
-                  />
-                }
-              >
-                <b>{t(on ? 'ui_mode_on' : 'ui_mode_off')}</b>
-              </Choice>
-            ))}
-            <p className="m-0 text-small text-muted">{t('ui_wait_answers_more')}</p>
-          </fieldset>
-        ) : null}
+          checked={modeOn.on}
+          onChange={(on) => {
+            setModeOn({ of: read, on });
+          }}
+          words={['ui_task_mode', 'ui_task_mode_about', 'ui_task_mode_more']}
+        />
+        <ModeChoice
+          id="settings-answers"
+          checkId="wait-answers"
+          hidden={!view.answers}
+          checked={waitOn.on}
+          onChange={(on) => {
+            setWaitOn({ of: read, on });
+          }}
+          words={['ui_wait_answers', 'ui_wait_answers_about', 'ui_wait_answers_more']}
+        />
         <DialogActions>
           <DialogClose words={view.close} />
           <Button id="theme-choose" kind="primary" type="submit" hidden={!view.themes} disabled={choice.name === null}>
