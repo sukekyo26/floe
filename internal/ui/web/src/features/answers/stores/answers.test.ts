@@ -27,10 +27,10 @@ const asked: Question = {
 const page = (version: number): AnswerPage => ({ version, questions: [asked] });
 
 // A server answering the reads in turn, the last again once all are given, and every write with write
-function server(reads: (() => Promise<Response>)[], write: () => Promise<Response>): Client {
+function server(reads: (() => Promise<Response>)[], write: (init: RequestInit) => Promise<Response>): Client {
   let n = 0;
   const api = (_url: string, init?: RequestInit) =>
-    init?.method ? write() : (reads[Math.min(n++, reads.length - 1)] ?? json('none', 500))();
+    init?.method ? write(init) : (reads[Math.min(n++, reads.length - 1)] ?? json('none', 500))();
   return { api } as unknown as Client;
 }
 const kept: Kept = { read: () => null, write: () => undefined, remove: () => undefined };
@@ -68,7 +68,7 @@ function failing() {
 describe(answered, () => {
   it('counts the questions answered as they are, none stale', () => {
     expect.assertions(1);
-    const at = { picked: ['A'], at: '', version: 1 };
+    const at = { picked: ['A'], text: '', at: '', version: 1 };
     expect(
       answered([
         { ...asked, answer: { ...at, stale: false } },
@@ -112,12 +112,30 @@ describe(createAnswers, () => {
     expect(createAnswers({ kept: memory }).pane.side().get()).toStrictEqual({ width: 420, open: false });
   });
 
+  it('sends the options picked with the words written, of the version read, and shows the answer kept', async () => {
+    expect.assertions(2);
+    testBoot();
+    let sent = '';
+    const kept1 = { picked: [], text: 'Black', at: 'now', version: 1, stale: false };
+    const a = createAnswers({
+      kept,
+      client: server([json(page(1))], (init) => {
+        sent = init.body as string;
+        return json(kept1)();
+      }),
+    });
+    await a.load('s');
+    await a.pick('q', [], 'Black');
+    expect(JSON.parse(sent)).toStrictEqual({ picked: [], text: 'Black', version: 1 });
+    expect(a.state.get().page?.questions[0]?.answer).toStrictEqual(kept1);
+  });
+
   it('reads the newer version once a write is refused as of an older one, shown once read again', async () => {
     expect.assertions(3);
     testBoot();
     const a = createAnswers({ kept, client: server([json(page(1)), json(page(2))], json('old', 409)) });
     await a.load('s');
-    await expect(a.pick('q', [0])).resolves.toBe(false);
+    await expect(a.pick('q', [0], '')).resolves.toBe(false);
     expect([a.state.get().page?.version, a.state.get().newer?.version]).toStrictEqual([1, 2]);
     a.reread();
     expect([a.state.get().page?.version, a.state.get().newer]).toStrictEqual([2, null]);
@@ -129,7 +147,7 @@ describe(createAnswers, () => {
     const put = failing();
     const a = createAnswers({ kept, client: server([json(page(1)), json('down', 500), json(page(1))], put.write) });
     await a.load('s');
-    const write = a.pick('q', [0]);
+    const write = a.pick('q', [0], '');
     await a.load('t');
     expect(a.state.get().error).toBe(true);
     await a.load('t');
@@ -155,11 +173,11 @@ describe(createAnswers, () => {
     const put = () => Promise.resolve(new Response(body, { status: 400 }));
     const a = createAnswers({ kept, client: server([json(page(1))], json('bad pick', 400)) });
     await a.load('s');
-    await a.pick('q', [0]);
+    await a.pick('q', [0], '');
     expect([a.state.get().error, a.state.get().said.includes('bad pick')]).toStrictEqual([true, true]);
     const b = createAnswers({ kept, client: server([json(page(1))], put) });
     await b.load('s');
-    const write = b.pick('q', [0]);
+    const write = b.pick('q', [0], '');
     // The write reads the refusal's words when the page is left
     await new Promise((next) => setTimeout(next, 0));
     await b.load('t');

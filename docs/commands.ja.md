@@ -300,7 +300,7 @@ updated	2026-11-15 10:20
 | `many` | 案に幾つでも印を付ける問いか |
 | `recommended` | 勧めの案：`recommend` が案かカードの題のどれかと同じ字ならそれ。無ければ `""` |
 | `decided` | 問いの `decided`。無ければ鍵ごと出ない |
-| `answer` | まだ答えが無ければ `null`。あれば `picked`（選んだ案の字。OK なら空）、`at`（答えた時刻、UTC）、`version`（答えたときのページの版） |
+| `answer` | まだ答えが無ければ `null`。あれば `picked`（選んだ案の字。OK なら空）、`text`（「その他」に書いた文。無ければ `""`。案や OK の代わりの答えで、`many` では印と並ぶ答え）、`at`（答えた時刻、UTC）、`version`（答えたときのページの版） |
 | `answer.stale` | 答えた後に、問い・案・`many` のどれかが変わったら `true`。その答えは前の問いへのもので、欄は答え直しを求めます |
 
 ```text
@@ -323,6 +323,7 @@ $ floe answers design-notes
         "picked": [
           "One column"
         ],
+        "text": "",
         "at": "2026-12-04T15:31:13.840Z",
         "version": 2,
         "stale": false

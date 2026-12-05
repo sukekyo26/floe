@@ -190,10 +190,12 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
           ) : null}
           {questions.map((q) => (
             <AnswerCard
-              key={`${String(page?.version)}:${q.id}`}
+              // A card is kept, with what is picked and written and not sent, while the words ask.Words holds stay:
+              // a newer version that changed them starts it empty. Keep the two alike
+              key={JSON.stringify([q.id, q.question, q.options, q.many])}
               q={q}
               held={newer !== null}
-              onPick={(picked) => answers.pick(q.id, picked)}
+              onPick={(picked, text) => answers.pick(q.id, picked, text)}
               onClear={() => answers.clear(q.id)}
               onShow={() => {
                 // Over the page, the pane closes for the question to be seen

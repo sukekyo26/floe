@@ -300,7 +300,7 @@ Print, as JSON, the questions of the page's last version and their answers, and 
 | `many` | Whether the reader checks any number of options |
 | `recommended` | The option recommended: `recommend` when it is one of the options or the cards' titles, else `""` |
 | `decided` | The question's `decided`, left out when it has none |
-| `answer` | `null` for no answer yet; else `picked` (the options picked, as written, none for OK), `at` (when, UTC) and `version` (the page's version it was given on) |
+| `answer` | `null` for no answer yet; else `picked` (the options picked, as written, none for OK), `text` (what the reader wrote under Other, `""` for none: the answer in place of the options or of OK, and beside the options checked with `many`), `at` (when, UTC) and `version` (the page's version it was given on) |
 | `answer.stale` | `true` when the question, its options or `many` have changed since: the answer was to the question as it was, and the pane asks for it again |
 
 ```text
@@ -323,6 +323,7 @@ $ floe answers design-notes
         "picked": [
           "One column"
         ],
+        "text": "",
         "at": "2026-12-04T15:31:13.840Z",
         "version": 2,
         "stale": false
