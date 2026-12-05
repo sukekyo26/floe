@@ -19,6 +19,7 @@ import { t } from '@/lib/t';
 import type { FocusBack } from '@/types/focus';
 import type { MessageKey } from '@/types/messages.gen';
 import type { Page } from '@/types/page';
+import { SETTING_GROUPS } from '@/utils/settings-parts';
 
 // What the settings are opened for: the settings' list (page null, from the bar), or a page's themes (from its menu,
 // the focus going back by back)
@@ -38,12 +39,8 @@ interface SettingsDialogProps {
 const ITEM =
   'flex min-h-18 cursor-pointer items-center gap-3.5 rounded-menu border border-line bg-frame-bg px-4 py-3.5 text-left text-fg shadow-sm hover:border-faint hover:bg-hover [&>svg]:size-4.5 [&>svg]:flex-none [&>svg]:text-muted';
 const DOT = 'grid size-9.5 flex-none place-items-center rounded-full bg-subtle [&_svg]:size-4.5';
-// The list's parts: their icon, name and what they are
-const ITEMS = {
-  theme: { icon: <ThemeIcon />, title: 'ui_settings_theme', about: 'ui_settings_theme_about' },
-  mode: { icon: <TaskModeIcon />, title: 'ui_task_mode', about: 'ui_task_mode_about' },
-  answers: { icon: <AnswerIcon />, title: 'ui_wait_answers', about: 'ui_wait_answers_about' },
-} as const;
+// The list's parts' icons
+const ICONS = { theme: <ThemeIcon />, mode: <TaskModeIcon />, answers: <AnswerIcon /> } as const;
 // said is a value of the list in words: '' while read and — when it cannot be, as they are
 const said = (now: MessageKey | '—' | ''): string => (now === '—' || now === '' ? now : t(now));
 
@@ -288,31 +285,36 @@ export function SettingsDialog({
         <NoteBox id="settings-broken" tone="error" hidden={view.broken === null}>
           {view.broken}
         </NoteBox>
-        <div id="settings-list" ref={list} hidden={!view.list} className="grid gap-2.5">
-          {(['theme', 'answers', 'mode'] as const).map((part) => (
-            <button
-              key={part}
-              type="button"
-              data-testid="settings-item"
-              data-panel={part}
-              onClick={() => {
-                goTo(part);
-              }}
-              className={ITEM}
-            >
-              <span className={DOT}>{ITEMS[part].icon}</span>
-              <span className={WHAT}>
-                <b>
-                  {t(ITEMS[part].title)}
-                  {t('ui_settings_value_sep')}
-                  <span id={`settings-${part === 'theme' ? 'theme' : part}-now`}>
-                    {part === 'theme' ? view.themeNow : said(part === 'mode' ? view.modeNow : view.answersNow)}
+        <div id="settings-list" ref={list} hidden={!view.list} className="grid gap-5">
+          {SETTING_GROUPS.map((group) => (
+            <section key={group.title} className="grid gap-2.5">
+              <h3 className="m-0 text-small font-semibold text-muted">{t(group.title)}</h3>
+              {group.parts.map(({ part, title, about }) => (
+                <button
+                  key={part}
+                  type="button"
+                  data-testid="settings-item"
+                  data-panel={part}
+                  onClick={() => {
+                    goTo(part);
+                  }}
+                  className={ITEM}
+                >
+                  <span className={DOT}>{ICONS[part]}</span>
+                  <span className={WHAT}>
+                    <b>
+                      {t(title)}
+                      {t('ui_settings_value_sep')}
+                      <span id={`settings-${part === 'theme' ? 'theme' : part}-now`}>
+                        {part === 'theme' ? view.themeNow : said(part === 'mode' ? view.modeNow : view.answersNow)}
+                      </span>
+                    </b>
+                    <small>{t(about)}</small>
                   </span>
-                </b>
-                <small>{t(ITEMS[part].about)}</small>
-              </span>
-              <ChevronIcon />
-            </button>
+                  <ChevronIcon />
+                </button>
+              ))}
+            </section>
           ))}
         </div>
         {/* The default theme is for the pages stored from now on alone: said over the cards, as its name was read as all
