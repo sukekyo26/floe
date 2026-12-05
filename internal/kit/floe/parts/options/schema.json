@@ -8,7 +8,8 @@
     "type": "object",
     "properties": {
       "title": { "type": "string", "minLength": 1, "description": "The option's name; a line of Markdown" },
-      "pick": { "type": "string", "minLength": 1, "description": "Marks the option to take, with this word as its badge, such as Recommended" },
+      "recommend": { "const": true, "description": "Marks the option recommended by a pill" },
+      "decided": { "const": true, "description": "Marks the option decided on by a ring and a pill, the other options quiet; write it on one option" },
       "parts": { "$ref": "floe:///parts/stack.json", "description": "Parts under the title, above the text, such as an image or a diagram of the option" },
       "text": { "$ref": "floe:///parts/text.json", "minLength": 1 },
       "pros": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1, "description": "A line of Markdown" } },

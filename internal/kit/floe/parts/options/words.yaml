@@ -1,2 +1,2 @@
-en: { pro: 'Pro: ', con: 'Con: ' }
-ja: { pro: '良い点：', con: '悪い点：' }
+en: { pro: 'Pro: ', con: 'Con: ', recommend: Recommended, decided: Decided }
+ja: { pro: '良い点：', con: '悪い点：', recommend: '勧め', decided: '決定' }

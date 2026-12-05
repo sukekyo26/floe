@@ -1,5 +1,5 @@
 # A technical specification: the background, goals and solution are what it needs. Options weighed go in decisions,
-# each option taken marked with pick, which heads the page, and what is decided without weighing options in decided.
+# each option taken marked with decided: true, which heads the page, and what is decided without weighing options in decided.
 # The other sections are drawn only when written; sections of your own, each a heading over parts, go in more.
 template: tech-spec
 lang: en
@@ -54,7 +54,7 @@ decisions:
     why: 'Memory stays small at 50,000 rows, and the download starts at once'
     options:
       - title: 'Write each page to the response as it is read'
-        pick: Recommended
+        decided: true
         pros: ['The server holds one page of 1,000 rows', 'The download starts at once']
         cons: ['A failure part way cuts the download; the user exports again']
       - title: 'Build the whole file in memory, then send it'
@@ -63,7 +63,7 @@ decisions:
   - question: 'How to read the orders page by page'
     options:
       - title: 'After the last `order_no` read'
-        pick: Recommended
+        decided: true
         text: 'Each page asks for the orders after the last one read; the last page is as fast as the first.'
       - title: '`OFFSET`'
         text: 'Simpler, but each page skips every row before it, so the pages get slower.'

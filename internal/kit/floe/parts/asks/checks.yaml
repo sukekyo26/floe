@@ -3,6 +3,6 @@
 - expr: 'not ("many" in item) || "options" in item'
   message: 'write many only with options: a question of cards picks one'
 - expr: 'not ("cards" in item && "recommend" in item)'
-  message: 'mark the card to recommend with its pick, not with recommend'
+  message: 'mark the card to recommend with recommend: true on the card'
 - expr: 'not ("cards" in item) || len(uniq(map(item.cards, #.title))) == len(item.cards)'
   message: 'give each card its own title'

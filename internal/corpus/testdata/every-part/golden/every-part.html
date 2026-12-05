@@ -2062,11 +2062,11 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 <style>
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="options"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-/* The one to take on a ground of its own, the accent's soft colour; a line's code in it on the surface, as code's own
-   ground is that colour too */
-.option.pick { background-color: var(--accent-soft); }
-.option.pick :not(pre) > code { background: var(--face, var(--surface)); }
 .option .title > span { margin-left: 0.4rem; vertical-align: 0.1em; }
+/* The option recommended has its pill alone; the one decided is ringed in its tone (good), and the others are quiet,
+   keeping their pills, as the options of a question */
+.option.decided { outline: 2px solid var(--tone); outline-offset: -1px; }
+.option.other, .option.other .title, .option.other li.pro { color: var(--muted); }
 /* The pros and cons alone, not a list in the text, their signs as the look marked places them */
 .option .points { gap: 0.2rem; }
 /* Of no ground of their own: in the face's colour within a face, a theme's filled card */
@@ -2107,11 +2107,11 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 <style>
 @layer floe.parts.depth2 {
 @scope ([data-floe-part="options"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-/* The one to take on a ground of its own, the accent's soft colour; a line's code in it on the surface, as code's own
-   ground is that colour too */
-.option.pick { background-color: var(--accent-soft); }
-.option.pick :not(pre) > code { background: var(--face, var(--surface)); }
 .option .title > span { margin-left: 0.4rem; vertical-align: 0.1em; }
+/* The option recommended has its pill alone; the one decided is ringed in its tone (good), and the others are quiet,
+   keeping their pills, as the options of a question */
+.option.decided { outline: 2px solid var(--tone); outline-offset: -1px; }
+.option.other, .option.other .title, .option.other li.pro { color: var(--muted); }
 /* The pros and cons alone, not a list in the text, their signs as the look marked places them */
 .option .points { gap: 0.2rem; }
 /* Of no ground of their own: in the face's colour within a face, a theme's filled card */
@@ -2152,11 +2152,11 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 <style>
 @layer floe.parts.depth3 {
 @scope ([data-floe-part="options"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-/* The one to take on a ground of its own, the accent's soft colour; a line's code in it on the surface, as code's own
-   ground is that colour too */
-.option.pick { background-color: var(--accent-soft); }
-.option.pick :not(pre) > code { background: var(--face, var(--surface)); }
 .option .title > span { margin-left: 0.4rem; vertical-align: 0.1em; }
+/* The option recommended has its pill alone; the one decided is ringed in its tone (good), and the others are quiet,
+   keeping their pills, as the options of a question */
+.option.decided { outline: 2px solid var(--tone); outline-offset: -1px; }
+.option.other, .option.other .title, .option.other li.pro { color: var(--muted); }
 /* The pros and cons alone, not a list in the text, their signs as the look marked places them */
 .option .points { gap: 0.2rem; }
 /* Of no ground of their own: in the face's colour within a face, a theme's filled card */
@@ -3025,30 +3025,6 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 }
 /* A line's code on the tile takes its quiet ground, as the tile would melt into it */
 :scope code { background: var(--quiet); }
-}
-}
-</style>
-<style>
-@layer floe.parts.depth0 {
-@scope ([data-floe-part="options"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-/* The one to take on a light blue green, the clearest off a white card whose green + still reads 4.5:1 on it (AA) */
-.option.pick { background-color: #d3ebee; }
-}
-}
-</style>
-<style>
-@layer floe.parts.depth2 {
-@scope ([data-floe-part="options"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-/* The one to take on a light blue green, the clearest off a white card whose green + still reads 4.5:1 on it (AA) */
-.option.pick { background-color: #d3ebee; }
-}
-}
-</style>
-<style>
-@layer floe.parts.depth3 {
-@scope ([data-floe-part="options"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-/* The one to take on a light blue green, the clearest off a white card whose green + still reads 4.5:1 on it (AA) */
-.option.pick { background-color: #d3ebee; }
 }
 }
 </style>
@@ -3928,7 +3904,7 @@ main > .body, .body > .sections { display: grid; gap: 2.5rem; grid-template-colu
 <section id="section.4">
 <h2 id="choices">Choices</h2>
 <div class="numbered" data-floe-part="options">
-<div class="card option pick" data-floe-look="panel"><div class="title">Copy in one go <span data-floe-part="cell">Recommended</span></div><div class="parts"><div data-floe-part="stack"><figure data-floe-part="image"><script>(function zoomable({ words, frame: frameClass, tools: toolsClass }) {
+<div class="card option recommend" data-floe-look="panel"><div class="title">Copy in one go <span data-floe-part="cell" data-floe-tone="accent">Recommended</span></div><div class="parts"><div data-floe-part="stack"><figure data-floe-part="image"><script>(function zoomable({ words, frame: frameClass, tools: toolsClass }) {
   const MAX = 4;
   const lang = (document.documentElement.lang || 'en').toLowerCase().replace(/_/g, '-');
   const msg = words[lang] || words[lang.split('-')[0]] || words.en;
@@ -4883,7 +4859,7 @@ main > .body, .body > .sections { display: grid; gap: 2.5rem; grid-template-colu
 <li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q</span> Who writes the notice?</div></div></li>
 <li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q</span> Which day?</div><span class="check" data-floe-tone="good"><span class="floe-hidden">Decided</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.7 11.5 12.5 4.5"></path></svg></span></div><p class="line"><b>Decision:</b> Sunday</p><p class="line"><b>Recommended:</b> A Saturday</p></li>
 <li class="card" data-floe-look="panel"><div class="head"><div class="title"><span class="no">Q</span> Which way to copy?</div></div><div class="cards"><div class="numbered" data-floe-part="options">
-<div class="card option pick" data-floe-look="panel"><div class="title">All at once <span data-floe-part="cell">Recommended</span></div><div class="body"><div data-floe-text=""><p>Two days of read-only.</p></div><ul class="points" data-floe-look="marked"><li class="pro"><span><span class="floe-hidden">Pro: </span>One cut-over</span></li></ul></div></div>
+<div class="card option recommend" data-floe-look="panel"><div class="title">All at once <span data-floe-part="cell" data-floe-tone="accent">Recommended</span></div><div class="body"><div data-floe-text=""><p>Two days of read-only.</p></div><ul class="points" data-floe-look="marked"><li class="pro"><span><span class="floe-hidden">Pro: </span>One cut-over</span></li></ul></div></div>
 <div class="card option" data-floe-look="panel"><div class="title">By space</div><div class="parts"><div data-floe-part="stack"><figure data-floe-part="code"><figcaption><span class="lang">sh</span></figcaption><pre><code class="lines"><span data-floe-copy="">sync --space docs</span></code></pre><script>(function copyButton(words) {
   const part = document.currentScript.closest('[data-floe-part]');
   const icon = (d) =>
