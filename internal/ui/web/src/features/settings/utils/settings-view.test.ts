@@ -23,7 +23,7 @@ describe(settingsView, () => {
       v.back,
       v.list,
       v.themes,
-      v.mode || v.answers,
+      [v.mode, v.answers],
       v.close,
     ];
     expect(pick(settingsView('list', false, read(), '', 'broken'))).toStrictEqual([
@@ -31,7 +31,7 @@ describe(settingsView, () => {
       false,
       true,
       false,
-      false,
+      [false, false],
       'ui_close',
     ]);
     expect(pick(settingsView('mode', false, read(), '', 'broken'))).toStrictEqual([
@@ -39,7 +39,7 @@ describe(settingsView, () => {
       true,
       false,
       false,
-      true,
+      [true, false],
       'ui_cancel',
     ]);
     expect(pick(settingsView('answers', false, read(), '', 'broken'))).toStrictEqual([
@@ -47,7 +47,7 @@ describe(settingsView, () => {
       true,
       false,
       false,
-      true,
+      [false, true],
       'ui_cancel',
     ]);
     expect(pick(settingsView('theme', true, read(), '', 'broken'))).toStrictEqual([
@@ -55,7 +55,7 @@ describe(settingsView, () => {
       false,
       false,
       true,
-      false,
+      [false, false],
       'ui_cancel',
     ]);
   });

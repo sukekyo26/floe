@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { testBoot } from '@/components/test-boot';
 import {
+  askFirst,
   answered,
   clampPane,
   createAnswers,
@@ -9,9 +10,11 @@ import {
   PANE_MIN,
   takeOpen,
   type AnswerPage,
+  type AnswersState,
   type Question,
 } from '@/features/answers/stores/answers';
 import type { Client } from '@/lib/api-client';
+import { createStore } from '@/lib/store';
 import type { Kept } from '@/lib/storage';
 
 const asked: Question = {
@@ -134,13 +137,15 @@ describe(createAnswers, () => {
     expect.assertions(4);
     testBoot();
     const sent: string[] = [];
+    const kept1 = { picked: ['A'], text: '', at: 'now', version: 1, stale: false };
+    const none = () => Promise.resolve(new Response(null, { status: 204 }));
+    // The writes' answers in turn: confirm, pick, pick, confirm, clear
+    const answers = [none, json(kept1), json(kept1), none, none];
     const a = createAnswers({
       kept,
       client: server([json(page(1))], (init) => {
-        sent.push(`${String(init.method)} ${String(init.body)}`);
-        return init.method === 'PUT' && String(init.body).includes('picked')
-          ? json({ picked: ['A'], text: '', at: 'now', version: 1, stale: false })()
-          : Promise.resolve(new Response(null, { status: 204 }));
+        sent.push(`${String(init.method)} ${init.body as string}`);
+        return (answers.shift() as () => Promise<Response>)();
       }),
     });
     await a.load('s');
@@ -231,5 +236,40 @@ describe(createAnswers, () => {
     expect(a.up.get()).toBe(true);
     await a.load('t');
     expect(a.up.get()).toBe(false);
+  });
+});
+
+describe(askFirst, () => {
+  // asking is a write and a question that log what they were asked, the question answered yes
+  function asking(confirmed: boolean, yes: boolean) {
+    const log: string[] = [];
+    const state = createStore<AnswersState>({
+      slug: 's',
+      page: { version: 1, confirmed, questions: [] },
+      newer: null,
+      said: '',
+      error: false,
+    });
+    const ask = {
+      ask: () => {
+        log.push('asked');
+        return Promise.resolve(yes);
+      },
+    };
+    const write = () => {
+      log.push('written');
+      return Promise.resolve(true);
+    };
+    return { log, run: () => askFirst({ state }, ask, write) };
+  }
+
+  it('asks before a write while the answers are confirmed, and writes nothing for no', async () => {
+    expect.assertions(3);
+    const no = asking(true, false);
+    expect([await no.run(), no.log]).toStrictEqual([false, ['asked']]);
+    const yes = asking(true, true);
+    expect([await yes.run(), yes.log]).toStrictEqual([true, ['asked', 'written']]);
+    const unconfirmed = asking(false, false);
+    expect([await unconfirmed.run(), unconfirmed.log]).toStrictEqual([true, ['written']]);
   });
 });

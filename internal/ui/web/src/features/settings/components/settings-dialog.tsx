@@ -343,6 +343,7 @@ export function SettingsDialog({
           <fieldset id="settings-answers" className="m-0 grid gap-2.5 border-0 p-0">
             <legend className="sr-only">{t('ui_wait_answers')}</legend>
             {([true, false] as const).map((on) => (
+              // oxlint-disable-next-line jsx-a11y/label-has-associated-control -- its words are the choice's, in the span
               <label
                 key={String(on)}
                 className="flex cursor-pointer items-start gap-3 rounded-menu border border-line bg-frame-bg px-4 py-3.5"

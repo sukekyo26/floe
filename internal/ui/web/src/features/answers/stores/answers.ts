@@ -2,6 +2,7 @@ import { client as pageClient, type Client } from '@/lib/api-client';
 import { local, session, type Kept } from '@/lib/storage';
 import { createStore, type Store } from '@/lib/store';
 import { t } from '@/lib/t';
+import { createAsk, type Ask } from '@/stores/ask';
 import { createKeptSide, type KeptSide } from '@/stores/kept-side';
 import type { MessageKey } from '@/types/messages.gen';
 import { PAGES_API } from '@/utils/page-urls';
@@ -229,6 +230,19 @@ export function createAnswers({ client = pageClient, kept = local }: { client?: 
 }
 
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+// askFirst writes an answer of answers, asked by ask first while the answers are confirmed: no, and nothing is written
+// LIMIT: confirmed as the pane read it; one confirmed since in another tab is written unasked, and the pane shows it
+// unconfirmed. Have the server refuse a write of a confirming not seen if that comes to mislead someone
+export const askFirst = async (
+  answers: Pick<Answers, 'state'>,
+  ask: Pick<Ask<true>, 'ask'>,
+  write: () => Promise<boolean>,
+): Promise<boolean> => (answers.state.get().page?.confirmed && !(await ask.ask(true)) ? false : write());
+
+// unconfirmAsk is the question asked before an answer is written or taken away while the answers are confirmed
+// (UnconfirmDialog)
+export const unconfirmAsk = createAsk<true>();
 
 // answers is the frame's pane's; beside the strip's over the page beside the list
 export const answers = createAnswers();

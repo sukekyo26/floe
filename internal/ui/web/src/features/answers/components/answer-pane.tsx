@@ -7,7 +7,15 @@ import { AnswerIcon, CloseIcon } from '@/components/icons';
 import { NoteBox } from '@/components/note-box';
 import { AnswerCard } from '@/features/answers/components/answer-card';
 import { AnswerConfirm } from '@/features/answers/components/answer-confirm';
-import { clampPane, open, PANE_MIN, paneMax, type Answers } from '@/features/answers/stores/answers';
+import {
+  askFirst,
+  clampPane,
+  open,
+  PANE_MIN,
+  paneMax,
+  unconfirmAsk,
+  type Answers,
+} from '@/features/answers/stores/answers';
 import { useMedia } from '@/hooks/use-media';
 import { useStore } from '@/hooks/use-store';
 import { useWindowWidth } from '@/hooks/use-window-width';
@@ -54,6 +62,7 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
   const innerWidth = useWindowWidth();
   const up = useStore(answers.up);
   const questions = open(page);
+  const unconfirmFirst = (write: () => Promise<boolean>) => askFirst(answers, unconfirmAsk, write);
   const there = answer && questions.length > 0;
   const beside = there && !narrow && side.open;
   const over = there && narrow && up;
@@ -196,8 +205,8 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
               key={JSON.stringify([q.id, q.question, q.options, q.many])}
               q={q}
               held={newer !== null}
-              onPick={(picked, text) => answers.pick(q.id, picked, text)}
-              onClear={() => answers.clear(q.id)}
+              onPick={(picked, text) => unconfirmFirst(() => answers.pick(q.id, picked, text))}
+              onClear={() => unconfirmFirst(() => answers.clear(q.id))}
               onShow={() => {
                 // Over the page, the pane closes for the question to be seen
                 if (over) close();
