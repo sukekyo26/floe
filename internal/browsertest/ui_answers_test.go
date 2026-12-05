@@ -108,6 +108,14 @@ func (b *browser) untilInFrame(what, expr string) string {
 	return ""
 }
 
+// askAtTop is true in the page when the question id is at the top of its frame, under the room part asks keeps over it,
+// some, for its ring to show whole.
+func askAtTop(id string) string {
+	q := "document.getElementById('ask:" + id + "')"
+	return "(() => { const room = parseFloat(getComputedStyle(" + q + ").scrollMarginTop); return room > 4 && " +
+		"Math.abs(" + q + ".getBoundingClientRect().top - room) < 2; })()"
+}
+
 // askButtons is the ids of the questions whose button the page in the frame shows.
 const askButtons = "[...document.querySelectorAll('[data-floe-ask-open]')].filter((e) => e.querySelector('button'))" +
 	".map((e) => e.dataset.floeAskOpen).join(',')"
@@ -270,7 +278,7 @@ func TestUIAnswers(t *testing.T) { //nolint:paralleltest // the browser tests sh
 
 	// Show in page brings the question into sight in the page, the focus left in the pane
 	b.pressIn("answer-colors", "Show in page")
-	b.untilInFrame("the question in sight", "Math.abs(document.getElementById('ask:colors').getBoundingClientRect().top) < 2")
+	b.untilInFrame("the question in sight", askAtTop("colors"))
 	if got := b.eval("document.activeElement.textContent"); got != "Show in page" {
 		t.Errorf("the focus went to %q", got)
 	}
@@ -320,7 +328,7 @@ sections:
 	lit := "[...document.querySelectorAll('[data-floe-ask-lit]')].map((e) => e.id).join()"
 	for _, id := range []string{"fold", "two"} {
 		b.pressIn("answer-"+id, "Show in page")
-		b.untilInFrame(id+" in sight and lit alone", "Math.abs(document.getElementById('ask:"+id+"').getBoundingClientRect().top) < 2 && "+
+		b.untilInFrame(id+" in sight and lit alone", askAtTop(id)+" && "+
 			lit+" === 'ask:"+id+"'")
 	}
 	b.untilInFrame("the question unlit", lit+" === ''")
@@ -416,7 +424,7 @@ func TestUIAnswersOpen(t *testing.T) { //nolint:paralleltest // the browser test
 	b.pressIn("answer-layout", "Show in page")
 	b.until("the pane closed for the page", "document.getElementById('answers') === null")
 	b.untilFocus("the pane closed for the page", "answers-show")
-	b.untilInFrame("the question in sight", "Math.abs(document.getElementById('ask:layout').getBoundingClientRect().top) < 2")
+	b.untilInFrame("the question in sight", askAtTop("layout"))
 }
 
 // TestUIAnswersBeside opens the page that asks beside the list: the bar's button counts its answers and leads to the
