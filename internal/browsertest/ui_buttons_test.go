@@ -2,6 +2,8 @@ package browsertest_test
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"floe/internal/i18n"
@@ -20,10 +22,16 @@ import (
 // the bar's count of the unread, a link of words: the user's choice, S422-P8), nor tabs (role=tab: the help's switches), nor the bar's links to
 // the screens (#screens a, links of a nav in a switch, the screen shown on its thumb: the user's choice) and a page whole's way back to a
 // task's page, a plain link (the user's choice, S422-P10), nor the link of words to a sample larger (the help's cards and
-// the theme cards')
+// the theme cards'), nor the bar's count of the answers, pressed, as the count of the unread is (#answers-show: the user's
+// choice, S597), nor a card's Show in page, a link of words (the user's choice, S422-P8)
 const notButtons = "#shelf *, #filter-dialog #shelf-more *, [data-testid=settings-item], #settings-back, [data-testid=menu] *, " +
 	"[data-testid=brand], #list li [data-testid=title], #find-list li [data-testid=title], [data-testid=task-tag], #list li [data-testid=tagpill], [data-testid=kin-row], #diff-toc button, [role=tab], #news, " +
-	"#screens a, #back, [data-testid=sample-larger]"
+	"#screens a, #back, [data-testid=sample-larger], " +
+	"#answers-show, [data-testid=answer-show]"
+
+// noIcon are buttons of words on the screen with no icon, though one on the screen has one: the Answers pane's Confirm, and
+// a card's Send and Clear (the user's choice, S597). The rest of the form they keep
+const noIcon = "#answers-confirm-button, #answers [data-ask] button"
 
 func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
@@ -79,7 +87,7 @@ func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests sh
 			const want = e.closest('[data-testid=dialog-actions], [data-testid=find-foot]') ? 36 : 32;
 			if (e.id === 'tag-new' ? r.height < want - 0.5 : Math.abs(r.height - want) > 0.5) form.push('height ' + Math.round(r.height));
 			if (getComputedStyle(e).borderTopLeftRadius !== small) form.push('corner ' + getComputedStyle(e).borderTopLeftRadius);
-			if (Boolean(e.querySelector('svg')) === Boolean(e.closest('dialog, #bulk, [data-testid=toast]'))) form.push(e.querySelector('svg') ? 'an icon' : 'no icon');
+			if (!e.matches(` + js(noIcon) + `) && Boolean(e.querySelector('svg')) === Boolean(e.closest('dialog, #bulk, [data-testid=toast]'))) form.push(e.querySelector('svg') ? 'an icon' : 'no icon');
 			why.push(...form);
 			if (e.scrollHeight > e.clientHeight + 1) why.push('words over lines');
 			if (e.scrollWidth > e.clientWidth + 1) why.push('words cut off');
@@ -175,8 +183,8 @@ func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	const rows = "[...document.querySelectorAll('#settings button')].filter((e) => e.getClientRects().length && e.matches(" + "'[data-testid=settings-item], #settings-back'" + ")).map((e) => e.id || e.dataset.testid).join(',')"
 	b.eval("document.getElementById('settings-open').click()")
 	b.until("the settings", "document.getElementById('settings').open")
-	if got := b.eval(rows); got != "settings-item,settings-item" {
-		t.Errorf("the settings' list: its rows %q, want its two", got)
+	if got := b.eval(rows); got != "settings-item,settings-item,settings-item" {
+		t.Errorf("the settings' list: its rows %q, want its three", got)
 	}
 	b.eval("document.querySelector('#settings [data-panel=mode]').click()")
 	b.until("the mode's part", "document.getElementById('settings-back').checkVisibility()")
@@ -313,6 +321,31 @@ func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests sh
 		b.eval("document.getElementById('set-submit').click()")
 	})
 	closeModal("set-dialog")
+	// The question before an answer confirmed is changed (the browser is in Japanese by now), on a page of questions while agents wait for answers
+	if err := os.WriteFile(filepath.Join(s.Env["FLOE_DIR"], "settings.json"), []byte(`{"waitAnswers":true}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s.floe(t, "publish", s.write(t, "asks.yaml", answersPage), "--slug", "asks")
+	b.navigate("/a/asks/")
+	// Every question answered, by its first option
+	for _, id := range []string{"layout", "screens", "colors"} {
+		label := "document.querySelector('#answer-" + id + " label')"
+		b.until("the card "+id, label+" !== null")
+		// The cards scroll under the pane's head: the one pressed is brought into sight first
+		b.eval(label + ".scrollIntoView({ block: 'center' })")
+		b.still()
+		r := b.rect(label)
+		b.click(r.X+r.Width/2, r.Y+r.Height/2)
+		b.pressIn("answer-"+id, "送信")
+		b.until(id+" kept", "document.querySelector('#answer-"+id+"').dataset.answered === 'true' && !document.querySelector('#answer-"+id+"').dataset.changed")
+	}
+	b.until("the button to confirm", "document.getElementById('answers-confirm-button') !== null")
+	check("the Answers pane")
+	b.eval("document.getElementById('answers-confirm-button').click()")
+	b.until("confirmed", "document.getElementById('answers-confirm').dataset.confirmed === 'true'")
+	s.floe(t, "answers", "asks")
+	b.until("read by the agent", "document.getElementById('answers-confirm').dataset.read === 'read'")
+	modal("unconfirm-dialog", func() { b.pressIn("answer-colors", "取り消す") })
 
 	// The diff and a page not found, last: publishing a again may take it off its task
 	s.floe(t, "publish", s.page(t, "a.yaml", "T a", "<p>two</p>"), "--slug", "a")

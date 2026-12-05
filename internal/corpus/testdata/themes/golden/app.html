@@ -455,11 +455,15 @@ blockquote { border: 0; padding: 0.7rem 1.1rem; border-radius: var(--app-bubble)
 <style>
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="options"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-/* The one to take on a ground of its own, the accent's soft colour; a line's code in it on the surface, as code's own
-   ground is that colour too */
-.option.pick { background-color: var(--accent-soft); }
-.option.pick :not(pre) > code { background: var(--face, var(--surface)); }
 .option .title > span { margin-left: 0.4rem; vertical-align: 0.1em; }
+/* The option recommended has its pill alone; the one decided is ringed in its tone (good), and the others are quiet,
+   keeping their pills, as the options of a question. Quiet in what the card holds, not the card, whose number and
+   frame a theme may draw in --fg on a ground the muted does not read on; under the title by --fg, which a theme's
+   text in a card is written in (var(--on-face, var(--fg))), so that it takes in every theme, and the title by its
+   colour alone, as a theme's pill in it may be written in --fg on its fill */
+.option.decided { outline: 2px solid var(--tone); outline-offset: -1px; }
+.option.other > * { color: var(--on-face, var(--muted)); }
+.option.other > :not(.title) { --fg: var(--muted); }
 /* The pros and cons alone, not a list in the text, their signs as the look marked places them */
 .option .points { gap: 0.2rem; }
 /* Of no ground of their own: in the face's colour within a face, a theme's filled card */
@@ -652,11 +656,8 @@ blockquote { border: 0; padding: 0.7rem 1.1rem; border-radius: var(--app-bubble)
 <style>
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="options"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-/* Options are plans to pick from: each number a grey disc, the advised one's number filled in raspberry */
+/* Options are plans to pick from: each number a grey disc */
 :scope.numbered > .option::before { border-radius: 50%; background: var(--app-chip); color: var(--fg); font-weight: 800; }
-:scope.numbered > .option.pick::before { background: var(--accent); color: var(--on-fill); }
-/* The one to take on a pink a little lighter than the accent's soft colour, for its green + to read 4.5:1 (AA) */
-.option.pick { background-color: #fde9f1; }
 }
 }
 </style>

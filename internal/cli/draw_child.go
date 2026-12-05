@@ -48,7 +48,7 @@ func (a *app) drawChild() error {
 	//nolint:wrapcheck // what it read or wrote, which says so
 	return drawproc.Serve(a.env.Stdin, a.out, build, drawproc.ChildLimit, exit, func(job drawproc.Job) drawproc.Result {
 		if kitErr != nil {
-			return drawproc.Result{Page: nil, Warnings: nil, Err: kitErr, Read: nil, Places: nil}
+			return drawproc.Result{Page: nil, Warnings: nil, Err: kitErr, Read: nil, Places: nil, Questions: nil}
 		}
 		// Watched while it draws alone, as the CLI's commands are: not while its answer is written.
 		a.watchDrawing(job.File)

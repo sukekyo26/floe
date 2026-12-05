@@ -26,6 +26,7 @@ const TASK_PAGE = [
   'set-dialog',
   'settings',
   'tag-dialog',
+  'unconfirm-dialog',
 ];
 
 describe(App, () => {
@@ -65,6 +66,7 @@ describe(App, () => {
       'set-dialog',
       'settings',
       'tag-dialog',
+      'unconfirm-dialog',
     ]);
   });
 
@@ -98,6 +100,7 @@ describe(App, () => {
       'set-dialog',
       'settings',
       'tag-dialog',
+      'unconfirm-dialog',
     ]);
   });
 });

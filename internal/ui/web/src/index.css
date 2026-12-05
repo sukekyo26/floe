@@ -53,6 +53,9 @@
      frame, a scroll bar's thumb */
   --color-down-line: color-mix(in srgb, var(--color-danger) 40%, var(--color-line));
   --color-ink-hover: color-mix(in srgb, var(--color-ink) 82%, var(--color-bg));
+  /* A pill of what is done (an answer sent): good's ground, and its words dark enough to read on it */
+  --color-good-soft: color-mix(in srgb, var(--color-good) 14%, var(--color-panel));
+  --color-good-ink: color-mix(in srgb, var(--color-good) 55%, var(--color-fg));
   --color-box-line: color-mix(in srgb, var(--color-faint) 80%, transparent);
   --color-armed-line: color-mix(in srgb, var(--color-danger) 50%, transparent);
   --color-thumb: color-mix(in srgb, var(--color-faint) 55%, transparent);
@@ -98,6 +101,8 @@
   --animate-toast-in: toast-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-pop: pop 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-fade: fade 0.2s ease-out;
+  /* A ring spreading out of a dot and fading, round and round: waiting for the agent */
+  --animate-wait: wait 1.6s ease-out infinite;
 
   @keyframes rise {
     from {
@@ -133,6 +138,16 @@
   }
   @keyframes fade {
     from {
+      opacity: 0;
+    }
+  }
+  @keyframes wait {
+    from {
+      transform: scale(0.5);
+      opacity: 1;
+    }
+    to {
+      transform: scale(1.4);
       opacity: 0;
     }
   }

@@ -6,12 +6,13 @@ import { PAGES_API } from '@/utils/page-urls';
 
 export type Theme = KitEntry;
 
-// ThemesRead is GET /api/themes: the themes, the default chosen and the task mode; settings is why settings.json could
-// not be read, drawing what keeps every page from being drawn
+// ThemesRead is GET /api/themes: the themes, the default chosen, the task mode and whether agents wait for answers;
+// settings is why settings.json could not be read, drawing what keeps every page from being drawn
 export interface ThemesRead {
   themes: Theme[];
   default: string;
   taskMode: boolean;
+  waitAnswers: boolean;
   // settings is the report of why settings.json could not be read (the server's usererr.Report)
   settings?: object;
   drawing?: Drawing;
@@ -36,8 +37,11 @@ export async function readThemes(client: Client): Promise<ThemesRead> {
   return (await res.json()) as ThemesRead;
 }
 
-// putSettings writes the default theme or the task mode alone: '' or the reason
-export async function putSettings(client: Client, body: { theme: string } | { taskMode: boolean }): Promise<string> {
+// A change of one setting, the others as they are
+export type SettingChange = { theme: string } | { taskMode: boolean } | { waitAnswers: boolean };
+
+// putSettings writes one setting alone: '' or the reason
+export async function putSettings(client: Client, body: SettingChange): Promise<string> {
   try {
     return await reason(await client.api('/api/settings', json(body)));
   } catch (err) {

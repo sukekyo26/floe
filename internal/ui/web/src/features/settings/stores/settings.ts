@@ -14,8 +14,9 @@ export interface Settings {
   state: Store<SettingsState>;
   // open reads the themes anew; an answer of an opening since gone is dropped
   open: () => Promise<void>;
-  // saved is the default theme or the task mode written: the settings read hold it, settings.json readable again
-  saved: (change: { default: string } | { taskMode: boolean }) => void;
+  // saved is the default theme, the task mode or the way answers are waited for written: the settings read hold it,
+  // settings.json readable again
+  saved: (change: { default: string } | { taskMode: boolean } | { waitAnswers: boolean }) => void;
 }
 
 interface Deps {

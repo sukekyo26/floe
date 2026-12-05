@@ -3,7 +3,6 @@ package store
 import (
 	"cmp"
 	"encoding/json"
-	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -252,7 +251,7 @@ func (s *Store) ReadTasks() (Tasks, error) {
 		return usererr.NewAt(s.tasksFile(), 0, 0, "store_tasks_broken", fmt.Sprintf(format, args...))
 	}
 	var all Tasks
-	if err := jsonv2.Unmarshal(b, &all, jsonv2.RejectUnknownMembers(true)); err != nil {
+	if err := readStrict(b, &all); err != nil {
 		return nil, broken("%s", err.Error())
 	}
 	if all == nil {

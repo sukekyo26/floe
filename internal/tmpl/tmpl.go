@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"floe/internal/ask"
 	"floe/internal/diagram"
 	"floe/internal/doc"
 	"floe/internal/draw"
@@ -30,6 +31,9 @@ type Options struct {
 	ImageAt func(name string, line, column int)
 	Icons   diagram.Icons // the icons the diagrams show, nil for the built-in sets alone
 	CutOff  bool          // the page opens without the headers (a file floe render writes): its CSP goes in it
+	// Asked is told the questions of the page (ask.Question) once it is drawn, none told for a page refused; nil to
+	// tell none.
+	Asked func([]ask.Question)
 }
 
 // Draw draws the data file src, file in its mistakes, with the templates, parts and themes of k, as a page:
@@ -45,12 +49,18 @@ func Draw(k *kit.Kit, file string, src []byte, o Options) ([]byte, []*usererr.Er
 	if err != nil {
 		return nil, nil, err
 	}
-	page, warnings, err := draw.Page(k, t, theme, d, calc, cmp.Or(d.Title, o.Untitled), o.Images, o.ImagesDir,
-		o.ImageAt, o.Icons, o.CutOff)
-	if err == nil && len(page) > MaxPage {
+	page, warnings, questions, err := draw.Page(k, t, theme, d, calc, cmp.Or(d.Title, o.Untitled), o.Images,
+		o.ImagesDir, o.ImageAt, o.Icons, o.CutOff)
+	if err != nil {
+		return nil, nil, err //nolint:wrapcheck // mistakes of the page, or floe's failure
+	}
+	if len(page) > MaxPage {
 		return nil, nil, usererr.NewAt(file, 0, 0, "draw_page_size", (len(page)+1<<20-1)>>20, MaxPage>>20)
 	}
-	return page, warnings, err //nolint:wrapcheck // mistakes of the page, or floe's failure
+	if o.Asked != nil {
+		o.Asked(questions)
+	}
+	return page, warnings, nil
 }
 
 // MaxPage is the largest page floe draws, its HTML (the user's choice): below what the memory of guard.Limit lets

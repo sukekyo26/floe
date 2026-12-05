@@ -209,7 +209,7 @@ blockquote > * + * { margin-top: 0.6rem; }
   --font: "Hiragino Mincho ProN", "Yu Mincho", YuMincho, "Noto Serif JP", "Noto Serif CJK JP", serif;
   --code-bg: #24211e; --code-fg: #eee8dc; --code-prompt: #f29a80;
   /* Sumi and vermilion, apart from the palette's colours a template may set otherwise. Vermilion draws two things
-     alone: the brush strokes of heads, and the seals of what is marked (the pick, a thing done, a code's language) */
+     alone: the brush strokes of heads, and the seals of what is marked (a thing done, a code's language) */
   --washi-shu: #c13b23; --washi-sumi: #1f1c19; --washi-usuzumi: #ebe5d9;
   /* Washi a little uneven under the page.
      LIMIT: the unevenness sits at the same places of the page whatever its length, and is printed */
@@ -454,11 +454,15 @@ blockquote { background: linear-gradient(var(--washi-shu), color-mix(in srgb, va
 <style>
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="options"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-/* The one to take on a ground of its own, the accent's soft colour; a line's code in it on the surface, as code's own
-   ground is that colour too */
-.option.pick { background-color: var(--accent-soft); }
-.option.pick :not(pre) > code { background: var(--face, var(--surface)); }
 .option .title > span { margin-left: 0.4rem; vertical-align: 0.1em; }
+/* The option recommended has its pill alone; the one decided is ringed in its tone (good), and the others are quiet,
+   keeping their pills, as the options of a question. Quiet in what the card holds, not the card, whose number and
+   frame a theme may draw in --fg on a ground the muted does not read on; under the title by --fg, which a theme's
+   text in a card is written in (var(--on-face, var(--fg))), so that it takes in every theme, and the title by its
+   colour alone, as a theme's pill in it may be written in --fg on its fill */
+.option.decided { outline: 2px solid var(--tone); outline-offset: -1px; }
+.option.other > * { color: var(--on-face, var(--muted)); }
+.option.other > :not(.title) { --fg: var(--muted); }
 /* The pros and cons alone, not a list in the text, their signs as the look marked places them */
 .option .points { gap: 0.2rem; }
 /* Of no ground of their own: in the face's colour within a face, a theme's filled card */
@@ -633,7 +637,7 @@ blockquote { background: linear-gradient(var(--washi-shu), color-mix(in srgb, va
 @layer floe.parts.depth1 {
 @scope ([data-floe-part="cell"]:where(:is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A pill the tone's frame and words on the tone's pale face, on a face in the face's colours. One sumi as the accent
-   is; the pick of options fills its own in vermilion (options.css) */
+   is */
 :scope { background: var(--face, var(--tone-soft)); border: 1.5px solid currentColor; color: var(--on-face, var(--tone)); font-weight: 700; letter-spacing: 0.05em; }
 }
 }
@@ -662,12 +666,9 @@ blockquote { background: linear-gradient(var(--washi-shu), color-mix(in srgb, va
 <style>
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="options"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-/* Numbers in square sumi seals. The pick is marked: its number and its pill vermilion seals, a vermilion stroke over its top */
+/* Numbers in square sumi seals */
 :scope.numbered { --floe-mark: 1.6rem; }
 :scope.numbered > .option::before { border-radius: var(--radius-small); background: var(--washi-sumi); color: var(--surface); font-weight: 700; font-size: var(--floe-text-small); }
-:scope.numbered > .option.pick::before { background: var(--washi-shu); color: var(--on-fill); }
-.option.pick { background-image: linear-gradient(90deg, var(--washi-shu), color-mix(in srgb, var(--washi-shu) 55%, transparent) 75%, transparent); background-position: top; background-size: 100% 5px; background-repeat: no-repeat; }
-.option.pick > .title > [data-floe-part=cell] { background: var(--washi-shu); border-color: var(--washi-shu); color: var(--on-fill); }
 }
 }
 </style>

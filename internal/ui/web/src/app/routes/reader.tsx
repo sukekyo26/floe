@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 
 import { BarActions } from '@/components/page-actions';
 import type { Openers } from '@/components/page-menu';
+import { BesideAnswers } from '@/features/answers/components/beside-answers';
+import { beside } from '@/features/answers/stores/answers';
 import { ReaderPane } from '@/features/reader/components/reader-pane';
 import { TagLine } from '@/features/tags/components/tag-line';
 import { VersionNote } from '@/features/versions/components/version-note';
@@ -11,6 +13,7 @@ import { openPage } from '@/stores/open-page';
 import { order } from '@/stores/order';
 import { pages } from '@/stores/pages';
 import type { Page } from '@/types/page';
+import { pageHref } from '@/utils/page-urls';
 import { orderOf } from '@/utils/row-press';
 
 // keepDrawn keeps the rows of #list as drawn now for j and k on the page whole and its way back: a folder's own rows
@@ -44,7 +47,10 @@ export function PageReader({ openers, keys, onKey, what = null }: PageReaderProp
       page={page}
       actions={
         page && at ? (
-          <BarActions id="read-actions" place="list" page={page} at={at} openers={openers} onDiffOpen={keepDrawn} />
+          <>
+            {page.missing || at.file ? null : <BesideAnswers slug={at.slug} href={pageHref({ ...at, v: 0 })} />}
+            <BarActions id="read-actions" place="list" page={page} at={at} openers={openers} onDiffOpen={keepDrawn} />
+          </>
         ) : null
       }
       version={read ? <VersionSelect at={at} page={page} /> : null}
@@ -57,6 +63,9 @@ export function PageReader({ openers, keys, onKey, what = null }: PageReaderProp
           onEdit={openers.onTags}
         />
       }
+      onServed={(slug, mark) => {
+        void beside.seen(slug, mark.n);
+      }}
       what={what}
       keys={keys}
       onKey={onKey}

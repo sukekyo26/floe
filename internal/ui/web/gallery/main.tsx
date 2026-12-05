@@ -260,7 +260,7 @@ const settingsTarget = createStore<SettingsTarget | null>(null);
 // themesAs is what the fake /api/themes answers: the themes, one's own things broken, settings.json unreadable, or no
 // answer at all
 let themesAs: 'themes' | 'broken' | 'settings' | 'fails' = 'themes';
-const defaults = { theme: '', taskMode: false };
+const defaults = { theme: '', taskMode: false, waitAnswers: false };
 const THEMES = [
   { name: 'default', about: 'Plain, for any page', dir: '' },
   { name: 'paper', about: 'Warm paper, serif headings', dir: '' },
@@ -329,6 +329,7 @@ const gallerySettings = createSettings({
             themes: THEMES,
             default: defaults.theme,
             taskMode: defaults.taskMode,
+            waitAnswers: defaults.waitAnswers,
             ...(themesAs === 'settings' ? { settings: { errors: [] } } : {}),
             ...(themesAs === 'broken'
               ? {
@@ -351,7 +352,8 @@ const galleryThemeWrites = createThemeWrites({
     later(() => {
       if (refuse) return 'refused (500)';
       if ('theme' in body) defaults.theme = body.theme;
-      else defaults.taskMode = body.taskMode;
+      else if ('taskMode' in body) defaults.taskMode = body.taskMode;
+      else defaults.waitAnswers = body.waitAnswers;
       return '';
     }),
   putPageTheme: (slug, theme) =>

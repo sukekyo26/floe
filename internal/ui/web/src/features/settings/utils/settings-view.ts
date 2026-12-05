@@ -3,10 +3,16 @@ import type { Drawing } from '@/types/kit';
 import type { MessageKey } from '@/types/messages.gen';
 import type { Page } from '@/types/page';
 
-// The part of the settings shown: the list, the default theme, the task mode; a page's themes are theme alone
-export type Panel = 'list' | 'theme' | 'mode';
+// The part of the settings shown: the list, the default theme, the task mode, the way answers are waited for; a page's
+// themes are theme alone
+export type Panel = 'list' | 'theme' | 'mode' | 'answers';
 
-const TITLES: Record<Panel, MessageKey> = { list: 'ui_settings', theme: 'ui_settings_theme', mode: 'ui_settings_mode' };
+const TITLES: Record<Panel, MessageKey> = {
+  list: 'ui_settings',
+  theme: 'ui_settings_theme',
+  mode: 'ui_task_mode',
+  answers: 'ui_wait_answers',
+};
 
 export interface SettingsView {
   title: MessageKey;
@@ -16,12 +22,15 @@ export interface SettingsView {
   broken: string | null;
   themes: boolean;
   mode: boolean;
+  answers: boolean;
   // close is the close button's words: the list saves nothing, a part with its button that saves cancels
   close: MessageKey;
-  // themeNow and modeNow are the list's values: '' while read, — when they cannot be
+  // themeNow, modeNow and answersNow are the list's values: '' while read, — when they cannot be
   themeNow: string;
   modeNow: MessageKey | '—' | '';
-  // modeSaves tells the task mode can be saved: not before it is read, as saving would write what it does not know
+  answersNow: MessageKey | '—' | '';
+  // modeSaves tells the task mode, or the way answers are waited for, can be saved: not before it is read, as saving
+  // would write what it does not know
   modeSaves: boolean;
 }
 
@@ -42,9 +51,20 @@ export function settingsView(
     broken,
     themes: panel === 'theme',
     mode: panel === 'mode',
+    answers: panel === 'answers',
     close: panel === 'list' ? 'ui_close' : 'ui_cancel',
     themeNow: read === null ? (failed ? '—' : '') : unread ? '—' : read.default || 'default',
     modeNow: read === null ? (failed ? '—' : '') : unread ? '—' : read.taskMode ? 'ui_mode_on' : 'ui_mode_off',
+    answersNow:
+      read === null
+        ? failed
+          ? '—'
+          : ''
+        : unread
+          ? '—'
+          : read.waitAnswers
+            ? 'ui_wait_answers_wait'
+            : 'ui_wait_answers_tell',
     modeSaves: read !== null,
   };
 }

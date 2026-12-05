@@ -78,8 +78,9 @@ func agentsNamed() string {
 }
 
 // guideCmd is floe guide: guide.md, without its Tasks section's Ask after publishing unless the task mode is on in the
-// management page's settings. With no store to be had (no HOME to put it under), it is off, so that an agent reads the
-// guide anyway.
+// management page's settings.
+// LIMIT: an agent reads the guide as its session starts, and a setting changed since reaches its next session. The
+// settings say so; tell a session running if that comes to mislead someone.
 func (a *app) guideCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "guide",
@@ -89,23 +90,51 @@ guide; the part of it that has the agent ask which task to put each new page on,
 only when the task mode is on in the management page's settings, read from the store the other commands send to
 (FLOE_DIR) without starting the server.`,
 		RunE: func(_ *cobra.Command, _ []string) error {
-			set, err := a.settings()
-			if e, ok := errors.AsType[*usererr.Error](err); ok && e.Key == "store_no_dir" {
-				set, err = store.Settings{Theme: "", TaskMode: false}, nil
-			}
-			if err != nil {
-				return err
-			}
-			guide := docs.Guide
-			if !set.TaskMode {
-				if guide, err = kit.WithoutSection(docs.Guide, "Ask after publishing"); err != nil {
-					return err //nolint:wrapcheck // floe's failure, which says what failed
-				}
-			}
-			a.write(guide)
-			return nil
+			return a.writeFor(docs.Guide, func(set store.Settings) map[string]bool {
+				return map[string]bool{"Ask after publishing": set.TaskMode}
+			})
 		},
 	}
+}
+
+// answersGuideCmd is floe answers guide: answers.md, with the one of its sections The user tells you and Wait for
+// answers that Waiting for answers in the management page's settings chooses.
+func (a *app) answersGuideCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "guide",
+		Short: "Print how to ask the user questions on a page and read their answers",
+		Long: `Print how to ask the user questions on a page and read their answers, answers.md, with the section of
+Waiting for answers as the management page's settings have it: The user tells you, or Wait for answers, which has
+the agent wait for the user to confirm their answers with floe answers --wait. The settings are read from the store
+the other commands send to (FLOE_DIR) without starting the server.`,
+		RunE: func(_ *cobra.Command, _ []string) error {
+			return a.writeFor(docs.AnswersGuide, func(set store.Settings) map[string]bool {
+				return map[string]bool{"The user tells you": !set.WaitAnswers, "Wait for answers": set.WaitAnswers}
+			})
+		},
+	}
+}
+
+// writeFor writes doc without each section shown tells off for the management page's settings. With no store to be
+// had (no HOME to put it under), every setting is off, so that an agent reads the doc anyway.
+func (a *app) writeFor(doc []byte, shown func(store.Settings) map[string]bool) error {
+	set, err := a.settings()
+	if e, ok := errors.AsType[*usererr.Error](err); ok && e.Key == "store_no_dir" {
+		set, err = store.Settings{Theme: "", TaskMode: false, WaitAnswers: false}, nil
+	}
+	if err != nil {
+		return err
+	}
+	for heading, on := range shown(set) {
+		if on {
+			continue
+		}
+		if doc, err = kit.WithoutSection(doc, heading); err != nil {
+			return err //nolint:wrapcheck // floe's failure, which says what failed
+		}
+	}
+	a.write(doc)
+	return nil
 }
 
 // settings reads settings.json of the store the other commands send to, without starting the server.

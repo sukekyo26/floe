@@ -18,7 +18,7 @@
     radial-gradient(60rem 40rem at 40% 100%, #e6e0fb 0, transparent 70%),
     var(--bg);
   /* The ribbon of light: the wash's violet and rose lilac, deepened toward the chart colour of each hue. It colours a
-     section's rule, the line under a table's head and the top of the option picked */
+     section's rule and the line under a table's head */
   --aurora-ribbon: linear-gradient(90deg, color-mix(in srgb, var(--aurora-violet), var(--chart-1) 45%), color-mix(in srgb, var(--aurora-rose), var(--chart-4) 35%));
   --rule: 3px solid color-mix(in srgb, var(--accent) 25%, transparent);
   --shadow: rgb(80 50 160 / 0.18);

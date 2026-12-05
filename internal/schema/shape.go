@@ -27,15 +27,15 @@ var shapeFields = map[string]fieldUse{
 	"WriteOnly": fieldSkipped, "Examples": fieldSkipped, "Deprecated": fieldSkipped,
 
 	"Ref": fieldAllowed, "Types": fieldAllowed, "Format": fieldAllowed, "Properties": fieldAllowed,
-	"Required": fieldAllowed, "AdditionalProperties": fieldAllowed, "MaxProperties": fieldAllowed,
-	"MinProperties": fieldAllowed, "Items": fieldAllowed, "Items2020": fieldAllowed, "MinItems": fieldAllowed,
-	"MaxItems": fieldAllowed, "UniqueItems": fieldAllowed, "MinLength": fieldAllowed, "MaxLength": fieldAllowed,
-	"Pattern": fieldAllowed,
+	"Required": fieldAllowed, "DependentRequired": fieldAllowed, "AdditionalProperties": fieldAllowed,
+	"MaxProperties": fieldAllowed, "MinProperties": fieldAllowed, "Items": fieldAllowed, "Items2020": fieldAllowed,
+	"MinItems": fieldAllowed, "MaxItems": fieldAllowed, "UniqueItems": fieldAllowed, "MinLength": fieldAllowed,
+	"MaxLength": fieldAllowed, "Pattern": fieldAllowed,
 
 	"Bool": fieldRefused, "RecursiveRef": fieldRefused, "DynamicRef": fieldRefused, "Enum": fieldRefused,
 	"Const": fieldRefused, "Not": fieldRefused, "AllOf": fieldRefused, "AnyOf": fieldRefused, "OneOf": fieldRefused,
 	"If": fieldRefused, "Then": fieldRefused, "Else": fieldRefused, "PropertyNames": fieldRefused,
-	"PatternProperties": fieldRefused, "Dependencies": fieldRefused, "DependentRequired": fieldRefused,
+	"PatternProperties": fieldRefused, "Dependencies": fieldRefused,
 	"DependentSchemas": fieldRefused, "UnevaluatedProperties": fieldRefused, "Contains": fieldRefused,
 	"MinContains": fieldRefused, "MaxContains": fieldRefused, "AdditionalItems": fieldRefused,
 	"PrefixItems": fieldRefused, "UnevaluatedItems": fieldRefused, "ContentEncoding": fieldRefused,
@@ -152,8 +152,8 @@ func (c *Compiled) keysShape(st Step, through []*jsonschema.Schema, more []strin
 	if !slices.ContainsFunc(through, func(s *jsonschema.Schema) bool { return s.MaxProperties != nil }) {
 		return keys
 	}
-	if len(more) > 0 || len(st.closed) == 0 ||
-		slices.ContainsFunc(through, func(s *jsonschema.Schema) bool { return len(s.Required) > 0 }) {
+	requires := func(s *jsonschema.Schema) bool { return len(s.Required) > 0 || len(s.DependentRequired) > 0 }
+	if len(more) > 0 || len(st.closed) == 0 || slices.ContainsFunc(through, requires) {
 		return "-"
 	}
 	return "one of " + keys
@@ -184,10 +184,15 @@ func (c *Compiled) unwritable(p *jsonschema.Schema) bool {
 // value: unwritable makes the shape "-" for them.
 var keyRefused = []string{"Not", "AllOf", "AnyOf", "OneOf", "If", "Then", "Else", "RecursiveRef", "DynamicRef"}
 
-// required reports whether every key required on the schemas gone through is one of props.
+// required reports whether every key required on the schemas gone through is one of props, and every key a
+// dependentRequired names, the one written and those it requires.
 func required(through []*jsonschema.Schema, props map[string]*jsonschema.Schema) bool {
 	for _, s := range through {
-		for _, key := range s.Required {
+		keys := slices.Clone(s.Required)
+		for key, needs := range s.DependentRequired {
+			keys = append(append(keys, key), needs...)
+		}
+		for _, key := range keys {
 			if _, ok := props[key]; !ok {
 				return false
 			}

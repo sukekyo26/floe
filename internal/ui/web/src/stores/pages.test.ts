@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { testTab } from '@/stores/test-tab';
 
 import { setBoot, type Boot } from '@/config/boot';
 import { createClient } from '@/lib/api-client';
@@ -110,28 +111,13 @@ async function until(cond: () => boolean) {
   for (let i = 0; i < 200 && !cond(); i++) await tick();
 }
 
-// A page's document as watch reads it
-function page() {
-  const handlers = new Set<() => void>();
-  return {
-    doc: {
-      hidden: false,
-      addEventListener: (_: string, h: () => void) => handlers.add(h),
-      removeEventListener: (_: string, h: () => void) => handlers.delete(h),
-    },
-    show: () => {
-      for (const h of handlers) h();
-    },
-  };
-}
-
 function made(screen: Boot['screen'] = 'list', options: { search?: string; readMs?: number; pressMs?: number } = {}) {
   // t() reads the messages of the boot values
   setBoot(boot(screen));
   const client = createClient();
   const notice = createNotice();
   const counts: [number, number][] = [];
-  const shown = page();
+  const shown = testTab();
   const search = () => options.search ?? '';
   const pages = createPages({
     client,
