@@ -177,7 +177,7 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
           {newer ? (
             <NoteBox
               id="answers-newer"
-              tone="change"
+              tone="warning"
               unmarked
               action={
                 <Button
@@ -210,7 +210,7 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
               }}
             />
           ))}
-          <NoteBox id="answers-error" tone="mistake" alert hidden={!error}>
+          <NoteBox id="answers-error" tone="error" alert hidden={!error}>
             {error ? said : ''}
           </NoteBox>
           {/* What a write did is read out alone: the pill shows it */}

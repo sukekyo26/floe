@@ -195,7 +195,7 @@ export function EditDialog({ target, onClosed, save = pageSave }: EditDialogProp
             />
           )}
         </InputBlock>
-        <NoteBox id="edit-error" tone="mistake" alert hidden={!error}>
+        <NoteBox id="edit-error" tone="error" alert hidden={!error}>
           {error}
         </NoteBox>
         <DialogActions>

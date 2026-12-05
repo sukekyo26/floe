@@ -48,9 +48,9 @@ const mistaken = (now: Now): boolean =>
 function NowMistake({ now }: { readonly now: Now }) {
   switch (now.kind) {
     case 'failed':
-      return <NoteBox tone="mistake">{now.why}</NoteBox>;
+      return <NoteBox tone="error">{now.why}</NoteBox>;
     case 'settingsBroken':
-      return <NoteBox tone="mistake">{t('ui_theme_settings_broken')}</NoteBox>;
+      return <NoteBox tone="error">{t('ui_theme_settings_broken')}</NoteBox>;
     case 'ownBroken':
       return (
         <div className="min-h-0 shrink overflow-auto">
@@ -236,7 +236,7 @@ export function SettingsDialog({
             </p>
           </div>
         </div>
-        <NoteBox id="settings-broken" tone="mistake" hidden={view.broken === null}>
+        <NoteBox id="settings-broken" tone="error" hidden={view.broken === null}>
           {view.broken}
         </NoteBox>
         <div id="settings-list" ref={list} hidden={!view.list} className="grid gap-2.5">

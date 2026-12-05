@@ -61,7 +61,7 @@ export function TaskNone({
             <span data-testid="label">{t(arm.armed ? 'ui_task_forget_sure' : 'ui_task_forget')}</span>
           </Button>
         </p>
-        <NoteBox id="task-delete-error" tone="mistake" alert hidden={kids || !error}>
+        <NoteBox id="task-delete-error" tone="error" alert hidden={kids || !error}>
           {error}
         </NoteBox>
         <p id="task-none-kids" hidden={!kids}>
