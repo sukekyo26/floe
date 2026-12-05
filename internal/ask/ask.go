@@ -55,6 +55,7 @@ type Answer struct {
 }
 
 // Words are the words a question was answered on, as written: whether an answer is stale is told by them alone.
+// The answer pane keeps a card's edits while they stay (answer-pane.tsx, its key): a field added here goes there too.
 type Words struct {
 	Question string   `json:"question"`
 	Options  []string `json:"options"`

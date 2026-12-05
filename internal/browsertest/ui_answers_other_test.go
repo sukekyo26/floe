@@ -1,6 +1,7 @@
 package browsertest_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/chromedp/chromedp/kb"
@@ -9,7 +10,8 @@ import (
 // TestUIAnswersOther answers by Other, with real keys and presses. The keyboard passes Other's box on to Send, the
 // option picked kept; typing chooses Other in place of it, sent trimmed and in the box once read again. Picking an
 // option again leaves the words unsent, and Clear takes back what was not sent too. A press on Other of many goes on
-// to its box; a question of OK is answered by Other's words in place of OK, and by its option OK, the words left.
+// to its box; a question of OK is answered by Other's words in place of OK, and by its option OK, the words left. A
+// newer version keeps what was not sent while the question's words stay.
 func TestUIAnswersOther(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := answersSite(t)
 	b := s.b
@@ -65,5 +67,20 @@ func TestUIAnswersOther(t *testing.T) { //nolint:paralleltest // the browser tes
 	b.until("OK kept", "document.querySelector('#answer-colors').dataset.changed === undefined")
 	if got := s.answers(t); got != "layout=- screens=- colors= day=-" {
 		t.Errorf("answered by OK %s", got)
+	}
+
+	// A newer version read keeps what is written and not sent while the question's words stay, and starts it anew once
+	// they change
+	b.fill("#answer-layout-text", "Tiles")
+	b.until("Other chosen by typing", radios+" === '..x'")
+	s.floe(t, "publish", s.write(t, "asks.yaml", strings.Replace(answersPage, "These colours?", "These colours now?", 1)), "--slug", "asks")
+	b.until("the newer version read", "document.querySelector('#answer-colors').dataset.stale === 'true'")
+	if got := b.eval(radios + " + ' ' + document.getElementById('answer-layout-text').value"); got != "..x Tiles" {
+		t.Errorf("after a newer version asked the same, layout holds %q, want Other and Tiles kept", got)
+	}
+	s.floe(t, "publish", s.write(t, "asks.yaml", strings.Replace(answersPage, "[One, Two]", "[One, Two, Three]", 1)), "--slug", "asks")
+	b.until("the options read anew", "document.querySelectorAll('#answer-layout input').length === 4")
+	if got := b.eval(radios + " + ' ' + document.getElementById('answer-layout-text').value"); got != ".... " {
+		t.Errorf("after a newer version with other options, layout holds %q, want nothing", got)
 	}
 }
