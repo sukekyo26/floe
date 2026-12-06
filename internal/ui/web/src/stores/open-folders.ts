@@ -3,8 +3,10 @@ import { readListing } from '@/lib/pages';
 import { local, type Kept } from '@/lib/storage';
 import { createStore, type Store } from '@/lib/store';
 import { t } from '@/lib/t';
+import { here } from '@/lib/url';
 import { notice as pageNotice, type Notice } from '@/stores/notice';
 import { sameListings } from '@/utils/listings';
+import { openOf } from '@/utils/page-urls';
 import { dirOf, openKey } from '@/utils/paths';
 import type { Listing, Page } from '@/types/page';
 
@@ -54,7 +56,7 @@ export function createFolders({
   client = pageClient,
   notice = pageNotice,
   storage = local,
-  search = () => window.location.search,
+  search = () => here().search,
 }: Deps = {}): Folders {
   const list = createStore<{ opened: ReadonlySet<string>; listings: ReadonlyMap<string, Listing | Error> }>({
     opened: new Set(),
@@ -77,7 +79,7 @@ export function createFolders({
   const start = () => {
     if (started) return;
     started = true;
-    const opened = new Set(new URLSearchParams(search()).getAll('open'));
+    const opened = new Set(openOf(search()));
     const text = storage.read(OPEN_KEY);
     try {
       const was: unknown = text === null ? null : JSON.parse(text);

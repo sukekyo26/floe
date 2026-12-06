@@ -19,6 +19,7 @@ entry that breaks says **BREAKING**.
 
 ### Fixed
 
+- Fix the management page's `/tasks?project=…&task=` with `task=` empty opening the page of a task with no name, which said there was no such task; it opens the project's task list, where the way back from a page leads too.
 - Fix a table written in the text of a timeline or of steps in the theme `default`, and a table or a quote written in the text of a timeline in the theme `pebble`, melting into the ground around it: its outside was the colour of that ground. A table or a quote within a quote still stands on the quote's own colour.
 - Fix the screens of the template `design`, which were hard to read: each screen's number and name now come over its images, under a rule over each screen; its images and its states' zoom as an image part's do, in the same thin line in place of a dotted canvas; a state's image lies in the middle of its card, and states with images lie at most two a row, a lone one as wide as the row, where they were shrunk into small tiles.
 - Fix the help of `floe guide` (`floe guide --help`) calling the management page's setting Put pages on tasks by its old name, the task mode.
