@@ -109,12 +109,15 @@ func TestConfirm(t *testing.T) {
 		}
 		return kept()
 	}
+	// apart puts the next write in a later millisecond than the one before it: the times are of milliseconds, and a
+	// read in the millisecond of a confirming counts as after it
+	apart := func() { time.Sleep(2 * time.Millisecond) }
 	readBy(1)
 	read("read before a confirming", "answered true, confirmed false, read \"\"")
-	time.Sleep(2 * time.Millisecond) // the times are of milliseconds
+	apart()
 	confirm(1)
 	read("confirmed after the read", "answered true, confirmed true, read \"\"")
-	time.Sleep(2 * time.Millisecond)
+	apart()
 	readBy(1)
 	read("read by the agent", "answered true, confirmed true, read \"read\"")
 	was := setBack()
@@ -134,6 +137,7 @@ func TestConfirm(t *testing.T) {
 	}
 	read("an answer taken away", "answered false, confirmed false, read \"\"")
 	answer()
+	apart()
 	confirm(1)
 	publish(t, s, dw, "q.yaml", src("Pick?"), nil, store.Options{Slug: new("q")})
 	read("published the same", "answered true, confirmed true, read \"\"")
