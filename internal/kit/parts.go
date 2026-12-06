@@ -17,23 +17,40 @@ import (
 	"floe/internal/yamlpos"
 )
 
+// shape is what a part and a look have alike, as their part.yaml and part.css say.
+type shape struct {
+	name   string
+	dir    string // as its mistakes name it
+	looks  []taken
+	marks  taken // part.yaml's marks:, its name none for none
+	css    []byte
+	hasCSS bool
+	unread []string // the files of its directory it does not read (of a look, part.html, checks.yaml and words.yaml too)
+	files  []Source // the files of partFiles or lookFiles it read, for floe part show
+}
+
+// Name returns the name of the part or look.
+func (s *shape) Name() string { return s.name }
+
+// Looks returns the names of the looks the part or look takes, in order.
+func (s *shape) Looks() []string { return names(s.looks) }
+
+// CSS returns the part.css of the part or look, none for one left out.
+func (s *shape) CSS() []byte { return bytes.Clone(s.css) }
+
+// Unread returns the files of the directory of the part or look it does not read.
+func (s *shape) Unread() []string { return slices.Clone(s.unread) }
+
 // Part is a part read: what draws an item of its schema.
 type Part struct {
-	name     string
-	dir      string // as its mistakes name it
-	looks    []taken
-	marks    taken // part.yaml's marks:, its name none for none
-	css      []byte
-	hasCSS   bool
+	shape
 	checks   *rules.Checks // nil for none
 	words    words
 	pages    pages // nil without a part.html
 	pageSrc  []byte
-	unread   []string         // the files of its directory it does not read, for the check of what it holds
 	schema   *schema.Compiled // its schema as a root
 	examples examples
 	assets   assets
-	files    []Source // the files of partFiles it read, for floe part show
 }
 
 // Examples returns the examples of p, English first, each with the file its mistakes name.
@@ -61,18 +78,6 @@ func names(looks []taken) []string {
 	return out
 }
 
-// Name returns the name of p.
-func (p *Part) Name() string { return p.name }
-
-// Looks returns the names of the looks p takes, in order.
-func (p *Part) Looks() []string { return names(p.looks) }
-
-// CSS returns the part.css of p, none for one left out.
-func (p *Part) CSS() []byte { return bytes.Clone(p.css) }
-
-// Unread returns the files of the directory of p it does not read.
-func (p *Part) Unread() []string { return slices.Clone(p.unread) }
-
 // Checks returns the checks of p, nil for none.
 func (p *Part) Checks() *rules.Checks { return p.checks }
 
@@ -94,31 +99,12 @@ func (p *Part) PageSource() []byte { return bytes.Clone(p.pageSrc) }
 
 // Look is a look read: CSS that parts and HTML take without being its box.
 type Look struct {
-	name   string
-	dir    string
-	about  string
-	looks  []taken
-	marks  taken
-	css    []byte
-	hasCSS bool
-	unread []string // the files of its directory it does not read, part.html, checks.yaml and words.yaml too
-	files  []Source // the files of lookFiles it read, for floe part show
+	shape
+	about string
 }
-
-// Name returns the name of l.
-func (l *Look) Name() string { return l.name }
 
 // About returns what l is, its part.yaml's description.
 func (l *Look) About() string { return l.about }
-
-// Looks returns the names of the looks l takes, in order.
-func (l *Look) Looks() []string { return names(l.looks) }
-
-// CSS returns the part.css of l.
-func (l *Look) CSS() []byte { return bytes.Clone(l.css) }
-
-// Unread returns the files of the directory of l it does not read.
-func (l *Look) Unread() []string { return slices.Clone(l.unread) }
 
 // partURL is where floe holds the schema of the part, or the shared schema, named so.
 func partURL(name string) string { return "floe:///parts/" + name + ".json" }
@@ -321,8 +307,11 @@ func (k *Kit) readPart(d Dir, name string) error {
 				return failed
 			}
 			k.looks[name] = &Look{
-				name: name, dir: dir, about: about, looks: looks, marks: marks, css: css, hasCSS: hasCSS, unread: unread,
-				files: inOrder(lookFiles, d),
+				shape: shape{
+					name: name, dir: dir, looks: looks, marks: marks, css: css, hasCSS: hasCSS, unread: unread,
+					files: inOrder(lookFiles, d),
+				},
+				about: about,
 			}
 		}
 		return yamlErr
@@ -364,9 +353,11 @@ func (k *Kit) readPart(d Dir, name string) error {
 		return err
 	}
 	k.parts[name] = &Part{
-		name: name, dir: dir, looks: looks, marks: marks, css: css, hasCSS: hasCSS, checks: checks, words: w, pages: ps,
-		pageSrc: pageSrc, unread: unread, schema: nil, examples: read, assets: a,
-		files: inOrder(partFiles, d),
+		shape: shape{
+			name: name, dir: dir, looks: looks, marks: marks, css: css, hasCSS: hasCSS, unread: unread,
+			files: inOrder(partFiles, d),
+		},
+		checks: checks, words: w, pages: ps, pageSrc: pageSrc, schema: nil, examples: read, assets: a,
 	}
 	return nil
 }
@@ -385,11 +376,8 @@ func (k *Kit) baseDir(name string) (string, bool) {
 	if k.base == nil {
 		return "", false
 	}
-	if p, ok := k.base.Part(name); ok {
-		return p.dir, true
-	}
-	if l, ok := k.base.Look(name); ok {
-		return l.dir, true
+	if s, ok := k.base.shapeOf(name); ok {
+		return s.dir, true
 	}
 	if r, ok := k.base.resources[partURL(name)]; ok {
 		return r.File, true

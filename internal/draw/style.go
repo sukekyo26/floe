@@ -117,7 +117,7 @@ func pageStyle(k *kit.Kit, theme string, n named, own []byte) ([]string, error) 
 		}
 	}
 	for _, name := range names {
-		styled(name, cssOf(k, name))
+		styled(name, k.PartCSS(name))
 	}
 	for _, name := range names {
 		styled(name, themed.CSS(name))
@@ -220,7 +220,7 @@ func inOrder(k *kit.Kit, names []string) []string {
 	var visit func(name string)
 	visit = func(name string) {
 		done[name] = true
-		for _, look := range looksOf(k, name) {
+		for _, look := range k.Looks(name) {
 			if !done[look] {
 				visit(look)
 			}
@@ -276,28 +276,6 @@ func at(depth int, root string) string {
 		within = ":where(" + strings.Repeat(nester+" ", depth) + "*)"
 	}
 	return root + within + ":where(:not(" + strings.Repeat(nester+" ", depth+1) + "*))"
-}
-
-// looksOf returns the looks the part or look name takes, in order.
-func looksOf(k *kit.Kit, name string) []string {
-	if p, ok := k.Part(name); ok {
-		return p.Looks()
-	}
-	if l, ok := k.Look(name); ok {
-		return l.Looks()
-	}
-	return nil
-}
-
-// cssOf returns the part.css of the part or look name.
-func cssOf(k *kit.Kit, name string) []byte {
-	if p, ok := k.Part(name); ok {
-		return p.CSS()
-	}
-	if l, ok := k.Look(name); ok {
-		return l.CSS()
-	}
-	return nil
 }
 
 // marks is the layout of the rows with a mark at their left, in the layer floe.marks: of the parts and looks the
