@@ -610,7 +610,7 @@ func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser t
 	if got := b.eval("[document.getElementById('answers-confirm').dataset.confirmed, document.querySelector('#answer-layout').dataset.changed].join(' ')"); got != "true true" {
 		t.Errorf("after No the confirming and the card's change are %q, want both kept", got)
 	}
-	if got := s.answers(t); got != "layout=Two screens=Wide colors= day=-" {
+	if got := s.answers(t); got != "layout=Two screens=Wide colors=(OK) day=-" {
 		t.Errorf("after No %s", got)
 	}
 
@@ -618,7 +618,7 @@ func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser t
 	b.until("the question again", dialog)
 	b.eval("document.getElementById('unconfirm-yes').click()")
 	b.until("unconfirmed", "document.getElementById('answers-confirm').dataset.confirmed === 'false' && "+button+" !== null")
-	if got := s.answers(t) + " " + confirmed(); got != "layout=One screens=Wide colors= day=- false" {
+	if got := s.answers(t) + " " + confirmed(); got != "layout=One screens=Wide colors=(OK) day=- false" {
 		t.Errorf("after Yes %s", got)
 	}
 }

@@ -45,9 +45,10 @@ func (a *app) answersCmd() *cobra.Command {
 reader answered each on the management page, writing nothing but that it read the answers it printed,
 which the Answers pane shows. A question is an item of the part
 asks that has an id; question and options are as the data file writes them. answer is null for a
-question not answered yet; picked holds the options picked, as written, none for a question answered
-by OK; text holds what the reader wrote under Other, in their own words, "" for none: the answer in
-place of the options, or of OK, and beside the options checked of a question with many. query is
+question not answered yet; picked holds the options picked, as written; text holds what the reader
+wrote under Other, in their own words, "" for none: the answer in place of the options, or of OK, and
+beside the options checked of a question with many. A question with no options answered by OK has
+the text "OK", except in a stale answer, which is printed as it is kept. query is
 there when the reader asked back on the question in place of answering it: text holds their words,
 at when, and reply your reply, "" until you reply.
 
@@ -157,11 +158,19 @@ func (a *app) tellRead(ctx context.Context, c client, slug string, got ask.Page)
 	}
 }
 
-// printAnswers prints got as floe answers does, without the words the management page shows.
+// printAnswers prints got as floe answers does, without the words the management page shows, and an answer by OK as
+// the text "OK".
 func (a *app) printAnswers(slug string, got ask.Page) error {
 	got.WaitAnswers, got.Answered, got.Read, got.Seen, got.ReadAt, got.ConfirmedAt = false, false, "", "", "", ""
 	for i := range got.Questions {
-		got.Questions[i].Shown = ask.Shown{Question: "", Options: nil}
+		q := &got.Questions[i]
+		q.Shown = ask.Shown{Question: "", Options: nil}
+		// A stale answer is left empty: it may answer the question as it was with options, none of them picked.
+		if an := q.Answer; an != nil && !an.Stale && len(q.Options) == 0 && len(an.Picked) == 0 && an.Text == "" {
+			okay := *an
+			okay.Text = "OK"
+			q.Answer = &okay
+		}
 	}
 	b, err := jsonv2.Marshal(struct {
 		Slug string `json:"slug"`
