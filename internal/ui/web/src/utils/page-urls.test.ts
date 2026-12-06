@@ -10,6 +10,7 @@ import {
   isScreenHref,
   listHref,
   listQueryOf,
+  listSearchHref,
   listSearchOf,
   openOf,
   pageHref,
@@ -190,11 +191,13 @@ describe(listHref, () => {
     const state = { ...NONE, view: 'fav', tag: 'a b', q: 'x&y' };
     expect(listQueryOf(new URL(listHref(listSearchOf(state, LIST)), 'http://x').search, LIST)).toMatchObject(state);
   });
+});
 
+describe(listSearchHref, () => {
   it('takes a page whole’s search to the list of its words, which the list does not write again as it opens', () => {
     expect.assertions(1);
     const opened = SEARCHED.map(([words]) => {
-      const href = listHref(picksSearch({ q: words.trim() }));
+      const href = listSearchHref(words);
       const { open: _open, ...state } = listQueryOf(new URL(href, 'http://x').search, LIST);
       return [words, href, state.q, listSearchOf(state, LIST)];
     });
