@@ -65,8 +65,8 @@ func Draw(k *kit.Kit, file string, src []byte, o Options) ([]byte, []*usererr.Er
 
 // MaxPage is the largest page floe draws, its HTML (the user's choice): below what the memory of guard.Limit lets
 // through each time, so that a larger page is refused in the same words each time. Measured with images of 1 MiB,
-// each 1.3 MiB of HTML: up to 62 fit; 64 (82 MiB) are drawn each time, 66 to 70 now drawn and now stopped by the
-// memory, 72 and more stopped. A page that repeats a long text for each item draws 96 MiB within the memory, which
+// each 1.35 MiB of HTML: up to 59 fit; 64 (86 MiB) are drawn each time, 66 to 72 now drawn and now stopped by the
+// memory, 76 and more stopped. A page that repeats a long text for each item draws 105 MiB within the memory, which
 // this refuses. The largest page stored here was 10.5 MiB.
 const MaxPage = 80 << 20
 
