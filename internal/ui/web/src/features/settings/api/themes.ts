@@ -1,4 +1,4 @@
-import { getJSON, jsonInit, refusal, type Client } from '@/lib/api-client';
+import { getJSON, jsonRequest, refusal, type Client } from '@/lib/api-client';
 import { t } from '@/lib/t';
 import type { Drawing, KitEntry } from '@/types/kit';
 import type { MessageKey } from '@/types/messages.gen';
@@ -35,7 +35,7 @@ export type SettingChange = { theme: string } | { taskMode: boolean } | { waitAn
 // putSettings writes one setting alone: '' or the reason
 export async function putSettings(client: Client, body: SettingChange): Promise<string> {
   try {
-    return await reason(await client.api('/api/settings', jsonInit('PUT', body)));
+    return await reason(await client.api('/api/settings', jsonRequest('PUT', body)));
   } catch (err) {
     return messageOf(err);
   }
@@ -45,7 +45,7 @@ export async function putSettings(client: Client, body: SettingChange): Promise<
 // in it (400) said as such, as the server's words are of the command line
 export async function putPageTheme(client: Client, slug: string, theme: string): Promise<string> {
   try {
-    const res = await client.api(`${PAGES_API}/${encodeURIComponent(slug)}/theme`, jsonInit('PUT', { theme }));
+    const res = await client.api(`${PAGES_API}/${encodeURIComponent(slug)}/theme`, jsonRequest('PUT', { theme }));
     const words = pageThemeWords(res.status);
     return words ? t(words) : await reason(res);
   } catch (err) {

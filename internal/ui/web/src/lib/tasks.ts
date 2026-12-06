@@ -1,4 +1,4 @@
-import { jsonInit, type Client } from '@/lib/api-client';
+import { jsonRequest, type Client } from '@/lib/api-client';
 import { t } from '@/lib/t';
 import type { Page } from '@/types/page';
 import type { Tasks, TaskWritten } from '@/types/task';
@@ -65,7 +65,7 @@ export async function changeTasks(client: Client, body: TasksChange): Promise<Ta
   let res: Response;
   let text: string;
   try {
-    res = await client.api(TASKS_API, jsonInit('PATCH', body));
+    res = await client.api(TASKS_API, jsonRequest('PATCH', body));
     text = res.ok ? '' : await res.text();
   } catch (err) {
     const message = messageOf(err);

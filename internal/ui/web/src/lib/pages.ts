@@ -1,4 +1,4 @@
-import { jsonInit, refusal, type Client } from '@/lib/api-client';
+import { jsonRequest, refusal, type Client } from '@/lib/api-client';
 import type { Listing, Page, ReadMark } from '@/types/page';
 import { PAGES_API } from '@/utils/page-urls';
 import { messageOf } from '@/utils/errors';
@@ -52,5 +52,5 @@ export async function sendPage(
 export const sendRead = (client: Client, slug: string, read: ReadMark | null): Promise<Response> => {
   const url = `${PAGES_API}/${encodeURIComponent(slug)}/read`;
   const signal = AbortSignal.timeout(5000);
-  return client.api(url, read ? { ...jsonInit('POST', read), signal } : { method: 'DELETE', signal });
+  return client.api(url, read ? { ...jsonRequest('POST', read), signal } : { method: 'DELETE', signal });
 };

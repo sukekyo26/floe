@@ -7,7 +7,7 @@ import { pages as pagePages, type Pages } from '@/stores/pages';
 import { toasts as pageToasts, type Toasts } from '@/stores/toasts';
 import type { Page } from '@/types/page';
 import { pageHref } from '@/utils/page-urls';
-import { jsonInit } from '@/lib/api-client';
+import { jsonRequest } from '@/lib/api-client';
 
 // The fields of the edit modal, as typed
 export interface EditValues {
@@ -66,7 +66,7 @@ export function createSaveEdit({
     const saved: EditSaved = { ran: false, reason: '', field: '', slug: a.slug, away: false };
     saved.ran = await whileHeld(async () => {
       let offTask = '';
-      saved.reason = await writes.writePage(a.slug, jsonInit('PATCH', changes), {
+      saved.reason = await writes.writePage(a.slug, jsonRequest('PATCH', changes), {
         answer: (got) => {
           const off = (got as { offTask?: unknown } | null)?.offTask;
           offTask = typeof off === 'string' ? off : '';
