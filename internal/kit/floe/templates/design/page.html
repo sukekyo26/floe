@@ -40,7 +40,7 @@
 {{- with $s.text}}<p class="what">{{markdownLine .}}</p>{{end}}
 {{- with $s.notes}}<p class="label">{{word "notes"}}</p><ol data-floe-look="numbered" class="notes">{{range .}}<li data-floe-mark="solid" data-floe-tone="bad"><p>{{markdownLine .}}</p></li>{{end}}</ol>{{end}}
 {{- with $s.states}}
-<div class="states">{{range .}}<figure data-floe-look="panel">{{with .image}}<div data-floe-look="zoom"><div class="floe-zoom"><img src="{{.}}" alt=""></div></div>{{end}}<figcaption><b>{{.name}}</b>{{with .text}}<span>{{markdownLine .}}</span>{{end}}</figcaption></figure>{{end}}</div>
+<div class="states">{{range $st := .}}<figure data-floe-look="panel">{{with .image}}<div data-floe-look="zoom"><div class="floe-zoom"><img src="{{.}}" alt="{{$s.name}}: {{$st.name}}"></div></div>{{end}}<figcaption><b>{{.name}}</b>{{with .text}}<span>{{markdownLine .}}</span>{{end}}</figcaption></figure>{{end}}</div>
 {{- end}}
 </div>
 </section>

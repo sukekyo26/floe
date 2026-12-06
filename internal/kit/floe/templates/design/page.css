@@ -48,7 +48,7 @@ main section > h2 { font-size: 1.3rem; }
    that tells how to zoom take no width of their own, so that the box is as wide as the image.
    LIMIT: an image drawn narrower than the toolbar (a tall one held to 22rem) wraps the toolbar over it in two lines.
    Let the box take the toolbar's width if that comes to look broken */
-.states { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: var(--floe-room); }
+.states { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr)); gap: var(--floe-room); }
 .states:has(> figure > [data-floe-look="zoom"]) { grid-template-columns: repeat(auto-fit, minmax(min(max(16rem, (100% - var(--floe-room)) / 2), 100%), 1fr)); align-items: start; }
 .states figure { margin: 0; padding: var(--floe-pad-block) var(--floe-pad-inline); display: grid; gap: 0.4rem; align-content: start; }
 .states figure > [data-floe-look="zoom"] { justify-self: center; width: fit-content; max-width: 100%; }

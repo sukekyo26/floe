@@ -95,15 +95,21 @@ screens:
   const whole = cards[0].getBoundingClientRect().width >= 0.95 * st.clientWidth ? 'whole' : 'part';
   return getComputedStyle(st).gridTemplateColumns.split(' ').length + ' columns, ' + rows + ' rows, ' + whole + ', off ' + off.join(' ');
 }).join('; ')`
-	// Three images: two a row, each in its card's middle. Words: as many as fit, the image in words aside. One: the
-	// row's width. auto-fit lays the lone card over both columns
-	want := "2 columns, 2 rows, part, off 0 0 0; 3 columns, 2 rows, part, off - - - -; 2 columns, 1 rows, whole, off 0"
+	// Three images: two a row, each in its card's middle. Words: as many as fit in the columns states of no image had
+	// before, the image in words aside. One: the row's width. auto-fit lays the lone card over both columns
+	want := "2 columns, 2 rows, part, off 0 0 0; 5 columns, 1 rows, part, off - - - -; 2 columns, 1 rows, whole, off 0"
 	if got := b.eval(states); got != want {
 		t.Errorf("the states: %s, want %s", got, want)
 	}
 	b.eval(`document.querySelector('.states .floe-zoom').focus(), 1`)
 	if got := b.eval(states); got != want {
 		t.Errorf("the states, the keyboard on the first image: %s, want %s", got, want)
+	}
+
+	// A state's image stops the keyboard when drawn smaller: its name tells which it is
+	alts := `[...document.querySelectorAll('.states .floe-zoom img')].map((i) => i.alt).join('|')`
+	if got, want := b.eval(alts), "Three: A|Three: B|Three: C|One: A"; got != want {
+		t.Errorf("the states' images are named %s, want %s", got, want)
 	}
 
 	phone := `Math.round(document.querySelector('img[alt="Both (phone)"]').getBoundingClientRect().top + scrollY)`
