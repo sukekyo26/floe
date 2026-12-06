@@ -56,8 +56,8 @@ func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	s.floe(t, "task", "--project", project, "--task", "#3", "--title", "a child", "--parent", "#1", "--new")
 
 	// The box that clips a button is its nearest ancestor that does not show what overflows it, or the screen; what it shows of
-	// itself is measured, not all it scrolls over. A box that scrolls down (the Answers pane's cards) is measured across
-	// alone: what is under or over it is scrolled to. A button's words are its text, but in an icon or a part not shown
+	// itself is measured, not all it scrolls over. Each button is scrolled into sight first, as a reader would: one
+	// that still stands out of its box is cut off. A button's words are its text, but in an icon or a part not shown
 	measure := `(() => {
 		const small = getComputedStyle(document.documentElement).getPropertyValue('--radius-small').trim();
 		const words = (e) => {
@@ -75,15 +75,13 @@ func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests sh
 		const clip = (e) => {
 			for (let box = e.parentElement; box && box !== document.body && box !== document.documentElement; box = box.parentElement) {
 				const st = getComputedStyle(box);
-				if (st.overflowX !== 'visible' || st.overflowY !== 'visible') {
-					const r = box.getBoundingClientRect();
-					return st.overflowY === 'auto' || st.overflowY === 'scroll' ? { left: r.left, right: r.right, top: -Infinity, bottom: Infinity } : r;
-				}
+				if (st.overflowX !== 'visible' || st.overflowY !== 'visible') return box.getBoundingClientRect();
 			}
 			return { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
 		};
 		const name = (e) => e.id || e.dataset.testid || e.localName + ' ' + words(e);
 		const bad = shown.flatMap((e) => {
+			e.scrollIntoView({ block: 'nearest' });
 			const r = e.getBoundingClientRect();
 			const c = clip(e);
 			const why = [];
