@@ -80,6 +80,10 @@ pre {
 pre code { font-size: inherit; background: none; box-shadow: none; padding: 0; }
 blockquote { margin: 0; padding-left: 1rem; border-left: 3px solid var(--line); color: var(--on-face, var(--muted)); }
 blockquote > * + * { margin-top: 0.6rem; }
+/* A box in a quote (a table, a quote) stands --floe-room from what is next to it, as far as what it draws outside
+   itself reaches: below by its own margin, which a block's margin above meets and an inline one (a theme's) does not */
+blockquote > * + :is(blockquote, [data-floe-part]) { margin-top: var(--floe-room); }
+blockquote > :is(blockquote, [data-floe-part]):not(:last-child) { margin-bottom: var(--floe-room); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 /* The copy button a part draws with copyButton, the same in every part: round, in the colours of code on its ground
    (--code-ground, which a theme sets where it gives code a ground of its own), its icon a check once it copied. Above
@@ -115,22 +119,12 @@ blockquote > * + * { margin-top: 0.6rem; }
    none is no shadow and voids them both). box-shadow on a part's box, a look's element and a quote is written here alone.
    LIMIT: a box-shadow written on such a box elsewhere wins over this and silently drops its shadow and --floe-inset; a
    length in em scales with the box's font, and a percentage leaves it no shadow. TestLookRule/shadow-cast measures, no rule refuses.
-   A part spaces its Markdown's box from its own elements and edge (a title above, its padding below) under --floe-room,
-   so the box makes the room of the theme's shadow where a table or a quote, which a theme may shadow, is first or
-   last in it (a text among parts, a stack's, stands --floe-room off): above all of it, below what is over the 0.4rem a
-   part leaves at the least (a row's pad, a card's gap).
-   LIMIT: it makes that room in a theme whose table or quote casts no shadow too; a shadow that falls sideways
-   (--floe-shadow-x) is not met, and a theme's 0 without a unit voids the sum, leaving no room; TestLookRule/shadows measures each part that holds Markdown */
+   A part spaces a box first or last in its Markdown (a table, a quote) --floe-room from its own elements too, as it
+   does the parts it holds */
 @property --floe-shadow-color { syntax: "<color>"; inherits: false; initial-value: transparent; }
 @property --floe-inset { syntax: "*"; inherits: false; initial-value: 0 0 #0000; }
 [data-floe-part], [data-floe-look], blockquote {
   box-shadow:
     var(--floe-shadow-x, 0px) var(--floe-shadow-y, 0px) var(--floe-shadow-blur, 0px) var(--floe-shadow-spread, 0px) var(--floe-shadow-color),
     var(--floe-inset);
-}
-[data-floe-part] [data-floe-text]:not([data-floe-part=stack] > *):has(> :is(blockquote, [data-floe-part]):first-child) {
-  padding-top: max(0px, calc(var(--floe-shadow-blur, 0px) + var(--floe-shadow-spread, 0px) - var(--floe-shadow-y, 0px)));
-}
-[data-floe-part] [data-floe-text]:not([data-floe-part=stack] > *):has(> :is(blockquote, [data-floe-part]):last-child) {
-  padding-bottom: max(0px, calc(var(--floe-shadow-blur, 0px) + var(--floe-shadow-spread, 0px) + var(--floe-shadow-y, 0px) - 0.4rem));
 }

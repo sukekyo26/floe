@@ -89,6 +89,10 @@ pre {
 pre code { font-size: inherit; background: none; box-shadow: none; padding: 0; }
 blockquote { margin: 0; padding-left: 1rem; border-left: 3px solid var(--line); color: var(--on-face, var(--muted)); }
 blockquote > * + * { margin-top: 0.6rem; }
+/* A box in a quote (a table, a quote) stands --floe-room from what is next to it, as far as what it draws outside
+   itself reaches: below by its own margin, which a block's margin above meets and an inline one (a theme's) does not */
+blockquote > * + :is(blockquote, [data-floe-part]) { margin-top: var(--floe-room); }
+blockquote > :is(blockquote, [data-floe-part]):not(:last-child) { margin-bottom: var(--floe-room); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 /* The copy button a part draws with copyButton, the same in every part: round, in the colours of code on its ground
    (--code-ground, which a theme sets where it gives code a ground of its own), its icon a check once it copied. Above
@@ -124,24 +128,14 @@ blockquote > * + * { margin-top: 0.6rem; }
    none is no shadow and voids them both). box-shadow on a part's box, a look's element and a quote is written here alone.
    LIMIT: a box-shadow written on such a box elsewhere wins over this and silently drops its shadow and --floe-inset; a
    length in em scales with the box's font, and a percentage leaves it no shadow. TestLookRule/shadow-cast measures, no rule refuses.
-   A part spaces its Markdown's box from its own elements and edge (a title above, its padding below) under --floe-room,
-   so the box makes the room of the theme's shadow where a table or a quote, which a theme may shadow, is first or
-   last in it (a text among parts, a stack's, stands --floe-room off): above all of it, below what is over the 0.4rem a
-   part leaves at the least (a row's pad, a card's gap).
-   LIMIT: it makes that room in a theme whose table or quote casts no shadow too; a shadow that falls sideways
-   (--floe-shadow-x) is not met, and a theme's 0 without a unit voids the sum, leaving no room; TestLookRule/shadows measures each part that holds Markdown */
+   A part spaces a box first or last in its Markdown (a table, a quote) --floe-room from its own elements too, as it
+   does the parts it holds */
 @property --floe-shadow-color { syntax: "<color>"; inherits: false; initial-value: transparent; }
 @property --floe-inset { syntax: "*"; inherits: false; initial-value: 0 0 #0000; }
 [data-floe-part], [data-floe-look], blockquote {
   box-shadow:
     var(--floe-shadow-x, 0px) var(--floe-shadow-y, 0px) var(--floe-shadow-blur, 0px) var(--floe-shadow-spread, 0px) var(--floe-shadow-color),
     var(--floe-inset);
-}
-[data-floe-part] [data-floe-text]:not([data-floe-part=stack] > *):has(> :is(blockquote, [data-floe-part]):first-child) {
-  padding-top: max(0px, calc(var(--floe-shadow-blur, 0px) + var(--floe-shadow-spread, 0px) - var(--floe-shadow-y, 0px)));
-}
-[data-floe-part] [data-floe-text]:not([data-floe-part=stack] > *):has(> :is(blockquote, [data-floe-part]):last-child) {
-  padding-bottom: max(0px, calc(var(--floe-shadow-blur, 0px) + var(--floe-shadow-spread, 0px) + var(--floe-shadow-y, 0px) - 0.4rem));
 }
 }
 </style>
@@ -869,9 +863,12 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 :scope .head { display: flex; align-items: flex-start; gap: 0.5rem; }
 :scope .result { display: flex; align-items: center; height: 1lh; }
 :scope .title { font-weight: 700; }
-/* --floe-room from what is next to it, with the row's gap, as far as what the parts draw outside their boxes reaches */
+/* --floe-room from what is next to it, with the row's gap, as far as what the parts, and a box first or last in what
+   came of it (a table, a quote), draw outside their boxes reaches */
 :scope .parts { padding-top: calc(var(--floe-room) - var(--checks-gap)); }
 :scope .parts + .how { margin-top: calc(var(--floe-room) - var(--checks-gap)); }
+:scope .actual > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: calc(var(--floe-room) - var(--checks-gap)); }
+:scope .actual:has(> [data-floe-text] > :is(blockquote, [data-floe-part]):last-child) + .how { margin-top: calc(var(--floe-room) - var(--checks-gap)); }
 :scope .how { font-size: var(--floe-text-aside); color: var(--muted); }
 }
 }
@@ -895,9 +892,12 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 :scope .head { display: flex; align-items: flex-start; gap: 0.5rem; }
 :scope .result { display: flex; align-items: center; height: 1lh; }
 :scope .title { font-weight: 700; }
-/* --floe-room from what is next to it, with the row's gap, as far as what the parts draw outside their boxes reaches */
+/* --floe-room from what is next to it, with the row's gap, as far as what the parts, and a box first or last in what
+   came of it (a table, a quote), draw outside their boxes reaches */
 :scope .parts { padding-top: calc(var(--floe-room) - var(--checks-gap)); }
 :scope .parts + .how { margin-top: calc(var(--floe-room) - var(--checks-gap)); }
+:scope .actual > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: calc(var(--floe-room) - var(--checks-gap)); }
+:scope .actual:has(> [data-floe-text] > :is(blockquote, [data-floe-part]):last-child) + .how { margin-top: calc(var(--floe-room) - var(--checks-gap)); }
 :scope .how { font-size: var(--floe-text-aside); color: var(--muted); }
 }
 }
@@ -1353,6 +1353,10 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 :scope .set-aside { margin-top: 0.3rem; font-size: var(--floe-text-aside); font-weight: 600; }
 :scope .rejected { gap: 0.15rem; }
 :scope .rejected > li::before { content: "×"; content: "×" / ""; color: var(--bad); }
+/* A box first or last in the text (a table, a quote) stands --floe-room from the title and from what is set aside, as parts do, as
+   far as what it draws outside itself reaches */
+:scope .title + [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: calc(var(--floe-room) - var(--cards-gap)); }
+:scope [data-floe-text]:has(> :is(blockquote, [data-floe-part]):last-child) + .set-aside { margin-top: calc(var(--floe-room) - var(--cards-gap)); }
 }
 }
 </style>
@@ -1366,6 +1370,10 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 :scope .set-aside { margin-top: 0.3rem; font-size: var(--floe-text-aside); font-weight: 600; }
 :scope .rejected { gap: 0.15rem; }
 :scope .rejected > li::before { content: "×"; content: "×" / ""; color: var(--bad); }
+/* A box first or last in the text (a table, a quote) stands --floe-room from the title and from what is set aside, as parts do, as
+   far as what it draws outside itself reaches */
+:scope .title + [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: calc(var(--floe-room) - var(--cards-gap)); }
+:scope [data-floe-text]:has(> :is(blockquote, [data-floe-part]):last-child) + .set-aside { margin-top: calc(var(--floe-room) - var(--cards-gap)); }
 }
 }
 </style>
@@ -1665,9 +1673,15 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 :scope .text { display: grid; grid-template-columns: minmax(0, 1fr); }
 :scope .text, :scope .parts > div { line-height: 1.65; }
 /* --floe-room from what is above, with the row's gap, and from the rule below, with the row's padding, as far as what
-   the parts draw outside their boxes reaches. On a div of its own: a row that wraps draws its dd's alike.
+   the parts, and a box first or last in the text (a table, a quote), draw outside their boxes reaches. On a div of its
+   own: a row that wraps draws its dd's alike. Between a text ending in a box and the parts, outside both dd's, where
+   neither's shadow falls on the other.
    LIMIT: parts of blank text alone draw an empty row with this room, plain on the page; no check is added for it */
 :scope .parts > div { padding-block: calc(var(--floe-room) - var(--entries-row-gap)) calc(var(--floe-room) - var(--floe-row-pad)); }
+:scope .text > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: calc(var(--floe-room) - var(--entries-row-gap)); }
+:scope .text:not(:has(+ .parts)) > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):last-child) { padding-bottom: calc(var(--floe-room) - var(--floe-row-pad)); }
+:scope .text:has(> [data-floe-text] > :is(blockquote, [data-floe-part]):last-child) + .parts { margin-top: calc(var(--floe-room) - var(--entries-row-gap)); }
+:scope .text:has(> [data-floe-text] > :is(blockquote, [data-floe-part]):last-child) + .parts > div { padding-top: 0; }
 }
 }
 </style>
@@ -1684,9 +1698,15 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 :scope .text { display: grid; grid-template-columns: minmax(0, 1fr); }
 :scope .text, :scope .parts > div { line-height: 1.65; }
 /* --floe-room from what is above, with the row's gap, and from the rule below, with the row's padding, as far as what
-   the parts draw outside their boxes reaches. On a div of its own: a row that wraps draws its dd's alike.
+   the parts, and a box first or last in the text (a table, a quote), draw outside their boxes reaches. On a div of its
+   own: a row that wraps draws its dd's alike. Between a text ending in a box and the parts, outside both dd's, where
+   neither's shadow falls on the other.
    LIMIT: parts of blank text alone draw an empty row with this room, plain on the page; no check is added for it */
 :scope .parts > div { padding-block: calc(var(--floe-room) - var(--entries-row-gap)) calc(var(--floe-room) - var(--floe-row-pad)); }
+:scope .text > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: calc(var(--floe-room) - var(--entries-row-gap)); }
+:scope .text:not(:has(+ .parts)) > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):last-child) { padding-bottom: calc(var(--floe-room) - var(--floe-row-pad)); }
+:scope .text:has(> [data-floe-text] > :is(blockquote, [data-floe-part]):last-child) + .parts { margin-top: calc(var(--floe-room) - var(--entries-row-gap)); }
+:scope .text:has(> [data-floe-text] > :is(blockquote, [data-floe-part]):last-child) + .parts > div { padding-top: 0; }
 }
 }
 </style>
@@ -2050,6 +2070,9 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 /* A part's box stands --floe-room from what is next to it, as what it draws outside itself reaches that far */
 :scope > :is([data-floe-part], [data-floe-look]) + *, :scope > :not(.floe-hidden) + :is([data-floe-part], [data-floe-look]) { margin-top: var(--floe-room); }
 :scope code { background: var(--face, var(--surface)); }
+/* A box first or last in the text (a table, a quote) stands --floe-room from the title, as parts do, as
+   far as what it draws outside itself reaches */
+:scope > .title + [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { margin-top: var(--floe-room); }
 }
 }
 </style>
@@ -2081,6 +2104,9 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 /* A part's box stands --floe-room from what is next to it, as what it draws outside itself reaches that far */
 :scope > :is([data-floe-part], [data-floe-look]) + *, :scope > :not(.floe-hidden) + :is([data-floe-part], [data-floe-look]) { margin-top: var(--floe-room); }
 :scope code { background: var(--face, var(--surface)); }
+/* A box first or last in the text (a table, a quote) stands --floe-room from the title, as parts do, as
+   far as what it draws outside itself reaches */
+:scope > .title + [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { margin-top: var(--floe-room); }
 }
 }
 </style>
@@ -2105,9 +2131,12 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 /* The text and the pros and cons in one box, one under another as a card's children are */
 .option > .body { display: grid; gap: var(--cards-gap); align-content: start; }
 /* --floe-room from the title and from the words, as between parts, never less than the card's gap; parts as tall as
-   their own, not as the row */
+   their own, not as the row. So too a box first or last in the text (a table, a quote), from the title and the pros
+   (options holding parts keep it from the title by their rows) */
 .option > .parts { align-self: start; margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
 .option > .parts + .body { margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+:scope:not(:has(> .option > .parts)) > .option > .title + .body > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+.option > .body > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):last-child):has(+ .points) { padding-bottom: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
 /* On paper a card holding parts goes to the next page whole, not its title left at the foot of one and its parts on
    the next.
    LIMIT: a card taller than a page still breaks where the browser breaks it */
@@ -2154,9 +2183,12 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 /* The text and the pros and cons in one box, one under another as a card's children are */
 .option > .body { display: grid; gap: var(--cards-gap); align-content: start; }
 /* --floe-room from the title and from the words, as between parts, never less than the card's gap; parts as tall as
-   their own, not as the row */
+   their own, not as the row. So too a box first or last in the text (a table, a quote), from the title and the pros
+   (options holding parts keep it from the title by their rows) */
 .option > .parts { align-self: start; margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
 .option > .parts + .body { margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+:scope:not(:has(> .option > .parts)) > .option > .title + .body > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+.option > .body > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):last-child):has(+ .points) { padding-bottom: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
 /* On paper a card holding parts goes to the next page whole, not its title left at the foot of one and its parts on
    the next.
    LIMIT: a card taller than a page still breaks where the browser breaks it */
@@ -2203,9 +2235,12 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 /* The text and the pros and cons in one box, one under another as a card's children are */
 .option > .body { display: grid; gap: var(--cards-gap); align-content: start; }
 /* --floe-room from the title and from the words, as between parts, never less than the card's gap; parts as tall as
-   their own, not as the row */
+   their own, not as the row. So too a box first or last in the text (a table, a quote), from the title and the pros
+   (options holding parts keep it from the title by their rows) */
 .option > .parts { align-self: start; margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
 .option > .parts + .body { margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+:scope:not(:has(> .option > .parts)) > .option > .title + .body > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+.option > .body > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):last-child):has(+ .points) { padding-bottom: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
 /* On paper a card holding parts goes to the next page whole, not its title left at the foot of one and its parts on
    the next.
    LIMIT: a card taller than a page still breaks where the browser breaks it */
@@ -2380,6 +2415,9 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 :scope > li.done::before { content: "✓"; content: "✓" / ""; }
 :scope > li > strong { line-height: 1.6; }
 :scope > li > [data-floe-text] { color: var(--on-face, var(--muted)); font-size: var(--floe-text-aside); }
+/* A box first or last in the text (a table, a quote) stands --floe-room from the title and the tags, as parts do, as
+   far as what it draws outside itself reaches */
+:scope > li > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { margin-top: var(--floe-room); }
 }
 }
 </style>
@@ -2392,6 +2430,9 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 :scope > li.done::before { content: "✓"; content: "✓" / ""; }
 :scope > li > strong { line-height: 1.6; }
 :scope > li > [data-floe-text] { color: var(--on-face, var(--muted)); font-size: var(--floe-text-aside); }
+/* A box first or last in the text (a table, a quote) stands --floe-room from the title and the tags, as parts do, as
+   far as what it draws outside itself reaches */
+:scope > li > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { margin-top: var(--floe-room); }
 }
 }
 </style>
@@ -2543,6 +2584,9 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
   }
   :scope .date { grid-area: 1 / text; max-width: none; margin-inline-end: 0; text-align: left; }
 }
+/* A box first or last in the text (a table, a quote) stands --floe-room from the title, as parts do, as
+   far as what it draws outside itself reaches */
+:scope > li > div > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { margin-top: var(--floe-room); }
 }
 }
 </style>
@@ -2585,6 +2629,9 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
   }
   :scope .date { grid-area: 1 / text; max-width: none; margin-inline-end: 0; text-align: left; }
 }
+/* A box first or last in the text (a table, a quote) stands --floe-room from the title, as parts do, as
+   far as what it draws outside itself reaches */
+:scope > li > div > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { margin-top: var(--floe-room); }
 }
 }
 </style>

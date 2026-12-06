@@ -34,3 +34,6 @@
   }
   :scope .date { grid-area: 1 / text; max-width: none; margin-inline-end: 0; text-align: left; }
 }
+/* A box first or last in the text (a table, a quote) stands --floe-room from the title, as parts do, as
+   far as what it draws outside itself reaches */
+:scope > li > div > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { margin-top: var(--floe-room); }
