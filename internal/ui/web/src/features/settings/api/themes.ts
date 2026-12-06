@@ -1,4 +1,4 @@
-import type { Client } from '@/lib/api-client';
+import { getJSON, refusal, type Client } from '@/lib/api-client';
 import { t } from '@/lib/t';
 import type { Drawing, KitEntry } from '@/types/kit';
 import type { MessageKey } from '@/types/messages.gen';
@@ -28,14 +28,10 @@ const json = (body: unknown): RequestInit => ({
 export const pageThemeWords = (status: number): MessageKey | null =>
   status === 409 ? 'ui_theme_page_changed' : status === 400 ? 'ui_theme_page_undrawn' : null;
 
-const reason = async (res: Response) => (res.ok ? '' : t('ui_http_error', await res.text(), res.status));
+const reason = async (res: Response) => (res.ok ? '' : refusal(res));
 
 // readThemes reads the themes, throwing what keeps them from being read
-export async function readThemes(client: Client): Promise<ThemesRead> {
-  const res = await client.api('/api/themes');
-  if (!res.ok) throw new Error(t('ui_http_error', await res.text(), res.status));
-  return (await res.json()) as ThemesRead;
-}
+export const readThemes = (client: Client): Promise<ThemesRead> => getJSON<ThemesRead>(client, '/api/themes');
 
 // A change of one setting, the others as they are
 export type SettingChange = { theme: string } | { taskMode: boolean } | { waitAnswers: boolean };

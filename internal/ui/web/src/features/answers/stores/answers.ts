@@ -1,4 +1,4 @@
-import { client as pageClient, type Client } from '@/lib/api-client';
+import { client as pageClient, getJSON, type Client } from '@/lib/api-client';
 import { local, session, type Kept } from '@/lib/storage';
 import { createStore, type Store } from '@/lib/store';
 import { t } from '@/lib/t';
@@ -148,11 +148,7 @@ export function createAnswers({
   let looks = 0;
   const base = (slug: string) => `${PAGES_API}/${encodeURIComponent(slug)}/answers`;
 
-  const read = async (slug: string): Promise<AnswerPage> => {
-    const res = await client.api(base(slug));
-    if (!res.ok) throw new Error(await res.text());
-    return (await res.json()) as AnswerPage;
-  };
+  const read = (slug: string): Promise<AnswerPage> => getJSON<AnswerPage>(client, base(slug));
 
   const load = async (slug: string) => {
     const asked = ++turn;

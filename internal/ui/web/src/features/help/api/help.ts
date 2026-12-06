@@ -1,4 +1,4 @@
-import type { Client } from '@/lib/api-client';
+import { getJSON, refusal, type Client } from '@/lib/api-client';
 import { t } from '@/lib/t';
 import type { Drawing, KitEntry } from '@/types/kit';
 
@@ -42,13 +42,9 @@ export async function searchIcons(client: Client, set: string, words: string): P
   } catch (err) {
     throw new Error(t('ui_help_icons_failed', err instanceof Error ? err.message : String(err)), { cause: err });
   }
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw new Error(await refusal(res));
   return (await res.json()) as IconsFound;
 }
 
 // readHelp reads the help's lists, throwing what keeps them from being read
-export async function readHelp(client: Client): Promise<HelpRead> {
-  const res = await client.api('/api/help');
-  if (!res.ok) throw new Error(t('ui_http_error', await res.text(), res.status));
-  return (await res.json()) as HelpRead;
-}
+export const readHelp = (client: Client): Promise<HelpRead> => getJSON<HelpRead>(client, '/api/help');
