@@ -62,6 +62,12 @@ func TestQueries(t *testing.T) {
 		t.Fatal(err)
 	}
 	before := bytesOf()
+	if err := s.Unanswer("q", "two", 1); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(bytesOf(), before) {
+		t.Error("taking away an answer where there was none wrote the answers")
+	}
 	// The mark as builds before queries made it, of the same answers
 	sum := sha256.New()
 	if err := json.NewEncoder(sum).Encode(struct {
@@ -143,6 +149,16 @@ func TestQueries(t *testing.T) {
 	}
 	if err := s.Confirm("q", 1); err != nil {
 		t.Fatal(err)
+	}
+	confirmed := bytesOf()
+	if err := s.Unquery("q", "two", 1); err != nil {
+		t.Fatal(err)
+	}
+	if !page().Confirmed {
+		t.Error("taking away a query where there was none took the confirming away")
+	}
+	if !bytes.Equal(bytesOf(), confirmed) {
+		t.Error("taking away a query where there was none wrote the answers")
 	}
 	if _, err := s.Query("q", "two", "What is c?", 1); err != nil {
 		t.Fatal(err)

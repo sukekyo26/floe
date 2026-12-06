@@ -25,6 +25,7 @@ entry that breaks says **BREAKING**.
 
 ### Fixed
 
+- Fix taking back the asking back on a question that had none, from a management page tab left open since, taking the confirming of the answers away; it now changes nothing.
 - Fix the management page's `/tasks?project=…&task=` with `task=` empty opening the page of a task with no name, which said there was no such task; it opens the project's task list, where the way back from a page leads too.
 - Fix a table or a quote that stands on a ground of its own colour melting into it, in the themes `default` and `pebble`: a table or a quote within a quote in both, a table in the text of a timeline or of steps and a table among the parts of a check in `default`, and a table or a quote in the text of a timeline in `pebble`; and a quote within a quote in `app` and `soft`. Its outside was the colour of that ground.
 - Fix the screens of the template `design`, which were hard to read: each screen's number and name now come over its images, under a rule over each screen; its images and its states' zoom as an image part's do, in the same thin line in place of a dotted canvas; a state's image lies in the middle of its card, and states with images lie at most two a row, a lone one as wide as the row, where they were shrunk into small tiles.
