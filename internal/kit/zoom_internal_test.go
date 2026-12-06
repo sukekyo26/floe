@@ -3,8 +3,6 @@ package kit
 import (
 	"testing"
 
-	tdcss "github.com/tdewolff/parse/v2/css"
-
 	floecss "floe/internal/css"
 	"floe/internal/zoom"
 )
@@ -21,7 +19,7 @@ func TestZoomLookNames(t *testing.T) {
 	classes := map[string]bool{}
 	toks := floecss.Tokens(src)
 	for i := 1; i < len(toks); i++ {
-		if toks[i-1].Type == tdcss.DelimToken && string(toks[i-1].Data) == "." && toks[i].Type == tdcss.IdentToken {
+		if toks[i-1].Type.String() == "Delim" && string(toks[i-1].Data) == "." && toks[i].Type.String() == "Ident" {
 			classes[string(toks[i].Data)] = true
 		}
 	}

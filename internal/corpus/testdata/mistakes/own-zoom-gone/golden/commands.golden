@@ -1,10 +1,15 @@
 $ floe part check
-exit 0
+exit 1
 --- stderr
-checked your own parts in $SAMPLE/own/parts: 1 (shot); examples drawn: none; your own themes in no directory (FLOE_THEMES_DIR is not set): none
+$SAMPLE/own/parts/shot/part.html:2: function "zoom" not defined
+floe: no page is drawn until the mistakes in your own templates, parts and themes are fixed
 $ floe check page.yaml
-exit 0
+exit 1
+--- stderr
+$SAMPLE/own/parts/shot/part.html:2: function "zoom" not defined
+floe: no page is drawn until the mistakes in your own templates, parts and themes are fixed
 $ floe render --out-dir $TMP/pages/page.yaml page.yaml
-exit 0
---- stdout
-$TMP/pages/page.yaml/page.html
+exit 1
+--- stderr
+$SAMPLE/own/parts/shot/part.html:2: function "zoom" not defined
+floe: no page is drawn until the mistakes in your own templates, parts and themes are fixed

@@ -50,15 +50,15 @@ func drawPage(t *testing.T, k *kit.Kit, src string, o tmpl.Options) string {
 	return string(page)
 }
 
-// Each diagram drawn is in the box of the part diagram after the script that zooms it, with ids of its own: the
-// same spec twice too. A page of none has no script.
+// Each diagram drawn is in the box of the part diagram, with ids of its own: the same spec twice too. The page holds
+// one script that zooms them; a page of none has none.
 func TestDiagramsInPage(t *testing.T) {
 	t.Parallel()
 
 	k := floeKit(t)
 	page := drawPage(t, k, diagramPage("en", boxSpec, boxSpec), none)
-	if n := strings.Count(page, `<div data-floe-part="diagram"><script>`); n != 2 {
-		t.Errorf("%d diagrams in their box after the script, want 2", n)
+	if n := strings.Count(page, `<div data-floe-part="diagram">`); n != 2 || zoomScripts(page) != 1 {
+		t.Errorf("%d diagrams in their box and %d scripts that zoom, want 2 and 1", n, zoomScripts(page))
 	}
 	ids := regexp.MustCompile(`id="(dg\d+-[0-9a-f]+)_`).FindAllStringSubmatch(page, -1)
 	if len(ids) != 2 || ids[0][1] == ids[1][1] {
@@ -187,7 +187,7 @@ func TestOwnPartDiagrams(t *testing.T) {
 
 	src := "lang: en\ntemplate: mine\ntwo:\n  a: " + boxSpec + "\n  b: " + boxSpec + "\npic: " + boxSpec + "\n"
 	page := drawPage(t, k, src, none)
-	if n := strings.Count(page, `<div data-floe-part="diagram"><script>`); n != 3 {
+	if n := strings.Count(page, `<div data-floe-part="diagram">`); n != 3 {
 		t.Errorf("%d diagrams in their box, want 3", n)
 	}
 	if ids := regexp.MustCompile(`id="dg(\d+)-`).FindAllStringSubmatch(page, -1); len(ids) != 3 ||

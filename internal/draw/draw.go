@@ -26,6 +26,7 @@ import (
 	"floe/internal/textpos"
 	"floe/internal/usererr"
 	"floe/internal/yamlpos"
+	"floe/internal/zoom"
 )
 
 // Page draws d, checked, with t of k in the theme named so, as a page titled title, calc the values of t's
@@ -82,6 +83,9 @@ func Page(
 	}
 	numberAsks(tree, questions)
 	withStyles(tree, sheets)
+	if err = withZoom(tree); err != nil {
+		return nil, nil, nil, err
+	}
 	withHeadingIDs(tree)
 	if cut {
 		withCutOff(tree)
@@ -202,6 +206,30 @@ func withStyles(tree *html.Node, sheets []string) {
 		head.AppendChild(style)
 		head.AppendChild(node(html.TextNode, 0, "\n"))
 	}
+}
+
+// withZoom puts the script that zooms at the end of the body of tree, once, when tree holds a frame (zoom.Frame),
+// wherever it was written: page.html, a part or an item of format html.
+func withZoom(tree *html.Node) error {
+	for n := range tree.Descendants() {
+		if n.Type != html.ElementNode || !page.HasClass(n, zoom.Frame) {
+			continue
+		}
+		script, err := zoom.Script()
+		if err != nil {
+			return fmt.Errorf("draw: the script that zooms: %w", err)
+		}
+		body := page.First(tree, atom.Body)
+		nodes, err := html.ParseFragment(strings.NewReader(string(script)), body)
+		if err != nil {
+			return fmt.Errorf("draw: the script that zooms: %w", err)
+		}
+		for _, s := range nodes {
+			body.AppendChild(s)
+		}
+		return nil
+	}
+	return nil
 }
 
 // node returns a node of the type typ, of no namespace and with no attributes, to put in a tree.

@@ -204,7 +204,7 @@ func TestRenderedImageZoom(t *testing.T) { //nolint:paralleltest // the browser 
 var shotKit = map[string]string{
 	"parts/shot/schema.json": `{"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object",
 "properties": {"file": {"type": "string", "format": "image"}, "alt": {"type": "string"}}}`,
-	"parts/shot/part.html": `<figure data-floe-part="shot">{{zoom}}<div class="floe-zoom"><img src="{{.file}}" alt="{{.alt}}"></div></figure>`,
+	"parts/shot/part.html": `<figure data-floe-part="shot"><div class="floe-zoom"><img src="{{.file}}" alt="{{.alt}}"></div></figure>`,
 	"parts/shot/part.css":  "",
 	"parts/shot/part.yaml": "looks: [zoom]\n",
 	"templates/shots/page.html": "<!doctype html>\n<html lang=\"{{.Lang}}\"><head><meta charset=\"utf-8\">" +
