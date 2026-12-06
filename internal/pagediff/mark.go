@@ -404,10 +404,6 @@ func (m *marker) rowAt(b *block) {
 	m.lastRow[later] = b.node
 }
 
-// putRow puts row, gone, in the later's table where it was: after the row at (before it, for after false), in the
-// group of rows of row's kind (thead, tbody, tfoot); one of a kind the later's table has not, last in its thead or
-// first in its first tbody. Its words go struck through, as all words gone. False when there is no such group, or the
-// HTML parser holds no tr there: then it goes in as other parts gone, after the table.
 // rowGroup is where a row of a group of rows kind goes in table, where the row it was by is in another group: the
 // table's first of kind, at its start (a head row at its end), or else at the start of its first tbody.
 func rowGroup(table *html.Node, kind string) (parent, before *html.Node) {
@@ -427,6 +423,10 @@ func rowGroup(table *html.Node, kind string) (parent, before *html.Node) {
 	return nil, nil
 }
 
+// putRow puts row, gone, in the later's table where it was: after the row at (before it, for after false), in the
+// group of rows of row's kind (thead, tbody, tfoot); one of a kind the later's table has not, last in its thead or
+// first in its first tbody. Its words go struck through, as all words gone. False when there is no such group, or the
+// HTML parser holds no tr there: then it goes in as other parts gone, after the table.
 func (m *marker) putRow(sec int, row, at *html.Node, after bool) bool {
 	kind := row.Parent.Data
 	parent, before := at.Parent, at
