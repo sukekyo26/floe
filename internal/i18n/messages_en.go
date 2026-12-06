@@ -101,6 +101,8 @@ var messagesEN = map[string]string{
 	"kit_for_undeclared":         "for %s: no value the schema allows there holds %s; write a path of keys those values may hold",
 	"kit_not_number":             "%s takes a number, not %s",
 	"kit_not_text":               "%s takes text, not %s",
+	"kit_text_missing":           "%s takes text; none is written, or it is null: write it, or draw it only where it is written, as {{with .text}}{{%s .}}{{end}} does",
+	"kit_text_drawn":             "%s takes the text written; this value is drawn already (an item of format markdown, html or image, and a part, come drawn): write the item alone, like {{.text}}, not through %s",
 	"kit_num_digits":             "write num, or num and a count of significant digits from 1 before the number, like num 3",
 	"kit_number_missing":         "%s takes a number; none is written, or it is null",
 	"kit_part_yaml":              "write part.yaml as keys and values: looks:, the list of the looks the part takes, like looks: [panel], marks:, which of its elements are rows with a mark at their left (box, items or joined), and a look alone's description:",

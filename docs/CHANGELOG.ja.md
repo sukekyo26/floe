@@ -14,6 +14,7 @@ floe の主要な変更を記録します。フォーマットは
 
 ### 変更
 
+- 変更：`page.html` と `part.html` の `markdown`・`markdownLine`・`markdownLabel` に、もう描いた値（format が `markdown`・`html`・`image` の項目や部品）を渡したときの誤りの文を、html/template の `wrong type for value` から、`{{.text}}` のように項目だけを書くよう言う文に変え、呼んだ行に付けた。値が無いときと字でないときも、そう言う。
 - 変更：テーマ `default` の timeline と steps、テーマ `pebble` の timeline を、やわらかい影の付いた白い面にした。これまでは灰色の盆（`default`）と砂色の盆（`pebble`）だった。
 - 変更：テーマ `default` と `pebble` で、自分の地を持つ箱（表・tree・rows・引用・checks・details・note・コードなど）がどれもやわらかい影を落とすようにした。これまで `default` ではどの箱にも影が無く、`pebble` では盆（表・rows・checks）と引用・note・コードに影が無かった。`pebble` の白い面の影は少し濃くなる。灰色の盆と白い行はそのまま。`app` の引用と、`soft` の引用・note・コードにも、ほかの箱と同じテーマの影が付く。`default` でも、`--floe-shadow-color` を置いた自分の部品が影を落とすようになる。色はテーマの `var(--shadow)` にする。
 - 変更：steps・timeline・entries・checks・options・decision・note で、文の先頭や末尾に書いた表と引用を、題・タグ・隣の行から、部品どうしの間と同じだけ離すようにした（どのテーマでも）。テーマ `app`・`aurora`・`cyber`・`soft` と、上の影が付いた `default`・`pebble` では、その影が題・タグ・隣の行に掛かっていた。引用の中の表・引用も、隣の段落から同じだけ離す。テーマ `app` の引用は少し高くなり、中の引用の影が外に出ない。
