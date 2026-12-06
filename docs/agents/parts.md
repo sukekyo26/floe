@@ -373,6 +373,7 @@ A part or look sets these where the Set in column says, and a part or look that 
 - Do not write a margin on a part's box (a section, a stack or columns space the part `--floe-room` from what stands next to it, and a margin adds to that space).
 - floe's base gives the blocks a part's box may be (`p`, `ul`, `ol`, `dl`, `figure`, `form`, `menu`, `fieldset` and the like) no margin.
 - In the flow of a part's own Markdown, floe spaces the blocks `--floe-room` apart: between its paragraphs, and before and after a part's box in it (a Markdown table), where a margin on the box adds to that too.
+- Space the Markdown `--floe-room` from your part's own elements next to it (a title, tags, a list) where a box (a table, a quote) is first or last in it (that box's shadow reaches that far); run `floe part show steps part.css` to see the rule a part of floe's writes.
 - Do not write a padding on the rows of a part that takes the look `rows`, or at the sides of an element in a row (a padding on a row replaces the look's; one on an element in it, such as a `summary` or a `div`, sits that much further in: twice as far when it is `--floe-pad-inline`).
 - Write the indent alone for a line indented within a row of `rows` (the look pads each row, its box's `::after` too, by `--floe-row-pad` above and below and `--floe-pad-inline` at the sides).
 - A part whose rows do not take `rows` reads `var(--floe-row-pad)` (`padding-block: var(--floe-row-pad)`).
@@ -402,8 +403,9 @@ A tone (one of `tone.json`'s) is marked by `data-floe-tone` on the element drawn
 
 ### Shadows
 
-- Do not write `box-shadow` on a part's box, a look's element or a quote (floe's base writes it from the shadow variables, and one written over it drops them). Set `--floe-shadow-color` and, for a shadow within, `--floe-inset` on the box that casts (`.card { --floe-shadow-color: var(--fg); }`, on an element that is a part's box or takes a look; the colour reaches no box inside).
-- The theme's `palette.css` gives the shadow's shape, `--floe-shadow-x`, `--floe-shadow-y`, `--floe-shadow-blur` and `--floe-shadow-spread`: floe's `default` theme gives none there, only on the boxes of its timeline and steps, so no shadow shows on another part in it.
+- For a box, take the look `panel` (`looks: [panel]`): the theme gives it its ground and its shadow, and you write nothing for the shadow.
+- On a box that paints a ground of its own, set `--floe-shadow-color: var(--shadow);` (on an element that is a part's box or takes a look; the colour reaches no box inside), and `--floe-inset` for a shadow within. The theme gives the shadow's shape and `--shadow` its colour, so the box casts the theme's shadow, or none in a theme that casts none.
+- Do not write `box-shadow` on a part's box, a look's element or a quote (floe's base writes it from the shadow variables, and one written over it drops them).
 
 ### Scrolling boxes
 
