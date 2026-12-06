@@ -323,14 +323,14 @@ func TestTakesText(t *testing.T) {
 	t.Parallel()
 
 	type named string
-	text := "a"
+	text := "zq"
 	drawn := "takes the text written; this value is drawn already"
 	for _, tt := range []struct {
 		name  string
 		value any
 		want  string // the start of the mistake after the function's name; "" for none
 	}{
-		{"string", "a", ""},
+		{"string", "zq", ""},
 		{"pointer", &text, ""},
 		{"html", template.HTML("<p>a</p>"), drawn},
 		{"url", template.URL("data:image/png;base64,AA"), drawn},
@@ -343,10 +343,11 @@ func TestTakesText(t *testing.T) {
 			for _, fn := range []string{"markdown", "markdownLine", "markdownLabel"} {
 				for _, src := range []string{"{{" + fn + " .v}}", "{{.v | " + fn + "}}"} {
 					tmpl := template.Must(template.New(page).Funcs(fns).Parse(src))
-					err := tmpl.Execute(io.Discard, map[string]any{"v": tt.value})
+					var b strings.Builder
+					err := tmpl.Execute(&b, map[string]any{"v": tt.value})
 					if tt.want == "" {
-						if err != nil {
-							t.Errorf("%s %s, %s: %v", page, src, tt.name, err)
+						if err != nil || !strings.Contains(b.String(), "zq") {
+							t.Errorf("%s %s, %s = %q, %v; want it drawn", page, src, tt.name, b.String(), err)
 						}
 						continue
 					}

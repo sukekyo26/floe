@@ -3,6 +3,8 @@
   "type": "object",
   "properties": {
     "text": {"type": "string", "format": "markdown"},
-    "box": {"$ref": "floe:///parts/drawn-box.json"}
+    "box": {"$ref": "floe:///parts/drawn-box.json"},
+    "number": {"$ref": "floe:///parts/drawn-number.json"},
+    "missing": {"$ref": "floe:///parts/drawn-null.json"}
   }
 }

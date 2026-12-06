@@ -49,9 +49,10 @@ func textFuncs(file string, md func(string) (template.HTML, error)) template.Fun
 }
 
 // takesText makes draw, a function of text, the function name of the template file, which takes the values
-// text/template would pass draw (a string, or a pointer to one) and refuses the rest in floe's words. A value drawn
-// already, the HTML of an item of format markdown or html or of a part, or an image's data URI, is file's mistake, at
-// its line: the item is to be written alone.
+// text/template would pass draw (a string, or a pointer to one) and refuses the rest in floe's words, as file's
+// mistakes, at its line, as text/template's were: the value is the schema's, which file draws. Of a value drawn
+// already, the HTML of an item of format markdown or html or of a part, or an image's data URI, the item is to be
+// written alone.
 func takesText(file, name string, draw func(string) (template.HTML, error)) func(any) (template.HTML, error) {
 	return func(v any) (template.HTML, error) {
 		switch t := v.(type) {
@@ -65,9 +66,9 @@ func takesText(file, name string, draw func(string) (template.HTML, error)) func
 			return "", usererr.NewAt(file, 0, 0, "kit_text_drawn", name, name)
 		case nil:
 		default:
-			return "", usererr.New("kit_not_text", name, shown(v))
+			return "", usererr.NewAt(file, 0, 0, "kit_not_text", name, shown(v))
 		}
-		return "", usererr.New("kit_text_missing", name, name)
+		return "", usererr.NewAt(file, 0, 0, "kit_text_missing", name, name)
 	}
 }
 
