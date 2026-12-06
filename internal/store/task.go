@@ -275,7 +275,7 @@ func (t Task) unwritable() string {
 		return fmt.Sprintf("the state %q", t.State)
 	}
 	if timeOf(t.At).IsZero() {
-		return fmt.Sprintf("the time %q, not one like 2026-01-02T15:04:05Z", t.At)
+		return badTime(t.At)
 	}
 	for _, u := range t.URLs {
 		if !validURL(u) {
