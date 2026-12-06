@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
-import { diffHref, downloadHref, pageHref, rawHref, taskHref } from '@/utils/page-urls';
+import type { State } from '@/types/task';
+import { backOf } from '@/utils/back';
+import type { ListState } from '@/utils/list-view';
+import {
+  diffHref,
+  downloadHref,
+  listQueryOf,
+  listSearchOf,
+  openOf,
+  pageHref,
+  rawHref,
+  screenOf,
+  taskHref,
+  taskOf,
+} from '@/utils/page-urls';
 
 describe(pageHref, () => {
   it("writes a page's URLs", () => {
@@ -18,5 +32,93 @@ describe(pageHref, () => {
     expect([diffHref('a'), diffHref('a', 1, 3)]).toStrictEqual(['/a/a/?diff', '/a/a/?diff&from=1&to=3']);
     expect(downloadHref({ slug: 'a', v: 2 })).toBe('/api/pages/a/download?v=2');
     expect(taskHref({ project: 'p/q', name: 'S 1' })).toBe('/tasks?project=p%2Fq&task=S+1');
+  });
+});
+
+const STATES = [
+  { name: 'todo', new: true, first: false },
+  { name: 'doing', new: false, first: true },
+] as State[];
+const LIST = { screen: 'list', states: STATES } as const;
+const TASKS = { screen: 'tasks', states: STATES } as const;
+const NONE: ListState = { view: 'all', kind: '', template: '', project: '', tag: '', q: '' };
+
+describe(screenOf, () => {
+  it("tells a task's page by a task named, and the list and a page whole by the server's screen", () => {
+    expect.assertions(2);
+    expect([
+      screenOf({ screen: 'tasks' }, '?project=floe'),
+      screenOf({ screen: 'tasks' }, '?project=floe&task=S1'),
+      screenOf({ screen: 'tasks' }, '?project=floe&task='),
+      screenOf({ screen: 'list' }, '?task=S1'),
+      screenOf({ screen: 'frame' }, '?task=S1'),
+    ]).toStrictEqual(['taskList', 'taskPage', 'taskList', 'list', 'frame']);
+    // The way back reads task= as the screen does
+    expect(
+      ['?project=floe', '?project=floe&task=S1', '?project=floe&task='].map((q) => backOf(`/tasks${q}`, 'http://x').to),
+    ).toStrictEqual(['tasks', 'task', 'tasks']);
+  });
+});
+
+describe(taskOf, () => {
+  it("reads back the task a task's URL is written with", () => {
+    expect.assertions(1);
+    const names = ['S1', 'S 1', '#130', 'a/b', 'a&b=c', '1', 'true'];
+    expect(names.map((name) => taskOf(new URL(taskHref({ project: 'p', name }), 'http://x').search))).toStrictEqual(
+      names,
+    );
+  });
+});
+
+describe(listQueryOf, () => {
+  it('reads back each key of a list as it is written, on the page list and the task list', () => {
+    expect.assertions(2);
+    const pages: Partial<ListState>[] = [
+      {},
+      { view: 'new' },
+      { view: 'fav' },
+      { view: 'archived' },
+      { kind: 'page' },
+      { kind: 'link' },
+      { kind: 'folder' },
+      { template: 'tech-spec' },
+      { project: 'p/q' },
+      { tag: 'a b' },
+      { q: 'x&y=z' },
+      { view: 'fav', kind: 'folder', template: 't', project: 'p', tag: 'g', q: '1' },
+    ];
+    const read = (boot: typeof LIST | typeof TASKS, state: ListState) => {
+      const { open: _open, ...back } = listQueryOf(listSearchOf(state, boot), boot);
+      return back;
+    };
+    expect(pages.map((x) => read(LIST, { ...NONE, ...x }))).toStrictEqual(pages.map((x) => ({ ...NONE, ...x })));
+    const tasks: Partial<ListState>[] = [{}, { view: 'todo' }, { project: 'p' }, { view: 'todo', project: 'p q' }];
+    const first = { ...NONE, view: 'doing' };
+    expect(tasks.map((x) => read(TASKS, { ...first, ...x }))).toStrictEqual(tasks.map((x) => ({ ...first, ...x })));
+  });
+
+  it('leaves the defaults out, and reads what is none of the views or kinds as the default', () => {
+    expect.assertions(3);
+    expect([
+      listSearchOf(NONE, LIST),
+      listSearchOf({ ...NONE, view: 'doing' }, TASKS),
+      listSearchOf({ ...NONE, q: ' a ' }, LIST),
+    ]).toStrictEqual(['', '', '?q=a']);
+    expect(listQueryOf('?view=doing&kind=x', LIST)).toMatchObject({ view: 'all', kind: '' });
+    expect(listQueryOf('?view=fav&kind=folder&template=t&tag=g&q=a&project=p', TASKS)).toMatchObject({
+      view: 'doing',
+      kind: '',
+      template: '',
+      tag: '',
+      q: '',
+      project: 'p',
+    });
+  });
+});
+
+describe(openOf, () => {
+  it('reads every folder open= names', () => {
+    expect.assertions(1);
+    expect(openOf('?kind=folder&open=a&open=b%3Ad%2Fe')).toStrictEqual(['a', 'b:d/e']);
   });
 });

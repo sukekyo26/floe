@@ -1,10 +1,10 @@
 import type { MessageKey } from '@/types/messages.gen';
-import type { Screen } from '@/types/screen';
+import type { BootScreen } from '@/types/screen';
 import type { State } from '@/types/task';
 
 // What the server tells the page as it starts, the JSON of the script #boot (internal/ui's boot)
 export interface Boot {
-  screen: 'list' | 'tasks' | 'frame';
+  screen: BootScreen;
   lang: string;
   messages: Record<MessageKey, string>;
   // '' on the lists: not a frame
@@ -19,11 +19,6 @@ export interface Boot {
   // keepVersions is how many versions a stored page keeps
   keepVersions: number;
 }
-
-export const screenOf = (boot: Pick<Boot, 'screen'>, search: string): Screen => {
-  if (boot.screen !== 'tasks') return boot.screen;
-  return new URLSearchParams(search).has('task') ? 'taskPage' : 'taskList';
-};
 
 const NONE = 'the page has no boot values: reload it';
 
