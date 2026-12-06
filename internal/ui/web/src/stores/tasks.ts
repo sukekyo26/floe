@@ -53,7 +53,7 @@ export function createTaskWrites({ client = pageClient, pages = pagePages, boot 
       const answer = await writeTasks({ slugs: [slug], ...body });
       if (answer.ok) return '';
       // Not reached, it has no status to tell: the browser's words alone, as sendPage
-      return answer.status === 0 ? answer.text : t('ui_http_error', answer.text, answer.status);
+      return answer.status === 0 ? answer.refusal : t('ui_http_error', answer.refusal, answer.status);
     },
     tasksOf,
   };

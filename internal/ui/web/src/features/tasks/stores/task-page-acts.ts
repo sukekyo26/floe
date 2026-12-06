@@ -95,7 +95,7 @@ export function createTaskPageActs({
             parent: back.parent,
             parentNew: false,
           });
-          return { ok: res.ok, text: res.text };
+          return { ok: res.ok, text: res.refusal };
         },
         done: () => {
           places.kin(back.up ? back.parent : back.name, true);
@@ -114,7 +114,7 @@ export function createTaskPageActs({
       answered(res.ok ? res.rev : null);
       // Before the words: a read does not take the refusal away
       if (res.status !== 409) await pages.load();
-      notice.say(res.ok ? '' : t('ui_state_failed', res.text));
+      notice.say(res.ok ? '' : t('ui_state_failed', res.refusal));
     },
     archive: async (detail, task, archived) => {
       if (detail > 1) return;
@@ -129,7 +129,7 @@ export function createTaskPageActs({
       if (!res) return;
       if (!res.ok) {
         if (res.status !== 409) await pages.load();
-        notice.say(t('ui_save_failed', res.text));
+        notice.say(t('ui_save_failed', res.refusal));
         return;
       }
       toasts.toast(t(archived ? 'ui_task_arc_done' : 'ui_task_unarc_done', task.name));
@@ -145,7 +145,7 @@ export function createTaskPageActs({
       );
       if (!res) return;
       if (!res.ok) {
-        notice.say(t('ui_save_failed', res.text));
+        notice.say(t('ui_save_failed', res.refusal));
         return;
       }
       const up = child.name === page;

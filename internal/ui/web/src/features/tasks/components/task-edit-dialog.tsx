@@ -179,11 +179,11 @@ export function TaskEditDialog({
         setURLs(mergeURLs(urls, read.base.urls, base.urls));
         setCategories(mergeLists(categories, read.base.categories, base.categories));
         setRead({ base, rev: pages.readRev(x.project, x.name), paged: pagedOf(x), gone: false });
-        setError(t('ui_save_failed', res.stale));
+        setError(t('ui_save_failed', res.refusal));
         return;
       }
       if (!res.ok) {
-        setError(t('ui_save_failed', res.text));
+        setError(t('ui_save_failed', res.refusal));
         return;
       }
       // A new ID is another task's page: the one open names the old, which is no longer there

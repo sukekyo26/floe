@@ -129,9 +129,9 @@ export function TaskSetDialog({ open, onClosed, pages = pagePages, acts = acts0,
         // Refused as stale: whether the name is of a task there, as read again, a title asked of a new one alone
         if (res.status === 409) {
           shown.renew();
-          throw new Error(res.stale);
+          throw new Error(res.refusal);
         }
-        if (!res.ok) throw new Error(res.text);
+        if (!res.ok) throw new Error(res.refusal);
         await pages.load();
       });
       if (!ran) return;

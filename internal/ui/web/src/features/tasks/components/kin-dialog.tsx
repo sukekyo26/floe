@@ -155,9 +155,9 @@ export function KinDialog({
         if (res.status === 409) {
           ofTask.renew();
           ofName.renew();
-          throw new Error(res.stale);
+          throw new Error(res.refusal);
         }
-        if (!res.ok) throw new Error(res.text);
+        if (!res.ok) throw new Error(res.refusal);
         acts.done(open.form, task, typed, x, res.rev);
         await pages.load();
       });
