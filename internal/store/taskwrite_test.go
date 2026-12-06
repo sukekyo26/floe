@@ -138,6 +138,28 @@ func TestTaskWriteOne(t *testing.T) {
 	}
 }
 
+// tasks.json is written as the store's JSON files are: indented by two spaces, a newline at its end.
+func TestTasksFileBytes(t *testing.T) {
+	t.Parallel()
+
+	root := filepath.Join(t.TempDir(), "S")
+	s := store.New(root)
+	if _, err := s.ChangeTasks(store.TaskChange{Categories: &[]string{"x"}, New: new(true), TaskProject: new("p"), Task: new("#1")}); err != nil {
+		t.Fatal(err)
+	}
+	all, err := s.ReadTasks()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := json.MarshalIndent(all, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := read(t, filepath.Join(root, "tasks.json")); got != string(want)+"\n" {
+		t.Errorf("tasks.json:\n%s\nwant:\n%s\n", got, want)
+	}
+}
+
 // A task's time is its last write's: a page that comes to it or changes its category on it writes it, its time and rev
 // moving, as a field does; a pin, a write that changes nothing, and the task a page leaves keep theirs.
 func TestTaskWriteTime(t *testing.T) {
