@@ -1,7 +1,8 @@
-import type { Client } from '@/lib/api-client';
+import { jsonRequest, type Client } from '@/lib/api-client';
 import { t } from '@/lib/t';
 import type { Page } from '@/types/page';
 import type { Tasks, TaskWritten } from '@/types/task';
+import { messageOf } from '@/utils/errors';
 
 const TASKS_API = '/api/tasks';
 
@@ -19,7 +20,7 @@ export async function readTasks(client: Client, signal: AbortSignal): Promise<Ta
     const raw = await res.text();
     return res.ok ? { error: '', tasks: JSON.parse(raw) as Tasks, raw } : { error: raw, tasks: {}, raw };
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = messageOf(err);
     return { error: message, tasks: {}, raw: message };
   }
 }
@@ -64,14 +65,10 @@ export async function changeTasks(client: Client, body: TasksChange): Promise<Ta
   let res: Response;
   let text: string;
   try {
-    res = await client.api(TASKS_API, {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-    });
+    res = await client.api(TASKS_API, jsonRequest('PATCH', body));
     text = res.ok ? '' : await res.text();
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = messageOf(err);
     return { ok: false, status: 0, refusal: message, rev: null, pages: [], written: [] };
   }
   let written: TaskWritten[] = [];

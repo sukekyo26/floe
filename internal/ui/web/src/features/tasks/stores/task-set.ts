@@ -8,6 +8,7 @@ import { toasts as pageToasts, type Toasts } from '@/stores/toasts';
 import type { FocusBack } from '@/types/focus';
 import type { Page } from '@/types/page';
 import type { TaskOf } from '@/types/task';
+import { stateMarked } from '@/utils/tasks-of';
 
 // What Set the task is opened for: the page, and the way back to the menu it came from
 export interface TaskSetOpen {
@@ -57,7 +58,7 @@ export function createTaskSetActs({
       const res = await writes.putPageOn(page, name, setBody(shown, title), category.trim());
       if (!res.ok) return res;
       // The state it comes to be under stays what it was: said, as it may not be the list the person has in mind
-      const state = shown?.state ?? boot().states.find((s) => s.new)?.name ?? '';
+      const state = shown?.state ?? stateMarked(boot().states, 'new');
       const said = setSaid(page, name, opened, res, state);
       if ('text' in said) toasts.toast(said.text);
       else toasts.toast('', { ms: 8000, button: { label: said.link, href: said.href } });

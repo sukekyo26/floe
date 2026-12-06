@@ -1,6 +1,7 @@
-import { refusal, type Client } from '@/lib/api-client';
+import { jsonRequest, refusal, type Client } from '@/lib/api-client';
 import type { Listing, Page, ReadMark } from '@/types/page';
 import { PAGES_API } from '@/utils/page-urls';
+import { messageOf } from '@/utils/errors';
 
 // readPages is one read of the list: its text as answered, to tell a change, and its entries
 export async function readPages(client: Client, signal: AbortSignal): Promise<{ text: string; entries: Page[] }> {
@@ -43,7 +44,7 @@ export async function sendPage(
     // An answer of no JSON, as a stubbed server gives, tells nothing more
     return { reason: '', answer: answer ? await res.json().catch(() => null) : null };
   } catch (err) {
-    return { reason: err instanceof Error ? err.message : String(err), answer: null };
+    return { reason: messageOf(err), answer: null };
   }
 }
 
@@ -51,10 +52,5 @@ export async function sendPage(
 export const sendRead = (client: Client, slug: string, read: ReadMark | null): Promise<Response> => {
   const url = `${PAGES_API}/${encodeURIComponent(slug)}/read`;
   const signal = AbortSignal.timeout(5000);
-  return client.api(
-    url,
-    read
-      ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(read), signal }
-      : { method: 'DELETE', signal },
-  );
+  return client.api(url, read ? { ...jsonRequest('POST', read), signal } : { method: 'DELETE', signal });
 };

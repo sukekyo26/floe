@@ -10,6 +10,7 @@ import { taskWrites, type TaskWrites } from '@/stores/tasks';
 import { toasts as pageToasts, type Toasts } from '@/stores/toasts';
 import type { TaskOf } from '@/types/task';
 import { taskHref } from '@/utils/page-urls';
+import { stateMarked } from '@/utils/tasks-of';
 
 // Where the focus goes as the modal closes saved: the row made (marked fresh), or the button of a part of the family
 // card, the parent's (up) or the children's
@@ -73,7 +74,7 @@ export function createKinActs({
       // already (taskWrites), so the state it goes to has the row as it is drawn
       link(t('ui_task_made', name), task.project, name);
       kept.keep(task.project);
-      query.filter({ project: task.project, view: boot().states.find((s) => s.new)?.name ?? '' });
+      query.filter({ project: task.project, view: stateMarked(boot().states, 'new') });
     },
     back: (form, task, name) =>
       form === 'add' ? { row: taskRowKey(task.project, name) } : { part: form === 'parent' ? 'up' : 'kids' },

@@ -6,7 +6,7 @@ import { listQuery, type ListQuery } from '@/stores/list-query';
 import { pages as pagePages, type Pages } from '@/stores/pages';
 import type { Page } from '@/types/page';
 import type { TaskOf } from '@/types/task';
-import { knownTasks } from '@/utils/tasks-of';
+import { knownTasks, stateMarked } from '@/utils/tasks-of';
 
 export interface TaskListView {
   read: boolean;
@@ -41,7 +41,7 @@ export function useTaskList({ query = listQuery, pages = pagePages, kept = kept0
   const failed = Boolean(taken.error);
   // Unreadable, none is drawn, and only what was kept can be said of the project
   const tasks = knownTasks(entries, taken);
-  const first = states.find((s) => s.first)?.name ?? '';
+  const first = stateMarked(states, 'first');
   const project = openProject(asked, { tasks, entries, kept: kept.kept(), failed, first, lang });
   const shown = shownTasks(tasks, project, view, lang);
   return {

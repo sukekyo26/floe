@@ -21,6 +21,7 @@ import { pages as pagePages, type Pages } from '@/stores/pages';
 import { nameOffers } from '@/utils/name-offers';
 import { taskHref } from '@/utils/page-urls';
 import { knownTasks } from '@/utils/tasks-of';
+import { messageOf } from '@/utils/errors';
 
 // What opens the modal: its form, the task it is for and whether it asks the project (no task nor pin anywhere)
 export interface KinOpen {
@@ -163,7 +164,7 @@ export function KinDialog({
       });
       if (!ran) return;
     } catch (err) {
-      setError(t('ui_save_failed', err instanceof Error ? err.message : String(err)));
+      setError(t('ui_save_failed', messageOf(err)));
       return;
     }
     // Closed and marked in one draw, after done changed the list's view: the row is drawn as the modal goes
