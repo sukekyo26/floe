@@ -5,6 +5,7 @@ import (
 	"errors"
 	"html/template"
 	"io/fs"
+	"iter"
 	"maps"
 	"path"
 	"slices"
@@ -97,7 +98,8 @@ func (k *Kit) readTheme(d Dir, name string) (*Theme, error) {
 	read := []string{themeYAML}
 	for _, file := range l.files {
 		stem, ok := strings.CutSuffix(file, ".css")
-		if !ok || stem != "base" && stem != "palette" && stem != "markdown" && !k.isPartOrLook(stem) {
+		own := t.ownFile(file)
+		if !ok || own == nil && !k.isPartOrLook(stem) {
 			continue
 		}
 		read = append(read, file)
@@ -105,14 +107,9 @@ func (k *Kit) readTheme(d Dir, name string) (*Theme, error) {
 		if failed != nil {
 			return nil, failed
 		}
-		switch stem {
-		case "base":
-			t.base = src
-		case "palette":
-			t.palette = src
-		case "markdown":
-			t.markdown = src
-		default:
+		if own != nil {
+			*own = src
+		} else {
 			t.partsCSS[stem] = src
 		}
 	}
@@ -150,17 +147,56 @@ func readThemeYAML(d Dir, dir string) (string, error) {
 // themeRank places theme.yaml, palette.css, base.css and markdown.css before the CSS of the parts, as floe theme
 // show prints them.
 func themeRank(file string) int {
-	switch file {
-	case themeYAML:
+	if file == themeYAML {
 		return 0
-	case "palette.css":
-		return 1
-	case "base.css":
-		return 2
-	case "markdown.css":
-		return 3
 	}
-	return 4
+	if i := themeFileAt(file); i >= 0 {
+		return i + 1
+	}
+	return len(themeFiles) + 1
+}
+
+// themeFile is a file of CSS of a theme's own, not of a part or look, and the field of a Theme that holds it.
+type themeFile struct {
+	file string
+	of   func(*Theme) *[]byte
+}
+
+// themeFiles are the files of CSS of a theme's own, in the order floe theme show prints them.
+var themeFiles = []themeFile{
+	{"palette.css", func(t *Theme) *[]byte { return &t.palette }},
+	{"base.css", func(t *Theme) *[]byte { return &t.base }},
+	{"markdown.css", func(t *Theme) *[]byte { return &t.markdown }},
+}
+
+// themeFileAt returns the place of file in themeFiles, -1 for a file not there.
+func themeFileAt(file string) int {
+	return slices.IndexFunc(themeFiles, func(f themeFile) bool { return f.file == file })
+}
+
+// ownFile returns the field of t that holds file, a file of CSS of the theme's own; nil for another file.
+func (t *Theme) ownFile(file string) *[]byte {
+	if i := themeFileAt(file); i >= 0 {
+		return themeFiles[i].of(t)
+	}
+	return nil
+}
+
+// cssFiles yields the CSS t read by its file: its own files in the order of themeFiles, then the parts' and looks'
+// by name.
+func (t *Theme) cssFiles() iter.Seq2[string, []byte] {
+	return func(yield func(string, []byte) bool) {
+		for _, f := range themeFiles {
+			if src := *f.of(t); src != nil && !yield(f.file, src) {
+				return
+			}
+		}
+		for _, name := range slices.Sorted(maps.Keys(t.partsCSS)) {
+			if !yield(name+".css", t.partsCSS[name]) {
+				return
+			}
+		}
+	}
 }
 
 // Template is a template read: page.html and the schema of its data, and what goes with them.
