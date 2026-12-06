@@ -29,6 +29,8 @@ func bodyWrites() []bodyWrite {
 		{http.MethodPut, "/api/pages/d/theme", small},
 		{http.MethodPut, "/api/pages/d/answers/x", small},
 		{http.MethodPut, "/api/pages/d/answers-read", small},
+		{http.MethodPut, "/api/pages/d/queries/x", small},
+		{http.MethodPut, "/api/pages/d/queries/x/reply", small},
 		{http.MethodPut, "/api/pages/d/confirmed", small},
 		{http.MethodPatch, "/api/tasks", small},
 		{http.MethodPost, "/api/rebuild", small},
@@ -63,6 +65,7 @@ func TestWritesOfOthers(t *testing.T) {
 		{http.MethodDelete, "/api/pages/none", "", ""},
 		{http.MethodDelete, "/api/pages/none/read", "", ""},
 		{http.MethodDelete, "/api/pages/none/answers/x?version=1", "", ""},
+		{http.MethodDelete, "/api/pages/none/queries/x?version=1", "", ""},
 		{http.MethodPut, "/api/pages/none/confirmed", `{"version":1}`, jsonType},
 		{http.MethodPut, "/api/pages/none/answers-read", `{"version":1,"seen":""}`, jsonType},
 		{http.MethodDelete, "/api/tasks?taskProject=p&task=none", "", ""},
@@ -163,6 +166,10 @@ func TestWriteBodies(t *testing.T) {
 		wantText(t, e.do(t, http.MethodPut, "/api/pages/d/answers/x", body, "Origin", origin, "Content-Type", jsonType),
 			http.StatusBadRequest, "picked must be the list")
 	}
+	for _, path := range []string{"/api/pages/d/answers/x", "/api/pages/d/queries/x"} {
+		wantText(t, e.do(t, http.MethodDelete, path+"?version=one", "", "Origin", origin), http.StatusBadRequest,
+			"version must be the number")
+	}
 }
 
 // What is not there is 404 in plain text, whoever asks: the CLI's Accept of JSON gets no report of it.
@@ -177,6 +184,9 @@ func TestNotThere(t *testing.T) {
 		{http.MethodPost, "/api/pages/none/read", `{"n":1,"at":"x"}`},
 		{http.MethodDelete, "/api/pages/none/read", ""},
 		{http.MethodPut, "/api/pages/none/theme", `{"theme":"ink"}`},
+		{http.MethodPut, "/api/pages/none/queries/x", `{"text":"Why?","version":1}`},
+		{http.MethodDelete, "/api/pages/none/queries/x?version=1", ""},
+		{http.MethodPut, "/api/pages/none/queries/x/reply", `{"text":"So.","version":1}`},
 		{http.MethodPatch, "/api/tasks", `{"taskProject":"p","task":"#9","parent":""}`},
 		{http.MethodDelete, "/api/tasks?taskProject=p&task=none", ""},
 	} {

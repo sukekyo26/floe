@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"floe/internal/ask"
 	"floe/internal/store"
 )
 
@@ -12,6 +13,13 @@ import (
 // they replace the words written before), and the version of the page they are options of, its last.
 type Pick struct {
 	Picked  []int  `json:"picked"`
+	Text    string `json:"text"`
+	Version int    `json:"version"`
+}
+
+// Said is the body of PUT /api/pages/{slug}/queries/{id}, what the reader asks back on a question, and of PUT
+// /api/pages/{slug}/queries/{id}/reply, the agent's reply to it: the words, and the version of the page, its last.
+type Said struct {
 	Text    string `json:"text"`
 	Version int    `json:"version"`
 }
@@ -106,6 +114,16 @@ func (s *Server) answer(w http.ResponseWriter, r *http.Request) {
 
 // unanswer removes the answer to the question id of the page slug, on its version ?version=, its last.
 func (s *Server) unanswer(w http.ResponseWriter, r *http.Request) {
+	drop(w, r, s.cfg.Store.Unanswer)
+}
+
+// unquery removes the query on the question id of the page slug, on its version ?version=, its last.
+func (s *Server) unquery(w http.ResponseWriter, r *http.Request) {
+	drop(w, r, s.cfg.Store.Unquery)
+}
+
+// drop removes by remove what the reader wrote on the question id of the page slug, on its version ?version=.
+func drop(w http.ResponseWriter, r *http.Request, remove func(slug, id string, version int) error) {
 	slug, id := r.PathValue("slug"), r.PathValue("id")
 	if !store.ValidSlug(slug) {
 		notFound(w)
@@ -116,9 +134,38 @@ func (s *Server) unanswer(w http.ResponseWriter, r *http.Request) {
 		send(w, http.StatusBadRequest, "version must be the number of the page's last version")
 		return
 	}
-	if err = s.cfg.Store.Unanswer(slug, id, version); err != nil {
+	if err = remove(slug, id, version); err != nil {
 		refuse(w, r, err)
 		return
 	}
 	noContent(w)
+}
+
+// query keeps what the reader asks back on the question id of the page slug.
+func (s *Server) query(w http.ResponseWriter, r *http.Request) {
+	say(w, r, s.cfg.Store.Query)
+}
+
+// reply keeps the agent's reply to what the reader asked back on the question id of the page slug.
+func (s *Server) reply(w http.ResponseWriter, r *http.Request) {
+	say(w, r, s.cfg.Store.Reply)
+}
+
+// say keeps by keep the words of r's body (Said) on the question id of the page slug, and answers the query kept.
+func say(w http.ResponseWriter, r *http.Request, keep func(slug, id, text string, version int) (ask.Query, error)) {
+	slug, id := r.PathValue("slug"), r.PathValue("id")
+	if !store.ValidSlug(slug) {
+		notFound(w)
+		return
+	}
+	in := decodeStrict[Said](w, r, maxBody)
+	if in == nil {
+		return
+	}
+	got, err := keep(slug, id, in.Text, in.Version)
+	if err != nil {
+		refuse(w, r, err)
+		return
+	}
+	sendJSON(w, http.StatusOK, got)
 }
