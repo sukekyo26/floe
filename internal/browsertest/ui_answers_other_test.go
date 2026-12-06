@@ -68,7 +68,7 @@ func TestUIAnswersOther(t *testing.T) { //nolint:paralleltest // the browser tes
 	b.until("the words left unsent", "document.querySelector('#answer-colors').dataset.changed === 'true'")
 	b.pressIn("answer-colors", "Send")
 	b.until("OK kept", "document.querySelector('#answer-colors').dataset.changed === undefined")
-	if got := s.answers(t); got != "layout=- screens=- colors= day=-" {
+	if got := s.answers(t); got != "layout=- screens=- colors=(OK) day=-" {
 		t.Errorf("answered by OK %s", got)
 	}
 
