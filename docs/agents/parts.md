@@ -112,7 +112,7 @@ A schema takes floe's `format`s as a template's does, declared under `properties
 
 ## Functions of part.html
 
-The functions floe adds to html/template's own (`printf`, `index`, `eq` and the rest, which `part.html` can call too). The first six are `page.html`'s without `asset` (`floe template guide`, *page.html*); `markdown` is `page.html`'s too, but draws the box described in *part.html*. `floe part show <part> part.html` prints a floe part's (`floe part show code part.html`).
+The functions floe adds to html/template's own (`printf`, `index`, `eq` and the rest, which `part.html` can call too). The first seven are `page.html`'s without `asset` (`floe template guide`, *page.html*); `markdown` is `page.html`'s too, but draws the box described in *part.html*. `floe part show <part> part.html` prints a floe part's (`floe part show code part.html`).
 
 | Function | Call | What it gives |
 |---|---|---|
@@ -122,11 +122,11 @@ The functions floe adds to html/template's own (`printf`, `index`, `eq` and the 
 | `count` | `{{count $i}}` | The index of a `range` (`range $i, $a := .items`), from 0, as a number from 1: `1` for the first |
 | `bytes` | `{{bytes .n}}` | A count of bytes in the binary unit that keeps it under 1024 (1536 is `1.5 KiB`) |
 | `contents` | `{{contents}}` | The script that marks, in the contents just before it, the place the page is read at |
+| `zoom` | `{{zoom}}` | The script that zooms a frame |
 | `word` | `{{word "by"}}` | A word of the part's `words.yaml`, in the page's language |
 | `markdown` | `{{markdown .text}}` | A Markdown text drawn in a box of no part (*part.html*) |
 | `copyButton` | `{{copyButton}}` | The copy button, in the page's language |
 | `diagram` | `{{diagram}}` | The part's whole value drawn as a diagram |
-| `zoom` | `{{zoom}}` | The script that zooms a frame |
 | `script` | `{{script}}` | An element and a script that calls the part's `js` with it and its `data` |
 | `diff` | `{{$d := diff .text}}` | A `git diff` read into lines |
 | `code` | `{{$c := code}}` | The part's `text` cut into lines |
@@ -265,7 +265,7 @@ It reads a list of items of `path` (a folder's ending in `/`), `note` and `chang
 A look draws nothing and lends its style to parts and elements that take it. `floe part list --all` lists the looks, floe's and yours.
 
 - A look takes looks as a part does (`rows` takes `panel`: `floe part show <look> part.yaml` prints what one takes), and a part's `looks:` may name a part, which lends its CSS (`diff` takes `code`).
-- `floe template guide` says what each but `zoom` draws (*Looks to borrow*); `zoom` is the frame that zooms and its toolbar, which a part takes with the function `zoom`.
+- `floe template guide` says what each draws (*Looks to borrow*); `zoom` is the frame that zooms and its toolbar, which a part or a template's `page.html` takes with the function `zoom` (*zoom*).
 
 | Way to take a look | Where | What it makes |
 |---|---|---|
