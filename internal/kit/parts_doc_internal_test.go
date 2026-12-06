@@ -86,7 +86,7 @@ func textOf(n *html.Node) string {
 func TestPartsDocFunctions(t *testing.T) {
 	t.Parallel()
 
-	want := append(slices.Collect(maps.Keys(partFuncsAll())), "word")
+	want := append(slices.Collect(maps.Keys(partFuncsAll(""))), "word")
 	slices.Sort(want)
 	got := docFirstColumn(t, "parts.md", "Functions of part.html")
 	slices.Sort(got)

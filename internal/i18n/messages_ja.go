@@ -103,6 +103,8 @@ var messagesJA = map[string]string{
 	"kit_part_yaml_description":  "部品の説明は schema.json の description に書いてください。part.yaml の description: は、schema の無い見た目だけの部品のものです",
 	"kit_part_yaml_marks":        "marks: は box（部品の箱が左に印のある行）、items（箱の子の li がそれぞれ行）、joined（items で、次の行へ線を引く）のどれかで書いてください",
 	"kit_part_yaml_about":        "description: は、その見た目が何かを文字列で書いてください",
+	"kit_text_drawn":             "%s は書いた字を取ります。この値はもう描いてあります（format が markdown・html・image の項目と部品は、描いた後で届きます）。%s を通さず、項目だけを書いてください（例：{{.text}}）",
+	"kit_text_missing":           "%s は字を取ります。字が書かれていないか、null です。書くか、{{with .text}}{{%s .}}{{end}} のように書いた所でだけ描いてください",
 	"kit_words_yaml":             "words.yaml は言語タグごとに、言葉の名前とその文字列を書いてください",
 	"kit_words_lang_not_mapping": "%s: 言葉の名前とその文字列を書いてください",
 	"kit_words_not_text":         "%s.%s: 文字列で書いてください。YAML が数・true・false・null と読むものは引用符で囲みます",
