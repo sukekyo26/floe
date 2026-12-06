@@ -3,6 +3,7 @@ import { testTab } from '@/stores/test-tab';
 
 import { setBoot, type Boot } from '@/config/boot';
 import { createClient } from '@/lib/api-client';
+import { testLocation } from '@/lib/test-location';
 import type { Kept } from '@/lib/storage';
 import { createNotice } from '@/stores/notice';
 import { createFolders } from '@/stores/open-folders';
@@ -111,7 +112,11 @@ async function until(cond: () => boolean) {
   for (let i = 0; i < 200 && !cond(); i++) await tick();
 }
 
-function made(screen: Boot['screen'] = 'list', options: { search?: string; readMs?: number; pressMs?: number } = {}) {
+// options.tab: the list reads the URL of this tab's window (testLocation), as it does by default
+function made(
+  screen: Boot['screen'] = 'list',
+  options: { search?: string; readMs?: number; pressMs?: number; tab?: boolean } = {},
+) {
   // t() reads the messages of the boot values
   setBoot(boot(screen));
   const client = createClient();
@@ -124,7 +129,7 @@ function made(screen: Boot['screen'] = 'list', options: { search?: string; readM
     notice,
     folders: createFolders({ client, notice, storage: memory(), search }),
     boot: () => boot(screen),
-    search,
+    ...(options.tab ? {} : { search }),
     shown: () => shown.doc as unknown as Document,
     count: (begun, ended) => counts.push([begun, ended]),
     readMs: options.readMs ?? 10000,
@@ -281,6 +286,19 @@ describe(createPages, () => {
     await expect(urls('tasks', '?task=x&open=d')).resolves.toBe(1);
     await expect(urls('tasks', '?open=d')).resolves.toBe(0);
     await expect(urls('frame', '?file=a/b.html')).resolves.toBe(2);
+  });
+
+  it('reads the tree of the file the URL of the tab names in a frame', async () => {
+    expect.assertions(1);
+    const s = server();
+    vi.stubGlobal('fetch', s.fetch);
+    testLocation('http://x/a/f/?file=a/b.html');
+    const { pages } = made('frame', { tab: true });
+    await pages.load();
+    expect(s.asked.filter((a) => a.url.includes('/files')).map((a) => a.url)).toStrictEqual([
+      '/api/pages/f/files?dir=',
+      '/api/pages/f/files?dir=a',
+    ]);
   });
 
   it('polls every POLL_MS and as the tab shows again, not while hidden nor once stopped', async () => {

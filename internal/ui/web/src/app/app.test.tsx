@@ -42,6 +42,11 @@ describe(App, () => {
     expect(list + page).not.toMatch(/id="(search|back)"/);
   });
 
+  it('draws the task page the URL names', () => {
+    expect.assertions(1);
+    expect(draw('?project=p&task=%23128')).toMatch(/data-testid="tname"[^>]*>#128</);
+  });
+
   it('holds every modal of the screen closed, the shelf’s filters on the task list alone', () => {
     expect.assertions(2);
     expect(dialogs(draw('?project=p&task=%231'))).toStrictEqual(TASK_PAGE);
