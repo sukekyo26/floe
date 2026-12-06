@@ -7,9 +7,10 @@ import { DrawGuard } from '@/components/draw-guard';
 import { ErrorBar } from '@/components/error-bar';
 import { backToRow } from '@/components/focus-places';
 import { Toasts } from '@/components/toasts';
-import { getBoot, screenOf } from '@/config/boot';
+import { getBoot } from '@/config/boot';
 import { order } from '@/stores/order';
 import { pages } from '@/stores/pages';
+import { screenOf, taskOf } from '@/utils/page-urls';
 
 // cameBack tells a page come back to by the browser's own way back
 const cameBack = (): boolean => {
@@ -44,7 +45,7 @@ export function App({ search }: { readonly search: string }) {
       <DrawGuard>
         {screen === 'list' ? <ListRoute /> : null}
         {screen === 'taskList' || screen === 'taskPage' ? (
-          <TasksRoute name={screen === 'taskPage' ? new URLSearchParams(search).get('task') : null} />
+          <TasksRoute name={screen === 'taskPage' ? taskOf(search) : null} />
         ) : null}
         {screen === 'frame' ? <FrameRoute /> : null}
       </DrawGuard>

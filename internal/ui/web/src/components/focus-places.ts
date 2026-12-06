@@ -1,7 +1,8 @@
 import { flushSync } from 'react-dom';
 
-import { getBoot, screenOf } from '@/config/boot';
+import { getBoot } from '@/config/boot';
 import { oneColumn } from '@/lib/platform';
+import { here } from '@/lib/url';
 import { listQuery as pageQuery, type ListQuery } from '@/stores/list-query';
 import { openPage as pageOpen, type OpenPage } from '@/stores/open-page';
 import { order as pageOrder, type Order } from '@/stores/order';
@@ -10,6 +11,7 @@ import { pages as pagePages, type Pages } from '@/stores/pages';
 import { archiveEscapeTarget, rowAfter, rowNearby } from '@/utils/focus-targets';
 import { unseen } from '@/utils/list-view';
 import { openKey } from '@/utils/paths';
+import { screenOf } from '@/utils/page-urls';
 import { nextRow, rowOpens, type MovedTo } from '@/utils/row-press';
 import type { RowSeen } from '@/utils/row-focus';
 
@@ -41,8 +43,8 @@ export function drawThenFocus(apply: () => void, id: string): void {
 export const focusRow = (key: string | null): boolean =>
   key !== null && focusOn(document.querySelector(`#list > li[data-key="${CSS.escape(key)}"] [data-testid=title]`));
 
-const onTaskPage = () => screenOf(getBoot(), window.location.search) === 'taskPage';
-const onTaskList = () => screenOf(getBoot(), window.location.search) === 'taskList';
+const onTaskPage = () => screenOf(getBoot(), here().search) === 'taskPage';
+const onTaskList = () => screenOf(getBoot(), here().search) === 'taskList';
 const findOpen = () => document.querySelector('dialog#find[open]') !== null;
 const entry = (slug: string) => `entry:${slug}`;
 
