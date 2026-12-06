@@ -5,6 +5,10 @@
     "text": {"type": "string", "format": "markdown"},
     "box": {"$ref": "floe:///parts/drawn-box.json"},
     "number": {"$ref": "floe:///parts/drawn-number.json"},
-    "missing": {"$ref": "floe:///parts/drawn-null.json"}
+    "missing": {"$ref": "floe:///parts/drawn-null.json"},
+    "num-text": {"$ref": "floe:///parts/num-text.json"},
+    "bytes-text": {"$ref": "floe:///parts/bytes-text.json"},
+    "num-null": {"$ref": "floe:///parts/num-null.json"},
+    "num-digits": {"$ref": "floe:///parts/num-digits.json"}
   }
 }
