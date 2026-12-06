@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
+	"io"
 	"io/fs"
 	"slices"
 	"strings"
@@ -99,7 +100,12 @@ func Page(
 // past its depth, so what x/net/html says is a mistake of the page, in its words, at the file alone: Markdown, an item,
 // a part or page.html may each have gone that deep.
 func parsePage(file string, src []byte) (*html.Node, error) {
-	tree, err := html.Parse(bytes.NewReader(src))
+	return parseFrom(file, bytes.NewReader(src))
+}
+
+// parseFrom is parsePage, reading the page from r.
+func parseFrom(file string, r io.Reader) (*html.Node, error) {
+	tree, err := html.Parse(r)
 	if err != nil {
 		return nil, usererr.LibraryAt(file, 0, 0, err.Error())
 	}
@@ -124,8 +130,10 @@ func writePage(file string, tree *html.Node) ([]byte, error) {
 // changed is not checked: what it holds would be told by what the item did.
 func readPage(k *kit.Kit, d *doc.Data, s *items, src []byte) (*html.Node, named, error) {
 	end := s.secret + "end"
-	marked := slices.Concat(src, []byte("<!--"+end+"-->"))
-	tree, err := parsePage(d.File, marked)
+	// The mark is read after src, not appended to it: a copy of a page near tmpl.MaxPage takes memory guard.Limit
+	// lacks (S585).
+	marked := func() io.Reader { return io.MultiReader(bytes.NewReader(src), strings.NewReader("<!--"+end+"-->")) }
+	tree, err := parseFrom(d.File, marked())
 	if err != nil {
 		return nil, named{}, err
 	}
@@ -133,7 +141,7 @@ func readPage(k *kit.Kit, d *doc.Data, s *items, src []byte) (*html.Node, named,
 	// gone, and would tell it changed. Else an item that ate the mark (a tag it left open) is told at it, and a
 	// page cut with no item to blame is told cut.
 	cut := !cutEnd(tree, end)
-	if cut && tokenized(marked, end) {
+	if cut && tokenized(marked(), end) {
 		return nil, named{}, yamlpos.New(d.File, d.Where["template"], "draw_page_cut")
 	}
 	ns := namesIn(k)
@@ -167,11 +175,11 @@ func cutEnd(tree *html.Node, end string) bool {
 	return false
 }
 
-// tokenized reports whether the tokenizer, read alone, takes end, at the end of src, as a comment of its own:
+// tokenized reports whether the tokenizer, read alone, takes end, at the end of r, as a comment of its own:
 // only to choose whom to tell of a page without the mark, the page or an item that ate it.
 // LIMIT: past a cut, a page ending in an open raw text (xmp) blames an item, or the wrong fix; rework if real.
-func tokenized(src []byte, end string) bool {
-	z := html.NewTokenizer(bytes.NewReader(src))
+func tokenized(r io.Reader, end string) bool {
+	z := html.NewTokenizer(r)
 	for {
 		switch z.Next() {
 		case html.ErrorToken:
