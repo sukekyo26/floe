@@ -51,8 +51,9 @@ place of the options, or of OK, and beside the options checked of a question wit
 there when the reader asked back on the question in place of answering it: text holds their words,
 at when, and reply your reply, "" until you reply.
 
-With --reply <id>, it keeps the words given after the slug as your reply to what the reader asked
-back on the question id, which the Answers pane shows under it, then prints the answers.
+With --reply <id>, it keeps the words given after the slug, in quotes as one argument (after --
+when they start with -), as your reply to what the reader asked back on the question id, which the
+Answers pane shows under it, then prints the answers.
 
 confirmed is whether the reader confirmed the answers on the page's last version, with the button
 the management page shows once every question not decided is answered, only while Waiting for
@@ -71,7 +72,7 @@ that order: 0, then 4, then 5, then 3.
 
 floe answers guide prints how to ask the user questions on a page and read their answers; the page named
 guide is read with floe answers -- guide.`,
-		Args: usage(cobra.RangeArgs(1, 2)),
+		Args: usage(cobra.MinimumNArgs(1)),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if cmd.Flags().Changed("timeout") && !wait || timeout < 0 {
 				return usageOf(usererr.New("cli_answers_timeout"))
@@ -91,7 +92,7 @@ guide is read with floe answers -- guide.`,
 			}
 			switch {
 			case replying:
-				got, err = c.replyTo(cmd.Context(), slug, replyTo, args[1], got.Version)
+				got, err = c.replyTo(cmd.Context(), slug, replyTo, args[1], got)
 			case wait:
 				got, err = a.waitAnswers(cmd.Context(), c, slug, got, timeout)
 			}
@@ -124,12 +125,20 @@ func (c client) answers(ctx context.Context, slug string) (ask.Page, error) {
 	return got, err
 }
 
-// replyTo keeps words as the reply to what the reader asked back on the question id of the page slug, on its version
-// version, and reads the answers again.
-func (c client) replyTo(ctx context.Context, slug, id, words string, version int) (ask.Page, error) {
+// replyTo keeps words as the reply to what the reader asked back on the question id of the page slug, read as got,
+// on its version, and reads the answers again. Not found is told of as no question id when got asks none of it, else
+// as no page, removed since.
+func (c client) replyTo(ctx context.Context, slug, id, words string, got ask.Page) (ask.Page, error) {
 	path := "/api/pages/" + url.PathEscape(slug) + "/queries/" + url.PathEscape(id) + "/reply"
-	if err := c.do(ctx, http.MethodPut, path, server.Said{Text: words, Version: version}, nil); err != nil {
-		return ask.Page{}, err
+	err := c.do(ctx, http.MethodPut, path, server.Said{Text: words, Version: got.Version}, nil)
+	if re, ok := errors.AsType[*remoteError](err); ok && re.status == http.StatusNotFound {
+		if !slices.ContainsFunc(got.Questions, func(q ask.Asked) bool { return q.ID == id }) {
+			return got, usererr.New("cli_answers_no_question", slug, id)
+		}
+		return got, usererr.New("store_no_page", slug)
+	}
+	if err != nil {
+		return got, err
 	}
 	return c.answers(ctx, slug)
 }

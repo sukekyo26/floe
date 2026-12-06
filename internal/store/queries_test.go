@@ -134,8 +134,21 @@ func TestQueries(t *testing.T) {
 		t.Errorf("a query on no question: %v", err)
 	}
 
+	if _, err := s.Answer("q", "two", []int{0}, "", 1); err != nil {
+		t.Fatal(err)
+	}
+	waitOn := true
+	if _, err := s.SetSettings(store.SettingsEdit{Theme: nil, TaskMode: nil, WaitAnswers: &waitOn}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Confirm("q", 1); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := s.Query("q", "two", "What is c?", 1); err != nil {
 		t.Fatal(err)
+	}
+	if page().Confirmed {
+		t.Error("a query left the answers confirmed")
 	}
 	publish(t, s, dw, "q.yaml", src(pick), nil, store.Options{Slug: new("q")})
 	if q := asked("two"); q != nil {
@@ -152,6 +165,12 @@ func TestQueries(t *testing.T) {
 	}
 	if _, err := s.Query("q", "two", "Why c?", 4); keyOf(err) != "answer_decided" {
 		t.Errorf("a query on a question decided: %v", err)
+	}
+	if _, err := s.Reply("q", "two", "So.", 4); keyOf(err) != "answer_decided" {
+		t.Errorf("a reply on a question decided: %v", err)
+	}
+	if _, err := s.Reply("q", "nope", "So.", 4); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("a reply on no question: %v", err)
 	}
 	publish(t, s, dw, "q.yaml", src(pick, two), nil, store.Options{Slug: new("q")})
 	good := bytesOf()
