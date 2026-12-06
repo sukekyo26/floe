@@ -232,6 +232,8 @@
     "react/immutability": "error",
     "react/globals": "error",
     "react/refs": "error",
+    // LIMIT: other ways to this tab's URL pass: globalThis.location, self.location, document.location, top?.location, window.parent.location, window.navigation, window.URLSearchParams. Ban them if one comes to be written
+    // The overrides below copy these two rules' entries but those they allow: an override replaces a rule's settings whole
     "no-restricted-globals": [
       "error",
       {
@@ -252,7 +254,7 @@
       },
       {
         "name": "URLSearchParams",
-        "message": "read and build the admin page's URLs in utils/page-urls.ts"
+        "message": "build the admin page's URLs in utils/page-urls.ts; an API request's query in its own file, added to the override of lib/tasks.ts"
       }
     ],
     "no-restricted-properties": [
@@ -269,7 +271,7 @@
       },
       {
         "property": "searchParams",
-        "message": "read and build the admin page's URLs in utils/page-urls.ts"
+        "message": "build the admin page's URLs in utils/page-urls.ts; an API request's query in its own file, added to the override of lib/tasks.ts"
       }
     ],
     "import/no-cycle": "error",
@@ -527,7 +529,25 @@
     {
       "files": ["src/lib/api-client.ts"],
       "rules": {
-        "no-restricted-globals": "off"
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "location",
+            "message": "read, write or leave this tab's URL through lib/url.ts"
+          },
+          {
+            "name": "history",
+            "message": "read, write or leave this tab's URL through lib/url.ts"
+          },
+          {
+            "name": "navigation",
+            "message": "read, write or leave this tab's URL through lib/url.ts"
+          },
+          {
+            "name": "URLSearchParams",
+            "message": "build the admin page's URLs in utils/page-urls.ts; an API request's query in its own file, added to the override of lib/tasks.ts"
+          }
+        ]
       }
     },
     {
@@ -554,10 +574,16 @@
           },
           {
             "name": "URLSearchParams",
-            "message": "read and build the admin page's URLs in utils/page-urls.ts"
+            "message": "build the admin page's URLs in utils/page-urls.ts; an API request's query in its own file, added to the override of lib/tasks.ts"
           }
         ],
-        "no-restricted-properties": "off"
+        "no-restricted-properties": [
+          "error",
+          {
+            "property": "searchParams",
+            "message": "build the admin page's URLs in utils/page-urls.ts; an API request's query in its own file, added to the override of lib/tasks.ts"
+          }
+        ]
       }
     },
     {
@@ -582,7 +608,19 @@
             "message": "read, write or leave this tab's URL through lib/url.ts"
           }
         ],
-        "no-restricted-properties": "off"
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "window",
+            "property": "location",
+            "message": "read, write or leave this tab's URL through lib/url.ts"
+          },
+          {
+            "object": "window",
+            "property": "history",
+            "message": "read, write or leave this tab's URL through lib/url.ts"
+          }
+        ]
       }
     },
     {
