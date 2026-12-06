@@ -11,6 +11,7 @@ entry that breaks says **BREAKING**.
 ### Fixed
 
 - Fix the help of `floe guide` (`floe guide --help`) calling the management page's setting Put pages on tasks by its old name, the task mode.
+- Fix a table in the text of a timeline melting into the timeline's ground in the themes `default` and `pebble`, its outside the same colour: a table or a quote that stands on the coloured ground of a part (a timeline; in `default` also steps) is now a white box, told from the ground under it. A table on the page or on a white face is drawn as before.
 
 ## [0.7.0] - 2026-12-05
 

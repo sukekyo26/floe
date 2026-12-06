@@ -212,6 +212,10 @@ blockquote > * + * { margin-top: 0.6rem; }
   --pebble-tray: #f3e9d9; --pebble-bar: #ecdfc8; --pebble-mark: #8f6f4e;
   /* Within a box of a ground of its own --quiet turns: the tray on a face, the surface on a tray */
   --quiet: var(--pebble-tray);
+  /* --pebble-on-tray is yes in what stands straight on the ground of a timeline, a table or a quote, the trays
+     Markdown puts a tray on, and no on a face of the surface: a table or a quote there is a face of the surface,
+     told from the tray under it.
+     LIMIT: a browser with no style queries paints a tray on a tray as on the page, one with the ground under it */
   /* A note of the accent; a pill of it is filled (cell.css) */
   --accent-fill: #e6d3bf;
   /* The pad of a tray, and the gap of its stones */
@@ -252,7 +256,8 @@ section > h3 { padding-bottom: 0.25rem; border-bottom: 2px solid color-mix(in sr
 :is(h3, h4) { color: var(--on-face, var(--accent)); }
 :not(pre) > code { background: var(--face, var(--quiet)); }
 blockquote > * { --face: initial; --on-face: initial; }
-blockquote { position: relative; border: 0; padding: 1rem 1.4rem 1rem 4rem; border-radius: var(--radius); background: var(--pebble-tray); --quiet: var(--surface); color: var(--fg); font-size: 1.1rem; }
+blockquote { position: relative; border: 0; padding: 1rem 1.4rem 1rem 4rem; border-radius: var(--radius); background: var(--pebble-tray); --quiet: var(--surface); color: var(--fg); font-size: 1.1rem; --pebble-on-tray: yes; }
+@container style(--pebble-on-tray: yes) { blockquote { background: var(--surface); --quiet: var(--pebble-tray); --pebble-on-tray: no; } }
 blockquote::before { content: "“"; content: "“" / ""; position: absolute; left: 1.1rem; top: 0.9rem; color: var(--accent); font: 800 4.2rem/1 var(--font); height: 2.2rem; overflow: hidden; }
 }
 }
@@ -703,10 +708,11 @@ blockquote::before { content: "“"; content: "“" / ""; position: absolute; le
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="table"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* The head a band apart, the rows each on a face */
-:scope { background: var(--pebble-tray); --quiet: var(--surface); padding: calc(var(--pebble-pad) - var(--pebble-gap)) var(--pebble-pad); --floe-shadow-color: transparent; --table-head-bg: none; --table-head-fg: var(--accent); --table-rule: none; }
+:scope { background: var(--pebble-tray); --quiet: var(--surface); --pebble-on-tray: yes; padding: calc(var(--pebble-pad) - var(--pebble-gap)) var(--pebble-pad); --floe-shadow-color: transparent; --table-head-bg: none; --table-head-fg: var(--accent); --table-rule: none; }
+@container style(--pebble-on-tray: yes) { :scope { background: var(--surface); --quiet: var(--pebble-tray); --pebble-on-tray: no; } }
 :scope table { border-collapse: separate; border-spacing: 0 var(--pebble-gap); }
 :scope thead th { background: var(--pebble-bar); font-weight: 700; }
-:scope tbody td { background: var(--surface); --quiet: var(--pebble-tray); }
+:scope tbody td { background: var(--surface); --quiet: var(--pebble-tray); --pebble-on-tray: no; }
 :scope thead th:first-child { border-start-start-radius: var(--pebble-slab); border-end-start-radius: var(--pebble-slab); }
 :scope thead th:last-child { border-start-end-radius: var(--pebble-slab); border-end-end-radius: var(--pebble-slab); }
 :scope tbody td:first-child { border-start-start-radius: var(--pebble-stone); border-end-start-radius: var(--pebble-stone); font-weight: 700; }

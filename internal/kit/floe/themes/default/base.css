@@ -10,5 +10,8 @@
   /* A quote's ground, and the quiet ground within it, the other way round: the panel's on the page and on a face of the
      surface, the surface in a panel; each box that turns --quiet turns them with it */
   --default-quote: var(--default-panel); --default-quote-quiet: var(--surface);
+  /* --default-on-tray is yes in what stands straight on a tray's ground (a panel's, a quote's) and no on a face of the
+     surface: a tray there is a face of the surface, told from the tray under it.
+     LIMIT: a browser with no style queries paints a tray on a tray as on the page, one with the ground under it */
   --default-pad: 6px; --default-inner: calc(var(--radius) - var(--default-pad));
 }
