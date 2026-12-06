@@ -49,12 +49,6 @@ const shadowsEnds = `  - heading: Markdown at a part's ends
       - note: { title: A table, text: "| Name |\n| --- |\n| alpha |" }
 `
 
-// shadowsEndsOpen names the themes that draw every-part without shadowsEnds.
-// LIMIT: app, aurora, cyber and soft cast a table's shadow, alone in a part's Markdown, onto the part's title, tags or
-// next row (floe-issues S612), and edge's is as large as --floe-room, past what a part leaves its Markdown (the LIMIT
-// of shadowsKit); take a theme off once it keeps the shadow off them, as default's markdown.css does
-var shadowsEndsOpen = map[string]bool{"app": true, "aurora": true, "cyber": true, "soft": true, "edge": true}
-
 // shadowsMore is a section of a template's more, its parts one after another at the least room between them, and an
 // options of one card, as wide as the column lets it.
 const shadowsMore = `  - heading: Close
@@ -221,7 +215,7 @@ func exampleWidths(tmpl string) []int64 {
 	return []int64{480, 1600}
 }
 
-// shadowPages visits every-part with shadowsExtra, and shadowsEnds but in shadowsEndsOpen, in every theme and in shadowsKit, and floe's templates' examples with
+// shadowPages visits every-part with shadowsExtra and shadowsEnds in every theme and in shadowsKit, and floe's templates' examples with
 // their parts one after another at the least room floe leaves between parts (shadowsQuote, shadowsMore) too when
 // examples, telling each page and the widths to measure it at.
 func shadowPages(t *testing.T, s *site, examples bool, visit func(what string, widths []int64)) {
@@ -234,13 +228,8 @@ func shadowPages(t *testing.T, s *site, examples bool, visit func(what string, w
 	}
 	_, _, names, _ := k.Names()
 	names = append(names, "edge")
-	file0 := s.write(t, "every.yaml", s.everyPart(t)+shadowsExtra)
-	ends := s.write(t, "every-ends.yaml", s.everyPart(t)+shadowsExtra+shadowsEnds)
+	file := s.write(t, "every.yaml", s.everyPart(t)+shadowsExtra+shadowsEnds)
 	for _, name := range names {
-		file := ends
-		if shadowsEndsOpen[name] {
-			file = file0
-		}
 		s.floe(t, "publish", file, "--slug", "shadows-"+name, "--theme", name)
 		s.b.navigate("/a/shadows-" + name + "/?raw")
 		visit("every-part in "+name, []int64{480, 1100, 1600, 2560})

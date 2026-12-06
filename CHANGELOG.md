@@ -15,11 +15,12 @@ entry that breaks says **BREAKING**.
 ### Changed
 
 - Change the timeline and the steps of the theme `default`, and the timeline of the theme `pebble`, to a white face under a soft shadow; they were a grey tray (`default`) and a sand one (`pebble`).
-- Change the themes `default` and `pebble` to cast a soft shadow from every box that has a ground of its own, such as a table, a tree, rows, a quote, checks, details, a note and code: in `default` none cast one, and in `pebble` its trays (a table, rows, checks), quotes, notes and code cast none; `pebble`'s white faces now cast a little more than they did. The grey trays and their white rows are as they were.
+- Change the themes `default` and `pebble` to cast a soft shadow from every box that has a ground of its own, such as a table, a tree, rows, a quote, checks, details, a note and code: in `default` none cast one, and in `pebble` its trays (a table, rows, checks), quotes, notes and code cast none; `pebble`'s white faces now cast a little more than they did. The grey trays and their white rows are as they were. In `app` a quote, and in `soft` a quote, a note and code, cast the theme's shadow too, as its other boxes did.
 
 ### Fixed
 
-- Fix a table or a quote that stands on a ground of its own colour melting into it, in the themes `default` and `pebble`: a table or a quote within a quote in both, a table in the text of a timeline or of steps and a table among the parts of a check in `default`, and a table or a quote in the text of a timeline in `pebble`. Its outside was the colour of that ground.
+- Fix a table or a quote that stands on a ground of its own colour melting into it, in the themes `default` and `pebble`: a table or a quote within a quote in both, a table in the text of a timeline or of steps and a table among the parts of a check in `default`, and a table or a quote in the text of a timeline in `pebble`; and a quote within a quote in `app` and `soft`. Its outside was the colour of that ground.
+- Fix the shadow of a table that is first or last in the text of steps, a timeline, a note, entries, checks or options falling on the title, the tags or the row next to it, in the themes `app`, `aurora`, `cyber` and `soft`: the text now keeps the shadow's room there.
 - Fix the screens of the template `design`, which were hard to read: each screen's number and name now come over its images, under a rule over each screen; its images and its states' zoom as an image part's do, in the same thin line in place of a dotted canvas; a state's image lies in the middle of its card, and states with images lie at most two a row, a lone one as wide as the row, where they were shrunk into small tiles.
 - Fix the help of `floe guide` (`floe guide --help`) calling the management page's setting Put pages on tasks by its old name, the task mode.
 

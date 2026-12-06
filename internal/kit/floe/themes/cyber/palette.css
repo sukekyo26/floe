@@ -14,7 +14,7 @@
   --rule: none;
   --radius: 0; --radius-small: 0; --radius-pill: 0;
   /* Its glow: a soft light around a box, no offset */
-  --floe-shadow-x: 0; --floe-shadow-y: 0; --floe-shadow-blur: 12px; --floe-shadow-spread: 0;
+  --floe-shadow-x: 0px; --floe-shadow-y: 0px; --floe-shadow-blur: 12px; --floe-shadow-spread: 0px;
   /* Its own lights: a green for lines and cut edges, a yellow for labels and barcodes, a pink for the other cut edge, the
      dark of a terminal's band */
   --cyber-glow: #36ff6c; --cyber-yellow: #ffe234; --cyber-pink: #ff5ec9; --cyber-ink: #161e1b;

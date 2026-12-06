@@ -66,10 +66,10 @@ sections:
 // trayInnerQuote is trayPage's quote in a quote.
 const trayInnerQuote = "          >\n          > > A quote in it.\n"
 
-// trayOpen names the themes whose quote in a quote is not told from it, which draw trayPage without that quote.
-// LIMIT: app, ink and soft paint a quote in a quote the outer quote's ground with no frame or shadow (floe-issues
-// S611); take a theme off once its quote is told
-var trayOpen = map[string]bool{"app": true, "ink": true, "soft": true}
+// trayOpen names the theme whose quote in a quote is not told from it, which draws trayPage without that quote.
+// LIMIT: ink paints a quote in a quote the outer quote's ground with no frame or shadow (floe-issues S611); take it
+// off once its quote is told
+var trayOpen = map[string]bool{"ink": true}
 
 // measureTrayOnTray looks at each table and quote that paints a ground in a part or in a quote: it is amiss when that
 // ground is the colour of what is painted under it and no frame, shadow cast outside it or picture of its ground, of
