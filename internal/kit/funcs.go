@@ -31,23 +31,24 @@ var funcs = template.FuncMap{
 // mistakes the file's, at the line of the call: the value is the schema's, which file draws. markdown draws by md, in
 // the box of a template's Markdown or of a text's.
 func fileFuncs(file string, md func(string) (template.HTML, error)) template.FuncMap {
-	return template.FuncMap{
+	fns := template.FuncMap{
 		"bytes": inFile(file, formatBytes),
 		"num": func(args ...any) (string, error) {
 			s, err := formatNum(args...)
 			return s, ofFile(file, err)
 		},
-		"markdown": inFile(file, takesText("markdown", md)),
-		// markdownLine writes a line of Markdown, such as a table cell, as HTML without a paragraph around it.
-		"markdownLine": inFile(file, takesText("markdownLine", func(text string) (template.HTML, error) {
-			return line(markdownLine, "markdownLine", text)
-		})),
-		// markdownLabel writes a line of Markdown as markdownLine does, its links as their words: a label that goes in
-		// a link.
-		"markdownLabel": inFile(file, takesText("markdownLabel", func(text string) (template.HTML, error) {
-			return line(markdownLabel, "markdownLabel", text)
-		})),
 	}
+	// text makes the function name of a text, drawn by draw, which is told the name for its mistakes.
+	text := func(name string, draw func(name, text string) (template.HTML, error)) {
+		fns[name] = inFile(file, takesText(name, func(t string) (template.HTML, error) { return draw(name, t) }))
+	}
+	text("markdown", func(_, t string) (template.HTML, error) { return md(t) })
+	// markdownLine writes a line of Markdown, such as a table cell, as HTML without a paragraph around it.
+	text("markdownLine", lineBy(markdownLine))
+	// markdownLabel writes a line of Markdown as markdownLine does, its links as their words: a label that goes in a
+	// link.
+	text("markdownLabel", lineBy(markdownLabel))
+	return fns
 }
 
 // inFile is f, a function of fileFuncs, with its mistakes in file (ofFile).
@@ -90,22 +91,24 @@ func takesText(name string, draw func(string) (template.HTML, error)) func(any) 
 	}
 }
 
-// line writes text, a line of Markdown, by md, without a paragraph around it. The text is made one paragraph of
-// unbroken lines: a blank line would split it, an indented line would open no block, as md reads no indented code,
-// and two spaces at the end of a line would break it.
-func line(md goldmark.Markdown, name, text string) (template.HTML, error) {
-	var lines []string
-	for l := range strings.Lines(text) {
-		if l = strings.TrimSpace(l); l != "" {
-			lines = append(lines, l)
+// lineBy writes text, a line of Markdown, by md, without a paragraph around it, its mistakes the function name's. The
+// text is made one paragraph of unbroken lines: a blank line would split it, an indented line would open no block,
+// as md reads no indented code, and two spaces at the end of a line would break it.
+func lineBy(md goldmark.Markdown) func(name, text string) (template.HTML, error) {
+	return func(name, text string) (template.HTML, error) {
+		var lines []string
+		for l := range strings.Lines(text) {
+			if l = strings.TrimSpace(l); l != "" {
+				lines = append(lines, l)
+			}
 		}
+		html, err := convert(md, name, strings.Join(lines, "\n"))
+		if err != nil {
+			return "", err
+		}
+		html = strings.TrimSuffix(strings.TrimPrefix(html, "<p>"), "</p>\n")
+		return template.HTML(html), nil //nolint:gosec // G203: raw HTML is escaped (newMarkdown)
 	}
-	html, err := convert(md, name, strings.Join(lines, "\n"))
-	if err != nil {
-		return "", err
-	}
-	html = strings.TrimSuffix(strings.TrimPrefix(html, "<p>"), "</p>\n")
-	return template.HTML(html), nil //nolint:gosec // G203: raw HTML is escaped (newMarkdown)
 }
 
 // markdown is GFM, as extension.GFM lists its extensions, but its strikethrough of two tildes alone, and its * and ~~

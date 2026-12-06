@@ -330,7 +330,7 @@ func (k *Kit) readPart(d Dir, name string) error {
 	if failed := found.Add(err); failed != nil {
 		return failed
 	}
-	ps, pageSrc, err := readPages(d, name, "part.html", partFuncsAll(d.path(name, "part.html")), w)
+	ps, pageSrc, err := readPages(d, name, "part.html", partFuncsAll, w)
 	if failed := found.Add(err); failed != nil {
 		return failed
 	}
@@ -396,15 +396,16 @@ func sectionKey(k *Kit, name string) bool {
 	return ok
 }
 
-// readPages parses the HTML file of the directory dir of d with fns and the words w, and returns it with its
-// text, both without a byte order mark at its start, so that places told in the text agree; nil without one.
-func readPages(d Dir, dir, file string, fns template.FuncMap, w words) (pages, []byte, error) {
+// readPages parses the HTML file of the directory dir of d with the functions fns makes for it and the words w, and
+// returns it with its text, both without a byte order mark at its start, so that places told in the text agree; nil
+// without one.
+func readPages(d Dir, dir, file string, fns func(file string) template.FuncMap, w words) (pages, []byte, error) {
 	src, ok, err := readFile(d, dir, file)
 	if !ok || err != nil {
 		return nil, nil, err
 	}
 	src = bom.Trim(src)
-	ps, err := parsePages(d.path(dir, file), src, fns, w)
+	ps, err := parsePages(d.path(dir, file), src, fns(d.path(dir, file)), w)
 	return ps, src, err
 }
 
