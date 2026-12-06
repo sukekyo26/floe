@@ -29,13 +29,14 @@ import { diff as diffs } from '@/features/versions/stores/diff';
 import { useKeys } from '@/hooks/use-keys';
 import { useStore } from '@/hooks/use-store';
 import { t } from '@/lib/t';
+import { go } from '@/lib/url';
 import { listQuery } from '@/stores/list-query';
 import { openPage } from '@/stores/open-page';
 import { order } from '@/stores/order';
 import { pages } from '@/stores/pages';
 import type { Page } from '@/types/page';
 import { backOf } from '@/utils/back';
-import { pageHref, rawHref } from '@/utils/page-urls';
+import { listHref, pageHref, picksSearch, rawHref } from '@/utils/page-urls';
 
 // FrameRoute is a page whole, /a/{slug}/: the bar of the page's own (its way back, name, version and actions), its
 // tags, a folder's tree, the notes of its versions, and the page, its diff or the words of none found, with the modals
@@ -139,7 +140,7 @@ export function FrameRoute() {
   useEffect(() => {
     document.title = `${name} · floe`;
   }, [name]);
-  const list = `/${listQuery.savedList()}`;
+  const list = listHref(listQuery.savedList());
   return (
     <>
       <Bar
@@ -175,7 +176,7 @@ export function FrameRoute() {
           <SearchBox
             hidden={!seeking}
             go={(q) => {
-              window.location.assign(`/?q=${encodeURIComponent(q.trim())}`);
+              go(listHref(picksSearch({ q: q.trim() })));
             }}
           />
         }

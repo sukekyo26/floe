@@ -7,7 +7,7 @@ import { NoteBox } from '@/components/note-box';
 import { TextLink } from '@/components/text-link';
 import { taskPageActs, type TaskPageActs } from '@/features/tasks/stores/task-page-acts';
 import { useArm } from '@/hooks/use-arm';
-import { goTo } from '@/lib/platform';
+import { go } from '@/lib/url';
 import { t } from '@/lib/t';
 import type { TaskOf } from '@/types/task';
 
@@ -35,7 +35,7 @@ export function TaskNone({
   name,
   listHref,
   acts = taskPageActs,
-  assign = goTo,
+  assign = go,
 }: TaskNoneProps) {
   const arm = useArm(`${project}\n${name}`);
   const [error, setError] = useState('');
