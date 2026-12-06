@@ -2,7 +2,6 @@ package store
 
 import (
 	"cmp"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -287,14 +286,7 @@ func (t Task) unwritable() string {
 }
 
 func (s *Store) writeTasks(all Tasks) error {
-	b, err := json.MarshalIndent(all, "", "  ")
-	if err != nil {
-		return fmt.Errorf("encode %s: %w", tasksName, err)
-	}
-	if err := files.WriteAtomic(s.tasksFile(), append(b, '\n'), 0o600, nil); err != nil {
-		return usererr.CannotWrite(s.tasksFile(), err) //nolint:wrapcheck // the system's words, at the file
-	}
-	return nil
+	return writeJSON(s.tasksFile(), tasksName, all)
 }
 
 // taskKey is the project and name that name a task, each as a page's is written. An empty project is refused, not read
@@ -445,19 +437,6 @@ func newTaskRow() Task {
 	return Task{Title: "", State: fresh.Name, At: Now(), URLs: nil, Categories: nil, Parent: "", Rev: 0}
 }
 
-// categoriesOf is categories as a task keeps them: each trimmed, without the empty and a name twice, in the order
-// given; nil for none.
-func categoriesOf(categories []string) []string {
-	var kept []string
-	for _, category := range categories {
-		category = strings.TrimSpace(category)
-		if category != "" && !slices.Contains(kept, category) {
-			kept = append(kept, category)
-		}
-	}
-	return kept
-}
-
 // tidied is t with its URLs as a write leaves them: each once, none for an empty list.
 func (t Task) tidied() Task {
 	t.URLs = withURLs(t.URLs, URLsEdit{Add: nil, Remove: nil, Order: nil})
@@ -522,7 +501,7 @@ func (t Task) edited(ed TaskEdit) Task {
 		t.URLs = withURLs(t.URLs, *ed.URLs)
 	}
 	if ed.Categories != nil {
-		t.Categories = categoriesOf(*ed.Categories)
+		t.Categories = keptNames(*ed.Categories)
 	}
 	if ed.Parent != nil {
 		t.Parent = *ed.Parent
@@ -567,10 +546,7 @@ func (s *Store) ForgetTask(project, name string) error {
 	if err != nil {
 		return err
 	}
-	unlock, err := s.lock(false)
-	if errors.Is(err, fs.ErrNotExist) {
-		return ErrNotFound
-	}
+	unlock, err := s.lockPage()
 	if err != nil {
 		return err
 	}
