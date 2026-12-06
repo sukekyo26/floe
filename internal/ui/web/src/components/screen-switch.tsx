@@ -4,7 +4,7 @@ import { t } from '@/lib/t';
 import { barPress } from '@/stores/columns';
 import { listQuery as pageQuery, type ListQuery } from '@/stores/list-query';
 import type { Screen } from '@/types/screen';
-import type { Back } from '@/utils/back';
+import { listHref, tasksHref, type Back } from '@/utils/page-urls';
 
 // look is a link's in the switch, the one of the screen shown on the thumb: a white ground and a shadow that lifts it off
 // the track, which the other has not. Both are of one size and one weight, so that a switch moves none, and no frame is
@@ -52,7 +52,7 @@ export function ScreenSwitch({
     >
       <a
         id="to-list"
-        href={listUp?.href ?? `/${query.savedList()}`}
+        href={listUp?.href ?? listHref(query.savedList())}
         onClick={barPress(listUp?.onPress)}
         aria-current={pages ? 'page' : undefined}
         className={look(pages)}
@@ -61,7 +61,7 @@ export function ScreenSwitch({
       </a>
       <a
         id="to-tasks"
-        href={taskUp?.href ?? `/tasks${query.savedTasks()}`}
+        href={taskUp?.href ?? tasksHref(query.savedTasks())}
         onClick={barPress(taskUp?.onPress)}
         aria-current={pages ? undefined : 'page'}
         className={look(!pages)}

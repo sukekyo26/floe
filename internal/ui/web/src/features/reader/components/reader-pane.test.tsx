@@ -37,6 +37,13 @@ describe(ReaderPane, () => {
     expect(tag(html, '<p id="read-blank"')).toContain('hidden=""');
   });
 
+  it('leads by its title to the page whole at the version shown', () => {
+    expect.assertions(1);
+    expect(tag(pane({ at: { slug: 'a', file: '', v: 2 }, page: page() }), '<a id="read-title"')).toContain(
+      'href="/a/a/?v=2"',
+    );
+  });
+
   it('says none is chosen, or that a link’s file is gone, with no iframe shown and the head hidden', () => {
     expect.assertions(3);
     const none = pane({});

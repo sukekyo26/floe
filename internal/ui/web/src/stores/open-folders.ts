@@ -3,10 +3,13 @@ import { readListing } from '@/lib/pages';
 import { local, type Kept } from '@/lib/storage';
 import { createStore, type Store } from '@/lib/store';
 import { t } from '@/lib/t';
+import { here } from '@/lib/url';
 import { notice as pageNotice, type Notice } from '@/stores/notice';
 import { sameListings } from '@/utils/listings';
+import { openOf } from '@/utils/page-urls';
 import { dirOf, openKey } from '@/utils/paths';
 import type { Listing, Page } from '@/types/page';
+import { messageOf } from '@/utils/errors';
 
 // What is open of the folders in the list, and of the tree on the frame's left of a folder's page, with each directory
 // as read (GET /api/pages/{slug}/files): an Error for one that could not be read. The two differ in what they key,
@@ -54,7 +57,7 @@ export function createFolders({
   client = pageClient,
   notice = pageNotice,
   storage = local,
-  search = () => window.location.search,
+  search = () => here().search,
 }: Deps = {}): Folders {
   const list = createStore<{ opened: ReadonlySet<string>; listings: ReadonlyMap<string, Listing | Error> }>({
     opened: new Set(),
@@ -77,7 +80,7 @@ export function createFolders({
   const start = () => {
     if (started) return;
     started = true;
-    const opened = new Set(new URLSearchParams(search()).getAll('open'));
+    const opened = new Set(openOf(search()));
     const text = storage.read(OPEN_KEY);
     try {
       const was: unknown = text === null ? null : JSON.parse(text);
@@ -173,7 +176,7 @@ export function createFolders({
       l = await readListing(client, slug, dir);
     } catch (err) {
       // The load's: it stays open, and the next look reads it again
-      notice.say(t('ui_load_failed', err instanceof Error ? err.message : String(err)), 'load');
+      notice.say(t('ui_load_failed', messageOf(err)), 'load');
       return;
     }
     const after = list.get();
@@ -208,7 +211,7 @@ export function createFolders({
       l = await readListing(client, slug, dir);
     } catch (err) {
       // The load's: it stays open, and the next look reads it again
-      notice.say(t('ui_load_failed', err instanceof Error ? err.message : String(err)), 'load');
+      notice.say(t('ui_load_failed', messageOf(err)), 'load');
       return;
     }
     const after = side.get();

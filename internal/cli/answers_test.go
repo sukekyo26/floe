@@ -113,12 +113,6 @@ func TestAnswersWait(t *testing.T) {
 			t.Fatalf("publish = %d, %q, %q", code, out, errs)
 		}
 	}
-	settings := func(text string) {
-		t.Helper()
-		if err := os.WriteFile(filepath.Join(env["FLOE_DIR"], "settings.json"), []byte(text), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
 	put := func(path, body string) {
 		t.Helper()
 		req, err := http.NewRequestWithContext(t.Context(), http.MethodPut, s.Base+path, strings.NewReader(body))
@@ -135,6 +129,12 @@ func TestAnswersWait(t *testing.T) {
 		if res.StatusCode >= http.StatusMultipleChoices {
 			t.Fatalf("PUT %s: %d", path, res.StatusCode)
 		}
+	}
+	// settings writes Waiting for answers as the management page does: a floe answers --wait reading meanwhile reads it
+	// whole, as os.WriteFile, which empties the file first, does not
+	settings := func(wait bool) {
+		t.Helper()
+		put("/api/settings", `{"waitAnswers":`+strconv.FormatBool(wait)+`}`)
 	}
 	// read is what the server tells of floe answers' read of the answers
 	read := func() string {
@@ -216,7 +216,7 @@ func TestAnswersWait(t *testing.T) {
 	publish(pick + day)
 	check("--timeout alone", run("--timeout", "1s"), 2, "", "give --timeout with --wait only")
 	check("the user tells", run("--wait"), 4, `"confirmed": false`, "Waiting for answers is set to You tell in the management page's settings")
-	settings(`{"waitAnswers":true}`)
+	settings(true)
 	put("/api/pages/q/answers/pick", `{"picked":[0],"version":1}`)
 	check("answered, not confirmed, past --timeout", run("--wait", "--timeout", "100ms"), 3, `"picked": [`, "the answers are not confirmed yet after 100ms")
 	waiting := later("--wait", "--timeout", "1m")
@@ -232,16 +232,38 @@ func TestAnswersWait(t *testing.T) {
 	publish(pick + "          - {id: day, question: Which day?, decided: Monday}\n")
 	check("a version since", run("--wait", "--timeout", "100ms"), 3, `"confirmed": false`, "not confirmed yet")
 	waiting = later("--wait", "--timeout", "0")
-	settings(`{}`)
+	settings(false)
 	check("the settings changed while it waits", <-waiting, 4, `"confirmed": false`, "stop here")
 	if got := read(); got != ask.Read {
 		t.Errorf("the answers printed while the user tells, read %q", got)
 	}
-	settings(`{"waitAnswers":1}`)
+	// Broken, which the API refuses to write; nothing reads it meanwhile
+	if err := os.WriteFile(filepath.Join(env["FLOE_DIR"], "settings.json"), []byte(`{"waitAnswers":1}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	check("a broken settings.json", run("--wait"), 1, "", "settings.json: ")
-	settings(`{"waitAnswers":true}`)
+	settings(true)
 	publish(day)
 	check("nothing to answer", run("--wait"), 0, `"confirmed": false`, "")
+	publish(pick + "          - {id: two, question: Two, options: [c, d]}\n") // version 4
+	waiting = later("--wait", "--timeout", "1m")
+	put("/api/pages/q/queries/pick", `{"text":"What is a?","version":4}`)
+	check("asked back while it waits", <-waiting, 5, `"text": "What is a?"`, "asked back on the page q and waits for your reply")
+	settings(false)
+	check("asked back while the user tells", run("--wait"), 4, `"query": {`, "stop here")
+	settings(true)
+	check("--reply without words", run("--reply", "pick"), 2, "", "--reply takes the id of a question")
+	check("words without --reply", run("a"), 2, "", "--reply takes the id of a question")
+	check("--reply with --wait", run("--wait", "--reply", "pick", "a"), 2, "", "--reply takes the id of a question")
+	check("a reply to no query", run("--reply", "two", "a"), 1, "", `has not asked back on question "two"`)
+	check("words not quoted", run("--reply", "pick", "It", "is", "first"), 2, "", "in quotes, as one argument")
+	check("a reply to no question", run("--reply", "nope", "a"), 1, "", `page q asks no question "nope": read floe answers q`)
+	check("words of a - after --", run("--reply", "pick", "--", "-1 is bad"), 0, `"reply": "-1 is bad"`, "")
+	check("replied", run("--reply", "pick", "It is the first"), 0, `"reply": "It is the first"`, "")
+	put("/api/pages/q/queries/two", `{"text":"And c?","version":4}`)
+	check("another question asked back", run("--wait", "--timeout", "5s"), 5, `"text": "And c?"`, "asked back")
+	check("both replied", run("--reply", "two", "The third"), 0, `"reply": "The third"`, "")
+	check("replies waited on no more", run("--wait", "--timeout", "100ms"), 3, `"reply": "It is the first"`, "not confirmed yet")
 	publish(pick)
 	waiting = later("--wait", "--timeout", "1m")
 	if code, out, errs := runIn(home, env, "rm", "q"); code != 0 {

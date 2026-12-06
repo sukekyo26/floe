@@ -1,8 +1,10 @@
-import { getBoot, screenOf, type Boot } from '@/config/boot';
+import { getBoot, type Boot } from '@/config/boot';
 import { session, type Kept } from '@/lib/storage';
 import { createStore, type Store } from '@/lib/store';
+import { here, replaceHere } from '@/lib/url';
 import { folders as pageFolders, type Folders } from '@/stores/open-folders';
 import type { ListState } from '@/utils/list-view';
+import { listQueryOf, listSearchOf, screenOf, withSearch } from '@/utils/page-urls';
 
 // The list's state (the shelf's picks and the search) lives in the URL, so a reload opens the same list. It is also kept
 // for the tab, for going back to the list from a page; the task list keeps its own, which never holds the list's
@@ -10,8 +12,6 @@ const LIST_KEY = 'pages.list';
 const TASKS_KEY = 'pages.tasks';
 // The task whose page the task list was gone back to from, for the focus as it opens
 const FROM_KEY = 'pages.tasks.from';
-
-const KINDS = ['page', 'link', 'folder'];
 
 export interface Query extends ListState {
   // seen are the pages of the view "new" seen since it was picked: read, they stay on it until the view is let go or
@@ -52,36 +52,17 @@ interface Deps {
 
 export function createListQuery({
   boot = getBoot,
-  search = () => window.location.search,
+  search = () => here().search,
   storage = session,
-  replace = (url) => {
-    window.history.replaceState(null, '', url);
-  },
-  href = () => window.location.href,
+  replace = replaceHere,
+  href = () => here().href,
   folders = pageFolders,
 }: Deps = {}): ListQuery {
-  const tasks = () => boot().screen === 'tasks';
-  const views = () => (tasks() ? boot().states.map((s) => s.name) : ['new', 'fav', 'archived']);
-  const firstView = () => (tasks() ? (boot().states.find((s) => s.first)?.name ?? '') : 'all');
   // The task list, not a task's page
   const taskList = () => screenOf(boot(), search()) === 'taskList';
   const synced = createStore('');
 
-  function readState(text: string) {
-    const p = new URLSearchParams(text);
-    if (tasks()) for (const key of ['kind', 'template', 'tag', 'q']) p.delete(key);
-    const view = p.get('view') ?? '';
-    const kind = p.get('kind') ?? '';
-    return {
-      view: views().includes(view) ? view : firstView(),
-      kind: KINDS.includes(kind) ? kind : '',
-      template: p.get('template') ?? '',
-      project: p.get('project') ?? '',
-      tag: p.get('tag') ?? '',
-      q: p.get('q') ?? '',
-      open: p.getAll('open'),
-    };
-  }
+  const readState = (text: string) => listQueryOf(text, boot());
 
   // Read from the URL at the first call, never as the module loads
   let query: Store<Query> | null = null;
@@ -116,10 +97,8 @@ export function createListQuery({
       // open= opens folders once, as the page opens: taken before the URL is written without it
       folders.takeOpen();
       const { seen: _seen, ...now } = store().get();
-      const state = { ...now, view: now.view === firstView() ? '' : now.view, q: now.q.trim() };
-      const url = new URL(href());
       // Whatever else it has (open=, once taken) goes
-      url.search = new URLSearchParams(Object.entries(state).filter(([, value]) => value)).toString();
+      const url = withSearch(href(), listSearchOf(now, boot()));
       replace(url.toString());
       storage.write(taskList() ? TASKS_KEY : LIST_KEY, url.search);
       synced.set(url.search);

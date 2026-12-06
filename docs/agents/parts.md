@@ -85,7 +85,7 @@ A schema takes floe's `format`s as a template's does, declared under `properties
 | `markdown` | The Markdown as HTML | `{{.m}}` |
 | `image` | A data URI | `<img src="{{.file}}" alt="{{.alt}}">` (the format is on the item that holds the path, `file` here; `alt` is a plain item beside it) |
 
-- Do not pass such an item to `markdown`, `markdownLine` or `markdownLabel` (refused at the line of `part.html`: wrong type for value), nor to `printf`, `slice`, `eq` or `len` (they take the HTML or the data URI, not the text written). A plain string drawn as Markdown is `{{markdown .text}}`; an item of format `markdown` is written `{{.text}}`.
+- Do not pass such an item to `markdown`, `markdownLine` or `markdownLabel` (refused at the line of `part.html`: it is drawn already), nor to `printf`, `slice`, `eq` or `len` (they take the HTML or the data URI, not the text written). A plain string drawn as Markdown is `{{markdown .text}}`; an item of format `markdown` is written `{{.text}}`.
 - An item that names a part comes drawn too, as HTML: write `{{.snippet}}` for an item `snippet`, and do not pass it to the functions above.
 - Do not put such an item in a `<script>` (an `html` item is refused at the data file's `template:`; a `markdown` or `image` item becomes a string of its HTML or data URI).
 - A value of `any.json` does not come as one item drawn but as a map of every kind: the kind written holds the part drawn, the others nil. `{{.x}}` writes the map as text: draw it with `{{range .x}}{{.}}{{end}}`, or `{{range .}}{{.}}{{end}}` when the schema's root is `any.json` (`floe template guide`, *Parts in a template*).
@@ -126,7 +126,6 @@ The functions floe adds to html/template's own (`printf`, `index`, `eq` and the 
 | `markdown` | `{{markdown .text}}` | A Markdown text drawn in a box of no part (*part.html*) |
 | `copyButton` | `{{copyButton}}` | The copy button, in the page's language |
 | `diagram` | `{{diagram}}` | The part's whole value drawn as a diagram |
-| `zoom` | `{{zoom}}` | The script that zooms a frame |
 | `script` | `{{script}}` | An element and a script that calls the part's `js` with it and its `data` |
 | `diff` | `{{$d := diff .text}}` | A `git diff` read into lines |
 | `code` | `{{$c := code}}` | The part's `text` cut into lines |
@@ -166,9 +165,9 @@ It takes nothing and draws the part's whole value as a diagram. The value MUST b
 
 ### zoom
 
-It draws the script that zooms, the one the parts `image` and `diagram` use, once for each use of the part in a page: each frame is set up once however many copies of the script the page holds.
+floe puts the script that zooms into each page that holds a frame of `class="floe-zoom"`, once, as it does for the parts `image` and `diagram`: write the frame alone.
 
-- Put `{{zoom}}` in the part's box before a frame of `class="floe-zoom"`, and take the look `zoom` in `part.yaml` (`looks: [zoom]`): `<figure data-floe-part="shot">{{zoom}}<div class="floe-zoom"><img src="{{.file}}" alt="{{.alt}}"></div></figure>`.
+- Put a frame of `class="floe-zoom"` in the part's box, and take the look `zoom` in `part.yaml` (`looks: [zoom]`): `<figure data-floe-part="shot"><div class="floe-zoom"><img src="{{.file}}" alt="{{.alt}}"></div></figure>`.
 - The frame's first element is what it zooms, an `svg` or an `img` itself (an element that holds one is not moved): an `svg` by its `viewBox`, an `img` by a `transform`, its size taken from the `viewBox` or the image.
 - The look `zoom` lays an `img` out shrunk to the frame's width (`display: block; max-width: 100%; height: auto`), so the example above, copied as it is, zooms. While zoomed, the image's line is dropped.
 - A toolbar before the frame and a tab stop on it stand only while what it holds is drawn smaller than its actual size, or zoomed. A frame written with a `title` keeps it, in place of the tooltip that tells how to zoom; a `title` of an element in the frame wins over the frame's while the pointer is over that element.
@@ -265,7 +264,7 @@ It reads a list of items of `path` (a folder's ending in `/`), `note` and `chang
 A look draws nothing and lends its style to parts and elements that take it. `floe part list --all` lists the looks, floe's and yours.
 
 - A look takes looks as a part does (`rows` takes `panel`: `floe part show <look> part.yaml` prints what one takes), and a part's `looks:` may name a part, which lends its CSS (`diff` takes `code`).
-- `floe template guide` says what each but `zoom` draws (*Looks to borrow*); `zoom` is the frame that zooms and its toolbar, which a part takes with the function `zoom`.
+- `floe template guide` says what each draws (*Looks to borrow*); `zoom` is the frame that zooms and its toolbar, which a part or a template's `page.html` takes by writing the frame (*zoom*).
 
 | Way to take a look | Where | What it makes |
 |---|---|---|
@@ -287,7 +286,7 @@ A theme's rules for a look draw every part that takes it. A card in an element t
 | `data-floe-copy` | An element of a part | Its text is what the copy button copies |
 | `.title` | An element in a `.card`, or in the heading of code's look | A card's title, which the look `cards` draws; the title in the heading, which code's look draws |
 | `.floe-hidden` | A word | Shown to no one, read to a screen reader (*Rows with a mark*) |
-| `.floe-zoom` | A frame | What the function `zoom` zooms |
+| `.floe-zoom` | A frame | What zooms (*zoom*) |
 | `.floe-copy` | The copy button | The button `copyButton` draws |
 
 ## The CSS layers and @scope
@@ -308,6 +307,7 @@ floe puts a page's CSS into `<style>`s before its `</head>`, in cascade layers, 
 The layers have sublayers, the names DevTools shows: `floe.looks.boxes` and `floe.parts.boxes` (the list layout below), `floe.looks.depth<N>` and `floe.parts.depth<N>` (a layer for each depth of nesting, below), and `floe.page.defaults` (the body's margin and the column), a sublayer of `floe.page`, apart from the layer `floe.defaults`.
 
 - A part's `part.css`, and a theme's file of it, are scoped to the elements that have its look, from their own on: they reach the box of a part those hold, not what that part holds. Write the element itself as `:scope`.
+- Put your part's own classes on what the box holds, and on the box only a class a look asks for, as `numbered` of `cards` (a template's `page.css`, a theme's `base.css` and the style of a part that holds yours reach a class on the box).
 - A theme's file of a part wins over its `part.css` (its `@media print` too). floe's themes, `default` among them, hold such files for floe's parts and looks (`floe theme show default`), which draw a part that takes one of those looks too.
 - A part's `}` that closes no block, and an `@import`, are refused (*What `floe part check` refuses*).
 - Nested, the outer wins: `floe.looks` and `floe.parts` are each split into layers by the depth of the element a style is scoped to (the element that takes the look or is the part's box), counted by the parts' boxes and elements that take looks around it.
@@ -372,6 +372,7 @@ A part or look sets these where the Set in column says, and a part or look that 
 - Do not write a margin on a part's box (a section, a stack or columns space the part `--floe-room` from what stands next to it, and a margin adds to that space).
 - floe's base gives the blocks a part's box may be (`p`, `ul`, `ol`, `dl`, `figure`, `form`, `menu`, `fieldset` and the like) no margin.
 - In the flow of a part's own Markdown, floe spaces the blocks `--floe-room` apart: between its paragraphs, and before and after a part's box in it (a Markdown table), where a margin on the box adds to that too.
+- Space the Markdown `--floe-room` from your part's own elements next to it (a title, tags, a list) where a box (a table, a quote) is first or last in it (that box's shadow reaches that far); run `floe part show steps part.css` to see the rule a part of floe's writes.
 - Do not write a padding on the rows of a part that takes the look `rows`, or at the sides of an element in a row (a padding on a row replaces the look's; one on an element in it, such as a `summary` or a `div`, sits that much further in: twice as far when it is `--floe-pad-inline`).
 - Write the indent alone for a line indented within a row of `rows` (the look pads each row, its box's `::after` too, by `--floe-row-pad` above and below and `--floe-pad-inline` at the sides).
 - A part whose rows do not take `rows` reads `var(--floe-row-pad)` (`padding-block: var(--floe-row-pad)`).
@@ -401,8 +402,9 @@ A tone (one of `tone.json`'s) is marked by `data-floe-tone` on the element drawn
 
 ### Shadows
 
-- Do not write `box-shadow` on a part's box, a look's element or a quote (floe's base writes it from the shadow variables, and one written over it drops them). Set `--floe-shadow-color` and, for a shadow within, `--floe-inset` on the box that casts (`.card { --floe-shadow-color: var(--fg); }`, on an element that is a part's box or takes a look; the colour reaches no box inside).
-- The theme's `palette.css` gives the shadow's shape, `--floe-shadow-x`, `--floe-shadow-y`, `--floe-shadow-blur` and `--floe-shadow-spread`: floe's `default` theme gives none, so no shadow shows there.
+- For a box, take the look `panel` (`looks: [panel]`): the theme gives it its ground and its shadow, and you write nothing for the shadow.
+- On a box that paints a ground of its own, set `--floe-shadow-color: var(--shadow);` (on an element that is a part's box or takes a look; the colour reaches no box inside), and `--floe-inset` for a shadow within. The theme gives the shadow's shape and `--shadow` its colour, so the box casts the theme's shadow, or none in a theme that casts none.
+- Do not write `box-shadow` on a part's box, a look's element or a quote (floe's base writes it from the shadow variables, and one written over it drops them).
 
 ### Scrolling boxes
 

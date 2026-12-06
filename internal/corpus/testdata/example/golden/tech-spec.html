@@ -89,6 +89,10 @@ pre {
 pre code { font-size: inherit; background: none; box-shadow: none; padding: 0; }
 blockquote { margin: 0; padding-left: 1rem; border-left: 3px solid var(--line); color: var(--on-face, var(--muted)); }
 blockquote > * + * { margin-top: 0.6rem; }
+/* A box in a quote (a table, a quote) stands --floe-room from what is next to it, as far as what it draws outside
+   itself reaches: below by its own margin, which a block's margin above meets and an inline one (a theme's) does not */
+blockquote > * + :is(blockquote, [data-floe-part]) { margin-top: var(--floe-room); }
+blockquote > :is(blockquote, [data-floe-part]):not(:last-child) { margin-bottom: var(--floe-room); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 /* The copy button a part draws with copyButton, the same in every part: round, in the colours of code on its ground
    (--code-ground, which a theme sets where it gives code a ground of its own), its icon a check once it copied. Above
@@ -124,9 +128,8 @@ blockquote > * + * { margin-top: 0.6rem; }
    none is no shadow and voids them both). box-shadow on a part's box, a look's element and a quote is written here alone.
    LIMIT: a box-shadow written on such a box elsewhere wins over this and silently drops its shadow and --floe-inset; a
    length in em scales with the box's font, and a percentage leaves it no shadow. TestLookRule/shadow-cast measures, no rule refuses.
-   LIMIT: a part spaces its Markdown's box from its own elements and edge (a title above, its padding below) under
-   --floe-room, so a theme's quote shadowed as far as that, first or last in a part's Markdown, may reach the title or
-   leave the part's box */
+   A part spaces a box first or last in its Markdown (a table, a quote) --floe-room from its own elements too, as it
+   does the parts it holds */
 @property --floe-shadow-color { syntax: "<color>"; inherits: false; initial-value: transparent; }
 @property --floe-inset { syntax: "*"; inherits: false; initial-value: 0 0 #0000; }
 [data-floe-part], [data-floe-look], blockquote {
@@ -223,6 +226,9 @@ blockquote > * + * { margin-top: 0.6rem; }
   /* A quote's ground, and the quiet ground within it, the other way round: the panel's on the page and on a face of the
      surface, the surface in a panel; each box that turns --quiet turns them with it */
   --default-quote: var(--default-panel); --default-quote-quiet: var(--surface);
+  /* The one shadow every box of a ground casts, so that a panel on a panel (a table in a quote) is told from it;
+     here as default's own: the palette's --shadow is every theme's */
+  --shadow: rgb(34 33 31 / 0.18); --floe-shadow-y: 2px; --floe-shadow-blur: 6px;
   --default-pad: 6px; --default-inner: calc(var(--radius) - var(--default-pad));
 }
 }
@@ -232,7 +238,7 @@ blockquote > * + * { margin-top: 0.6rem; }
 @layer floe.theme {
 @scope (:root) {
 blockquote > * { --face: initial; --on-face: initial; --quiet: var(--default-quote-quiet); }
-blockquote { border: 0; padding: 1rem 1.4rem; border-radius: var(--radius); background: var(--default-quote); color: var(--fg); }
+blockquote { --floe-shadow-color: var(--shadow); border: 0; padding: 1rem 1.4rem; border-radius: var(--radius); background: var(--default-quote); color: var(--fg); }
 blockquote::before { content: "“"; content: "“" / ""; display: block; font: 1.9rem/0.6 Georgia, serif; color: var(--accent); }
 }
 }
@@ -593,9 +599,12 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 /* The text and the pros and cons in one box, one under another as a card's children are */
 .option > .body { display: grid; gap: var(--cards-gap); align-content: start; }
 /* --floe-room from the title and from the words, as between parts, never less than the card's gap; parts as tall as
-   their own, not as the row */
+   their own, not as the row. So too a box first or last in the text (a table, a quote), from the title and the pros
+   (options holding parts keep it from the title by their rows) */
 .option > .parts { align-self: start; margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
 .option > .parts + .body { margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+:scope:not(:has(> .option > .parts)) > .option > .title + .body > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+.option > .body > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):last-child):has(+ .points) { padding-bottom: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
 /* On paper a card holding parts goes to the next page whole, not its title left at the foot of one and its parts on
    the next.
    LIMIT: a card taller than a page still breaks where the browser breaks it */
@@ -703,6 +712,9 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 :scope > li.done::before { content: "✓"; content: "✓" / ""; }
 :scope > li > strong { line-height: 1.6; }
 :scope > li > [data-floe-text] { color: var(--on-face, var(--muted)); font-size: var(--floe-text-aside); }
+/* A box first or last in the text (a table, a quote) stands --floe-room from the title and the tags, as parts do, as
+   far as what it draws outside itself reaches */
+:scope > li > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { margin-top: var(--floe-room); }
 }
 }
 </style>
@@ -821,7 +833,7 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 <style>
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="code"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-:scope { padding: var(--default-pad); --code-ground: color-mix(in srgb, var(--code-fg) 4%, var(--code-bg)); --code-head-bg: none; }
+:scope { --floe-shadow-color: var(--shadow); padding: var(--default-pad); --code-ground: color-mix(in srgb, var(--code-fg) 4%, var(--code-bg)); --code-head-bg: none; }
 :scope figcaption { border: 0; padding: 0.3rem 0.6rem 0.5rem; }
 :scope pre { background: var(--code-ground); border-radius: var(--default-inner); }
 }
@@ -831,10 +843,10 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="facts"]:where(:not(:is([data-floe-part], [data-floe-look]) *)), [data-floe-part="options"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* The grey panel around the cards: a ground, so it takes no face from around it (a band's), for what it holds */
-:scope { background: var(--default-panel); color: var(--fg); --face: initial; --on-face: initial; --quiet: var(--surface); border-radius: var(--radius); padding: var(--floe-room); }
+:scope { --floe-shadow-color: var(--shadow); background: var(--default-panel); color: var(--fg); --face: initial; --on-face: initial; --quiet: var(--surface); border-radius: var(--radius); padding: var(--floe-room); }
 /* A tile of the surface on the panel of the cards */
 .card {
-  background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel);
+  --floe-shadow-color: transparent; background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel);
   --default-quote-quiet: var(--surface); border-radius: calc(var(--radius) - var(--floe-room)); }
 :scope.numbered { --floe-mark: auto; }
 :scope.numbered > .card::before {
@@ -848,7 +860,7 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="steps"]:where(:not(:is([data-floe-part], [data-floe-look]) *)), [data-floe-part="table"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A face of the panel's ground, on which what is quiet is of the surface */
-:scope { background: var(--default-panel); border: 0; --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
+:scope { background: var(--default-panel); border: 0; --floe-shadow-color: var(--shadow); --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
 }
 }
 </style>
@@ -856,7 +868,7 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @layer floe.looks.depth0 {
 @scope ([data-floe-look~="panel"]:where(:not(:is([data-floe-part], [data-floe-look]) *)), [data-floe-look~="rows"]:where(:not(:is([data-floe-part], [data-floe-look]) *)), [data-floe-look~="table"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A face of the panel's ground, on which what is quiet is of the surface */
-:scope { background: var(--default-panel); border: 0; --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
+:scope { background: var(--default-panel); border: 0; --floe-shadow-color: var(--shadow); --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
 }
 }
 </style>
@@ -864,7 +876,7 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @layer floe.looks.depth1 {
 @scope ([data-floe-look~="panel"]:where(:is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A face of the panel's ground, on which what is quiet is of the surface */
-:scope { background: var(--default-panel); border: 0; --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
+:scope { background: var(--default-panel); border: 0; --floe-shadow-color: var(--shadow); --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
 }
 }
 </style>
@@ -879,6 +891,17 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 :scope > :first-child { border-radius: var(--default-inner) var(--default-inner) 0 0; }
 :scope > :last-child { border-radius: 0 0 var(--default-inner) var(--default-inner); }
 :scope > :only-child { border-radius: var(--default-inner); }
+}
+}
+</style>
+<style>
+@layer floe.parts.depth0 {
+@scope ([data-floe-part="steps"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
+/* A face of the surface, as the timeline: its words hold panels of their own */
+:scope {
+  background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel);
+  --default-quote-quiet: var(--surface);
+}
 }
 }
 </style>
@@ -1085,7 +1108,124 @@ then one query counts the orders that match; over 50,000 it answers with an erro
 reads the orders 1,000 rows at a time, ordered by order number, and writes each page to the response as soon as it
 is read, so the server never holds more than one page. After the last row it writes a line to the export log.
 The period dialog calls <code>GET /orders/export/count</code> with the same period and filter, so it says &#34;too many&#34; before
-<strong>Download</strong> is pressed.</p></div><div class="figure"><div data-floe-part="diagram"><script>(function zoomable({ words, frame: frameClass, tools: toolsClass }) {
+<strong>Download</strong> is pressed.</p></div><div class="figure"><div data-floe-part="diagram"><div class="floe-zoom" style="aspect-ratio: 573.6 / 247; max-height: min(85vh, 304px)"><svg viewBox="0 0 573.6 247" class="dg" role="img" aria-label="The web app reads the orders page by page and writes the CSV as it reads"><defs><marker id="dg1-fa7e9f_arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-fill"></path></marker><g id="dg1-fa7e9f_icon-0"><mask id="dg1-fa7e9f_icon-0-m" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><image href="data:image/svg+xml;base64,PHN2ZwogIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIKICB3aWR0aD0iMjQiCiAgaGVpZ2h0PSIyNCIKICB2aWV3Qm94PSIwIDAgMjQgMjQiCiAgZmlsbD0ibm9uZSIKICBzdHJva2U9ImN1cnJlbnRDb2xvciIKICBzdHJva2Utd2lkdGg9IjIiCiAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIgogIHN0cm9rZS1saW5lam9pbj0icm91bmQiCj4KICA8ZWxsaXBzZSBjeD0iMTIiIGN5PSI1IiByeD0iOSIgcnk9IjMiIC8+CiAgPHBhdGggZD0iTTMgNVYxOUE5IDMgMCAwIDAgMjEgMTlWNSIgLz4KICA8cGF0aCBkPSJNMyAxMkE5IDMgMCAwIDAgMjEgMTIiIC8+Cjwvc3ZnPgo=" width="48" height="48"></image></mask><rect width="48" height="48" fill="currentColor" mask="url(#dg1-fa7e9f_icon-0-m)"></rect></g><g id="dg1-fa7e9f_icon-1"><mask id="dg1-fa7e9f_icon-1-m" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><image href="data:image/svg+xml;base64,PHN2ZwogIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIKICB3aWR0aD0iMjQiCiAgaGVpZ2h0PSIyNCIKICB2aWV3Qm94PSIwIDAgMjQgMjQiCiAgZmlsbD0ibm9uZSIKICBzdHJva2U9ImN1cnJlbnRDb2xvciIKICBzdHJva2Utd2lkdGg9IjIiCiAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIgogIHN0cm9rZS1saW5lam9pbj0icm91bmQiCj4KICA8cmVjdCB4PSIyIiB5PSI0IiB3aWR0aD0iMjAiIGhlaWdodD0iMTYiIHJ4PSIyIiAvPgogIDxwYXRoIGQ9Ik0xMCA0djQiIC8+CiAgPHBhdGggZD0iTTIgOGgyMCIgLz4KICA8cGF0aCBkPSJNNiA0djQiIC8+Cjwvc3ZnPgo=" width="48" height="48"></image></mask><rect width="48" height="48" fill="currentColor" mask="url(#dg1-fa7e9f_icon-1-m)"></rect></g><g id="dg1-fa7e9f_icon-2"><mask id="dg1-fa7e9f_icon-2-m" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><image href="data:image/svg+xml;base64,PHN2ZwogIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIKICB3aWR0aD0iMjQiCiAgaGVpZ2h0PSIyNCIKICB2aWV3Qm94PSIwIDAgMjQgMjQiCiAgZmlsbD0ibm9uZSIKICBzdHJva2U9ImN1cnJlbnRDb2xvciIKICBzdHJva2Utd2lkdGg9IjIiCiAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIgogIHN0cm9rZS1saW5lam9pbj0icm91bmQiCj4KICA8cGF0aCBkPSJNNiAyMmEyIDIgMCAwIDEtMi0yVjRhMiAyIDAgMCAxIDItMmg4YTIuNCAyLjQgMCAwIDEgMS43MDQuNzA2bDMuNTg4IDMuNTg4QTIuNCAyLjQgMCAwIDEgMjAgOHYxMmEyIDIgMCAwIDEtMiAyeiIgLz4KICA8cGF0aCBkPSJNMTQgMnY1YTEgMSAwIDAgMCAxIDFoNSIgLz4KICA8cGF0aCBkPSJNMTAgOUg4IiAvPgogIDxwYXRoIGQ9Ik0xNiAxM0g4IiAvPgogIDxwYXRoIGQ9Ik0xNiAxN0g4IiAvPgo8L3N2Zz4K" width="48" height="48"></image></mask><rect width="48" height="48" fill="currentColor" mask="url(#dg1-fa7e9f_icon-2-m)"></rect></g></defs><path d="M103,120 H257" class="edge" marker-end="url(#dg1-fa7e9f_arrow)"></path><path d="M353,111.33 H365 V44 H488.6" class="edge" marker-end="url(#dg1-fa7e9f_arrow)"></path><path d="M353,132.67 H365 V182 H488.6" class="edge" marker-end="url(#dg1-fa7e9f_arrow)"></path><use href="#dg1-fa7e9f_icon-0" x="55" y="96" class="icon"></use><g class="box"><rect x="257" y="90" width="96" height="64" rx="8"></rect><text x="305" y="122" text-anchor="middle" class="main">Web app</text></g><use href="#dg1-fa7e9f_icon-1" x="488.6" y="20" class="icon"></use><use href="#dg1-fa7e9f_icon-2" x="488.6" y="158" class="icon"></use><rect x="20" y="147" width="118" height="18" class="label-bg"></rect><text x="79" y="156" text-anchor="middle" class="label">orders database</text><rect x="482.4" y="71" width="60.4" height="18" class="label-bg"></rect><text x="512.6" y="80" text-anchor="middle" class="label">Browser</text><rect x="471.6" y="209" width="82" height="18" class="label-bg"></rect><text x="512.6" y="218" text-anchor="middle" class="label">Export log</text><rect x="163" y="111" width="82" height="18" class="label-bg"></rect><text x="204" y="120" text-anchor="middle" class="label">1,000 rows</text><rect x="401" y="35" width="31.6" height="18" class="label-bg"></rect><text x="416.8" y="44" text-anchor="middle" class="label">CSV</text><rect x="377" y="173" width="67.6" height="18" class="label-bg"></rect><text x="410.8" y="182" text-anchor="middle" class="label">one line</text></svg></div></div></div>
+</section>
+<section class="block"><h2 id="decisions">Options</h2>
+<section class="decision" aria-labelledby="q-0"><h3 id="q-0">How to build the file</h3><div class="numbered" data-floe-part="options">
+<div class="card option decided" data-floe-tone="good" data-floe-look="panel"><div class="title">Write each page to the response as it is read <span data-floe-part="cell" data-floe-tone="good">Decided</span></div><div class="body"><ul class="points" data-floe-look="marked"><li class="pro"><span><span class="floe-hidden">Pro: </span>The server holds one page of 1,000 rows</span></li><li class="pro"><span><span class="floe-hidden">Pro: </span>The download starts at once</span></li><li class="con"><span><span class="floe-hidden">Con: </span>A failure part way cuts the download; the user exports again</span></li></ul></div></div>
+<div class="card option other" data-floe-look="panel"><div class="title">Build the whole file in memory, then send it</div><div class="body"><ul class="points" data-floe-look="marked"><li class="pro"><span><span class="floe-hidden">Pro: </span>A failure is told before any byte is sent</span></li><li class="con"><span><span class="floe-hidden">Con: </span>Memory grows with the rows: all 50,000 at once</span></li></ul></div></div>
+</div></section>
+<section class="decision" aria-labelledby="q-1"><h3 id="q-1">How to read the orders page by page</h3><div class="numbered" data-floe-part="options">
+<div class="card option decided" data-floe-tone="good" data-floe-look="panel"><div class="title">After the last <code>order_no</code> read <span data-floe-part="cell" data-floe-tone="good">Decided</span></div><div class="body"><div data-floe-text=""><p>Each page asks for the orders after the last one read; the last page is as fast as the first.</p></div></div></div>
+<div class="card option other" data-floe-look="panel"><div class="title"><code>OFFSET</code></div><div class="body"><div data-floe-text=""><p>Simpler, but each page skips every row before it, so the pages get slower.</p></div></div></div>
+</div></section><h3 id="decided">Decided</h3><ul data-floe-look="rows" class="decided"><li>The file is UTF-8 with BOM, and lines end with CRLF (ADR-0008)</li><li>Orders are read <code>1000</code> at a time</li><li>Over <strong>50,000</strong> rows the export is refused before any row is written</li></ul>
+</section>
+<section class="group"><h2 id="build" class="grouphead">Build</h2><section class="block"><h3 id="data">Data</h3><div data-floe-part="table"><table>
+<thead><tr><th scope="col">Column</th><th scope="col">From</th><th scope="col">Example</th></tr></thead>
+<tbody>
+<tr><td>Order number</td><td><code>orders.order_no</code></td><td>ORD-30412</td></tr>
+<tr><td>Order date</td><td><code>orders.ordered_on</code></td><td>2030-04-30</td></tr>
+<tr><td>Customer name</td><td><code>customers.name</code></td><td>Kita Foods</td></tr>
+<tr><td>Product count</td><td>Line items of the order (rows in <code>order_items</code>), as in the list&#39;s Products column</td><td>3</td></tr>
+<tr><td>Total</td><td><code>orders.total</code>, yen, no comma</td><td>12800</td></tr>
+<tr><td>Status</td><td><code>orders.status</code></td><td>Shipped</td></tr>
+</tbody>
+</table></div></section><section class="block"><h3 id="interfaces">Interfaces</h3><figure data-floe-part="code"><figcaption><span class="lang">go</span></figcaption><pre><code class="lines"><span data-floe-copy="">type OrderQuery struct {
+</span><span data-floe-copy="">	From, To time.Time
+</span><span data-floe-copy="">	Status   string
+</span><span data-floe-copy="">}
+</span><span data-floe-copy="">
+</span><span data-floe-copy="">func ExportCSV(ctx context.Context, w io.Writer, q OrderQuery) (rows int, err error)
+</span></code></pre><script>(function copyButton(words) {
+  const part = document.currentScript.closest('[data-floe-part]');
+  const icon = (d) =>
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
+    `stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'floe-copy';
+  button.innerHTML = icon('M9 9h10v11H9zM5 15V4h10') + icon('m5 12.5 4.5 4.5L19 7.5');
+  const status = document.createElement('span');
+  status.className = 'floe-copy-status';
+  status.setAttribute('role', 'status');
+  let timer;
+  let presses = 0;
+  const show = (label, copied) => {
+    button.classList.toggle('copied', copied);
+    button.title = label;
+    button.setAttribute('aria-label', label);
+  };
+  const text = () =>
+    [...part.querySelectorAll('[data-floe-copy]')]
+      .map((e) => (e.textContent.endsWith('\n') ? e.textContent : e.textContent + '\n'))
+      .join('');
+  const command = (s) => {
+    const put = (e) => {
+      e.clipboardData.setData('text/plain', s);
+      e.preventDefault();
+    };
+    document.addEventListener('copy', put);
+    try {
+      return document.execCommand('copy');
+    } catch {
+      return false;
+    } finally {
+      document.removeEventListener('copy', put);
+    }
+  };
+  button.addEventListener('click', async () => {
+    const press = ++presses;
+    clearTimeout(timer);
+    show(words.copy, false);
+    status.textContent = '';
+    const s = text();
+    let ok;
+    try {
+      await navigator.clipboard.writeText(s);
+      ok = true;
+    } catch {
+      ok = command(s);
+    }
+    if (press !== presses) return;
+    const label = ok ? words.copied : words.failed;
+    show(label, ok);
+    setTimeout(() => {
+      status.textContent = label;
+    }, 0);
+    timer = setTimeout(() => {
+      show(words.copy, false);
+      status.textContent = '';
+    }, 1500);
+  });
+  show(words.copy, false);
+  document.currentScript.after(button, status);
+})({"copied":"Copied","copy":"Copy","failed":"Could not copy"});</script></figure></section><section class="block"><h3 id="impact">Impact</h3>
+<div data-floe-look="table"><table><thead><tr><th scope="col">Area</th><th scope="col">Effect</th></tr></thead>
+<tbody><tr><td>Web app</td><td>Two new endpoints, the <strong>Export CSV</strong> button on the order list, and a page in the admin screens listing the export log</td></tr><tr><td>Database</td><td>A new table <code>export_log</code>; the orders are only read</td></tr><tr><td>Operations</td><td>No new process to run; each export and its seconds are in the export log</td></tr></tbody></table></div></section>
+</section>
+<section class="group"><h2 id="ship" class="grouphead">Ship</h2>
+<div class="pair"><section data-floe-look="panel" class="card"><h3 id="security-and-privacy">Security and privacy</h3><ul><li>Only staff with the sales or admin role may call the endpoints; others get <code>403</code></li><li>The export log holds who, when, the period, the number of rows and the seconds it took, not the orders</li></ul></section><section data-floe-look="panel" class="card"><h3 id="testing">Testing</h3><ul><li>A fixture of 3 orders is exported and compared byte for byte: the BOM, CRLF, and a customer name with a comma and a double quote, quoted as RFC 4180 says</li><li>An export of 50,000 rows on staging: about 4 seconds, measured with a prototype on 2030-05-13</li></ul></section>
+</div><section class="block"><h3 id="rollout">Rollout</h3><ol data-floe-part="steps">
+<li class="todo"><strong>Turn it on with a feature flag for sales operations only, on staging</strong><div data-floe-text=""><p>They export the April orders and compare the file with their own report.</p></div></li>
+<li class="todo"><strong>Turn it on in production for every sales and admin user</strong><div data-floe-text=""><p>In the June release on 2030-06-28.</p></div></li>
+<li class="todo"><strong>Remove the flag</strong></li>
+</ol></section><section class="block"><h3 id="monitoring">Monitoring</h3><ul><li>Time of an export, from the export log: an alert when an export takes more than <strong>10</strong> seconds</li><li>Exports a day, from the export log</li></ul></section>
+</section>
+<section class="block"><h2 id="risks">Risks</h2>
+<div data-floe-look="table"><table><thead><tr><th scope="col">Risks</th><th scope="col">Mitigation</th></tr></thead>
+<tbody><tr><td>A failure part way cuts the export</td><td>When the server stops part way, it closes the connection without ending the response, and the browser saves no file (checked in Chrome: a complete download saved <code>orders-2030-04-01-2030-04-30.csv</code>, one cut part way saved nothing); the user exports again</td></tr><tr><td>Orders saved during an export make the count and the rows differ</td><td>The count and the reads run in one <code>REPEATABLE READ</code> transaction, so they see the same orders</td></tr></tbody></table></div><h3 id="open-questions">Open questions</h3><ol><li>How long is the export log kept?<span class="by">Answers: Daichi Ito</span></li></ol>
+</section>
+<section class="block"><h2 id="more-0">Glossary</h2>
+<dl data-floe-part="facts">
+<div class="card" data-floe-look="panel"><dt>Page</dt><dd>The 1,000 orders read by one query</dd></div>
+<div class="card" data-floe-look="panel"><dt>BOM</dt><dd>Three bytes at the start of the file (<code>EF BB BF</code>) that mark it as UTF-8</dd></div>
+</dl>
+</section>
+</main>
+</div>
+
+
+<script>(function zoomable({ words, frame: frameClass, tools: toolsClass }) {
   const MAX = 4;
   const lang = (document.documentElement.lang || 'en').toLowerCase().replace(/_/g, '-');
   const msg = words[lang] || words[lang.split('-')[0]] || words.en;
@@ -1279,121 +1419,4 @@ The period dialog calls <code>GET /orders/export/count</code> with the same peri
   const init = () => document.querySelectorAll('.' + frameClass).forEach(setup);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-})({"frame":"floe-zoom","tools":"floe-zoom-tools","words":{"en":{"zoom_fit":"Fit","zoom_fit_label":"Show the whole figure","zoom_frame":"Zoomable figure","zoom_hint":"Ctrl / ⌘ + wheel or pinch to zoom. Click or Tab to the figure, then + - 0 to zoom in, out and fit. Drag or use the arrow keys to move while zoomed","zoom_in":"Zoom in","zoom_one":"1:1","zoom_one_label":"Show at actual size","zoom_out":"Zoom out"},"ja":{"zoom_fit":"全体","zoom_fit_label":"全体を表示","zoom_frame":"拡大できる図","zoom_hint":"Ctrl / ⌘ + ホイール・ピンチで拡大。クリックか Tab で図を選ぶと + - 0 で拡大・縮小・全体。拡大中はドラッグか矢印キーで移動","zoom_in":"拡大","zoom_one":"原寸","zoom_one_label":"原寸で表示","zoom_out":"縮小"}}});</script><div class="floe-zoom" style="aspect-ratio: 573.6 / 247; max-height: min(85vh, 304px)"><svg viewBox="0 0 573.6 247" class="dg" role="img" aria-label="The web app reads the orders page by page and writes the CSV as it reads"><defs><marker id="dg1-fa7e9f_arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-fill"></path></marker><g id="dg1-fa7e9f_icon-0"><mask id="dg1-fa7e9f_icon-0-m" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><image href="data:image/svg+xml;base64,PHN2ZwogIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIKICB3aWR0aD0iMjQiCiAgaGVpZ2h0PSIyNCIKICB2aWV3Qm94PSIwIDAgMjQgMjQiCiAgZmlsbD0ibm9uZSIKICBzdHJva2U9ImN1cnJlbnRDb2xvciIKICBzdHJva2Utd2lkdGg9IjIiCiAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIgogIHN0cm9rZS1saW5lam9pbj0icm91bmQiCj4KICA8ZWxsaXBzZSBjeD0iMTIiIGN5PSI1IiByeD0iOSIgcnk9IjMiIC8+CiAgPHBhdGggZD0iTTMgNVYxOUE5IDMgMCAwIDAgMjEgMTlWNSIgLz4KICA8cGF0aCBkPSJNMyAxMkE5IDMgMCAwIDAgMjEgMTIiIC8+Cjwvc3ZnPgo=" width="48" height="48"></image></mask><rect width="48" height="48" fill="currentColor" mask="url(#dg1-fa7e9f_icon-0-m)"></rect></g><g id="dg1-fa7e9f_icon-1"><mask id="dg1-fa7e9f_icon-1-m" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><image href="data:image/svg+xml;base64,PHN2ZwogIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIKICB3aWR0aD0iMjQiCiAgaGVpZ2h0PSIyNCIKICB2aWV3Qm94PSIwIDAgMjQgMjQiCiAgZmlsbD0ibm9uZSIKICBzdHJva2U9ImN1cnJlbnRDb2xvciIKICBzdHJva2Utd2lkdGg9IjIiCiAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIgogIHN0cm9rZS1saW5lam9pbj0icm91bmQiCj4KICA8cmVjdCB4PSIyIiB5PSI0IiB3aWR0aD0iMjAiIGhlaWdodD0iMTYiIHJ4PSIyIiAvPgogIDxwYXRoIGQ9Ik0xMCA0djQiIC8+CiAgPHBhdGggZD0iTTIgOGgyMCIgLz4KICA8cGF0aCBkPSJNNiA0djQiIC8+Cjwvc3ZnPgo=" width="48" height="48"></image></mask><rect width="48" height="48" fill="currentColor" mask="url(#dg1-fa7e9f_icon-1-m)"></rect></g><g id="dg1-fa7e9f_icon-2"><mask id="dg1-fa7e9f_icon-2-m" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><image href="data:image/svg+xml;base64,PHN2ZwogIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIKICB3aWR0aD0iMjQiCiAgaGVpZ2h0PSIyNCIKICB2aWV3Qm94PSIwIDAgMjQgMjQiCiAgZmlsbD0ibm9uZSIKICBzdHJva2U9ImN1cnJlbnRDb2xvciIKICBzdHJva2Utd2lkdGg9IjIiCiAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIgogIHN0cm9rZS1saW5lam9pbj0icm91bmQiCj4KICA8cGF0aCBkPSJNNiAyMmEyIDIgMCAwIDEtMi0yVjRhMiAyIDAgMCAxIDItMmg4YTIuNCAyLjQgMCAwIDEgMS43MDQuNzA2bDMuNTg4IDMuNTg4QTIuNCAyLjQgMCAwIDEgMjAgOHYxMmEyIDIgMCAwIDEtMiAyeiIgLz4KICA8cGF0aCBkPSJNMTQgMnY1YTEgMSAwIDAgMCAxIDFoNSIgLz4KICA8cGF0aCBkPSJNMTAgOUg4IiAvPgogIDxwYXRoIGQ9Ik0xNiAxM0g4IiAvPgogIDxwYXRoIGQ9Ik0xNiAxN0g4IiAvPgo8L3N2Zz4K" width="48" height="48"></image></mask><rect width="48" height="48" fill="currentColor" mask="url(#dg1-fa7e9f_icon-2-m)"></rect></g></defs><path d="M103,120 H257" class="edge" marker-end="url(#dg1-fa7e9f_arrow)"></path><path d="M353,111.33 H365 V44 H488.6" class="edge" marker-end="url(#dg1-fa7e9f_arrow)"></path><path d="M353,132.67 H365 V182 H488.6" class="edge" marker-end="url(#dg1-fa7e9f_arrow)"></path><use href="#dg1-fa7e9f_icon-0" x="55" y="96" class="icon"></use><g class="box"><rect x="257" y="90" width="96" height="64" rx="8"></rect><text x="305" y="122" text-anchor="middle" class="main">Web app</text></g><use href="#dg1-fa7e9f_icon-1" x="488.6" y="20" class="icon"></use><use href="#dg1-fa7e9f_icon-2" x="488.6" y="158" class="icon"></use><rect x="20" y="147" width="118" height="18" class="label-bg"></rect><text x="79" y="156" text-anchor="middle" class="label">orders database</text><rect x="482.4" y="71" width="60.4" height="18" class="label-bg"></rect><text x="512.6" y="80" text-anchor="middle" class="label">Browser</text><rect x="471.6" y="209" width="82" height="18" class="label-bg"></rect><text x="512.6" y="218" text-anchor="middle" class="label">Export log</text><rect x="163" y="111" width="82" height="18" class="label-bg"></rect><text x="204" y="120" text-anchor="middle" class="label">1,000 rows</text><rect x="401" y="35" width="31.6" height="18" class="label-bg"></rect><text x="416.8" y="44" text-anchor="middle" class="label">CSV</text><rect x="377" y="173" width="67.6" height="18" class="label-bg"></rect><text x="410.8" y="182" text-anchor="middle" class="label">one line</text></svg></div></div></div>
-</section>
-<section class="block"><h2 id="decisions">Options</h2>
-<section class="decision" aria-labelledby="q-0"><h3 id="q-0">How to build the file</h3><div class="numbered" data-floe-part="options">
-<div class="card option decided" data-floe-tone="good" data-floe-look="panel"><div class="title">Write each page to the response as it is read <span data-floe-part="cell" data-floe-tone="good">Decided</span></div><div class="body"><ul class="points" data-floe-look="marked"><li class="pro"><span><span class="floe-hidden">Pro: </span>The server holds one page of 1,000 rows</span></li><li class="pro"><span><span class="floe-hidden">Pro: </span>The download starts at once</span></li><li class="con"><span><span class="floe-hidden">Con: </span>A failure part way cuts the download; the user exports again</span></li></ul></div></div>
-<div class="card option other" data-floe-look="panel"><div class="title">Build the whole file in memory, then send it</div><div class="body"><ul class="points" data-floe-look="marked"><li class="pro"><span><span class="floe-hidden">Pro: </span>A failure is told before any byte is sent</span></li><li class="con"><span><span class="floe-hidden">Con: </span>Memory grows with the rows: all 50,000 at once</span></li></ul></div></div>
-</div></section>
-<section class="decision" aria-labelledby="q-1"><h3 id="q-1">How to read the orders page by page</h3><div class="numbered" data-floe-part="options">
-<div class="card option decided" data-floe-tone="good" data-floe-look="panel"><div class="title">After the last <code>order_no</code> read <span data-floe-part="cell" data-floe-tone="good">Decided</span></div><div class="body"><div data-floe-text=""><p>Each page asks for the orders after the last one read; the last page is as fast as the first.</p></div></div></div>
-<div class="card option other" data-floe-look="panel"><div class="title"><code>OFFSET</code></div><div class="body"><div data-floe-text=""><p>Simpler, but each page skips every row before it, so the pages get slower.</p></div></div></div>
-</div></section><h3 id="decided">Decided</h3><ul data-floe-look="rows" class="decided"><li>The file is UTF-8 with BOM, and lines end with CRLF (ADR-0008)</li><li>Orders are read <code>1000</code> at a time</li><li>Over <strong>50,000</strong> rows the export is refused before any row is written</li></ul>
-</section>
-<section class="group"><h2 id="build" class="grouphead">Build</h2><section class="block"><h3 id="data">Data</h3><div data-floe-part="table"><table>
-<thead><tr><th scope="col">Column</th><th scope="col">From</th><th scope="col">Example</th></tr></thead>
-<tbody>
-<tr><td>Order number</td><td><code>orders.order_no</code></td><td>ORD-30412</td></tr>
-<tr><td>Order date</td><td><code>orders.ordered_on</code></td><td>2030-04-30</td></tr>
-<tr><td>Customer name</td><td><code>customers.name</code></td><td>Kita Foods</td></tr>
-<tr><td>Product count</td><td>Line items of the order (rows in <code>order_items</code>), as in the list&#39;s Products column</td><td>3</td></tr>
-<tr><td>Total</td><td><code>orders.total</code>, yen, no comma</td><td>12800</td></tr>
-<tr><td>Status</td><td><code>orders.status</code></td><td>Shipped</td></tr>
-</tbody>
-</table></div></section><section class="block"><h3 id="interfaces">Interfaces</h3><figure data-floe-part="code"><figcaption><span class="lang">go</span></figcaption><pre><code class="lines"><span data-floe-copy="">type OrderQuery struct {
-</span><span data-floe-copy="">	From, To time.Time
-</span><span data-floe-copy="">	Status   string
-</span><span data-floe-copy="">}
-</span><span data-floe-copy="">
-</span><span data-floe-copy="">func ExportCSV(ctx context.Context, w io.Writer, q OrderQuery) (rows int, err error)
-</span></code></pre><script>(function copyButton(words) {
-  const part = document.currentScript.closest('[data-floe-part]');
-  const icon = (d) =>
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
-    `stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'floe-copy';
-  button.innerHTML = icon('M9 9h10v11H9zM5 15V4h10') + icon('m5 12.5 4.5 4.5L19 7.5');
-  const status = document.createElement('span');
-  status.className = 'floe-copy-status';
-  status.setAttribute('role', 'status');
-  let timer;
-  let presses = 0;
-  const show = (label, copied) => {
-    button.classList.toggle('copied', copied);
-    button.title = label;
-    button.setAttribute('aria-label', label);
-  };
-  const text = () =>
-    [...part.querySelectorAll('[data-floe-copy]')]
-      .map((e) => (e.textContent.endsWith('\n') ? e.textContent : e.textContent + '\n'))
-      .join('');
-  const command = (s) => {
-    const put = (e) => {
-      e.clipboardData.setData('text/plain', s);
-      e.preventDefault();
-    };
-    document.addEventListener('copy', put);
-    try {
-      return document.execCommand('copy');
-    } catch {
-      return false;
-    } finally {
-      document.removeEventListener('copy', put);
-    }
-  };
-  button.addEventListener('click', async () => {
-    const press = ++presses;
-    clearTimeout(timer);
-    show(words.copy, false);
-    status.textContent = '';
-    const s = text();
-    let ok;
-    try {
-      await navigator.clipboard.writeText(s);
-      ok = true;
-    } catch {
-      ok = command(s);
-    }
-    if (press !== presses) return;
-    const label = ok ? words.copied : words.failed;
-    show(label, ok);
-    setTimeout(() => {
-      status.textContent = label;
-    }, 0);
-    timer = setTimeout(() => {
-      show(words.copy, false);
-      status.textContent = '';
-    }, 1500);
-  });
-  show(words.copy, false);
-  document.currentScript.after(button, status);
-})({"copied":"Copied","copy":"Copy","failed":"Could not copy"});</script></figure></section><section class="block"><h3 id="impact">Impact</h3>
-<div data-floe-look="table"><table><thead><tr><th scope="col">Area</th><th scope="col">Effect</th></tr></thead>
-<tbody><tr><td>Web app</td><td>Two new endpoints, the <strong>Export CSV</strong> button on the order list, and a page in the admin screens listing the export log</td></tr><tr><td>Database</td><td>A new table <code>export_log</code>; the orders are only read</td></tr><tr><td>Operations</td><td>No new process to run; each export and its seconds are in the export log</td></tr></tbody></table></div></section>
-</section>
-<section class="group"><h2 id="ship" class="grouphead">Ship</h2>
-<div class="pair"><section data-floe-look="panel" class="card"><h3 id="security-and-privacy">Security and privacy</h3><ul><li>Only staff with the sales or admin role may call the endpoints; others get <code>403</code></li><li>The export log holds who, when, the period, the number of rows and the seconds it took, not the orders</li></ul></section><section data-floe-look="panel" class="card"><h3 id="testing">Testing</h3><ul><li>A fixture of 3 orders is exported and compared byte for byte: the BOM, CRLF, and a customer name with a comma and a double quote, quoted as RFC 4180 says</li><li>An export of 50,000 rows on staging: about 4 seconds, measured with a prototype on 2030-05-13</li></ul></section>
-</div><section class="block"><h3 id="rollout">Rollout</h3><ol data-floe-part="steps">
-<li class="todo"><strong>Turn it on with a feature flag for sales operations only, on staging</strong><div data-floe-text=""><p>They export the April orders and compare the file with their own report.</p></div></li>
-<li class="todo"><strong>Turn it on in production for every sales and admin user</strong><div data-floe-text=""><p>In the June release on 2030-06-28.</p></div></li>
-<li class="todo"><strong>Remove the flag</strong></li>
-</ol></section><section class="block"><h3 id="monitoring">Monitoring</h3><ul><li>Time of an export, from the export log: an alert when an export takes more than <strong>10</strong> seconds</li><li>Exports a day, from the export log</li></ul></section>
-</section>
-<section class="block"><h2 id="risks">Risks</h2>
-<div data-floe-look="table"><table><thead><tr><th scope="col">Risks</th><th scope="col">Mitigation</th></tr></thead>
-<tbody><tr><td>A failure part way cuts the export</td><td>When the server stops part way, it closes the connection without ending the response, and the browser saves no file (checked in Chrome: a complete download saved <code>orders-2030-04-01-2030-04-30.csv</code>, one cut part way saved nothing); the user exports again</td></tr><tr><td>Orders saved during an export make the count and the rows differ</td><td>The count and the reads run in one <code>REPEATABLE READ</code> transaction, so they see the same orders</td></tr></tbody></table></div><h3 id="open-questions">Open questions</h3><ol><li>How long is the export log kept?<span class="by">Answers: Daichi Ito</span></li></ol>
-</section>
-<section class="block"><h2 id="more-0">Glossary</h2>
-<dl data-floe-part="facts">
-<div class="card" data-floe-look="panel"><dt>Page</dt><dd>The 1,000 orders read by one query</dd></div>
-<div class="card" data-floe-look="panel"><dt>BOM</dt><dd>Three bytes at the start of the file (<code>EF BB BF</code>) that mark it as UTF-8</dd></div>
-</dl>
-</section>
-</main>
-</div>
-
-
-</body></html>
+})({"frame":"floe-zoom","tools":"floe-zoom-tools","words":{"en":{"zoom_fit":"Fit","zoom_fit_label":"Show the whole figure","zoom_frame":"Zoomable figure","zoom_hint":"Ctrl / ⌘ + wheel or pinch to zoom. Click or Tab to the figure, then + - 0 to zoom in, out and fit. Drag or use the arrow keys to move while zoomed","zoom_in":"Zoom in","zoom_one":"1:1","zoom_one_label":"Show at actual size","zoom_out":"Zoom out"},"ja":{"zoom_fit":"全体","zoom_fit_label":"全体を表示","zoom_frame":"拡大できる図","zoom_hint":"Ctrl / ⌘ + ホイール・ピンチで拡大。クリックか Tab で図を選ぶと + - 0 で拡大・縮小・全体。拡大中はドラッグか矢印キーで移動","zoom_in":"拡大","zoom_one":"原寸","zoom_one_label":"原寸で表示","zoom_out":"縮小"}}});</script></body></html>

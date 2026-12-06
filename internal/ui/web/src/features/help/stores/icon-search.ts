@@ -1,5 +1,6 @@
 import type { IconsFound } from '@/features/help/api/help';
 import { createStore, type Store } from '@/lib/store';
+import { messageOf } from '@/utils/errors';
 
 // What a search has come to: none sent, sent and not answered, found, or the words of why not
 export type Search =
@@ -31,7 +32,7 @@ export function createIconSearch(search: (set: string, words: string) => Promise
         const found = await search(set, words);
         if (asked === at) state.set({ kind: 'found', found });
       } catch (err) {
-        if (asked === at) state.set({ kind: 'failed', said: err instanceof Error ? err.message : String(err) });
+        if (asked === at) state.set({ kind: 'failed', said: messageOf(err) });
       }
     },
   };

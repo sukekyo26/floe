@@ -142,8 +142,21 @@ jobs:
             git push origin "$TAG"
           fi
 
+      # The release is not published yet, so the newest one is the version before it.
+      - name: Write release notes
+        id: notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check-version.outputs.version }}
+        run: |
+          just release-notes "$VERSION" > release-notes.md
+          prev=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName -q '.[0].tagName')
+          echo "previous=${prev}" >> "$GITHUB_OUTPUT"
+
+      # CHANGELOG's section says what changed; GitHub's generated list below it names each PR and its author, which
+      # GitHub shows as the release's contributors (.github/release.yml leaves Dependabot out).
       - name: Publish GitHub release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ needs.check-version.outputs.tag }}
           name: ${{ needs.check-version.outputs.tag }}
@@ -152,5 +165,7 @@ jobs:
             install.sh
             install.ps1
           fail_on_unmatched_files: true
-          # GitHub's generated notes list every merged PR's title, most of them internal; CHANGELOG says what changed.
-          body: "See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/${{ needs.check-version.outputs.tag }}/CHANGELOG.md) for what changed."
+          body_path: release-notes.md
+          generate_release_notes: true
+          # GitHub's own pick skipped the newest release (v0.6.2...v0.7.1 where v0.7.0 came between).
+          previous_tag: ${{ steps.notes.outputs.previous }}

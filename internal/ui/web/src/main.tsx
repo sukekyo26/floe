@@ -5,6 +5,8 @@ import './index.css';
 import { App } from '@/app/app';
 import { startFrame } from '@/app/start';
 import { getBoot, readBoot, setBoot } from '@/config/boot';
+import { here } from '@/lib/url';
+import { messageOf } from '@/utils/errors';
 
 const root = document.getElementById('root');
 if (root !== null) {
@@ -14,10 +16,10 @@ if (root !== null) {
     if (getBoot().screen === 'frame') startFrame();
     createRoot(root).render(
       <StrictMode>
-        <App search={window.location.search} />
+        <App search={here().search} />
       </StrictMode>,
     );
   } catch (err) {
-    root.textContent = err instanceof Error ? err.message : String(err);
+    root.textContent = messageOf(err);
   }
 }

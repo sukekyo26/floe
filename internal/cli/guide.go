@@ -87,7 +87,7 @@ func (a *app) guideCmd() *cobra.Command {
 		Short: "Print the guide for agents: how to write, check and publish a page",
 		Long: `Print the guide for agents: how to write, check and publish a page. Its Tasks section points to floe task
 guide; the part of it that has the agent ask which task to put each new page on, and under which category, is printed
-only when the task mode is on in the management page's settings, read from the store the other commands send to
+only when Put pages on tasks is on in the management page's settings, read from the store the other commands send to
 (FLOE_DIR) without starting the server.`,
 		RunE: func(_ *cobra.Command, _ []string) error {
 			return a.writeFor(docs.Guide, func(set store.Settings) map[string]bool {

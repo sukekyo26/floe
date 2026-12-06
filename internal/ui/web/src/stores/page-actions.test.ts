@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { setBoot, type Boot } from '@/config/boot';
 import { createStore } from '@/lib/store';
 import type { TasksAnswer } from '@/lib/tasks';
+import { testLocation } from '@/lib/test-location';
 import { createNotice } from '@/stores/notice';
 import type { OpenPage } from '@/stores/open-page';
 import type { Order } from '@/stores/order';
@@ -39,6 +40,8 @@ interface Options {
   screen?: string;
   // The reads of the list never end
   slow?: boolean;
+  // tab: leave through this tab's window (testLocation), as the actions do by default
+  tab?: boolean;
 }
 
 // made makes the actions over fakes that log, in order, what they were asked
@@ -52,6 +55,7 @@ function made({
   unreached = false,
   screen = 'list',
   slow = false,
+  tab = false,
 }: Options = {}) {
   const messages = new Proxy({} as Boot['messages'], { get: (_, key) => `${String(key)}:%s` });
   const boot = { screen, framed, messages } as unknown as Boot;
@@ -73,10 +77,10 @@ function made({
     state: createStore({ tasks: { tasks: { floe: known ? { '#1': { rev: 7 } } : {} } } }),
   } as unknown as Pages;
   const answer = unreached
-    ? { ok: false, status: 0, text: 'Failed to fetch', stale: 'stale', rev: null, pages: [], written: [] }
+    ? { ok: false, status: 0, refusal: 'Failed to fetch', rev: null, pages: [], written: [] }
     : stale
-      ? { ok: false, status: 409, text: 'refused', stale: 'stale', rev: null, pages: [], written: [] }
-      : { ok: true, status: 200, text: '', stale: '', rev: 8, pages: [], written: [] };
+      ? { ok: false, status: 409, refusal: 'stale', rev: null, pages: [], written: [] }
+      : { ok: true, status: 200, refusal: '', rev: 8, pages: [], written: [] };
   const writes = {
     patchPage: (slug: string, body: unknown) => {
       log.push(`patch ${slug} ${JSON.stringify(body)}`);
@@ -111,7 +115,7 @@ function made({
     note: { clear: () => log.push('note cleared') } as unknown as PageNote,
     boot: () => boot,
     press: createPressOnce(),
-    go: (href) => log.push(`go ${href}`),
+    ...(tab ? {} : { go: (href: string) => log.push(`go ${href}`) }),
     write: (text) => (text ? Promise.resolve() : Promise.reject(new Error('denied'))),
   });
   return { actions, log, toasts, notice, now };
@@ -281,11 +285,13 @@ describe(createPageActions, () => {
     expect(refused.notice.said.get().message).toBe('');
   });
 
-  it('goes back from a page whole deleted, with no toast and no read', async () => {
-    expect.assertions(2);
-    const { actions, log, toasts } = made({ framed: 'a' });
+  it('goes back from a page whole deleted, kept in the history, with no toast and no read', async () => {
+    expect.assertions(3);
+    const calls = testLocation();
+    const { actions, log, toasts } = made({ framed: 'a', tab: true });
     await actions.removePage(page, () => log.push('removed'));
-    expect(log).toStrictEqual(['delete a', 'removed', 'go /back']);
+    expect(log).toStrictEqual(['delete a', 'removed']);
+    expect(calls).toStrictEqual(['assign /back']);
     expect(toasts.shown.get()).toStrictEqual([]);
   });
 

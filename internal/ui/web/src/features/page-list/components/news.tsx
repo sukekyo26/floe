@@ -8,6 +8,7 @@ import { t } from '@/lib/t';
 import { columns as pageColumns, type ColumnsStore } from '@/stores/columns';
 import { listQuery, type ListQuery } from '@/stores/list-query';
 import { pages as pagePages, type Pages } from '@/stores/pages';
+import { listHref, picksSearch } from '@/utils/page-urls';
 import { plainPress } from '@/utils/plain-press';
 
 export interface NewsProps {
@@ -36,7 +37,7 @@ export function News({ hidden = false, query = listQuery, pages = pagePages, col
   return (
     <a
       id="news"
-      href="/?view=new"
+      href={listHref(picksSearch({ view: 'new' }))}
       hidden={hidden || n === 0}
       {...(onList ? { onClick: take } : {})}
       className="inline-flex items-center gap-[0.4rem] font-bold whitespace-nowrap text-new no-underline hover:underline wide:hidden"

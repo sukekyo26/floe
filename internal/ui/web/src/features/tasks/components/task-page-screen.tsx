@@ -18,6 +18,7 @@ import { openPage as pageOpen } from '@/stores/open-page';
 import { pages as pagePages } from '@/stores/pages';
 import type { FocusBack } from '@/types/focus';
 import type { TaskOf } from '@/types/task';
+import { stateMarked } from '@/utils/tasks-of';
 
 // What a task's page opens that P6c makes: the task's edit modal, and the modal that puts a page on a category. back
 // gives the focus back to what opened it
@@ -55,7 +56,7 @@ export function TaskPageScreen({ name, view, up, openers, taskOpeners, reader }:
       document.title = 'floe';
     };
   }, [name]);
-  const first = getBoot().states.find((s) => s.first)?.name ?? '';
+  const first = stateMarked(getBoot().states, 'first');
   const listHref = taskListHref(view.project, view.task?.state, first);
   return (
     <>

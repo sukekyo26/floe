@@ -1,4 +1,4 @@
-import { client as pageClient, type Client } from '@/lib/api-client';
+import { client as pageClient, refusal, type Client } from '@/lib/api-client';
 import { sendRead } from '@/lib/pages';
 import type { ReadMark } from '@/types/page';
 import { createStore, type Store } from '@/lib/store';
@@ -6,6 +6,7 @@ import { t } from '@/lib/t';
 import { notice as pageNotice, type Notice } from '@/stores/notice';
 import { openPage as pageOpen, type OpenPage } from '@/stores/open-page';
 import { pages as pagePages, type Pages } from '@/stores/pages';
+import { messageOf } from '@/utils/errors';
 
 // What a read mark asks: the version read and whether to say so when it clears the page's news; null marks it unread
 export type Told = { read: ReadMark; say: boolean } | null;
@@ -76,7 +77,7 @@ export function createReads({
       try {
         const res = await sendRead(client, to, told?.read ?? null);
         if (!res.ok && res.status !== 404) {
-          fail(t(told ? 'ui_read_failed' : 'ui_unread_failed', t('ui_http_error', await res.text(), res.status)));
+          fail(t(told ? 'ui_read_failed' : 'ui_unread_failed', await refusal(res)));
           continue;
         }
         notice.say('', 'read');
@@ -91,7 +92,7 @@ export function createReads({
         }
         took = res.status !== 404;
       } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
+        const message = messageOf(err);
         // A read is told again the next time it is opened; a mark, only if pressed again
         if (!told) fail(t('ui_unread_failed', message));
         else done({ kind: 'failed', reason: message, said: false });

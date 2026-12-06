@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 
 import { Button } from '@/components/button';
 import { Dialog, DialogActions, DialogClose, DialogHead } from '@/components/dialog';
@@ -9,6 +9,7 @@ import { useNameSuggest } from '@/components/name-suggest';
 import { NoteBox } from '@/components/note-box';
 import { getBoot } from '@/config/boot';
 import { useSeenTask } from '@/features/tasks/hooks/use-seen-task';
+import { useTaskFields } from '@/features/tasks/hooks/use-task-fields';
 import { moveAsk as ask0, type MoveAsk } from '@/features/tasks/stores/move-ask';
 import { taskSetActs as acts0, type TaskSetActs, type TaskSetOpen } from '@/features/tasks/stores/task-set';
 import { taskNames, taskOffer } from '@/features/tasks/utils/task-names';
@@ -19,6 +20,7 @@ import type { TakenOff } from '@/stores/page-actions';
 import { pages as pagePages, type Pages } from '@/stores/pages';
 import { nameOffers } from '@/utils/name-offers';
 import { knownTasks } from '@/utils/tasks-of';
+import { messageOf } from '@/utils/errors';
 
 export interface TaskSetDialogProps {
   readonly open: TaskSetOpen | null;
@@ -43,8 +45,6 @@ export function TaskSetDialog({ open, onClosed, pages = pagePages, acts = acts0,
   const [category, setCategory] = useState('');
   const [opened, setOpened] = useState('');
   const [error, setError] = useState('');
-  const nameField = useRef<HTMLInputElement>(null);
-  const titleField = useRef<HTMLInputElement>(null);
   // The toast whose way back takes the focus as it closes: taken off from the keys
   const toToast = useRef<number | null>(null);
   const failed = Boolean(taken.error);
@@ -64,13 +64,7 @@ export function TaskSetDialog({ open, onClosed, pages = pagePages, acts = acts0,
   const shown = useSeenTask(open, project, name, tasks);
   // The title is asked of a new task alone: hidden, it is not required, nor marked blank
   const titleShown = shown.seen === undefined;
-  useLayoutEffect(() => {
-    if (open === null) return;
-    for (const input of [nameField.current, titleField.current]) input?.setCustomValidity('');
-  }, [open]);
-  useLayoutEffect(() => {
-    if (!titleShown) titleField.current?.setCustomValidity('');
-  }, [titleShown]);
+  const { nameField, titleField, ready, clearMark } = useTaskFields(open, titleShown, taken.error, setError);
 
   const lang = getBoot().lang;
   const suggestTask = useNameSuggest({
@@ -101,21 +95,6 @@ export function TaskSetDialog({ open, onClosed, pages = pagePages, acts = acts0,
     put: setCategory,
   });
 
-  // Whether the form may be sent: tasks.json read, and no field required that has spaces alone
-  const ready = (): boolean => {
-    if (failed) {
-      setError(t('ui_tasks_failed', taken.error));
-      return false;
-    }
-    const blank = [nameField.current, titleShown ? titleField.current : null].find(
-      (input) => input !== null && !input.value.trim(),
-    );
-    if (!blank) return true;
-    blank.setCustomValidity(t('ui_field_blank'));
-    blank.reportValidity();
-    return false;
-  };
-
   const save = async () => {
     if (!page || !ready()) return;
     // Asked once the form may be sent, not of what would be refused; No leaves the modal as it was
@@ -129,14 +108,14 @@ export function TaskSetDialog({ open, onClosed, pages = pagePages, acts = acts0,
         // Refused as stale: whether the name is of a task there, as read again, a title asked of a new one alone
         if (res.status === 409) {
           shown.renew();
-          throw new Error(res.stale);
+          throw new Error(res.refusal);
         }
-        if (!res.ok) throw new Error(res.text);
+        if (!res.ok) throw new Error(res.refusal);
         await pages.load();
       });
       if (!ran) return;
     } catch (err) {
-      setError(t('ui_save_failed', err instanceof Error ? err.message : String(err)));
+      setError(t('ui_save_failed', messageOf(err)));
       return;
     }
     onClosed();
@@ -160,9 +139,6 @@ export function TaskSetDialog({ open, onClosed, pages = pagePages, acts = acts0,
     onClosed();
   };
 
-  const clearMark = (e: { currentTarget: HTMLInputElement }) => {
-    e.currentTarget.setCustomValidity('');
-  };
   return (
     <Dialog
       id="set-dialog"

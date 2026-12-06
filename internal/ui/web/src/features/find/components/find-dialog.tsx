@@ -15,6 +15,7 @@ import { useMovedOverlay } from '@/hooks/use-moved-overlay';
 import { closeMenu } from '@/hooks/use-open-menu';
 import { useStore } from '@/hooks/use-store';
 import { t } from '@/lib/t';
+import { go as leave } from '@/lib/url';
 import { menus } from '@/stores/menus';
 import { order as pageOrder, type Order } from '@/stores/order';
 import { pages as pagePages, type Pages } from '@/stores/pages';
@@ -47,9 +48,7 @@ export function FindDialog({
   openers,
   pages = pagePages,
   order = pageOrder,
-  go = (href) => {
-    window.location.assign(href);
-  },
+  go = leave,
 }: FindDialogProps) {
   const { entries: all } = useStore(pages.state);
   // Closed, it finds and draws none: a page whole's first draw would wait for it

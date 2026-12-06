@@ -231,6 +231,10 @@ func TestUITaskList(t *testing.T) { //nolint:paralleltest // the browser tests s
 	b.moving("localStorage.setItem('pages.taskProject', 'blog'); document.getElementById('tasks-other').click()")
 	b.until("the project kept", "location.pathname === '/tasks' && location.search === '?project=blog'")
 
+	// task= that names no task is the task list, as the way back reads it.
+	b.navigate("/tasks?project=shop&task=")
+	b.until("the task list of an empty task=", `!document.getElementById('task-head') && document.querySelector('#list > li[data-key^="task:"]')`)
+
 	// What another window chose is not taken back at the next look.
 	b.navigate("/tasks?project=shop")
 	b.until("the rows", rowsDrawn)

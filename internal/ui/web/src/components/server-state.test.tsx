@@ -5,6 +5,7 @@ import { ErrorBar } from '@/components/error-bar';
 import { ServerState } from '@/components/server-state';
 import { testBoot } from '@/components/test-boot';
 import { createClient } from '@/lib/api-client';
+import { testLocation } from '@/lib/test-location';
 import { createNotice } from '@/stores/notice';
 
 describe(ServerState, () => {
@@ -19,6 +20,14 @@ describe(ServerState, () => {
     const down = renderToString(<ServerState client={client} host={() => 'h:1'} />);
     expect(down).toContain('data-down="true"');
     expect(down).toMatch(/>ui_server_down:[^<]*<\/output>$/);
+  });
+
+  it('names the address in the address bar of the tab', () => {
+    expect.assertions(1);
+    testBoot();
+    testLocation('http://127.0.0.1:7325/tasks');
+    const html = renderToString(<ServerState client={createClient()} />);
+    expect(html).toContain('title="ui_server_up:127.0.0.1:7325"');
   });
 });
 

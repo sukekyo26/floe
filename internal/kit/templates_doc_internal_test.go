@@ -17,7 +17,7 @@ import (
 func TestTemplatesDocNames(t *testing.T) {
 	t.Parallel()
 
-	want := append(slices.Collect(maps.Keys(pageFuncs())), ".Title", ".Lang", ".Data", ".Calc", "asset", "word")
+	want := append(slices.Collect(maps.Keys(pageFuncs(""))), ".Title", ".Lang", ".Data", ".Calc", "asset", "word")
 	slices.Sort(want)
 	got := docFirstColumn(t, "templates.md", "page.html")
 	slices.Sort(got)

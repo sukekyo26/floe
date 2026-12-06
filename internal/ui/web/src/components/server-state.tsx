@@ -1,6 +1,7 @@
 import { useStore } from '@/hooks/use-store';
 import { client as pageClient, type Client } from '@/lib/api-client';
 import { t } from '@/lib/t';
+import { here } from '@/lib/url';
 
 // ServerState tells the state of the server, not an action: nothing shows while connected, and the words only when the
 // connection is lost (a dot alone on a narrow screen, the words its name). Connected, it stays in the page, empty, as
@@ -9,7 +10,7 @@ import { t } from '@/lib/t';
 // when it is found again. Take them out of the flow if that comes to trouble someone
 export function ServerState({
   client = pageClient,
-  host = () => window.location.host,
+  host = () => here().host,
 }: {
   readonly client?: Client;
   readonly host?: () => string;

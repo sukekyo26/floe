@@ -3,7 +3,6 @@ package store
 import (
 	"context"
 	"errors"
-	"io/fs"
 	"path/filepath"
 
 	"floe/internal/drawproc"
@@ -37,10 +36,7 @@ func (s *Store) PickTheme(ctx context.Context, dw Drawing, slug, theme string) e
 	if errors.Is(drawErr, ErrNotFound) {
 		return drawErr
 	}
-	unlock, err := s.lock(false)
-	if errors.Is(err, fs.ErrNotExist) {
-		return ErrNotFound
-	}
+	unlock, err := s.lockPage()
 	if err != nil {
 		return err
 	}

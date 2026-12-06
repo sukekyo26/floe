@@ -8,7 +8,7 @@ import { ServerState } from '@/components/server-state';
 import { News } from '@/features/page-list/components/news';
 import { t } from '@/lib/t';
 import type { Screen } from '@/types/screen';
-import type { Back } from '@/utils/back';
+import type { Back } from '@/utils/page-urls';
 
 interface BarProps {
   readonly screen: Screen;

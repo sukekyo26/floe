@@ -25,6 +25,49 @@ const shadowsExtra = `  - heading: Nested boxes
             - text: "An answer.\n\n> A quote at the end of an answer."
 `
 
+// shadowsInQuotes is a section added to every-part but in quotesOpen: a quote and a table in a quote, after its words
+// and at either end of it, where a box's shadow meets the words or leaves the quote.
+const shadowsInQuotes = `  - heading: Boxes in quotes
+    parts:
+      - text: "> Words first.\n>\n> > A quote last in a quote."
+      - text: "> | Name |\n> | --- |\n> | alpha |\n>\n> Words last."
+      - text: "> Words first.\n>\n> | Name |\n> | --- |\n> | alpha |"
+`
+
+// quotesOpen names the theme whose quote leaves a table in it no room for its shadow, which draws every-part without
+// shadowsInQuotes.
+// LIMIT: cyber's quote has no padding above, below and at the right, where a table's glow leaves it (floe-issues
+// S617); take it off once its quote holds the glow
+var quotesOpen = map[string]bool{"cyber": true}
+
+// shadowsEnds is a section added to every-part: each part that holds Markdown with a quote or a table alone in it, at
+// both ends of the room the part leaves its Markdown.
+const shadowsEnds = `  - heading: Markdown at a part's ends
+    parts:
+      - steps:
+          - { title: A quote, tags: [tag], text: "> A quote alone." }
+          - { title: A table, tags: [tag], text: "| Name |\n| --- |\n| alpha |" }
+      - timeline:
+          - { date: '2030-01-01', title: A quote, text: "> A quote alone." }
+          - { date: '2030-01-02', title: A table, text: "| Name |\n| --- |\n| alpha |" }
+      - entries:
+          - { title: A quote, text: "> A quote alone." }
+          - { title: A table, text: "| Name |\n| --- |\n| alpha |" }
+          - { title: Words, text: Words. }
+          - { title: Both, text: "> A quote last.", parts: [{ note: { text: Words. } }] }
+      - checks:
+          - { title: A quote, result: ok, actual: "> A quote alone." }
+          - { title: A table, result: ok, actual: "| Name |\n| --- |\n| alpha |", how: Read it. }
+          - { title: Both, result: ok, actual: "> A quote last.", parts: [{ note: { text: Words. } }], how: Read it. }
+      - options:
+          - { title: A quote, text: "> A quote alone.", pros: [simple], cons: [none] }
+          - { title: A table, text: "| Name |\n| --- |\n| alpha |", pros: [simple], cons: [none] }
+      - options:
+          - { title: Both, parts: [{ note: { text: Words. } }], text: "> A quote first.", pros: [simple] }
+      - decision: { title: A quote, text: "> A quote alone.", rejected: [Another] }
+      - note: { title: A table, text: "| Name |\n| --- |\n| alpha |" }
+`
+
 // shadowsMore is a section of a template's more, its parts one after another at the least room between them, and an
 // options of one card, as wide as the column lets it.
 const shadowsMore = `  - heading: Close
@@ -37,16 +80,13 @@ const shadowsMore = `  - heading: Close
 `
 
 // shadowsKit is a theme of one's own whose shadow reaches --floe-room on every side of its panels, code, notes and
-// quotes on the page (base.css).
-// LIMIT: a quote's shadow in a part (markdown.css) is not measured at --floe-room: a part spaces its Markdown's box from
-// its title and edge under it, where so large a shadow, first or last in the box, meets them; floe's themes' quotes
-// in parts are measured.
+// quotes, in parts too (markdown.css), a quote padded as far to hold the shadow of a box in it.
 var shadowsKit = map[string]string{
-	"themes/edge/palette.css": ":root { --floe-shadow-blur: 12px; }\n",
-	"themes/edge/panel.css":   ":scope { --floe-shadow-color: rgb(0 0 0 / 0.4); }\n",
-	"themes/edge/code.css":    ":scope { --floe-shadow-color: rgb(0 0 0 / 0.4); }\n",
-	"themes/edge/note.css":    ":scope { --floe-shadow-color: rgb(0 0 0 / 0.4); }\n",
-	"themes/edge/base.css":    "blockquote { --floe-shadow-color: rgb(0 0 0 / 0.4); }\n",
+	"themes/edge/palette.css":  ":root { --floe-shadow-blur: 12px; }\n",
+	"themes/edge/panel.css":    ":scope { --floe-shadow-color: rgb(0 0 0 / 0.4); }\n",
+	"themes/edge/code.css":     ":scope { --floe-shadow-color: rgb(0 0 0 / 0.4); }\n",
+	"themes/edge/note.css":     ":scope { --floe-shadow-color: rgb(0 0 0 / 0.4); }\n",
+	"themes/edge/markdown.css": "blockquote { --floe-shadow-color: rgb(0 0 0 / 0.4); padding: var(--floe-room); }\n",
 }
 
 // shadowsQuote turns the text of a runbook's step into a quote, a box of the page that stands right before the step's
@@ -132,6 +172,42 @@ const measureShadows = `((extra) => {
   return JSON.stringify({ seen: boxes.length, amiss: [...out].sort().map(([text, at]) => ({ at, text })) });
 })`
 
+// measureTextEnds finds each table or quote first or last in a part's text that stands other than --floe-room (or up to
+// 3px more) from what the part draws next to it in the same row, card or part: its title, tags or list, or a box of its
+// parts. It returns {seen, amiss}.
+// LIMIT: up to 3px more passes, as a title's line in a row as tall as its mark (a note's, a timeline's) ends below its
+// words; a box at the part's edge, with nothing of the part past it, is measured by measureShadows alone.
+const measureTextEnds = `(() => {
+  const probe = document.body.appendChild(document.createElement('div'));
+  probe.style.width = 'var(--floe-room)';
+  const room = probe.getBoundingClientRect().width;
+  probe.remove();
+  const shown = (e) => e.getClientRects().length && e.getBoundingClientRect().height > 0 && !e.classList.contains('floe-hidden');
+  const out = new Set();
+  let seen = 0;
+  for (const t of document.querySelectorAll('[data-floe-part] [data-floe-text]')) {
+    const part = t.parentElement.closest('[data-floe-part]');
+    if (t.parentElement === part && part.matches('[data-floe-part=stack]')) continue;
+    const kids = [...t.children].filter(shown);
+    const ends = [['first', kids[0]], ['last', kids[kids.length - 1]]].filter(([, k]) => k && k.matches('blockquote, [data-floe-part]'));
+    if (!ends.length) continue;
+    const row = t.closest('li, .card, dl > div');
+    const within = row && part.contains(row) ? row : part;
+    const marks = [...within.querySelectorAll('*')].filter((e) => !t.contains(e) && !e.contains(t) && shown(e) &&
+      (e.matches('[data-floe-part], [data-floe-look]') || ![...e.children].some(shown))).map((e) => e.getBoundingClientRect());
+    for (const [end, k] of ends) {
+      const r = k.getBoundingClientRect(), across = marks.filter((q) => q.right > r.left && q.left < r.right);
+      const d = end === 'first' ? Math.min(...across.filter((q) => q.bottom <= r.top + 0.5).map((q) => r.top - q.bottom)) :
+        Math.min(...across.filter((q) => q.top >= r.bottom - 0.5).map((q) => q.top - r.bottom));
+      if (!Number.isFinite(d)) continue;
+      seen++;
+      if (d < room - 0.5 || d > room + 3) out.add(JSON.stringify({ at: part.dataset.floePart, text: 'the ' + end + ' ' + (k.dataset.floePart || k.tagName.toLowerCase()) +
+        ' of the text in ' + part.dataset.floePart + ' stands ' + d.toFixed(1) + ' from what is next to it, not ' + room }));
+    }
+  }
+  return JSON.stringify({ seen, amiss: [...out].sort().map((l) => JSON.parse(l)) });
+})()`
+
 // shadowsIn measures the page open at width as measureShadows does, after taking the ::before and ::after of each
 // box markProbed marks from DevTools.
 func (b *browser) shadowsIn(where string, width int64) measured {
@@ -191,7 +267,8 @@ func exampleWidths(tmpl string) []int64 {
 	return []int64{480, 1600}
 }
 
-// shadowPages visits every-part with shadowsExtra in every theme and in shadowsKit, and floe's templates' examples with
+// shadowPages visits every-part with shadowsExtra, shadowsEnds and, but in quotesOpen, shadowsInQuotes in every theme and in
+// shadowsKit, and floe's templates' examples with
 // their parts one after another at the least room floe leaves between parts (shadowsQuote, shadowsMore) too when
 // examples, telling each page and the widths to measure it at.
 func shadowPages(t *testing.T, s *site, examples bool, visit func(what string, widths []int64)) {
@@ -204,9 +281,14 @@ func shadowPages(t *testing.T, s *site, examples bool, visit func(what string, w
 	}
 	_, _, names, _ := k.Names()
 	names = append(names, "edge")
-	file := s.write(t, "every.yaml", s.everyPart(t)+shadowsExtra)
+	file := s.write(t, "every.yaml", s.everyPart(t)+shadowsExtra+shadowsEnds+shadowsInQuotes)
+	openFile := s.write(t, "every-open.yaml", s.everyPart(t)+shadowsExtra+shadowsEnds)
 	for _, name := range names {
-		s.floe(t, "publish", file, "--slug", "shadows-"+name, "--theme", name)
+		f := file
+		if quotesOpen[name] {
+			f = openFile
+		}
+		s.floe(t, "publish", f, "--slug", "shadows-"+name, "--theme", name)
 		s.b.navigate("/a/shadows-" + name + "/?raw")
 		visit("every-part in "+name, []int64{480, 1100, 1600, 2560})
 	}
@@ -241,7 +323,8 @@ const lookShadowsFix = "keep what a box draws outside itself (its shadow by --fl
 	"--floe-room on every side, with no transform or scale and taking no room"
 
 // lookShadows draws shadowPages at their widths, as shadowsIn measures: nothing a box draws outside itself (a shadow, a
-// strip of tape, an outline) reaches the page's edge, another box or the box it stands in.
+// strip of tape, an outline) reaches the page's edge, another box or the box it stands in; and every-part as
+// measureTextEnds measures: a part leaves a box at an end of its text --floe-room, not twice that.
 func lookShadows(t *testing.T, s *site) measured {
 	t.Helper()
 
@@ -249,6 +332,11 @@ func lookShadows(t *testing.T, s *site) measured {
 	shadowPages(t, s, true, func(what string, widths []int64) {
 		for _, w := range widths {
 			m.add(s.b.shadowsIn(what, w))
+			if strings.HasPrefix(what, "every-part") {
+				s.b.size(w, 900, false)
+				m.add(s.b.measure(fmt.Sprintf("%s at %dpx", what, w), measureTextEnds))
+				s.b.unsize()
+			}
 		}
 	})
 	return m

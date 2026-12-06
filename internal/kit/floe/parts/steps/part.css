@@ -4,3 +4,6 @@
 :scope > li.done::before { content: "✓"; content: "✓" / ""; }
 :scope > li > strong { line-height: 1.6; }
 :scope > li > [data-floe-text] { color: var(--on-face, var(--muted)); font-size: var(--floe-text-aside); }
+/* A box first or last in the text (a table, a quote) stands --floe-room from the title and the tags, as parts do, as
+   far as what it draws outside itself reaches */
+:scope > li > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { margin-top: var(--floe-room); }

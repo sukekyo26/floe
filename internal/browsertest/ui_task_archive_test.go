@@ -277,7 +277,7 @@ a child added: #kid3 To do,#kid In progress,#kid2 Archive
 the child: doing
 its parent, from the child: #up
 with the parent in the archive: done #forgot,#none,#pages,#refused | archive #double,#kid2,#marked,#still,#up
-forgotten: Failed to save: task #forgot is no longer there
+forgotten: Failed to save: task #forgot is no longer there; the tasks are read again, so check and save again
 refused: Failed to save: no
 refused, as it was: Archive | done | no word | rows f1 | 
 not reached: Failed to save: no server | done
@@ -311,7 +311,7 @@ func TestUITaskStateGone(t *testing.T) { //nolint:paralleltest // the browser te
 	chooseValue(b, "task-state", "doing")
 	b.until("the refusal", "!document.getElementById('error').hidden")
 	b.until("read again", "!document.getElementById('task-missing').hidden")
-	if got, want := b.eval("document.getElementById('error').textContent"), "Failed to change the state: task #gone is no longer there"; got != want {
+	if got, want := b.eval("document.getElementById('error').textContent"), "Failed to change the state: task #gone is no longer there; the tasks are read again, so check and save again"; got != want {
 		t.Errorf("forgotten: %q, want %q", got, want)
 	}
 	tasks, err := st.ReadTasks()

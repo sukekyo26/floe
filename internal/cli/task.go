@@ -186,7 +186,7 @@ func (a *app) changeTask(cmd *cobra.Command, f taskFlags) error {
 	default:
 		return a.readTask(ctx, c, t)
 	}
-	if re, ok := errors.AsType[*remoteError](err); ok && re.status == http.StatusNotFound {
+	if notFound(err) {
 		return usererr.New("cli_task_no_row", t.name, store.Project(t.project))
 	}
 	if err != nil {
@@ -205,15 +205,15 @@ func writesTask(cmd *cobra.Command, f taskFlags) bool {
 
 // readTask tells the task t as the store has it, its state and the fields it has, writing nothing.
 func (a *app) readTask(ctx context.Context, c client, t taskOf) error {
-	var all store.Tasks
-	if err := c.do(ctx, http.MethodGet, "/api/tasks", nil, &all); err != nil {
+	all, err := c.tasks(ctx)
+	if err != nil {
 		return err
 	}
 	row, ok := all[t.project][t.name]
 	if !ok {
 		return usererr.New("cli_task_no_row", t.name, store.Project(t.project))
 	}
-	a.print("%s", taskLine(t.name, t.project, row))
+	a.print("%s", taskLine(t.project, t.name, row))
 	return nil
 }
 
@@ -239,8 +239,8 @@ func (a *app) listTasks(cmd *cobra.Command, f taskFlags) error {
 	if err != nil {
 		return err
 	}
-	var all store.Tasks
-	if err = c.do(ctx, http.MethodGet, "/api/tasks", nil, &all); err != nil {
+	all, err := c.tasks(ctx)
+	if err != nil {
 		return err
 	}
 	open := all.Open(key)
@@ -248,14 +248,21 @@ func (a *app) listTasks(cmd *cobra.Command, f taskFlags) error {
 		a.print("%s", english.Msg("cli_task_none_open", store.Project(key)))
 	}
 	for _, t := range open {
-		a.print("%s", taskLine(t.Name, key, t.Task))
+		a.print("%s", taskLine(key, t.Name, t.Task))
 	}
 	return nil
 }
 
+// tasks reads tasks.json as the server has it, the tasks of every project.
+func (c client) tasks(ctx context.Context) (store.Tasks, error) {
+	var all store.Tasks
+	err := c.do(ctx, http.MethodGet, "/api/tasks", nil, &all)
+	return all, err
+}
+
 // taskLine is the task name of project (a key of tasks.json) as the store has it: its state, and its title, URL,
 // categories and parent when it has them.
-func taskLine(name, project string, row store.Task) string {
+func taskLine(project, name string, row store.Task) string {
 	fields := []string{"state " + row.State}
 	if row.Title != "" {
 		fields = append(fields, "title "+strconv.QuoteToGraphic(row.Title))
@@ -434,7 +441,7 @@ func (a *app) pagesTask(cmd *cobra.Command, f taskFlags) error {
 	}
 	var written store.TaskChangeResult
 	err = c.do(ctx, http.MethodPatch, "/api/tasks", sent, &written)
-	if re, ok := errors.AsType[*remoteError](err); ok && re.status == http.StatusNotFound {
+	if notFound(err) {
 		// The pages' own tasks too: a page may name a task of no row, as a hand edit leaves
 		all, ofErr := tasksOfPages(list, slugs, name, named, false, true)
 		if ofErr != nil {
@@ -455,8 +462,8 @@ func (a *app) pagesTask(cmd *cobra.Command, f taskFlags) error {
 // noRowOf says which of tasks, the tasks a write of pages came to be on, has no row, the server having said one has
 // none: the first of them that has none as read now.
 func noRowOf(ctx context.Context, c client, tasks []taskOf) error {
-	var all store.Tasks
-	if err := c.do(ctx, http.MethodGet, "/api/tasks", nil, &all); err != nil {
+	all, err := c.tasks(ctx)
+	if err != nil {
 		return err
 	}
 	for _, t := range tasks {

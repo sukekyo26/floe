@@ -1,8 +1,7 @@
 import { AnswerIcon } from '@/components/icons';
 import { answered, keepOpen, open, type Answers } from '@/features/answers/stores/answers';
-import { useMedia } from '@/hooks/use-media';
+import { usePaneShown } from '@/features/answers/hooks/use-pane-shown';
 import { useStore } from '@/hooks/use-store';
-import { ONE_COLUMN } from '@/lib/platform';
 import { t } from '@/lib/t';
 
 interface AnswerButtonProps {
@@ -21,13 +20,10 @@ const LOOK =
 // named with the word answered. It opens and closes the pane, shown pressed while it is open, or leads to where the pane answers
 export function AnswerButton({ answers, id = 'answers-show', to, onPress }: AnswerButtonProps) {
   const { page } = useStore(answers.state);
-  const side = useStore(answers.pane.side());
-  const up = useStore(answers.up);
-  const narrow = useMedia(ONE_COLUMN);
+  const { shown } = usePaneShown(answers);
   const questions = open(page);
   if (questions.length === 0) return null;
   const count = answered(questions);
-  const shown = narrow ? up : side.open;
   const words = (
     <>
       <AnswerIcon />

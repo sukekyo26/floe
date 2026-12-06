@@ -1,13 +1,15 @@
 import { firstPair, type Pair } from '@/features/versions/utils/diff-pair';
 import type { DiffAnswer } from '@/features/versions/utils/diff-words';
 import type { VersionList } from '@/features/versions/utils/version-words';
-import { client as pageClient, type Client } from '@/lib/api-client';
+import { client as pageClient, getJSON, type Client } from '@/lib/api-client';
 import { createStore, type Store } from '@/lib/store';
 import { t } from '@/lib/t';
+import { here, replaceHere } from '@/lib/url';
 import { notice as pageNotice, type Notice } from '@/stores/notice';
 import type { Page } from '@/types/page';
 import { canDiff } from '@/utils/list-view';
 import { diffHref, PAGES_API } from '@/utils/page-urls';
+import { messageOf } from '@/utils/errors';
 
 // What the diff shows: whether it was opened, none to compare, the versions, the pair chosen, the answer shown (of the
 // pair answered, whatever is chosen meanwhile), the place n and p went to last (-1 for none) and the section of it,
@@ -46,8 +48,6 @@ interface Deps {
   replace?: (href: string) => void;
 }
 
-const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
-
 // createDiff is what changed between two versions, read and moved through: one for a load of the frame at ?diff, as
 // what closes it (the bar's button, j and k) loads another URL. A read asked again calls the one before off: one
 // controller for /versions and /diff alike
@@ -56,10 +56,8 @@ const messageOf = (err: unknown) => (err instanceof Error ? err.message : String
 export function createDiff({
   client = pageClient,
   notice = pageNotice,
-  search = () => window.location.search,
-  replace = (href) => {
-    window.history.replaceState(window.history.state, '', href);
-  },
+  search = () => here().search,
+  replace = replaceHere,
 }: Deps = {}): Diff {
   const state = createStore<DiffState>({
     opened: false,
@@ -97,12 +95,11 @@ export function createDiff({
     if (!pair) return;
     let answer: DiffAnswer;
     try {
-      const res = await client.api(
+      answer = await getJSON<DiffAnswer>(
+        client,
         `${PAGES_API}/${encodeURIComponent(slug)}/diff?from=${String(pair.from)}&to=${String(pair.to)}`,
         { signal },
       );
-      if (!res.ok) throw new Error(await res.text());
-      answer = (await res.json()) as DiffAnswer;
     } catch (err) {
       if (!fail(signal, err)) return;
       const shown = state.get().answer;
@@ -128,9 +125,7 @@ export function createDiff({
     }
     let list: VersionList;
     try {
-      const res = await client.api(`${PAGES_API}/${encodeURIComponent(slug)}/versions`, { signal });
-      if (!res.ok) throw new Error(await res.text());
-      list = (await res.json()) as VersionList;
+      list = await getJSON<VersionList>(client, `${PAGES_API}/${encodeURIComponent(slug)}/versions`, { signal });
     } catch (err) {
       fail(signal, err);
       return;

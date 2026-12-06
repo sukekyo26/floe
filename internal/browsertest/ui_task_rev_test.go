@@ -185,14 +185,14 @@ func TestUITaskRev(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	say("whole, again", setSave)
 
 	check(t, "task revs", out, strings.Join([]string{
-		`written since: /api/tasks {"taskProject":"proj","task":"#130","new":false,"rev":1,"state":"todo"} | done | Failed to change the state: task #130 has changed since it was read`,
+		`written since: /api/tasks {"taskProject":"proj","task":"#130","new":false,"rev":1,"state":"todo"} | done | Failed to change the state: task #130 has changed since it was read; the tasks are read again, so check and save again`,
 		`archived: /api/tasks {"taskProject":"proj","task":"#130","new":false,"rev":2,"state":"archived"} | archived | pa as it was`,
 		`given back: /api/tasks {"taskProject":"proj","task":"#130","new":false,"rev":3,"state":"done"} | done | pa as it was`,
 		`no rev: none | Failed to change the state: the version of the task shown is not known; load the page again`,
 		`then off its parent: /api/tasks {"taskProject":"proj","task":"#kid","new":false,"rev":2,"parent":""} | no parent | no error`,
 		`reads failing, the state twice: /api/tasks {"taskProject":"proj","task":"#kid","new":false,"rev":4,"state":"done"} ; /api/tasks {"taskProject":"proj","task":"#kid","new":false,"rev":5,"state":"doing"} | doing`,
 		`reads failing, off, back, off: /api/tasks {"taskProject":"proj","task":"#kid","new":false,"rev":6,"parent":""} ; /api/tasks {"taskProject":"proj","task":"#kid","new":false,"rev":7,"parent":"#up","parentNew":false} ; /api/tasks {"taskProject":"proj","task":"#kid","new":false,"rev":8,"parent":""} | no parent`,
-		`off, the state, back: Failed to save: task #kid has changed since it was read`,
+		`off, the state, back: Failed to save: task #kid has changed since it was read; the tasks are read again, so check and save again`,
 		`the list, the page refused: Failed to save: no`,
 		`the list, written since: Failed to save: task #130 has changed since it was read; the tasks are read again, so check and save again`,
 		`a new task, the page refused: Failed to save: no`,

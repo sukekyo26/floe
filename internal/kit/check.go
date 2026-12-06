@@ -80,11 +80,8 @@ func ownCSS(k *Kit) usererr.List {
 	}
 	for _, name := range slices.Sorted(maps.Keys(k.themes)) {
 		t := k.themes[name]
-		refuse(under(t.dir, "palette.css"), t.palette)
-		refuse(under(t.dir, "base.css"), t.base)
-		refuse(under(t.dir, "markdown.css"), t.markdown)
-		for _, of := range slices.Sorted(maps.Keys(t.partsCSS)) {
-			refuse(under(t.dir, of+".css"), t.partsCSS[of])
+		for file, src := range t.cssFiles() {
+			refuse(under(t.dir, file), src)
 		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(k.parts)) {
@@ -158,11 +155,7 @@ func (k *Kit) lookCycles(own map[string][]taken) usererr.List {
 	takes := map[string][]taken{}
 	uses := map[string][]string{}
 	for _, name := range all {
-		if p, ok := k.Part(name); ok {
-			takes[name] = p.looks
-		} else if l, ok := k.Look(name); ok {
-			takes[name] = l.looks
-		}
+		takes[name] = k.looksOf(name)
 		uses[name] = names(takes[name])
 	}
 	var found usererr.List
@@ -256,17 +249,8 @@ func checkFloeCSS(k *Kit) error {
 // look.
 func checkTheme(t *Theme) error {
 	errs := []error{unread(t.dir, t.unread, "kit_theme_unread").Err()}
-	if t.palette != nil {
-		errs = append(errs, css.Check(under(t.dir, "palette.css"), t.palette))
-	}
-	if t.base != nil {
-		errs = append(errs, css.Check(under(t.dir, "base.css"), t.base))
-	}
-	if t.markdown != nil {
-		errs = append(errs, css.Check(under(t.dir, "markdown.css"), t.markdown))
-	}
-	for _, name := range slices.Sorted(maps.Keys(t.partsCSS)) {
-		errs = append(errs, css.Check(under(t.dir, name+".css"), t.partsCSS[name]))
+	for file, src := range t.cssFiles() {
+		errs = append(errs, css.Check(under(t.dir, file), src))
 	}
 	return usererr.Collect(errs...)
 }

@@ -2,8 +2,6 @@ package browsertest_test
 
 import (
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"floe/internal/i18n"
@@ -56,7 +54,8 @@ func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	s.floe(t, "task", "--project", project, "--task", "#3", "--title", "a child", "--parent", "#1", "--new")
 
 	// The box that clips a button is its nearest ancestor that does not show what overflows it, or the screen; what it shows of
-	// itself is measured, not all it scrolls over. A button's words are its text, but in an icon or a part not shown
+	// itself is measured, not all it scrolls over. Each button is scrolled into sight first, as a reader would: one
+	// that still stands out of its box is cut off. A button's words are its text, but in an icon or a part not shown
 	measure := `(() => {
 		const small = getComputedStyle(document.documentElement).getPropertyValue('--radius-small').trim();
 		const words = (e) => {
@@ -80,6 +79,7 @@ func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests sh
 		};
 		const name = (e) => e.id || e.dataset.testid || e.localName + ' ' + words(e);
 		const bad = shown.flatMap((e) => {
+			e.scrollIntoView({ block: 'nearest' });
 			const r = e.getBoundingClientRect();
 			const c = clip(e);
 			const why = [];
@@ -322,14 +322,12 @@ func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	})
 	closeModal("set-dialog")
 	// The question before an answer confirmed is changed (the browser is in Japanese by now), on a page of questions while agents wait for answers
-	if err := os.WriteFile(filepath.Join(s.Env["FLOE_DIR"], "settings.json"), []byte(`{"waitAnswers":true}`), 0o600); err != nil {
-		t.Fatal(err)
-	}
+	s.put(t, "/api/settings", `{"waitAnswers":true}`)
 	s.floe(t, "publish", s.write(t, "asks.yaml", answersPage), "--slug", "asks")
 	b.navigate("/a/asks/")
-	// Every question answered, by its first option
+	// Every question answered, by its first option (of many, the first in its radio Answer's group)
 	for _, id := range []string{"layout", "screens", "colors"} {
-		label := "document.querySelector('#answer-" + id + " label')"
+		label := "(document.querySelector('#answer-" + id + " fieldset fieldset > label') ?? document.querySelector('#answer-" + id + " label'))"
 		b.until("the card "+id, label+" !== null")
 		// The cards scroll under the pane's head: the one pressed is brought into sight first
 		b.eval(label + ".scrollIntoView({ block: 'center' })")

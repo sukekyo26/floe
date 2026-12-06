@@ -4,8 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"math"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -238,8 +236,8 @@ func TestUIAnswers(t *testing.T) { //nolint:paralleltest // the browser tests sh
 		b.untilFocus("Send of "+id, "answer-"+id)
 	}
 	press("#answer-layout label:nth-of-type(2)")
-	press("#answer-screens label:nth-of-type(1)")
-	press("#answer-screens label:nth-of-type(2)")
+	press("#answer-screens fieldset fieldset > label:nth-of-type(1)")
+	press("#answer-screens fieldset fieldset > label:nth-of-type(2)")
 	b.until("the choices not kept", "document.querySelectorAll('#answers [data-changed=true]').length === 2")
 	if got := s.answers(t); got != "layout=- screens=- colors=- day=-" {
 		t.Errorf("kept before Send: %s", got)
@@ -535,9 +533,7 @@ func TestUIAnswersTold(t *testing.T) { //nolint:paralleltest // the browser test
 func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := answersSite(t)
 	b := s.b
-	if err := os.WriteFile(filepath.Join(s.Env["FLOE_DIR"], "settings.json"), []byte(`{"waitAnswers":true}`), 0o600); err != nil {
-		t.Fatal(err)
-	}
+	s.put(t, "/api/settings", `{"waitAnswers":true}`)
 	confirmed := func() string {
 		var got struct{ Confirmed bool }
 		if err := json.Unmarshal([]byte(s.floe(t, "answers", "asks")), &got); err != nil {
@@ -567,7 +563,7 @@ func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser t
 	}
 	press("#answer-layout label:nth-of-type(2)")
 	send("layout")
-	press("#answer-screens label:nth-of-type(1)")
+	press("#answer-screens fieldset fieldset > label:nth-of-type(1)")
 	send("screens")
 	if got := b.eval("String(" + button + " === null)"); got != "true" {
 		t.Errorf("the button shows with a question left to answer")
@@ -614,7 +610,7 @@ func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser t
 	if got := b.eval("[document.getElementById('answers-confirm').dataset.confirmed, document.querySelector('#answer-layout').dataset.changed].join(' ')"); got != "true true" {
 		t.Errorf("after No the confirming and the card's change are %q, want both kept", got)
 	}
-	if got := s.answers(t); got != "layout=Two screens=Wide colors= day=-" {
+	if got := s.answers(t); got != "layout=Two screens=Wide colors=(OK) day=-" {
 		t.Errorf("after No %s", got)
 	}
 
@@ -622,7 +618,7 @@ func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser t
 	b.until("the question again", dialog)
 	b.eval("document.getElementById('unconfirm-yes').click()")
 	b.until("unconfirmed", "document.getElementById('answers-confirm').dataset.confirmed === 'false' && "+button+" !== null")
-	if got := s.answers(t) + " " + confirmed(); got != "layout=One screens=Wide colors= day=- false" {
+	if got := s.answers(t) + " " + confirmed(); got != "layout=One screens=Wide colors=(OK) day=- false" {
 		t.Errorf("after Yes %s", got)
 	}
 }

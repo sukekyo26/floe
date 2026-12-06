@@ -51,7 +51,7 @@ describe(createTaskWrites, () => {
   it('sends no write of a task said to be there with no rev', async () => {
     expect.assertions(2);
     const { writes, sent } = made('tasks', new Response('{}'));
-    await expect(writes.writeTask('p', 'x', { new: false })).resolves.toMatchObject({ ok: false, text: 'no rev' });
+    await expect(writes.writeTask('p', 'x', { new: false })).resolves.toMatchObject({ ok: false, refusal: 'no rev' });
     expect(sent).toStrictEqual([]);
   });
 
@@ -63,6 +63,15 @@ describe(createTaskWrites, () => {
     const frame = made('frame', new Response('changed', { status: 409 }));
     await frame.writes.writeTask('p', 'x', { new: false, rev: 1 });
     expect(frame.called).toStrictEqual(['rereadTasks', 'load']);
+  });
+
+  it('says a refusal as the server words it, a stale one with the list read again and what to do next', async () => {
+    expect.assertions(3);
+    const refusal = async (answer: Response) =>
+      (await made('tasks', answer).writes.writeTask('p', 'x', { new: false, rev: 1 })).refusal;
+    await expect(refusal(new Response('changed', { status: 409 }))).resolves.toBe('stale: changed');
+    await expect(refusal(new Response('no', { status: 400 }))).resolves.toBe('no');
+    await expect(refusal(Response.json({ tasks: [], pages: [] }))).resolves.toBe('');
   });
 
   it('puts in the tasks a write answers with, and tells the rev of the first', async () => {
@@ -86,7 +95,7 @@ describe(createTaskWrites, () => {
     await expect(writes.writeTask('p', 'x', { new: false, rev: 1 })).resolves.toMatchObject({
       ok: false,
       status: 0,
-      text: 'Failed to fetch',
+      refusal: 'Failed to fetch',
     });
     await expect(writes.changePageTask('a', { pin: true })).resolves.toBe('Failed to fetch');
     expect(called).toStrictEqual([]);

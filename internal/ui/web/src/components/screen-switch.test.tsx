@@ -6,11 +6,11 @@ import { testBoot } from '@/components/test-boot';
 import type { Boot } from '@/config/boot';
 import { createListQuery } from '@/stores/list-query';
 import type { Screen } from '@/types/screen';
-import type { Back } from '@/utils/back';
+import type { Back } from '@/utils/page-urls';
 
-// A list query of a tab that kept the task list it was last on, the page list none
-const query = (search: string) => {
-  const held = new Map<string, string>();
+// A list query of a tab that kept the task list it was last on, and the page list kept
+const query = (search: string, kept: Record<string, string> = {}) => {
+  const held = new Map(Object.entries(kept));
   const made = createListQuery({
     boot: () => ({ screen: 'tasks', states: [{ name: 'doing', new: false, first: true }] }) as unknown as Boot,
     search: () => search,
@@ -47,6 +47,15 @@ describe(ScreenSwitch, () => {
       /<a id="to-list" href="\/" aria-current="page".*<a id="to-tasks" href="\/tasks\?[^"]*"(?![^>]*aria-current)/,
     );
     expect(draw('taskList')).not.toContain('role="tab');
+  });
+
+  it('leads to the page list as the tab last had it', () => {
+    expect.assertions(1);
+    testBoot();
+    const html = renderToString(
+      <ScreenSwitch screen="taskList" query={query('?project=p', { 'pages.list': '?view=fav' })} />,
+    );
+    expect(html).toMatch(/<a id="to-list" href="\/\?view=fav"/);
   });
 
   it('sends the task list’s link where a task’s page says, its press with it', () => {

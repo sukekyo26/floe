@@ -258,6 +258,7 @@ An element of the template borrows a look with `data-floe-look`, drawn alike in 
 | `toc` | A `<nav>` of the page's contents | A quiet list of links, the one being read in the accent |
 | `tags` | An element of short values | The values spaced and wrapping, in small quiet text |
 | `marked` | A `<ul>` | A letter before each item as a row's mark |
+| `zoom` | A box that holds a frame of `class="floe-zoom"` and nothing else (`<div data-floe-look="zoom"><div class="floe-zoom"><img src="{{.Data.shot}}" alt="…"></div></div>`) | The frame that zooms its image or svg, and its toolbar: floe puts the script that zooms into the page (`floe part guide`, *zoom*) |
 
 - `cards`: write each card as a child of `class="card"`, a panel by `data-floe-look="panel"`, with its title in an element of `class="title"` (`<h3 class="title">` for a heading).
 - The cards stand side by side in a grid: for one on a line, write `grid-template-columns: 1fr` in `page.css`, on a class of the element.
@@ -315,6 +316,7 @@ A word is text alone, and the spaces of a quoted word are kept: build a sentence
 
 - floe puts it in the layer `floe.page`, over floe's base, the theme's `base.css` and `markdown.css`, the looks and the layout of the rows with a mark, and under the parts' styles and the theme's files of the parts: it does not restyle a part.
 - floe scopes it, as it scopes the theme's `base.css`, as `@scope (:root) to ([data-floe-part] > *, [data-floe-text] > *)`: it reaches a part's box and a part text's box (`data-floe-text`), so that it places them, but not what they hold.
+- Do not give a class of yours the name of a class on a part's box (your rule reaches that box too; `floe part show <part> part.html` shows the box's classes).
 - Write the page's variables and the rules of its root on `:scope` (`:root` and `html` are outside the scope: a rule for them applies to nothing).
 - Name `@keyframes`, `@counter-style` and `@font-face` with your template's name (`memo-q`, for a template `memo`): the names are the page's, not held by the scope. Of two files that make one name the higher layer wins: a part's, or a theme's file of a part, over yours, and yours over the theme's `base.css` and `markdown.css`.
 - `page.css` MUST NOT hold a `}` that closes no block, an `@import` (load a stylesheet, such as Google Fonts, with a `<link>` in `page.html`), a block, string, comment or `url()` left open at the end of the file, a string that runs past its line, an escape (`\`) outside a string, a `url()` or a comment, or a `url()` that is not one address or one quoted string alone.
@@ -389,7 +391,7 @@ The page's colours and faces are CSS variables that the theme's `palette.css` se
 | `--accent-fill`, `--good-fill`, `--warn-fill`, `--bad-fill`, `--muted-fill` | A theme's own fill for a tone (`--good-fill`), which `--tone-fill` takes; left out, the tone's `-soft` | not set |
 | `--tone`, `--tone-soft`, `--tone-fill` | The colours of the tone of the element they are read in, from those above; accent's outside a tone (below the table) | built from the palette |
 | `--shadow` | A colour for shadows; a box casts one only when its theme sets `--floe-shadow-color` on it (`floe theme guide`) | `rgb(34 33 31 / 0.12)` |
-| `--floe-shadow-x`, `--floe-shadow-y`, `--floe-shadow-blur`, `--floe-shadow-spread` | The theme's one shadow, in px or rem (none by default) | not set |
+| `--floe-shadow-x`, `--floe-shadow-y`, `--floe-shadow-blur`, `--floe-shadow-spread` | The theme's one shadow, in px or rem | not set: no shadow (a theme of floe's that casts one sets its own) |
 | `--radius`, `--radius-small`, `--radius-pill` | How round corners are: a box's, a small box's within one, and a pill's (below the table) | `20px`, `6px`, `999px` |
 | `--font`, `--display`, `--mono` | The text's typeface, the headings', and the fixed-width one (below the table) | `"Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, system-ui, -apple-system, "Segoe UI", sans-serif`, `var(--font)`, `ui-monospace, "SFMono-Regular", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace, "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP"` |
 | `--code-bg`, `--code-fg`, `--code-prompt` | The background of code, a diff and a terminal, dark in floe's themes; their text; a terminal's prompt | `#1b2120`, `#e2e9e7`, `#b5e05a` |

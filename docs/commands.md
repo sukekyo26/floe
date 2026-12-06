@@ -43,7 +43,7 @@ Flags are in each command's section below.
 | `floe theme default` | Print the default theme chosen in the management page's settings |
 | `floe list` | List pages, newest first |
 | `floe info <slug>` | Print a page's project, task, data file and the rest floe keeps of it |
-| `floe answers <slug>` | Print, as JSON, the questions of a page and what the reader answered each in the management page; with `--wait`, once the reader confirms them |
+| `floe answers <slug>` | Print, as JSON, the questions of a page and what the reader answered each in the management page; with `--wait`, once the reader confirms them; with `--reply`, keep your reply to what the reader asked back |
 | `floe answers guide` | Print how to ask the user questions on a page and read their answers |
 | `floe rm <slug>...` | Delete pages |
 | `floe archive <slug>...` | Take pages off the lists, keeping them; they can be given back |
@@ -67,7 +67,7 @@ Flags are in each command's section below.
 
 ## `floe guide`
 
-Print the guide for agents, [guide.md](agents/guide.md): how to write, check and publish a page, pick the template and the parts, write YAML that floe reads as meant, and read its mistakes; for a document a repository keeps, it points to `floe repository guide`. It is a summary of these docs, for an agent to read before it writes a page. Its Tasks section points to `floe task guide`; its Ask after publishing, which has the agent ask the user, in a dialog of choices, which task to put each new page on and under which of its categories, is printed only when the task mode is on in the management page's settings, which it reads from the store the other commands send to (`FLOE_DIR`) without starting the server. With no store to be had (`HOME`, `USERPROFILE` on Windows, not an absolute path and no `FLOE_DIR`) it prints the guide without that part; a `settings.json` that cannot be read, or a `FLOE_DIR` that cannot be used, is refused as `floe theme default` refuses it. It takes no arguments.
+Print the guide for agents, [guide.md](agents/guide.md): how to write, check and publish a page, pick the template and the parts, write YAML that floe reads as meant, and read its mistakes; for a document a repository keeps, it points to `floe repository guide`. It is a summary of these docs, for an agent to read before it writes a page. Its Tasks section points to `floe task guide`; its Ask after publishing, which has the agent ask the user, in a dialog of choices, which task to put each new page on and under which of its categories, is printed only when Put pages on tasks is on in the management page's settings, which it reads from the store the other commands send to (`FLOE_DIR`) without starting the server. With no store to be had (`HOME`, `USERPROFILE` on Windows, not an absolute path and no `FLOE_DIR`) it prints the guide without that part; a `settings.json` that cannot be read, or a `FLOE_DIR` that cannot be used, is refused as `floe theme default` refuses it. It takes no arguments.
 
 ## `floe skill install <agent>`
 
@@ -304,15 +304,19 @@ Print, as JSON, the questions of the page's last version and their answers, writ
 | `many` | Whether the reader checks any number of options |
 | `recommend` | The option recommended: the item's `recommend` when it is one of the options or the cards' titles, else `""` |
 | `decided` | The question's `decided`, left out when it has none |
-| `answer` | `null` for no answer yet; else `picked` (the options picked, as written, none for OK), `text` (what the reader wrote under Other, `""` for none: the answer in place of the options or of OK, and beside the options checked with `many`), `at` (when, UTC) and `version` (the page's version it was given on) |
+| `answer` | `null` for no answer yet; else `picked` (the options picked, as written), `text` (what the reader wrote under Other, `""` for none: the answer in place of the options or of OK, and beside the options checked with `many`; `"OK"` for a question with no options answered by OK, except in a stale answer, where it stays `""`), `at` (when, UTC) and `version` (the page's version it was given on) |
 | `answer.stale` | `true` when the question, its options or `many` have changed since: the answer was to the question as it was, and the pane asks for it again |
+| `query` | Left out when the reader did not ask back on the question; else what they asked back in the Answers pane in place of answering it (`answer` is then `null`): `text` (their words), `at` (when, UTC) and `reply` (your reply, kept by `--reply`, `""` until you reply). Answering the question, or asking back again, takes it away with its reply |
 
-With `--wait`, it reads the answers again each second until the reader confirms them, then prints them as above; a page with no question but those `decided` is printed at once, and so is one confirmed already on its last version. It waits only while Waiting for answers is Agents wait in the management page's settings.
+With `--wait`, it reads the answers again each second until the reader confirms them, then prints them as above; a page with no question but those `decided` is printed at once, and so is one confirmed already on its last version. It waits only while Waiting for answers is Agents wait in the management page's settings, and ends too once a question has a `query` with no `reply` (exit code 5).
+
+With `--reply <id>`, it keeps the words given after the slug, in quotes as one argument (`floe answers <slug> --reply <id> "<words>"`; words that start with `-` go after `--`, as in `floe answers <slug> --reply <id> -- "- the first point"`), as your reply to the `query` of the question `id`, which the Answers pane shows under it, then prints the answers. A reply replaces the one before; a question with no `query`, or one `decided`, is refused. It takes 2,000 characters at most.
 
 | Flag | What it does | Default |
 |---|---|---|
 | `--wait` | Wait for the reader to confirm the answers | off |
 | `--timeout <duration>` | How long `--wait` waits, as `90s` or `10m`; `0` for no limit. Given without `--wait`, it is a usage error (exit code 2) | `10m` |
+| `--reply <id>` | Keep the words after the slug as your reply to what the reader asked back on the question `id`. Without the words, words without it, or with `--wait`, it is a usage error (exit code 2) | none |
 
 | Exit code | When |
 |---|---|
@@ -321,6 +325,9 @@ With `--wait`, it reads the answers again each second until the reader confirms 
 | 2 | A usage error |
 | 3 | `--timeout` passed before the answers were confirmed: the answers so far are printed, and stderr says so |
 | 4 | Waiting for answers is You tell in the settings, so the user tells you when they answered, when it starts or while it waits: the answers so far are printed, and stderr says to stop and wait for the user |
+| 5 | The reader wrote to you on the page and waits for your reply (a `query` with no `reply`), when it starts or while it waits: the answers so far are printed, and stderr says to reply with `--reply` and wait again |
+
+`--wait` tells them in this order: 0, then 4, then 5, then 3.
 
 ```text
 $ floe answers design-notes
@@ -458,7 +465,7 @@ A page keeps its `task` when published again, renamed or drawn again. `tasks.jso
 
 ## `floe task guide`
 
-Print how to read the task list, put pages on a task and change a task, [tasks.md](agents/tasks.md), whole: what a task holds, the commands, and what floe refuses. It is the doc itself, for an agent to read before it reads or writes tasks; `floe guide` points to it, whatever the task mode. It takes no arguments.
+Print how to read the task list, put pages on a task and change a task, [tasks.md](agents/tasks.md), whole: what a task holds, the commands, and what floe refuses. It is the doc itself, for an agent to read before it reads or writes tasks; `floe guide` points to it, whether Put pages on tasks is on or off. It takes no arguments.
 
 ## `floe serve`
 

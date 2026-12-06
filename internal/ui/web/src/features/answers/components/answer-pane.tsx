@@ -16,10 +16,9 @@ import {
   unconfirmAsk,
   type Answers,
 } from '@/features/answers/stores/answers';
-import { useMedia } from '@/hooks/use-media';
+import { usePaneShown } from '@/features/answers/hooks/use-pane-shown';
 import { useStore } from '@/hooks/use-store';
 import { useWindowWidth } from '@/hooks/use-window-width';
-import { ONE_COLUMN } from '@/lib/platform';
 import { t } from '@/lib/t';
 
 // roomUnder pads the foot of the card's scrolled box by what the card lacks under it to come to the box's top, which a
@@ -57,10 +56,8 @@ interface AnswerPaneProps {
 // only for a page that asks something
 export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, onPane }: AnswerPaneProps) {
   const { slug, page, newer, said, error } = useStore(answers.state);
-  const side = useStore(answers.pane.side());
-  const narrow = useMedia(ONE_COLUMN);
+  const { side, up, narrow, shown, show } = usePaneShown(answers);
   const innerWidth = useWindowWidth();
-  const up = useStore(answers.up);
   const questions = open(page);
   const unconfirmFirst = (write: () => Promise<boolean>) => askFirst(answers, unconfirmAsk, write);
   const there = answer && questions.length > 0;
@@ -95,26 +92,22 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
     if (!questions.some((q) => q.id === asked.id)) return;
     done.current = asked.n;
     toFocus.current = `answer-${asked.id}`;
-    if (narrow) answers.up.set(true);
-    else if (!side.open) answers.fold(false);
-  }, [asked, answer, questions, narrow, side.open, answers]);
+    if (!shown) show(true);
+  }, [asked, answer, questions, shown, show]);
   const arriving = useRef(arrived);
   useEffect(() => {
     if (!arriving.current || !there) return;
     arriving.current = false;
-    if (narrow) answers.up.set(true);
-    else if (!side.open) answers.fold(false);
-  }, [there, narrow, side.open, answers]);
+    if (!shown) show(true);
+  }, [there, shown, show]);
   // The bar's button opens the pane at its title, or closes it, the focus staying on the button
   const presses = useRef(pressed);
   useEffect(() => {
     if (pressed === presses.current) return;
     presses.current = pressed;
-    const shown = narrow ? up : side.open;
     if (!shown) toFocus.current = 'answers-title';
-    if (narrow) answers.up.set(!shown);
-    else answers.fold(shown);
-  }, [pressed, narrow, up, side.open, answers]);
+    show(!shown);
+  }, [pressed, shown, show]);
   // A write refused as of an older version holds the cards: the focus goes to the button that reads the newer one
   const held = newer !== null;
   const wasHeld = useRef(held);
@@ -145,8 +138,7 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
   });
   const close = () => {
     toFocus.current = 'answers-show';
-    if (narrow) answers.up.set(false);
-    else answers.fold(true);
+    show(false);
   };
   if (!beside && !over) return null;
   return (
@@ -221,6 +213,8 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
               held={newer !== null}
               onPick={(picked, text) => unconfirmFirst(() => answers.pick(q.id, picked, text))}
               onClear={() => unconfirmFirst(() => answers.clear(q.id))}
+              onQuery={(text) => unconfirmFirst(() => answers.query(q.id, text))}
+              onUnquery={() => unconfirmFirst(() => answers.unquery(q.id))}
               onShow={() => {
                 // Over the page, the pane closes for the question to be seen
                 if (over) close();

@@ -1,4 +1,4 @@
-import { client as pageClient, type Client } from '@/lib/api-client';
+import { client as pageClient, jsonRequest, type Client } from '@/lib/api-client';
 import { sendPage } from '@/lib/pages';
 import { notice as pageNotice, type Notice } from '@/stores/notice';
 
@@ -37,8 +37,7 @@ export function createPageWrites({ client = pageClient, notice = pageNotice }: D
   }
   return {
     writePage,
-    patchPage: (slug, body) =>
-      writePage(slug, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+    patchPage: (slug, body) => writePage(slug, jsonRequest('PATCH', body)),
     deletePage: (slug) => writePage(slug, { method: 'DELETE' }, { gone: true }),
   };
 }

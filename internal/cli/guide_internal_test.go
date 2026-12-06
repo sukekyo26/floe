@@ -210,7 +210,7 @@ func TestGuide(t *testing.T) {
 }
 
 // placeholders are the words a command of the guide is run with for each <…> in it.
-var placeholders = map[string]string{"<template>": "report", "<part>": "note", "<kind>": "flow", "<command>": "check", "<word>": "alb", "<slug>": "db-choice", "<ID>": "#130", "<project>": "app", "<name>": "default", "<file>": "palette.css", "<look>": "rows", "<set>": "aws", "<zip>": "icons.zip", "<documents>": "docs/specs"}
+var placeholders = map[string]string{"<template>": "report", "<part>": "note", "<kind>": "flow", "<command>": "check", "<word>": "alb", "<slug>": "db-choice", "<id>": "layout", "<ID>": "#130", "<project>": "app", "<name>": "default", "<file>": "palette.css", "<look>": "rows", "<set>": "aws", "<zip>": "icons.zip", "<documents>": "docs/specs"}
 
 // readOnly are the commands a test runs as the guide writes them: they read, write nothing and ask no server.
 var readOnly = [][]string{{"guide"}, {"task", "guide"}, {"answers", "guide"}, {"template"}, {"part", "guide"}, {"part", "list"}, {"part", "show"}, {"part", "check"}, {"diagram", "example"}, {"diagram", "guide"}, {"theme", "default"}, {"theme", "show"}, {"theme", "list"}, {"theme", "check"}, {"repository", "guide"}, {"repository", "template", "guide"}, {"repository", "part", "guide"}, {"repository", "theme", "guide"}}
@@ -343,7 +343,7 @@ func TestGuideQuotes(t *testing.T) {
 		"`page in project app, off task #9`":             english.Msg("cli_page_off_task", store.Project("app"), "#9") == "page in project app, off task #9",
 		"`page in no project`":                           english.Msg("cli_page_project", store.Project(store.ProjectKey(""))) == "page in no project",
 		"`no task #20 in project app`":                   strings.HasPrefix(english.Msg("cli_task_no_row", "#20", store.Project("app")), "no task #20 in project app:"),
-		"`categories \"Designs\" \"Samples\" \"Ideas\"`": strings.HasSuffix(taskLine("#12", "app", store.Task{State: "todo", Categories: []string{"Designs", "Samples", "Ideas"}}), `, categories "Designs" "Samples" "Ideas"`),
+		"`categories \"Designs\" \"Samples\" \"Ideas\"`": strings.HasSuffix(taskLine("app", "#12", store.Task{State: "todo", Categories: []string{"Designs", "Samples", "Ideas"}}), `, categories "Designs" "Samples" "Ideas"`),
 		"`page <slug>: no task`":                         english.Msg("cli_task_page", "<slug>", english.Msg("cli_task_page_off")) == "page <slug>: no task",
 		"`page old-notes: no task, in project floe`":     english.Msg("cli_task_page", "old-notes", english.Msg("cli_task_page_off_in", store.Project("floe"))) == "page old-notes: no task, in project floe",
 		"`moved from task …`":                            english.Msg("cli_task_page_moved", "…") == "moved from task …",

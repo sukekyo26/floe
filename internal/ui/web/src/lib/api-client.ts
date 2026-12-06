@@ -1,4 +1,5 @@
 import { createStore, type Store } from '@/lib/store';
+import { t } from '@/lib/t';
 
 // The statuses whose answer holds no body: a Response of them is made with none
 const NO_BODY = new Set([101, 204, 205, 304]);
@@ -59,5 +60,22 @@ export function createClient(): Client {
   };
 }
 
+// jsonRequest is a request of method that sends body as JSON
+export const jsonRequest = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
 // client is the page's one
 export const client = createClient();
+
+// refusal says a refused answer: the server's words with the status
+export const refusal = async (res: Response): Promise<string> => t('ui_http_error', await res.text(), res.status);
+
+// getJSON reads url's JSON, throwing the refusal of an answer that is not ok
+export async function getJSON<T>(client: Client, url: string, init?: RequestInit): Promise<T> {
+  const res = await client.api(url, init);
+  if (!res.ok) throw new Error(await refusal(res));
+  return (await res.json()) as T;
+}

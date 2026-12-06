@@ -1,8 +1,9 @@
-import type { Client } from '@/lib/api-client';
+import { getJSON, jsonRequest, refusal, type Client } from '@/lib/api-client';
 import { t } from '@/lib/t';
 import type { Drawing, KitEntry } from '@/types/kit';
 import type { MessageKey } from '@/types/messages.gen';
 import { PAGES_API } from '@/utils/page-urls';
+import { messageOf } from '@/utils/errors';
 
 export type Theme = KitEntry;
 
@@ -18,24 +19,15 @@ export interface ThemesRead {
   drawing?: Drawing;
 }
 
-const json = (body: unknown): RequestInit => ({
-  method: 'PUT',
-  headers: { 'content-type': 'application/json' },
-  body: JSON.stringify(body),
-});
 // pageThemeWords are the words of a page's theme refused: changed meanwhile (409), or not drawn in it, its look kept
 // (400: the theme, one's own things or the data); null for any other answer, said as the server words it
 export const pageThemeWords = (status: number): MessageKey | null =>
   status === 409 ? 'ui_theme_page_changed' : status === 400 ? 'ui_theme_page_undrawn' : null;
 
-const reason = async (res: Response) => (res.ok ? '' : t('ui_http_error', await res.text(), res.status));
+const reason = async (res: Response) => (res.ok ? '' : refusal(res));
 
 // readThemes reads the themes, throwing what keeps them from being read
-export async function readThemes(client: Client): Promise<ThemesRead> {
-  const res = await client.api('/api/themes');
-  if (!res.ok) throw new Error(t('ui_http_error', await res.text(), res.status));
-  return (await res.json()) as ThemesRead;
-}
+export const readThemes = (client: Client): Promise<ThemesRead> => getJSON<ThemesRead>(client, '/api/themes');
 
 // A change of one setting, the others as they are
 export type SettingChange = { theme: string } | { taskMode: boolean } | { waitAnswers: boolean };
@@ -43,9 +35,9 @@ export type SettingChange = { theme: string } | { taskMode: boolean } | { waitAn
 // putSettings writes one setting alone: '' or the reason
 export async function putSettings(client: Client, body: SettingChange): Promise<string> {
   try {
-    return await reason(await client.api('/api/settings', json(body)));
+    return await reason(await client.api('/api/settings', jsonRequest('PUT', body)));
   } catch (err) {
-    return err instanceof Error ? err.message : String(err);
+    return messageOf(err);
   }
 }
 
@@ -53,10 +45,10 @@ export async function putSettings(client: Client, body: SettingChange): Promise<
 // in it (400) said as such, as the server's words are of the command line
 export async function putPageTheme(client: Client, slug: string, theme: string): Promise<string> {
   try {
-    const res = await client.api(`${PAGES_API}/${encodeURIComponent(slug)}/theme`, json({ theme }));
+    const res = await client.api(`${PAGES_API}/${encodeURIComponent(slug)}/theme`, jsonRequest('PUT', { theme }));
     const words = pageThemeWords(res.status);
     return words ? t(words) : await reason(res);
   } catch (err) {
-    return err instanceof Error ? err.message : String(err);
+    return messageOf(err);
   }
 }

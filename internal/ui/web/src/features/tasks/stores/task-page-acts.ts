@@ -9,6 +9,7 @@ import { taskWrites, type TaskWrites } from '@/stores/tasks';
 import { toasts as pageToasts, type Toasts } from '@/stores/toasts';
 import { undoToast as pageUndo, type UndoToast } from '@/stores/undo-toast';
 import type { TaskOf } from '@/types/task';
+import { messageOf } from '@/utils/errors';
 
 // A change to a parent taken back: the parent before written again over the one written now, of the rev that write
 // answered. up: the task written is the page's own (its parent's row is where the focus goes back to)
@@ -95,7 +96,7 @@ export function createTaskPageActs({
             parent: back.parent,
             parentNew: false,
           });
-          return { ok: res.ok, text: res.text };
+          return { ok: res.ok, text: res.refusal };
         },
         done: () => {
           places.kin(back.up ? back.parent : back.name, true);
@@ -114,7 +115,7 @@ export function createTaskPageActs({
       answered(res.ok ? res.rev : null);
       // Before the words: a read does not take the refusal away
       if (res.status !== 409) await pages.load();
-      notice.say(res.ok ? '' : t('ui_state_failed', res.text));
+      notice.say(res.ok ? '' : t('ui_state_failed', res.refusal));
     },
     archive: async (detail, task, archived) => {
       if (detail > 1) return;
@@ -129,7 +130,7 @@ export function createTaskPageActs({
       if (!res) return;
       if (!res.ok) {
         if (res.status !== 409) await pages.load();
-        notice.say(t('ui_save_failed', res.text));
+        notice.say(t('ui_save_failed', res.refusal));
         return;
       }
       toasts.toast(t(archived ? 'ui_task_arc_done' : 'ui_task_unarc_done', task.name));
@@ -145,7 +146,7 @@ export function createTaskPageActs({
       );
       if (!res) return;
       if (!res.ok) {
-        notice.say(t('ui_save_failed', res.text));
+        notice.say(t('ui_save_failed', res.refusal));
         return;
       }
       const up = child.name === page;
@@ -163,7 +164,7 @@ export function createTaskPageActs({
         if (!res.ok && res.status !== 404) return await res.text();
         return '';
       } catch (err) {
-        return err instanceof Error ? err.message : String(err);
+        return messageOf(err);
       }
     },
     parentBack,

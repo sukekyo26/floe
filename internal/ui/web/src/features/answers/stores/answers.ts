@@ -1,4 +1,4 @@
-import { client as pageClient, type Client } from '@/lib/api-client';
+import { client as pageClient, getJSON, jsonRequest, type Client } from '@/lib/api-client';
 import { local, session, type Kept } from '@/lib/storage';
 import { createStore, type Store } from '@/lib/store';
 import { t } from '@/lib/t';
@@ -7,6 +7,7 @@ import { createKeptSide, type KeptSide } from '@/stores/kept-side';
 import type { MessageKey } from '@/types/messages.gen';
 import { POLL_MS } from '@/stores/pages';
 import { PAGES_API } from '@/utils/page-urls';
+import { messageOf } from '@/utils/errors';
 
 // An answer as the server keeps it: the options picked in words, none for OK, and the words written, '' for none
 export interface Answer {
@@ -15,6 +16,13 @@ export interface Answer {
   at: string;
   version: number;
   stale: boolean;
+}
+
+// What the reader asked back on a question in place of answering it (ask.Query): the agent's reply '' till it replies
+export interface Query {
+  text: string;
+  at: string;
+  reply: string;
 }
 
 // A question of the page's latest version (GET /api/pages/{slug}/answers, ask.Asked): options and recommended as
@@ -29,6 +37,8 @@ export interface Question {
   decided?: string;
   shown: { question: string; options: string[] };
   answer: Answer | null;
+  // query is what the reader asked back on it, which it has in place of an answer; absent for none
+  query?: Query | undefined;
 }
 
 // The questions of a version, whether the reader confirmed their answers on it, and whether agents wait for answers,
@@ -70,6 +80,10 @@ export interface Answers {
   // A write to an answer takes the confirming away, as the server does
   pick: (id: string, picked: number[], text: string) => Promise<boolean>;
   clear: (id: string) => Promise<boolean>;
+  // query asks back on id with the words written, in place of its answer; unquery takes it away. Both are written as
+  // pick and clear are
+  query: (id: string, text: string) => Promise<boolean>;
+  unquery: (id: string) => Promise<boolean>;
   // confirm tells the agent the answers are given, on the version read, as pick and clear are
   confirm: () => Promise<boolean>;
   // watch reads the answers again every pollMs, and as the tab shows again, while they are confirmed and not read by
@@ -107,6 +121,9 @@ export const takeOpen = (slug: string, storage: Kept = session): boolean => {
 // open is the questions to answer: those not decided
 export const open = (page: AnswerPage | null): Question[] => page?.questions.filter((q) => !q.decided) ?? [];
 
+// awaiting tells whether a question to answer was asked back on and waits for the agent's reply
+export const awaiting = (questions: readonly Question[]): boolean => questions.some((q) => q.query?.reply === '');
+
 // answered is the questions to answer that have an answer to the question as it is (none stale)
 export const answered = (questions: readonly Question[]): number =>
   questions.filter((q) => q.answer && !q.answer.stale).length;
@@ -132,11 +149,7 @@ export function createAnswers({
   let looks = 0;
   const base = (slug: string) => `${PAGES_API}/${encodeURIComponent(slug)}/answers`;
 
-  const read = async (slug: string): Promise<AnswerPage> => {
-    const res = await client.api(base(slug));
-    if (!res.ok) throw new Error(await res.text());
-    return (await res.json()) as AnswerPage;
-  };
+  const read = (slug: string): Promise<AnswerPage> => getJSON<AnswerPage>(client, base(slug));
 
   const load = async (slug: string) => {
     const asked = ++turn;
@@ -208,9 +221,21 @@ export function createAnswers({
     try {
       const now = await read(slug);
       const at = state.get();
-      if (asked === turn && mine === looks && at.page && now.version === at.page.version)
+      if (asked === turn && mine === looks && at.page && now.version === at.page.version) {
+        // A reply to a query as it is shown comes in, said once; anything else of the cards is the user's to write
+        // LIMIT: a query written anew or taken away in another tab stays awaiting here, read again every pollMs, till
+        // the pane reads the page anew. Take the server's query whole if that comes to mislead someone
+        const replied: number[] = [];
+        const questions = at.page.questions.map((q) => {
+          const there = now.questions.find((n) => n.id === q.id)?.query;
+          if (!q.query || there?.text !== q.query.text || there.at !== q.query.at) return q;
+          if (q.query.reply === '' && there.reply !== '') replied.push(q.number);
+          return { ...q, query: there };
+        });
         state.set({
           ...at,
+          said:
+            replied.length > 0 ? t('ui_answer_reply_said', replied.map((n) => `Q${String(n)}`).join(', ')) : at.said,
           page: {
             ...at.page,
             answered: now.answered === true,
@@ -219,8 +244,10 @@ export function createAnswers({
             confirmedAt: now.confirmedAt,
             read: now.read ?? '',
             readAt: now.readAt,
+            questions,
           },
         });
+      }
     } catch {
       // Said by the next read
     }
@@ -230,10 +257,12 @@ export function createAnswers({
     if (written) void look();
     return written;
   };
-  // answerOf is the write of the answer to id: the confirming taken away, said in its place when there was one, and
-  // whether every question is answered unknown till look reads it again, so that no button shows on a count gone
+  // answerOf is the write of the answer to id, or of what is asked back on it, which takes the other away: the
+  // confirming taken away, said in its place when there was one, and whether every question is answered unknown till
+  // look reads it again, so that no button shows on a count gone
   const answerOf =
-    (id: string, answer: (body: string) => Answer | null, saved: string) => (page: AnswerPage, body: string) => ({
+    (id: string, card: (body: string) => Pick<Question, 'answer' | 'query'>, saved: string) =>
+    (page: AnswerPage, body: string) => ({
       page: {
         ...page,
         answered: false,
@@ -241,7 +270,7 @@ export function createAnswers({
         // While the user tells the agent, the read stays as it was till look reads it again, so that no state between
         // is said aloud
         read: page.waitAnswers === true ? ('' as const) : (page.read ?? ''),
-        questions: page.questions.map((q) => (q.id === id ? { ...q, answer: answer(body) } : q)),
+        questions: page.questions.map((q) => (q.id === id ? { ...q, ...card(body) } : q)),
       },
       done: page.confirmed ? t('ui_answer_unconfirmed_said') : saved,
     });
@@ -257,13 +286,9 @@ export function createAnswers({
       return settled(
         await write(
           `answers/${encodeURIComponent(id)}`,
-          {
-            method: 'PUT',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ picked, text, version }),
-          },
+          jsonRequest('PUT', { picked, text, version }),
           'ui_answer_failed',
-          answerOf(id, (body) => JSON.parse(body) as Answer, t('ui_answer_saved')),
+          answerOf(id, (body) => ({ answer: JSON.parse(body) as Answer, query: undefined }), t('ui_answer_saved')),
         ),
       );
     },
@@ -274,7 +299,29 @@ export function createAnswers({
           `answers/${encodeURIComponent(id)}?version=${String(version)}`,
           { method: 'DELETE' },
           'ui_answer_failed',
-          answerOf(id, () => null, t('ui_answer_cleared')),
+          answerOf(id, () => ({ answer: null, query: undefined }), t('ui_answer_cleared')),
+        ),
+      );
+    },
+    query: async (id, text) => {
+      const version = state.get().page?.version ?? 0;
+      return settled(
+        await write(
+          `queries/${encodeURIComponent(id)}`,
+          jsonRequest('PUT', { text, version }),
+          'ui_answer_query_failed',
+          answerOf(id, (body) => ({ answer: null, query: JSON.parse(body) as Query }), t('ui_answer_saved')),
+        ),
+      );
+    },
+    unquery: async (id) => {
+      const version = state.get().page?.version ?? 0;
+      return settled(
+        await write(
+          `queries/${encodeURIComponent(id)}?version=${String(version)}`,
+          { method: 'DELETE' },
+          'ui_answer_query_failed',
+          answerOf(id, () => ({ answer: null, query: undefined }), t('ui_answer_cleared')),
         ),
       );
     },
@@ -282,7 +329,7 @@ export function createAnswers({
       const version = state.get().page?.version ?? 0;
       return write(
         'confirmed',
-        { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ version }) },
+        jsonRequest('PUT', { version }),
         'ui_answer_confirm_failed',
         // The time is this one's till the next read gives the server's
         (page) => ({
@@ -293,7 +340,7 @@ export function createAnswers({
     },
     watch: () => {
       // poll reads the answers again while the agent is to read them: some answered, not read as they are, and, while
-      // it waits for them, confirmed
+      // it waits for them, confirmed; and while a question asked back waits for its reply
       // LIMIT: a pane left open while the user tells the agent nothing reads on every pollMs till it is closed
       // A tab shown again reads once whatever it waits for: the setting may have changed in another tab meanwhile
       const poll = (always: boolean) => {
@@ -301,6 +348,7 @@ export function createAnswers({
         const toRead =
           page !== null &&
           (always ||
+            awaiting(open(page)) ||
             (page.read !== 'read' &&
               (page.waitAnswers === true ? page.confirmed : page.questions.some((q) => q.answer !== null))));
         if (!shown().hidden && toRead && newer === null) void look();
@@ -329,8 +377,6 @@ export function createAnswers({
     },
   };
 }
-
-const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 // askFirst writes an answer of answers, asked by ask first while the answers are confirmed and the agent read them: no,
 // and nothing is written

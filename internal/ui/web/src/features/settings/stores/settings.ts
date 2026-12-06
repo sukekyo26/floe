@@ -2,6 +2,7 @@ import { readThemes as readThemesOf, type ThemesRead } from '@/features/settings
 import { client } from '@/lib/api-client';
 import { createStore, type Store } from '@/lib/store';
 import { t } from '@/lib/t';
+import { messageOf } from '@/utils/errors';
 
 // The settings as opened: which opening this is, what was read, and why they could not be read
 export interface SettingsState {
@@ -35,7 +36,7 @@ export function createSettings({ readThemes = () => readThemesOf(client) }: Deps
         read = await readThemes();
       } catch (err) {
         if (state.get().opened !== opened) return;
-        const why = err instanceof Error ? err.message : String(err);
+        const why = messageOf(err);
         state.set({ ...state.get(), failed: t('ui_theme_load_failed', why) });
         return;
       }

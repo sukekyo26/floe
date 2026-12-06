@@ -1,5 +1,6 @@
 import { getBoot, type Boot } from '@/config/boot';
 import { t } from '@/lib/t';
+import { go as leave } from '@/lib/url';
 import { notice as pageNotice, type Notice } from '@/stores/notice';
 import { order as pageOrder, type Order } from '@/stores/order';
 import { pageWrites as pageWriteStore, type PageWrites } from '@/stores/page-writes';
@@ -13,6 +14,7 @@ import { openPage as pageOpen, type OpenPage } from '@/stores/open-page';
 import { pageNote as pagePageNote, type PageNote } from '@/stores/page-note';
 import type { Page } from '@/types/page';
 import { removal } from '@/utils/list-view';
+import { messageOf } from '@/utils/errors';
 
 // Where the focus goes after an archive, taken before the list is read: Escape on its way back
 export interface ArchiveFocus {
@@ -92,9 +94,7 @@ export function createPageActions({
   openPage = pageOpen,
   note = pagePageNote,
   boot = getBoot,
-  go = (href) => {
-    window.location.assign(href);
-  },
+  go = leave,
   press = pressOnce,
   write = (text) => navigator.clipboard.writeText(text),
 }: Deps = {}): PageActions {
@@ -173,7 +173,7 @@ export function createPageActions({
         // Asked of the page's task as the way off asks: what the way off holds to the read is asked no more
         undo: async () => {
           const res = await press(taskKey(a), `${name}\n${category}`, () => tasks.putPageOn(a, name, seen, category));
-          return res && { ok: res.ok, text: res.status === 409 ? res.stale : res.text };
+          return res && { ok: res.ok, text: res.refusal };
         },
         done: where.done,
         away: where.away,
@@ -240,7 +240,7 @@ export function createPageActions({
       try {
         await write(path);
       } catch (err) {
-        notice.say(t('ui_copy_failed', err instanceof Error ? err.message : String(err)));
+        notice.say(t('ui_copy_failed', messageOf(err)));
         return false;
       }
       toasts.toast(t('ui_path_copied'));

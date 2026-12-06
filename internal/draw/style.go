@@ -117,7 +117,7 @@ func pageStyle(k *kit.Kit, theme string, n named, own []byte) ([]string, error) 
 		}
 	}
 	for _, name := range names {
-		styled(name, cssOf(k, name))
+		styled(name, k.PartCSS(name))
 	}
 	for _, name := range names {
 		styled(name, themed.CSS(name))
@@ -179,6 +179,9 @@ func toneRule(selector, tone string) string {
 
 // pageScoped is css reaching the page short of what the parts and texts hold (a text draws Markdown in a box of no
 // part, data-floe-text, which has no ground or tone of its own), or nil when css is empty.
+// LIMIT: it reaches a part's box, so a rule for a class the box has (options' numbered, terminal's shell) styles the
+// part's box too, and nothing refuses it; the docs tell to name classes apart. Mark boxes by data-floe-* alone if one
+// comes to collide.
 func pageScoped(css []byte) []byte {
 	if len(css) == 0 {
 		return nil
@@ -217,7 +220,7 @@ func inOrder(k *kit.Kit, names []string) []string {
 	var visit func(name string)
 	visit = func(name string) {
 		done[name] = true
-		for _, look := range looksOf(k, name) {
+		for _, look := range k.Looks(name) {
 			if !done[look] {
 				visit(look)
 			}
@@ -273,28 +276,6 @@ func at(depth int, root string) string {
 		within = ":where(" + strings.Repeat(nester+" ", depth) + "*)"
 	}
 	return root + within + ":where(:not(" + strings.Repeat(nester+" ", depth+1) + "*))"
-}
-
-// looksOf returns the looks the part or look name takes, in order.
-func looksOf(k *kit.Kit, name string) []string {
-	if p, ok := k.Part(name); ok {
-		return p.Looks()
-	}
-	if l, ok := k.Look(name); ok {
-		return l.Looks()
-	}
-	return nil
-}
-
-// cssOf returns the part.css of the part or look name.
-func cssOf(k *kit.Kit, name string) []byte {
-	if p, ok := k.Part(name); ok {
-		return p.CSS()
-	}
-	if l, ok := k.Look(name); ok {
-		return l.CSS()
-	}
-	return nil
 }
 
 // marks is the layout of the rows with a mark at their left, in the layer floe.marks: of the parts and looks the

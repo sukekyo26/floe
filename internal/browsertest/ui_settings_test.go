@@ -162,7 +162,7 @@ func TestUISettings(t *testing.T) { //nolint:paralleltest // the browser tests s
 	// A page stored now is drawn in ink.
 	s.floe(t, "publish", s.page(t, "new.yaml", "New", ""))
 	out = append(out, b.eval("fetch('/a/new/?raw').then((r) => r.text()).then((t) => t.includes('--accent: #2b3a67'))"))
-	// settings.json broken: said, and mended by choosing.
+	// settings.json broken: said, and mended by choosing. Broken, which the API refuses to write.
 	if err := os.WriteFile(filepath.Join(s.Env["FLOE_DIR"], "settings.json"), []byte(`{"theme": 1}`), 0o600); err != nil {
 		t.Fatal(err)
 	}

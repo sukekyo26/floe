@@ -1,0 +1,17 @@
+template: drawn
+lang: en
+title: Drawn
+text: Hello
+box:
+  text: Hi *there*
+number:
+  n: 3
+missing:
+  u: written
+num-text:
+  n: abc
+bytes-text:
+  n: abc
+num-null: {}
+num-digits:
+  n: 3

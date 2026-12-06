@@ -1,13 +1,15 @@
-import { getBoot, screenOf, type Boot } from '@/config/boot';
+import { getBoot, type Boot } from '@/config/boot';
 import { client as pageClient, type Client } from '@/lib/api-client';
 import { readPages } from '@/lib/pages';
 import { createStore, type Store } from '@/lib/store';
 import { t } from '@/lib/t';
 import { readTasks, type TasksRead } from '@/lib/tasks';
+import { here } from '@/lib/url';
 import { notice as pageNotice, type Notice } from '@/stores/notice';
 import { folders as pageFolders, type Folders } from '@/stores/open-folders';
 import type { Page } from '@/types/page';
 import type { TaskWritten } from '@/types/task';
+import { frameQueryOf, screenOf } from '@/utils/page-urls';
 
 // The list as last taken: the entries, the tasks (their error only the task screens say), why the last read failed, and
 // why the screen failed to draw what it took. read tells a list taken once at least: till then, entries is no list
@@ -79,7 +81,7 @@ export function createPages({
   notice = pageNotice,
   folders = pageFolders,
   boot = getBoot,
-  search = () => window.location.search,
+  search = () => here().search,
   shown = () => document,
   count = countOnPage,
   readMs = 10000,
@@ -113,7 +115,7 @@ export function createPages({
   // LIMIT: a write that never answers holds every load, and every read mark after it
   async function readAndTake(polled: boolean): Promise<void> {
     const { screen } = boot();
-    const query = new URLSearchParams(search());
+    const { file } = frameQueryOf(search());
     const shown = screenOf(boot(), search());
     let list: { text: string; entries: Page[] };
     let tasks: TasksRead | null;
@@ -136,7 +138,6 @@ export function createPages({
           return;
         }
         // What is open of the folders, or the frame's tree, taken only with this list
-        const file = query.get('file') ?? '';
         if (screen === 'frame' && file) keep = await folders.readSide(boot().framed, file, signal);
         else if (shown === 'list' || shown === 'taskPage') keep = await folders.readOpen(list.entries, signal);
         if (client.writesSent() === sent) break;

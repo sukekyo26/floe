@@ -28,6 +28,7 @@ import {
 import { useHold } from '@/hooks/use-hold';
 import { useStore } from '@/hooks/use-store';
 import { t } from '@/lib/t';
+import { goInstead } from '@/lib/url';
 import { pages as pagePages, type Pages } from '@/stores/pages';
 import { taskWrites, type TaskWrites } from '@/stores/tasks';
 import { toasts as pageToasts, type Toasts } from '@/stores/toasts';
@@ -178,17 +179,17 @@ export function TaskEditDialog({
         setURLs(mergeURLs(urls, read.base.urls, base.urls));
         setCategories(mergeLists(categories, read.base.categories, base.categories));
         setRead({ base, rev: pages.readRev(x.project, x.name), paged: pagedOf(x), gone: false });
-        setError(t('ui_save_failed', res.stale));
+        setError(t('ui_save_failed', res.refusal));
         return;
       }
       if (!res.ok) {
-        setError(t('ui_save_failed', res.text));
+        setError(t('ui_save_failed', res.refusal));
         return;
       }
       // A new ID is another task's page: the one open names the old, which is no longer there
       const moved = movedTo(res.written, task.name);
       if (moved !== null) {
-        window.location.replace(taskHref({ project: task.project, name: moved }));
+        goInstead(taskHref({ project: task.project, name: moved }));
         return;
       }
       toasts.toast(t('ui_saved'));

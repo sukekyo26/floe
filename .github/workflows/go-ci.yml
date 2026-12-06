@@ -28,7 +28,7 @@ permissions:
 env:
   # The Chrome for Testing the browser tests run, in the browser jobs.
   # LIMIT: Chrome is pinned, raised by hand. Raise it when floe's CSS or scripts need a newer Chrome, when the pinned one can no longer be fetched, or when users' Chrome (the Stable of Chrome for Testing) is two major versions ahead.
-  CHROME_VERSION: 156.0.8078.47
+  CHROME_VERSION: 158.0.8127.107
 
 jobs:
   # Says whether a pull request changes only files that the jobs below need not run for, for them to skip their work and
@@ -277,7 +277,7 @@ jobs:
         with:
           package_json_file: internal/ui/web/package.json
       - if: ${{ needs.changes.outputs.skip_web != 'true' }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: internal/ui/web/package.json
           cache: pnpm
@@ -369,6 +369,9 @@ jobs:
               exit 1
             fi
           done <<< "$files"
+      # release.yml tops the release with this; the version bump changes VERSION and cuts its section together.
+      - name: Check the release notes
+        run: just release-notes "$(tr -d '[:space:]' < VERSION)" > /dev/null
       # build-all passes -buildvcs=false, so a release says VERSION alone, with no commit after a "+".
       - name: Run the host binary
         run: |

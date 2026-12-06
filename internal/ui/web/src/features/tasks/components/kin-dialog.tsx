@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { Button } from '@/components/button';
 import { Dialog, DialogActions, DialogClose, DialogHead } from '@/components/dialog';
@@ -13,14 +13,16 @@ import { kinActs as acts0, type KinActs, type KinBack } from '@/features/tasks/s
 import { askedProjects, KIN_FORMS, type KinFormName, type KinTask } from '@/features/tasks/utils/kin-forms';
 import { taskNames, taskOffer } from '@/features/tasks/utils/task-names';
 import { useSeenTask } from '@/features/tasks/hooks/use-seen-task';
+import { useTaskFields } from '@/features/tasks/hooks/use-task-fields';
 import { useHold } from '@/hooks/use-hold';
 import { useStore } from '@/hooks/use-store';
-import { goTo } from '@/lib/platform';
+import { go } from '@/lib/url';
 import { projectWord, t } from '@/lib/t';
 import { pages as pagePages, type Pages } from '@/stores/pages';
 import { nameOffers } from '@/utils/name-offers';
 import { taskHref } from '@/utils/page-urls';
 import { knownTasks } from '@/utils/tasks-of';
+import { messageOf } from '@/utils/errors';
 
 // What opens the modal: its form, the task it is for and whether it asks the project (no task nor pin anywhere)
 export interface KinOpen {
@@ -50,7 +52,7 @@ export function KinDialog({
   pages = pagePages,
   acts = acts0,
   fresh = fresh0,
-  assign = goTo,
+  assign = go,
 }: KinDialogProps) {
   const hold = useHold();
   const { entries, tasks: taken } = useStore(pages.state);
@@ -59,8 +61,6 @@ export function KinDialog({
   const [title, setTitle] = useState('');
   const [asked, setAsked] = useState('');
   const [error, setError] = useState('');
-  const nameField = useRef<HTMLInputElement>(null);
-  const titleField = useRef<HTMLInputElement>(null);
   // Where the focus goes as it closes saved, set with the close
   const saved = useRef<KinBack | null>(null);
   // A task's fields as they open: none of what was typed before, nor a field's blank mark
@@ -88,16 +88,7 @@ export function KinDialog({
   // The title is asked of a new task alone: hidden, it is not required, nor marked blank. Unreadable, a task's being
   // there is not known, and nothing is asked: the save stops at what cannot be read
   const titleShown = there === null;
-  // A field's blank mark goes as the modal opens, and the title's as it hides: a field hidden still marked would stop
-  // every save, the browser's check failing on what cannot be seen
-  useLayoutEffect(() => {
-    if (open === null) return;
-    nameField.current?.setCustomValidity('');
-    titleField.current?.setCustomValidity('');
-  }, [open]);
-  useLayoutEffect(() => {
-    if (!titleShown) titleField.current?.setCustomValidity('');
-  }, [titleShown]);
+  const { nameField, titleField, ready, clearMark } = useTaskFields(open, titleShown, taken.error, setError);
   const suggest = useNameSuggest({
     id: 'kin-task',
     input: nameField,
@@ -120,22 +111,6 @@ export function KinDialog({
     onFocus: false,
   });
 
-  // Whether the form may be sent: tasks.json read, as there is no saying whether the task is there without it, and no
-  // field required that has spaces alone, which required lets through. The words typed stay, marked until typed again
-  const ready = (): boolean => {
-    if (failed) {
-      setError(t('ui_tasks_failed', taken.error));
-      return false;
-    }
-    const blank = [nameField.current, titleShown ? titleField.current : null].find(
-      (input) => input !== null && !input.value.trim(),
-    );
-    if (!blank) return true;
-    blank.setCustomValidity(t('ui_field_blank'));
-    blank.reportValidity();
-    return false;
-  };
-
   const save = async () => {
     if (!open || !form || !ready()) return;
     const act = there?.act ?? 'write';
@@ -155,15 +130,15 @@ export function KinDialog({
         if (res.status === 409) {
           ofTask.renew();
           ofName.renew();
-          throw new Error(res.stale);
+          throw new Error(res.refusal);
         }
-        if (!res.ok) throw new Error(res.text);
+        if (!res.ok) throw new Error(res.refusal);
         acts.done(open.form, task, typed, x, res.rev);
         await pages.load();
       });
       if (!ran) return;
     } catch (err) {
-      setError(t('ui_save_failed', err instanceof Error ? err.message : String(err)));
+      setError(t('ui_save_failed', messageOf(err)));
       return;
     }
     // Closed and marked in one draw, after done changed the list's view: the row is drawn as the modal goes
@@ -173,9 +148,6 @@ export function KinDialog({
     onClosed();
   };
 
-  const clearMark = (e: { currentTarget: HTMLInputElement }) => {
-    e.currentTarget.setCustomValidity('');
-  };
   const { names: projects } = askedProjects(entries, project);
   return (
     <Dialog

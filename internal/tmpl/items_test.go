@@ -241,7 +241,7 @@ func TestPartHTMLItems(t *testing.T) {
 		{"white space alone", "{{.h}}", "{{.in}}", "<div>a{{.Data.p}}b</div>", `p: {h: "  "}`, "", "<div>a  b</div>"},
 		{"in an attribute by part.html", `<div data-floe-part="ph" title="{{.h}}">x</div>`, "{{.in}}", "{{.Data.p}}", `p: {h: "<b>x</b>"}`, placed("p.h", "<div>"), ""},
 		{"in an attribute by page.html", whole, "{{.in}}", `<p title="{{.Data.p}}">x</p>`, `p: {h: "<b>x</b>"}`, placed("p.h", "<p>"), ""},
-		{"in a function", `<div data-floe-part="ph">{{num .h}}</div>`, "{{.in}}", "{{.Data.p}}", `p: {h: "<b>x</b>"}`, `d.yaml:3:1: num takes a number, not "<b>x</b>"`, ""},
+		{"in a function", `<div data-floe-part="ph">{{num .h}}</div>`, "{{.in}}", "{{.Data.p}}", `p: {h: "<b>x</b>"}`, `parts/ph/part.html:1:28: num takes a number, not "<b>x</b>"`, ""},
 	} {
 		k := ownKit(t, parts(tt.ph, tt.po), mine(htmlPage(tt.body), schema, nil))
 		page, _, err := tmpl.Draw(k, "d.yaml", []byte("lang: en\ntemplate: mine\n"+tt.data+"\n"), none)
@@ -552,7 +552,7 @@ func TestZgotmplZ(t *testing.T) {
 }
 
 // text/template's mistake of running a part.html is told at its line and column in part.html, once however many
-// values bring it, in a {{define}} too; a function's refusing a value stays at the value.
+// values bring it, in a {{define}} too, and so is a function's refusing a value part.html passes it.
 func TestPartExecPlaced(t *testing.T) {
 	t.Parallel()
 
@@ -576,7 +576,7 @@ func TestPartExecPlaced(t *testing.T) {
 		},
 		{
 			head + `{"t": {}}}`, `<div data-floe-part="pb">{{num .t}}</div>`, "{{.Data.b}}", "b: {t: y}",
-			`d.yaml:3:1: num takes a number, not "y"`,
+			`parts/pb/part.html:1:28: num takes a number, not "y"`,
 		},
 		{
 			head + `{"t": {}}}`, "<div data-floe-part=\"pb\">\n  {{range .x}}{{end}}</div>", "{{.Data.b}}{{.Data.c}}", "b: {t: y}\nc: {t: z}",

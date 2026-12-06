@@ -15,21 +15,79 @@ import (
 	"github.com/yuin/goldmark/renderer"
 	gmtext "github.com/yuin/goldmark/text"
 	"github.com/yuin/goldmark/util"
+
+	"floe/internal/usererr"
 )
 
-// funcs are the functions page.html draws with, and part.html too but those partFuncs sets over; word, which each
-// words.yaml gives, is added where they are read.
+// funcs are the functions page.html draws with, and part.html too but those partFuncs sets over; those whose
+// mistakes are the file's (fileFuncs) and word, which each words.yaml gives, are added for the file they are read in.
 var funcs = template.FuncMap{
-	"bytes":    formatBytes,
 	"contents": contentsScript,
 	// count writes the index of a range, from 0, as a number from 1: {{count $i}}.
-	"count":    func(i int) int { return i + 1 },
-	"num":      formatNum,
-	"markdown": Markdown,
-	// markdownLine writes a line of Markdown, such as a table cell, as HTML without a paragraph around it.
-	"markdownLine": func(text string) (template.HTML, error) { return line(markdownLine, "markdownLine", text) },
-	// markdownLabel writes a line of Markdown as markdownLine does, its links as their words: a label that goes in a link.
-	"markdownLabel": func(text string) (template.HTML, error) { return line(markdownLabel, "markdownLabel", text) },
+	"count": func(i int) int { return i + 1 },
+}
+
+// fileFuncs are the functions of page.html and part.html that refuse a value the file file passes them, their
+// mistakes the file's, at the line of the call: the value is the schema's, which file draws. markdown draws by md, in
+// the box of a template's Markdown or of a text's.
+func fileFuncs(file string, md func(string) (template.HTML, error)) template.FuncMap {
+	return template.FuncMap{
+		"bytes": inFile(file, formatBytes),
+		"num": func(args ...any) (string, error) {
+			s, err := formatNum(args...)
+			return s, ofFile(file, err)
+		},
+		"markdown": inFile(file, takesText("markdown", md)),
+		// markdownLine writes a line of Markdown, such as a table cell, as HTML without a paragraph around it.
+		"markdownLine": inFile(file, takesText("markdownLine", func(text string) (template.HTML, error) {
+			return line(markdownLine, "markdownLine", text)
+		})),
+		// markdownLabel writes a line of Markdown as markdownLine does, its links as their words: a label that goes in
+		// a link.
+		"markdownLabel": inFile(file, takesText("markdownLabel", func(text string) (template.HTML, error) {
+			return line(markdownLabel, "markdownLabel", text)
+		})),
+	}
+}
+
+// inFile is f, a function of fileFuncs, with its mistakes in file (ofFile).
+func inFile[R any](file string, f func(any) (R, error)) func(any) (R, error) {
+	return func(v any) (R, error) {
+		r, err := f(v)
+		return r, ofFile(file, err)
+	}
+}
+
+// ofFile is err, a function's mistake, in the file file, for draw to place at the line of the call.
+func ofFile(file string, err error) error {
+	var e *usererr.Error
+	if !errors.As(err, &e) {
+		return err
+	}
+	return e.PlacedAt(file, 0, 0)
+}
+
+// takesText makes draw, a function of text, the function name, which takes the values text/template would pass draw
+// (a string, or a pointer to one) and refuses the rest in floe's words, as text/template's mistakes were. Of a value
+// drawn already, the HTML of an item of format markdown or html or of a part, or an image's data URI, the item is to
+// be written alone.
+func takesText(name string, draw func(string) (template.HTML, error)) func(any) (template.HTML, error) {
+	return func(v any) (template.HTML, error) {
+		switch t := v.(type) {
+		case string:
+			return draw(t)
+		case *string:
+			if t != nil {
+				return draw(*t)
+			}
+		case template.HTML, template.URL:
+			return "", usererr.New("kit_text_drawn", name, name)
+		case nil:
+		default:
+			return "", usererr.New("kit_not_text", name, shown(v))
+		}
+		return "", usererr.New("kit_text_missing", name, name)
+	}
 }
 
 // line writes text, a line of Markdown, by md, without a paragraph around it. The text is made one paragraph of
