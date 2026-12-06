@@ -207,7 +207,7 @@ func TestPartChecksOnce(t *testing.T) {
 }
 
 // A mistake of drawing is told where it is: in page.html at its line and column, as textpos counts them, the
-// usererr a function gave or the library's words without their head; of a part, at the value it draws.
+// usererr a function gave or the library's words without their head; of a part, in its part.html.
 func TestDrawMistakes(t *testing.T) {
 	t.Parallel()
 
@@ -232,7 +232,8 @@ func TestDrawMistakes(t *testing.T) {
 	}, mine(minePage, `{"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object",
 "properties": {"bigs": {"type": "array", "items": {"$ref": "floe:///parts/big.json"}}}}`, nil))
 	got := drawn(t, k, "lang: en\ntemplate: mine\nbigs:\n  - n: abc\n  - n: xyz\n", none)
-	if want := lines(`d.yaml:4:5: num takes a number, not "abc"`, `d.yaml:5:5: num takes a number, not "xyz"`); got != want {
+	want := lines(`parts/big/part.html:1:29: num takes a number, not "abc"`, `parts/big/part.html:1:29: num takes a number, not "xyz"`)
+	if got != want {
 		t.Errorf("a part told\n%s\nwant\n%s", got, want)
 	}
 }
