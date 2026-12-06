@@ -503,14 +503,14 @@ func has(d Dir, dir, name string) (bool, error) {
 // pageFuncs are the functions of a template's page.html, the file file.
 func pageFuncs(file string) template.FuncMap {
 	fns := maps.Clone(funcs)
-	maps.Copy(fns, textFuncs(file, Markdown))
+	maps.Copy(fns, fileFuncs(file, Markdown))
 	return fns
 }
 
 // partFuncsAll are the functions of a part's part.html, the file file.
 func partFuncsAll(file string) template.FuncMap {
 	fns := maps.Clone(funcs)
-	maps.Copy(fns, textFuncs(file, MarkdownFlow))
+	maps.Copy(fns, fileFuncs(file, MarkdownFlow))
 	maps.Copy(fns, partFuncs)
 	maps.Copy(fns, boundFuncs)
 	return fns

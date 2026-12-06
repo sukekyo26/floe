@@ -34,7 +34,7 @@ func TestFormat(t *testing.T) {
 		{"{{123456789 | bytes}}", "118 MiB"},
 		{"{{.u | bytes}}", "16 EiB"},
 	} {
-		page, err := template.New("t").Funcs(funcs).Parse(tt.src)
+		page, err := template.New("t").Funcs(pageFuncs("")).Parse(tt.src)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -53,7 +53,7 @@ func TestFormat(t *testing.T) {
 		{`{{num nil}}`, "num takes a number; none is written, or it is null"},
 		{`{{bytes nil}}`, "bytes takes a number; none is written, or it is null"},
 	} {
-		page := template.Must(template.New("t").Funcs(funcs).Parse(tt.src))
+		page := template.Must(template.New("t").Funcs(pageFuncs("")).Parse(tt.src))
 		// The mistake ends the error, after html/template's words
 		if err := page.Execute(&strings.Builder{}, nil); err == nil || !strings.HasSuffix(err.Error(), tt.want) {
 			t.Errorf("%s = %v, want %s", tt.src, err, tt.want)
