@@ -365,7 +365,8 @@ func (s *Store) Query(slug, id, text string, version int) (ask.Query, error) {
 	return kept, nil
 }
 
-// Unquery removes the query on the question id of the page slug, as Unanswer removes an answer.
+// Unquery removes the query on the question id of the page slug, as Unanswer removes an answer: none is nothing to
+// remove, and leaves the confirming.
 func (s *Store) Unquery(slug, id string, version int) error {
 	return s.changeAnswers(slug, id, version, func(_ ask.Question, got *answers) error {
 		delete(got.Queries, id)
@@ -494,7 +495,8 @@ func (s *Store) ReadBy(slug string, version int, seen string) error {
 	return err
 }
 
-// Unanswer removes the answer to the question id of the page slug, as Answer checks it: none is nothing to remove.
+// Unanswer removes the answer to the question id of the page slug, as Answer checks it: none is nothing to remove,
+// and leaves the confirming.
 func (s *Store) Unanswer(slug, id string, version int) error {
 	return s.changeAnswers(slug, id, version, func(_ ask.Question, got *answers) error {
 		delete(got.Answers, id)
@@ -503,16 +505,25 @@ func (s *Store) Unanswer(slug, id string, version int) error {
 }
 
 // changeAnswers changes, under the lock, the answers of the page slug by change, given its question id, on its
-// version version, and takes the confirming away, as the answers confirmed are no more: not found for no question of
-// id, refused for a question decided, else as withAnswers.
+// version version, and takes the confirming away when change changed them, as the answers confirmed are no more: not
+// found for no question of id, refused for a question decided, else as withAnswers.
 func (s *Store) changeAnswers(slug, id string, version int, change func(ask.Question, *answers) error) error {
 	return s.withAnswers(slug, version, func(m *Meta, got *answers) error {
 		q, err := openQuestion(m, id)
 		if err != nil {
 			return err
 		}
-		got.Confirmed = nil
-		return change(q, got)
+		before, err := encodeAnswers(got)
+		if err != nil {
+			return err
+		}
+		if err = change(q, got); err != nil {
+			return err
+		}
+		if !sameAnswers(before, got) {
+			got.Confirmed = nil
+		}
+		return nil
 	})
 }
 
@@ -542,18 +553,33 @@ func (s *Store) withAnswers(slug string, version int, change func(*Meta, *answer
 	if got == nil || got.Page != m.ID {
 		got = &answers{Page: m.ID, Answers: map[string]*ask.Kept{}, Queries: nil, Confirmed: nil, Read: nil}
 	}
-	before, err := json.Marshal(got)
+	before, err := encodeAnswers(got)
 	if err != nil {
-		return fmt.Errorf("encode %s: %w", answersName, err)
+		return err
 	}
 	if err = change(m, got); err != nil {
 		return err
 	}
 	// Unchanged, written over by nothing: a change that finds nothing to do is no write
-	if after, err := json.Marshal(got); err == nil && bytes.Equal(before, after) {
+	if sameAnswers(before, got) {
 		return nil
 	}
 	return s.writeAnswers(slug, got)
+}
+
+// encodeAnswers is got as JSON, for sameAnswers to tell a change of it.
+func encodeAnswers(got *answers) ([]byte, error) {
+	b, err := json.Marshal(got)
+	if err != nil {
+		return nil, fmt.Errorf("encode %s: %w", answersName, err)
+	}
+	return b, nil
+}
+
+// sameAnswers says whether got is as before, its encodeAnswers; one that does not encode is not.
+func sameAnswers(before []byte, got *answers) bool {
+	after, err := encodeAnswers(got)
+	return err == nil && bytes.Equal(before, after)
 }
 
 // keepAnswers removes was, the answers the page slug held before m was saved (nil for none), when m is another page
