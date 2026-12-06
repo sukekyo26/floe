@@ -65,8 +65,8 @@ describe(HitRow, () => {
     expect(row(false)).not.toContain('star-mark');
   });
 
-  it('has a link for its title, or words alone where choosing the row adds the page (Add a page)', () => {
-    expect.assertions(2);
+  it('has a link to its page whole for its title, or words alone where choosing the row adds the page (Add a page)', () => {
+    expect.assertions(3);
     testBoot();
     const title = (link: boolean) =>
       String(
@@ -76,5 +76,8 @@ describe(HitRow, () => {
       );
     expect(title(true)).toBe('a');
     expect(title(false)).toBe('span');
+    expect(renderToString(<HitRow id="find-0" page={page({})} reached={false} sub={null} />)).toMatch(
+      /<a data-testid="title"[^>]*href="\/a\/a\/"/,
+    );
   });
 });

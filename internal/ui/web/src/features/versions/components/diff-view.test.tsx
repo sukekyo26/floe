@@ -15,6 +15,7 @@ import type { Page } from '@/types/page';
 
 const none: Kept = { read: () => null, write: () => undefined, remove: () => undefined };
 const toc = () => createKeptSide('diff.toc', 240, { storage: none });
+const tagOf = (html: string, id: string) => String(new RegExp(`<a[^>]*id="${id}"[^>]*>`).exec(html)?.[0]);
 const section = (state: Section['state'], text: string, place?: number): Section => ({
   state,
   level: 2,
@@ -72,14 +73,18 @@ describe(DiffCount, () => {
 });
 
 describe(DiffPicks, () => {
-  it('names the two choices and leaves out of each what would not be older or later than the other', () => {
-    expect.assertions(2);
+  it('names the two choices, opens each alone, and leaves out of each what would not be older or later than the other', () => {
+    expect.assertions(3);
     testBoot();
     const list = { versions: [1, 2, 3].map((n) => ({ n, at: '2026-11-01T09:00:00Z' })), read: 0 };
     const html = renderToString(
       <DiffPicks slug="a" list={list} pair={{ from: 1, to: 2 }} onChoose={() => undefined} />,
     );
     expect([...html.matchAll(/<select id="(diff-\w+)"/g)].map((m) => m[1])).toStrictEqual(['diff-from', 'diff-to']);
+    expect(['from', 'to'].map((name) => /href="([^"]*)"/.exec(tagOf(html, `diff-${name}-open`))?.[1])).toStrictEqual([
+      '/a/a/?raw&amp;v=1',
+      '/a/a/?raw&amp;v=2',
+    ]);
     expect(
       [...html.matchAll(/<option value="(\d)"( disabled="")?/g)].map((m) => [m[1], m[2] === undefined]),
     ).toStrictEqual([
@@ -94,8 +99,8 @@ describe(DiffPicks, () => {
 });
 
 describe(DiffView, () => {
-  it('keeps its head, columns and iframe with nothing to compare, hidden, and writes no page as it is drawn', () => {
-    expect.assertions(2);
+  it('keeps its head, columns and iframe with nothing to compare, hidden, closes to the page, and writes no page as it is drawn', () => {
+    expect.assertions(3);
     testBoot();
     const diff = createDiff({ client: {} as Client, search: () => '', replace: () => undefined });
     diff.open({ slug: 'a', versionCount: 1 } as Page);
@@ -115,6 +120,7 @@ describe(DiffView, () => {
       ),
     ).toStrictEqual([false, false, true, true]);
     expect(html).not.toMatch(/<iframe[^>]* src=/);
+    expect(tagOf(html, 'diff-close')).toContain('href="/a/a/"');
   });
 
   it("tells the contents' width within bounds on their grip folded too, the columns giving them none", () => {

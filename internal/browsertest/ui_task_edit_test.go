@@ -15,7 +15,7 @@ import (
 // A task's page edits the task's own fields in one dialog: its title, URLs and the order of its categories, sending what was changed alone,
 // with the rev it showed: of the URLs, those added and those taken off. The categories are reordered, their names kept, by buttons that keep the focus and say where a category went, or by a
 // drag of a grip that a screen without hover does not show. Refused as stale, what was changed stays and the rest is read again; a task
-// removed meanwhile is not made again.
+// removed meanwhile is not made again. A new ID takes the tab to the task's page under it, in place of the old one's.
 func TestUITaskEdit(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
 	b := s.b
@@ -430,7 +430,12 @@ func TestUITaskEdit(t *testing.T) { //nolint:paralleltest // the browser tests s
 	say("narrow", "document.getElementById('edit-task').scrollWidth <= document.getElementById('edit-task').clientWidth")
 	press("設計", "down")
 	say("narrow moved", categories)
-	b.pressKey(kb.Escape)
+	// A new ID: the tab goes to the task's page under it in place of the old one's, which the history no longer holds.
+	before := b.eval("history.length")
+	field("edit-task-name", "S301")
+	b.moving("document.getElementById('edit-task-submit').click()")
+	b.until("the new ID's page", "new URLSearchParams(location.search).get('task') === 'S301' && !document.getElementById('task-head').hidden")
+	say("new ID", "history.length - "+before)
 
 	check(t, "task edit", out, strings.Join([]string{
 		"button: Edit S300 / Edit",
@@ -493,5 +498,6 @@ func TestUITaskEdit(t *testing.T) { //nolint:paralleltest // the browser tests s
 		"G1: none",
 		"narrow: true",
 		"narrow moved: レビュー^,設計,案,実装v",
+		"new ID: 0",
 	}, "|"))
 }

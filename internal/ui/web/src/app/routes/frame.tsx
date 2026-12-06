@@ -35,7 +35,7 @@ import { openPage } from '@/stores/open-page';
 import { order } from '@/stores/order';
 import { pages } from '@/stores/pages';
 import type { Page } from '@/types/page';
-import { backOf, listHref, pageHref, picksSearch, rawHref } from '@/utils/page-urls';
+import { backOf, listHref, listSearchHref, pageHref, rawHref } from '@/utils/page-urls';
 
 // FrameRoute is a page whole, /a/{slug}/: the bar of the page's own (its way back, name, version and actions), its
 // tags, a folder's tree, the notes of its versions, and the page, its diff or the words of none found, with the modals
@@ -175,7 +175,7 @@ export function FrameRoute() {
           <SearchBox
             hidden={!seeking}
             go={(q) => {
-              go(listHref(picksSearch({ q: q.trim() })));
+              go(listSearchHref(q));
             }}
           />
         }

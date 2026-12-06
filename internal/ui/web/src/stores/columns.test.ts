@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Boot } from '@/config/boot';
+import { setBoot, type Boot } from '@/config/boot';
 import type { Kept } from '@/lib/storage';
+import { testLocation } from '@/lib/test-location';
 import { createColumns } from '@/stores/columns';
 import { createOpenPage } from '@/stores/open-page';
 import type { Screen } from '@/types/screen';
@@ -49,5 +50,19 @@ describe(createColumns, () => {
     expect(page.columns.listOpen()).toBe(true);
     page.openPage.picked.set({ slug: 'a', file: '', v: 0 });
     expect(page.columns.listOpen()).toBe(false);
+  });
+
+  it('reads the screen from the URL of the tab', () => {
+    expect.assertions(1);
+    setBoot({ screen: 'tasks' } as Boot);
+    const screenAt = (href: string) => {
+      testLocation(href);
+      const screen = createColumns({ storage: memory({}) }).screen();
+      return screen;
+    };
+    expect(['http://x/tasks?project=p', 'http://x/tasks?project=p&task=T'].map(screenAt)).toStrictEqual([
+      'taskList',
+      'taskPage',
+    ]);
   });
 });

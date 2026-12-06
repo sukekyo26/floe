@@ -118,6 +118,9 @@ export function withSearch(href: string, search: string): URL {
 // listHref is the page list at search, a query as picksSearch writes it or as it was kept
 export const listHref = (search = ''): string => `/${search}`;
 
+// listSearchHref is the page list searching for words, cut at both ends; the list alone for none
+export const listSearchHref = (words: string): string => listHref(picksSearch({ q: words.trim() }));
+
 // tasksHref is the task list at search, a query as it was kept or as projectTasksHref writes it
 export const tasksHref = (search = ''): string => `${TASKS_PATH}${search}`;
 
