@@ -1,0 +1,10 @@
+$ floe part check
+exit 0
+--- stderr
+checked your own parts in $SAMPLE/own/parts: 1 (shot); examples drawn: none; your own themes in no directory (FLOE_THEMES_DIR is not set): none
+$ floe check page.yaml
+exit 0
+$ floe render --out-dir $TMP/pages/page.yaml page.yaml
+exit 0
+--- stdout
+$TMP/pages/page.yaml/page.html
