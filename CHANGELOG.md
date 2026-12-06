@@ -8,6 +8,8 @@ entry that breaks says **BREAKING**.
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-07
+
 ### Added
 
 - Add zooming to a template's `page.html`: an image in a frame of `class="floe-zoom"`, in an element that takes the look `zoom`, zooms as an image part's does (`floe template guide`).
@@ -326,7 +328,8 @@ entry that breaks says **BREAKING**.
 - Add a page's CSP and sandbox, which keep its scripts to floe's own.
 - Add `floe licenses`, which prints the licenses of floe and of what is built into it.
 
-[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/sukekyo26/floe/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/sukekyo26/floe/compare/v0.6.2...v0.7.0
 [0.6.2]: https://github.com/sukekyo26/floe/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/sukekyo26/floe/compare/v0.6.0...v0.6.1

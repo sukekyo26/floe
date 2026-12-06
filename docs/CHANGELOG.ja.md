@@ -7,6 +7,8 @@ floe の主要な変更を記録します。フォーマットは
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-07
+
 ### 追加
 
 - 追加：テンプレートの `page.html` の絵を拡大できるようにした。見た目 `zoom` を取る要素の中の `class="floe-zoom"` の枠に入れた絵が、部品 `image` の絵と同じく拡大できる（`floe template guide`）。
@@ -325,7 +327,8 @@ floe の主要な変更を記録します。フォーマットは
 - 追加：ページの CSP とサンドボックス。ページの script を floe のものだけにする。
 - 追加：`floe licenses`。floe と、floe に入っているもののライセンスを出す。
 
-[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/sukekyo26/floe/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/sukekyo26/floe/compare/v0.6.2...v0.7.0
 [0.6.2]: https://github.com/sukekyo26/floe/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/sukekyo26/floe/compare/v0.6.0...v0.6.1
