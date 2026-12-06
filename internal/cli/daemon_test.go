@@ -836,16 +836,44 @@ func TestPortFreed(t *testing.T) {
 
 	ln, port := holdPort(t)
 	e := newDenvOn(t, port)
-	time.AfterFunc(2500*time.Millisecond, func() { _ = ln.Close() }) //nolint:errcheck // frees the port
+	// Timed is the close until the command binds the port, which running the wait out (first probe 1 s + waitFor
+	// 10 s) puts 8.5 s after it. Not the start of the server it then runs, which waitFor bounds and a busy CI stretches.
+	// LIMIT: a CI so busy that the started server does not answer in waitFor fails it with daemon_not_started (6.7 s
+	// seen on Windows).
+	ctx := t.Context()
+	bound := make(chan time.Duration, 1)
+	time.AfterFunc(2500*time.Millisecond, func() {
+		_ = ln.Close() //nolint:errcheck // frees the port
+		bound <- untilBound(ctx, daemon.Addr(port))
+	})
 	start := time.Now()
 	if r := e.run("list"); r.code != 0 {
 		t.Fatalf("list after the port came free = %+v", r)
 	}
-	// Below the 11 s of running the wait out (first probe 1 s + waitFor 10 s), above the 6.2 s seen on a busy Windows CI.
-	if took := time.Since(start); took > 9*time.Second {
-		t.Errorf("starting a server once the port came free took %v", took)
+	took := time.Since(start)
+	if after := <-bound; after > 5*time.Second {
+		t.Errorf("the command took the port %v after it came free (list took %v)", after, took)
 	}
 	if _, up := e.health(t.Context()); !up {
 		t.Error("no server answers on the port the command took")
 	}
+}
+
+// untilBound is how long from now until something listens on addr, tried every 10 ms for 15 s at most.
+func untilBound(ctx context.Context, addr string) time.Duration {
+	began := time.Now()
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	d := net.Dialer{Timeout: 100 * time.Millisecond} //nolint:exhaustruct // the rest unset
+	for ctx.Err() == nil {
+		if c, err := d.DialContext(ctx, "tcp", addr); err == nil {
+			_ = c.Close() //nolint:errcheck // only connected
+			break
+		}
+		select {
+		case <-ctx.Done():
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
+	return time.Since(began)
 }
