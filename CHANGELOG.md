@@ -15,6 +15,7 @@ entry that breaks says **BREAKING**.
 
 ### Changed
 
+- Change what `floe answers` prints of a question with no options answered by OK: its `text` is `"OK"`, where it was `""`, beside `picked` empty as before, so it no longer reads as an answer with nothing in it. A stale answer is printed as it is kept.
 - Change what the management page says when changing a task's state, archiving or restoring it, taking a task off its parent, or undoing that, is refused because the task was changed or removed elsewhere since it was read: it now ends, as the modals' refusal does, with "the tasks are read again, so check and save again".
 - **BREAKING**: Change who puts the script that zooms into a page: floe puts it, once, at the end of each page that holds a frame of `class="floe-zoom"`, and the function `zoom` is removed. A part of your own whose `part.html` writes `{{zoom}}` is refused (`part.html:<line>: function "zoom" not defined`): delete `{{zoom}}` from it; its frame zooms as before. Pages published before keep their copies of the script until they are drawn again (`floe rebuild`), and zoom as before.
 - Change a page of many images and diagrams to weigh less: it holds the script that zooms once, where it held a copy (some 8 KB) for each image and diagram.

@@ -304,7 +304,7 @@ Print, as JSON, the questions of the page's last version and their answers, writ
 | `many` | Whether the reader checks any number of options |
 | `recommend` | The option recommended: the item's `recommend` when it is one of the options or the cards' titles, else `""` |
 | `decided` | The question's `decided`, left out when it has none |
-| `answer` | `null` for no answer yet; else `picked` (the options picked, as written, none for OK), `text` (what the reader wrote under Other, `""` for none: the answer in place of the options or of OK, and beside the options checked with `many`), `at` (when, UTC) and `version` (the page's version it was given on) |
+| `answer` | `null` for no answer yet; else `picked` (the options picked, as written), `text` (what the reader wrote under Other, `""` for none: the answer in place of the options or of OK, and beside the options checked with `many`; `"OK"` for a question with no options answered by OK, but in a stale answer, where it is `""`), `at` (when, UTC) and `version` (the page's version it was given on) |
 | `answer.stale` | `true` when the question, its options or `many` have changed since: the answer was to the question as it was, and the pane asks for it again |
 | `query` | Left out when the reader did not ask back on the question; else what they asked back in the Answers pane in place of answering it (`answer` is then `null`): `text` (their words), `at` (when, UTC) and `reply` (your reply, kept by `--reply`, `""` until you reply). Answering the question, or asking back again, takes it away with its reply |
 
