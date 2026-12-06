@@ -557,6 +557,9 @@ the period, download. Every screen shows one thing to do next.</p></div><p class
 </section>
 <div class="foot"><section aria-labelledby="components"><h2 id="components">Components</h2><dl class="defs"><div><dt>Date field</dt><dd>Its label over it, an error under it; opens the date picker of the device</dd></div><div><dt>Primary button</dt><dd>One on a screen, 52px tall</dd></div><div><dt>Status tag</dt><dd>A rounded tag on each order, coloured by its status</dd></div></dl></section><section aria-labelledby="copy"><h2 id="copy">UI text</h2><dl class="defs"><div><dt>Order list: button</dt><dd><q>Export CSV</q></dd></div><div><dt>Choose the period: title</dt><dd><q>Choose the period</q></dd></div><div><dt>Choose the period: button</dt><dd><q>Download</q></dd></div><div><dt>Too many orders: error</dt><dd><q>More than 50,000 orders in this period. Narrow the period.</q></dd></div><div><dt>The end date is before the start date: error</dt><dd><q>The end date is before the start date.</q></dd></div></dl></section><section aria-labelledby="accessibility"><h2 id="accessibility">Accessibility</h2><ul><li>Text on buttons and fields is 4.5:1 or more against its background</li><li>An error is told in words as well as colour, tied to its field by <code>aria-describedby</code></li><li>An error in the dialog is read out when it appears (<code>role=&#34;alert&#34;</code>)</li></ul></section><section aria-labelledby="open"><h2 id="open">Open questions</h2><ol><li>Should the dialog show how many orders the period holds even under 50,000?<span class="use">Answers: Yui Tanaka</span></li></ol></section>
 </div>
+</main>
+
+
 <script>(function zoomable({ words, frame: frameClass, tools: toolsClass }) {
   const MAX = 4;
   const lang = (document.documentElement.lang || 'en').toLowerCase().replace(/_/g, '-');
@@ -751,8 +754,4 @@ the period, download. Every screen shows one thing to do next.</p></div><p class
   const init = () => document.querySelectorAll('.' + frameClass).forEach(setup);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-})({"frame":"floe-zoom","tools":"floe-zoom-tools","words":{"en":{"zoom_fit":"Fit","zoom_fit_label":"Show the whole figure","zoom_frame":"Zoomable figure","zoom_hint":"Ctrl / ⌘ + wheel or pinch to zoom. Click or Tab to the figure, then + - 0 to zoom in, out and fit. Drag or use the arrow keys to move while zoomed","zoom_in":"Zoom in","zoom_one":"1:1","zoom_one_label":"Show at actual size","zoom_out":"Zoom out"},"ja":{"zoom_fit":"全体","zoom_fit_label":"全体を表示","zoom_frame":"拡大できる図","zoom_hint":"Ctrl / ⌘ + ホイール・ピンチで拡大。クリックか Tab で図を選ぶと + - 0 で拡大・縮小・全体。拡大中はドラッグか矢印キーで移動","zoom_in":"拡大","zoom_one":"原寸","zoom_one_label":"原寸で表示","zoom_out":"縮小"}}});</script>
-</main>
-
-
-</body></html>
+})({"frame":"floe-zoom","tools":"floe-zoom-tools","words":{"en":{"zoom_fit":"Fit","zoom_fit_label":"Show the whole figure","zoom_frame":"Zoomable figure","zoom_hint":"Ctrl / ⌘ + wheel or pinch to zoom. Click or Tab to the figure, then + - 0 to zoom in, out and fit. Drag or use the arrow keys to move while zoomed","zoom_in":"Zoom in","zoom_one":"1:1","zoom_one_label":"Show at actual size","zoom_out":"Zoom out"},"ja":{"zoom_fit":"全体","zoom_fit_label":"全体を表示","zoom_frame":"拡大できる図","zoom_hint":"Ctrl / ⌘ + ホイール・ピンチで拡大。クリックか Tab で図を選ぶと + - 0 で拡大・縮小・全体。拡大中はドラッグか矢印キーで移動","zoom_in":"拡大","zoom_one":"原寸","zoom_one_label":"原寸で表示","zoom_out":"縮小"}}});</script></body></html>
