@@ -1,6 +1,7 @@
 package ask_test
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 
@@ -58,6 +59,19 @@ func TestStale(t *testing.T) {
 	} {
 		if !ask.Stale(w, q) {
 			t.Errorf("%v is not stale", w)
+		}
+	}
+}
+
+// A kept answer is told with every field it keeps but the words it answered, and stale as asked.
+func TestKeptAnswer(t *testing.T) {
+	t.Parallel()
+
+	k := ask.Kept{Picked: []string{"a"}, Text: "t", At: "2026-01-02T15:04:05Z", Version: 3, Asked: ask.Words{Question: "q", Options: []string{"a"}, Many: false}}
+	for _, stale := range []bool{false, true} {
+		want := ask.Answer{Picked: []string{"a"}, Text: "t", At: "2026-01-02T15:04:05Z", Version: 3, Stale: stale}
+		if got := k.Answer(stale); !reflect.DeepEqual(got, want) {
+			t.Errorf("Answer(%t) = %+v, want %+v", stale, got, want)
 		}
 	}
 }

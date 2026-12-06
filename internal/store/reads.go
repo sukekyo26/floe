@@ -112,6 +112,11 @@ func readerIn(all map[string]viewerReads, viewer string) *reader {
 }
 
 // timeOf is the time s writes: zero, before any other, for one written by hand that is none.
+// badTime says of the time at, kept in a file, that it is none of the times floe writes.
+func badTime(at string) string {
+	return fmt.Sprintf("the time %q, not one like 2026-01-02T15:04:05Z", at)
+}
+
 func timeOf(s string) time.Time {
 	t, err := time.Parse(time.RFC3339, s)
 	if err != nil {
