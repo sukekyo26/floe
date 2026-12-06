@@ -23,13 +23,16 @@ import (
 const answersName = "answers.json"
 
 // answers is answers.json: the page it is of (Meta.ID), so that a page that replaced another of its slug reads none
-// of the other's, the answers by their question's id, when the reader confirmed them, nil for not since an answer
-// changed, and floe answers' last read of them.
+// of the other's, the answers by their question's id, what the reader asked back in place of answers by their
+// question's id (none for none: writeAnswers leaves an empty map out, so that a file without them stays as builds
+// before them read it), when the reader confirmed them, nil for not since an answer changed, and floe answers' last
+// read of them. A question has an answer or a query, not both.
 type answers struct {
-	Page      string               `json:"page"`
-	Answers   map[string]*ask.Kept `json:"answers"`
-	Confirmed *confirmed           `json:"confirmed,omitzero"`
-	Read      *read                `json:"read,omitzero"`
+	Page      string                `json:"page"`
+	Answers   map[string]*ask.Kept  `json:"answers"`
+	Queries   map[string]*ask.Query `json:"queries,omitzero"`
+	Confirmed *confirmed            `json:"confirmed,omitzero"`
+	Read      *read                 `json:"read,omitzero"`
 }
 
 // confirmed is the reader's confirming of the answers: on the page's version, which it holds for alone, and when.
@@ -90,6 +93,14 @@ func (s *Store) readAnswers(slug string) (*answers, error) {
 			return nil, broken("the answer to %s has %s", id, what)
 		}
 	}
+	for id, q := range got.Queries {
+		if what := unaskable(q); what != "" {
+			return nil, broken("the query on %s has %s", id, what)
+		}
+		if _, ok := got.Answers[id]; ok {
+			return nil, broken("both an answer to %s and a query on it", id)
+		}
+	}
 	if what := unkept(got); what != "" {
 		return nil, broken("%s", what)
 	}
@@ -108,25 +119,33 @@ func unkept(got *answers) string {
 }
 
 // seenOf is the mark of the answers got holds to the questions of the page m, as floe answers prints them: each
-// question's id, its options picked, in their order on the question, and the words written, as kept. The time and
-// the version an answer was given on are left out, so that one sent again the same is no change.
+// question's id, its options picked, in their order on the question, and the words written, as kept, or the words
+// asked back in place of them. The time and the version an answer was given on are left out, so that one sent again
+// the same is no change, and so is the agent's reply, its own words.
 func seenOf(got *answers, m *Meta) string {
 	type seen struct {
 		ID     string   `json:"id"`
 		Picked []string `json:"picked"`
 		Text   string   `json:"text"`
+		// Left out when "", so that the mark of answers without a query is the one builds before queries made
+		Query string `json:"query,omitzero"`
 	}
 	sum := sha256.New()
 	enc := json.NewEncoder(sum)
 	for _, q := range m.Questions {
-		a := answerOf(got, m, q)
-		if a == nil {
+		s := seen{ID: q.ID, Picked: nil, Text: "", Query: ""}
+		switch a, asked := answerOf(got, m, q), queryOf(got, m, q); {
+		case a != nil:
+			s.Picked = slices.Clone(a.Picked)
+			slices.SortFunc(s.Picked, func(x, y string) int { return slices.Index(q.Options, x) - slices.Index(q.Options, y) })
+			s.Text = a.Text
+		case asked != nil:
+			s.Query = asked.Text
+		default:
 			continue
 		}
-		picked := slices.Clone(a.Picked)
-		slices.SortFunc(picked, func(x, y string) int { return slices.Index(q.Options, x) - slices.Index(q.Options, y) })
 		// A hash takes every write, and strings encode
-		_ = enc.Encode(seen{ID: q.ID, Picked: picked, Text: a.Text}) //nolint:errcheck // as above
+		_ = enc.Encode(s) //nolint:errcheck // as above
 	}
 	return hex.EncodeToString(sum.Sum(nil))
 }
@@ -174,11 +193,14 @@ func unwritable(a *ask.Kept) string {
 	return "what no answer holds"
 }
 
-// writeAnswers writes got as the answers of the page slug, or removes the file when it holds none, no confirming and
-// no read.
+// writeAnswers writes got as the answers of the page slug, or removes the file when it holds none, no query, no
+// confirming and no read.
 func (s *Store) writeAnswers(slug string, got *answers) error {
 	file, _ := s.answersFile(slug)
-	if len(got.Answers) == 0 && got.Confirmed == nil && got.Read == nil {
+	if len(got.Queries) == 0 {
+		got.Queries = nil // omitzero leaves out nil alone, and a build before queries refuses the key
+	}
+	if len(got.Answers) == 0 && got.Queries == nil && got.Confirmed == nil && got.Read == nil {
 		if err := files.Remove(file); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return usererr.CannotWrite(file, err) //nolint:wrapcheck // the system's words, at the file
 		}
@@ -228,7 +250,8 @@ func (s *Store) Answers(slug string) (ask.Page, error) {
 		page.ReadAt = got.Read.At
 	}
 	for _, q := range m.Questions {
-		page.Questions = append(page.Questions, ask.Asked{Question: q, Answer: answerOf(got, m, q)})
+		asked := ask.Asked{Question: q, Answer: answerOf(got, m, q), Query: queryOf(got, m, q)}
+		page.Questions = append(page.Questions, asked)
 	}
 	return page, nil
 }
@@ -283,10 +306,122 @@ func answerOf(got *answers, m *Meta, q ask.Question) *ask.Answer {
 	return &ask.Answer{Picked: a.Picked, Text: a.Text, At: a.At, Version: a.Version, Stale: ask.Stale(a.Asked, q)}
 }
 
+// queryOf is what got holds the reader asked back on q of the page m, nil for nothing, or for q decided, which asks
+// nothing more.
+func queryOf(got *answers, m *Meta, q ask.Question) *ask.Query {
+	if got == nil || got.Page != m.ID || q.Decided != "" {
+		return nil
+	}
+	asked, ok := got.Queries[q.ID]
+	if !ok {
+		return nil
+	}
+	c := *asked
+	return &c
+}
+
+// unaskable says what of q no write may hold, "" for nothing.
+func unaskable(q *ask.Query) string {
+	switch {
+	case q == nil:
+		return "null, not the query"
+	case q.Text == "":
+		return "no words"
+	case timeOf(q.At).IsZero():
+		return fmt.Sprintf("the time %q, not one like 2026-01-02T15:04:05Z", q.At)
+	}
+	for _, words := range []string{q.Text, q.Reply} {
+		switch ask.CheckText(words) {
+		case ask.TooLong:
+			return fmt.Sprintf("words of more than %d characters", ask.TextMax)
+		case ask.Untrimmed:
+			return "words with blanks before or after them"
+		default:
+		}
+	}
+	return ""
+}
+
+// wordsOf is text trimmed, refused when it is none or too long, as words of a query or a reply.
+func wordsOf(text string) (string, error) {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return "", usererr.New("answer_words_none")
+	}
+	if n := utf8.RuneCountInString(text); n > ask.TextMax {
+		return "", usererr.New("answer_text_long", n, ask.TextMax)
+	}
+	return text, nil
+}
+
+// Query keeps text, trimmed, as what the reader asks back on the question id of the page slug, on its version
+// version, its last, in place of an answer to it, which it removes, as it does a query before it and its reply. As
+// Answer, it takes the confirming away and refuses a question decided.
+func (s *Store) Query(slug, id, text string, version int) (ask.Query, error) {
+	text, err := wordsOf(text)
+	if err != nil {
+		return ask.Query{}, err
+	}
+	kept := ask.Query{Text: text, At: Now(), Reply: ""}
+	err = s.changeAnswers(slug, id, version, func(_ ask.Question, got *answers) error {
+		delete(got.Answers, id)
+		if got.Queries == nil {
+			got.Queries = map[string]*ask.Query{}
+		}
+		got.Queries[id] = &kept
+		return nil
+	})
+	if err != nil {
+		return ask.Query{}, err
+	}
+	return kept, nil
+}
+
+// Unquery removes the query on the question id of the page slug, as Unanswer removes an answer.
+func (s *Store) Unquery(slug, id string, version int) error {
+	return s.changeAnswers(slug, id, version, func(_ ask.Question, got *answers) error {
+		delete(got.Queries, id)
+		return nil
+	})
+}
+
+// Reply keeps text, trimmed, as the agent's reply to the query on the question id of the page slug, on its version
+// version, its last, in place of a reply before it. It changes no answer, so it leaves the confirming and the read
+// as they are; it refuses a question decided, and one the reader has not asked back on.
+// LIMIT: a reply goes to the query there when it is written, though the reader asked again since the agent read the
+// one it replies to; the pane shows the two together. Have --reply send the query's time if that misleads.
+func (s *Store) Reply(slug, id, text string, version int) (ask.Query, error) {
+	text, err := wordsOf(text)
+	if err != nil {
+		return ask.Query{}, err
+	}
+	var kept ask.Query
+	err = s.withAnswers(slug, version, func(m *Meta, got *answers) error {
+		at := slices.IndexFunc(m.Questions, func(q ask.Question) bool { return q.ID == id })
+		if at < 0 {
+			return ErrNotFound
+		}
+		if m.Questions[at].Decided != "" {
+			return usererr.New("answer_decided", id)
+		}
+		asked := got.Queries[id]
+		if asked == nil {
+			return usererr.New("answer_no_query", id, slug)
+		}
+		asked.Reply = text
+		kept = *asked
+		return nil
+	})
+	if err != nil {
+		return ask.Query{}, err
+	}
+	return kept, nil
+}
+
 // Answer keeps picked, the indexes of the options picked, with text, the words written under Other, trimmed, as the
 // answer to the question id of the page slug, on its version version, which must be its last (else Conflict): the
-// options are those of that version. It refuses a question decided, and picked with text that is no answer to it
-// (ask.Check).
+// options are those of that version. It removes a query on the question with its reply. It refuses a question
+// decided, and picked with text that is no answer to it (ask.Check).
 func (s *Store) Answer(slug, id string, picked []int, text string, version int) (ask.Answer, error) {
 	text = strings.TrimSpace(text)
 	var kept ask.Kept
@@ -314,6 +449,7 @@ func (s *Store) Answer(slug, id string, picked []int, text string, version int) 
 		}
 		kept = ask.Kept{Picked: texts, Text: text, At: Now(), Version: version, Asked: q.Words()}
 		got.Answers[id] = &kept
+		delete(got.Queries, id)
 		return nil
 	})
 	if err != nil {
@@ -428,7 +564,7 @@ func (s *Store) withAnswers(slug string, version int, change func(*Meta, *answer
 		return err
 	}
 	if got == nil || got.Page != m.ID {
-		got = &answers{Page: m.ID, Answers: map[string]*ask.Kept{}, Confirmed: nil, Read: nil}
+		got = &answers{Page: m.ID, Answers: map[string]*ask.Kept{}, Queries: nil, Confirmed: nil, Read: nil}
 	}
 	before, err := json.Marshal(got)
 	if err != nil {
@@ -452,6 +588,6 @@ func (s *Store) keepAnswers(slug string, m *Meta, was *answers) {
 	if was == nil || was.Page == m.ID {
 		return
 	}
-	gone := &answers{Page: was.Page, Answers: nil, Confirmed: nil, Read: nil}
+	gone := &answers{Page: was.Page, Answers: nil, Queries: nil, Confirmed: nil, Read: nil}
 	_ = s.writeAnswers(slug, gone) //nolint:errcheck // shown nowhere
 }

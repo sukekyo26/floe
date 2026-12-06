@@ -238,8 +238,8 @@ func TestUIAnswers(t *testing.T) { //nolint:paralleltest // the browser tests sh
 		b.untilFocus("Send of "+id, "answer-"+id)
 	}
 	press("#answer-layout label:nth-of-type(2)")
-	press("#answer-screens label:nth-of-type(1)")
-	press("#answer-screens label:nth-of-type(2)")
+	press("#answer-screens fieldset fieldset > label:nth-of-type(1)")
+	press("#answer-screens fieldset fieldset > label:nth-of-type(2)")
 	b.until("the choices not kept", "document.querySelectorAll('#answers [data-changed=true]').length === 2")
 	if got := s.answers(t); got != "layout=- screens=- colors=- day=-" {
 		t.Errorf("kept before Send: %s", got)
@@ -567,7 +567,7 @@ func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser t
 	}
 	press("#answer-layout label:nth-of-type(2)")
 	send("layout")
-	press("#answer-screens label:nth-of-type(1)")
+	press("#answer-screens fieldset fieldset > label:nth-of-type(1)")
 	send("screens")
 	if got := b.eval("String(" + button + " === null)"); got != "true" {
 		t.Errorf("the button shows with a question left to answer")

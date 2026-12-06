@@ -221,6 +221,8 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
               held={newer !== null}
               onPick={(picked, text) => unconfirmFirst(() => answers.pick(q.id, picked, text))}
               onClear={() => unconfirmFirst(() => answers.clear(q.id))}
+              onQuery={(text) => unconfirmFirst(() => answers.query(q.id, text))}
+              onUnquery={() => unconfirmFirst(() => answers.unquery(q.id))}
               onShow={() => {
                 // Over the page, the pane closes for the question to be seen
                 if (over) close();
