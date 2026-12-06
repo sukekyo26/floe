@@ -315,3 +315,46 @@ func TestDrawFailureToldOnce(t *testing.T) {
 		}
 	}
 }
+
+// The functions that draw text take what text/template passed them before (a string, a pointer to one) and refuse the
+// rest in floe's words: a value drawn already says to write the item alone, piped or passed alike, in page.html and
+// part.html.
+func TestTakesText(t *testing.T) {
+	t.Parallel()
+
+	type named string
+	text := "a"
+	drawn := "takes the text written; this value is drawn already"
+	for _, tt := range []struct {
+		name  string
+		value any
+		want  string // the start of the mistake after the function's name; "" for none
+	}{
+		{"string", "a", ""},
+		{"pointer", &text, ""},
+		{"html", template.HTML("<p>a</p>"), drawn},
+		{"url", template.URL("data:image/png;base64,AA"), drawn},
+		{"nil", nil, "takes text; none is written, or it is null"},
+		{"number", 3, "takes text, not 3"},
+		{"named", named("a"), `takes text, not "a"`},
+		{"map", map[string]any{"a": 1}, "takes text, not map[a:1]"},
+	} {
+		for page, fns := range map[string]template.FuncMap{"part.html": partFuncsAll(), "page.html": pageFuncs()} {
+			for _, fn := range []string{"markdown", "markdownLine", "markdownLabel"} {
+				for _, src := range []string{"{{" + fn + " .v}}", "{{.v | " + fn + "}}"} {
+					tmpl := template.Must(template.New(page).Funcs(fns).Parse(src))
+					err := tmpl.Execute(io.Discard, map[string]any{"v": tt.value})
+					if tt.want == "" {
+						if err != nil {
+							t.Errorf("%s %s, %s: %v", page, src, tt.name, err)
+						}
+						continue
+					}
+					if err == nil || !strings.Contains(err.Error(), ": "+fn+" "+tt.want) {
+						t.Errorf("%s %s, %s: %v; want %s %s", page, src, tt.name, err, fn, tt.want)
+					}
+				}
+			}
+		}
+	}
+}

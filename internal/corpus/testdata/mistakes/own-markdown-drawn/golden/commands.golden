@@ -1,0 +1,16 @@
+$ floe part check
+exit 0
+--- stderr
+checked your own parts in $SAMPLE/own/parts: 1 (drawn-box); examples drawn: none; your own themes in no directory (FLOE_THEMES_DIR is not set): none
+$ floe template check
+exit 1
+--- stderr
+$SAMPLE/own/templates/drawn/page.html:9:17: executing "page.html" at <.Data.text>: wrong type for value; expected string; got template.HTML
+$ floe check page.yaml
+exit 1
+--- stderr
+$SAMPLE/own/parts/drawn-box/part.html:2:14: executing "part.html" at <.text>: wrong type for value; expected string; got template.HTML
+$ floe render --out-dir $TMP/pages/page.yaml page.yaml
+exit 1
+--- stderr
+$SAMPLE/own/parts/drawn-box/part.html:2:14: executing "part.html" at <.text>: wrong type for value; expected string; got template.HTML
