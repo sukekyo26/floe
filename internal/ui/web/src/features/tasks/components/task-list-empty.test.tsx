@@ -21,4 +21,13 @@ describe(TaskListEmpty, () => {
     expect(hidden(draw({ none: 'No tasks in x', other: true }))).toStrictEqual([false, false, true, true]);
     expect(hidden(draw({ nothing: true }))).toStrictEqual([true, true, true, false]);
   });
+
+  it('leads to all the tasks from a project of none, and to the page list from none read or none at all', () => {
+    expect.assertions(1);
+    testBoot();
+    const html = renderToString(
+      <TaskListEmpty nothing={false} failed={false} none={null} other={false} onAdd={() => undefined} />,
+    );
+    expect([...html.matchAll(/<a [^>]*href="([^"]*)"/g)].map((m) => m[1])).toStrictEqual(['/tasks', '/', '/']);
+  });
 });

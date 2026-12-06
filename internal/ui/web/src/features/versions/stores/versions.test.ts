@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { setBoot, type Boot } from '@/config/boot';
 import { createVersions } from '@/features/versions/stores/versions';
 import type { VersionList } from '@/features/versions/utils/version-words';
 import type { Client } from '@/lib/api-client';
 import { createStore } from '@/lib/store';
+import { testLocation } from '@/lib/test-location';
 import { createOpenPage, type OpenAt } from '@/stores/open-page';
 import type { Reads } from '@/stores/reads';
 import type { Page } from '@/types/page';
@@ -15,8 +16,9 @@ const at = (slug = 'a', v = 0): OpenAt => ({ slug, file: '', v });
 const settle = () => new Promise((go) => setTimeout(go, 0));
 
 // made makes the versions over fakes: each read of /versions waits for the test to answer it (answer, in order), the
-// screen is the list's or the frame of page a at ?v=version
-function made({ frame = false, version = '', modal = false, move = { focus: false, kept: false } } = {}) {
+// screen is the list's or the frame of page a at ?v=version; tab leaves through this tab's window (testLocation), as the
+// versions do by default
+function made({ frame = false, version = '', modal = false, move = { focus: false, kept: false }, tab = false } = {}) {
   setBoot({ messages: new Proxy({}, { get: (_, key) => String(key) }) } as unknown as Boot);
   const boot = () => ({ screen: frame ? 'frame' : 'list', framed: frame ? 'a' : '', version }) as Boot;
   const asked: string[] = [];
@@ -52,8 +54,7 @@ function made({ frame = false, version = '', modal = false, move = { focus: fals
       take: () => move,
     },
     boot,
-    go: (href) => log.push(`go ${href}`),
-    reload: () => log.push('reload'),
+    ...(tab ? {} : { go: (href: string) => log.push(`go ${href}`), reload: () => log.push('reload') }),
     afterModal: (run) => {
       if (modalOpen) closes.push(run);
       return modalOpen;
@@ -183,6 +184,20 @@ describe(createVersions, () => {
       m.v.state.get().gone,
       m.v.state.get().list,
     ]).toStrictEqual([at('b'), null, false, null]);
+  });
+
+  it('leaves the frame for a version picked, kept in the history, and loads it again for the latest', async () => {
+    expect.assertions(1);
+    const calls = testLocation();
+    const picked = made({ frame: true, tab: true });
+    picked.v.want(at(), page());
+    await picked.answer(listOf(1, 2, 3));
+    picked.v.pick(1, { focus: false, held: false });
+    const latest = made({ frame: true, version: '2', tab: true });
+    latest.v.want(at('a', 2), page());
+    await latest.answer(listOf(1, 3));
+    vi.unstubAllGlobals();
+    expect(calls).toStrictEqual(['assign /a/a/?v=1', 'reload']);
   });
 
   it('leaves the frame for the latest at once, with no list drawn, or once the modal open closes, waiting once', async () => {

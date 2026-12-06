@@ -34,9 +34,10 @@ describe(TreeRow, () => {
     expect(note).toContain('ui_folder_empty');
   });
 
-  it('opens a page alone and copies its path, and dims the tree of a folder archived', () => {
-    expect.assertions(3);
+  it('opens a page in the frame and alone, copies its path, and dims the tree of a folder archived', () => {
+    expect.assertions(4);
     const page = draw({ kind: 'page', key: 'page:f:x.html', d: 1, file: 'x.html', updatedAt: '' }, { archived: true });
+    expect(page).toMatch(/data-testid="title"[^>]*href="\/a\/f\/\?file=x.html"/);
     expect(page).toMatch(/data-testid="open"[^>]*href="\/a\/f\/x.html"/);
     expect(page).toContain('data-testid="copy"');
     expect(li(page)).toContain('data-archived="true"');

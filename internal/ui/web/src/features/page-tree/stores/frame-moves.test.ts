@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { Boot } from '@/config/boot';
 import { createStore } from '@/lib/store';
 import type { Kept } from '@/lib/storage';
+import { testLocation } from '@/lib/test-location';
 import { createFrameMoves } from '@/features/page-tree/stores/frame-moves';
 import { createListQuery } from '@/stores/list-query';
 import type { Folders } from '@/stores/open-folders';
@@ -41,7 +42,8 @@ const ENTRIES = [
   entry('dir', { folder: true }),
 ];
 
-function moves(at: OpenAt, kept: Record<string, string> = {}, files: string[] = []) {
+// tab: leave through this tab's window (testLocation), as the moves do by default
+function moves(at: OpenAt, kept: Record<string, string> = {}, files: string[] = [], tab = false) {
   const storage = memory(kept);
   const boot = () => ({ screen: 'frame', framed: at.slug, states: [] }) as unknown as Boot;
   const went: string[] = [];
@@ -54,7 +56,7 @@ function moves(at: OpenAt, kept: Record<string, string> = {}, files: string[] = 
     pages: { state: createStore({ entries: ENTRIES }) } as unknown as Pages,
     folders: { side: createStore({ opened: new Set(), listings: new Map(), fileListing }) } as unknown as Folders,
     openPage: { frameAt: () => at },
-    go: (href) => went.push(href),
+    ...(tab ? {} : { go: (href: string) => went.push(href) }),
   });
   return { frame, went, order };
 }
@@ -65,6 +67,14 @@ const keptRows = (order: string[]) => ({
 });
 
 describe(createFrameMoves, () => {
+  it('leaves the page for the next, which the history keeps', () => {
+    expect.assertions(1);
+    const calls = testLocation();
+    moves(page('a'), keptRows(['a', 'b']), [], true).frame.moveFrame(1);
+    vi.unstubAllGlobals();
+    expect(calls).toStrictEqual(['assign /a/b/']);
+  });
+
   it('goes through the rows that opened the page, the ones gone since left out', () => {
     expect.assertions(2);
     const { frame, went } = moves(page('a'), keptRows(['c', 'gone', 'a', 'nowhere', 'b']));

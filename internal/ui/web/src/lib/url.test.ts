@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { testLocation } from '@/lib/test-location';
 import { go, goInstead, reload, replaceHere } from '@/lib/url';
 
 describe(replaceHere, () => {
@@ -17,14 +18,7 @@ describe(replaceHere, () => {
 describe(go, () => {
   it('leaves the page by assign, in place by replace, and loads it again by reload', () => {
     expect.assertions(1);
-    const calls: string[] = [];
-    vi.stubGlobal('window', {
-      location: {
-        assign: (href: string) => calls.push(`assign ${href}`),
-        replace: (href: string) => calls.push(`replace ${href}`),
-        reload: () => calls.push('reload'),
-      },
-    });
+    const calls = testLocation();
     go('/a/x/');
     goInstead('/tasks?project=p&task=T');
     reload();

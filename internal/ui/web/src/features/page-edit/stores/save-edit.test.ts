@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { setBoot, type Boot } from '@/config/boot';
 import { createSaveEdit, type EditValues } from '@/features/page-edit/stores/save-edit';
 import { createStore } from '@/lib/store';
+import { testLocation } from '@/lib/test-location';
 import type { OpenAt, OpenPage } from '@/stores/open-page';
 import type { Order } from '@/stores/order';
 import type { PageWrites } from '@/stores/page-writes';
@@ -33,10 +34,12 @@ interface Options {
   picked?: OpenAt | null;
   held?: boolean;
   offTask?: string;
+  // tab: leave through this tab's window (testLocation), as the save does by default
+  tab?: boolean;
 }
 
 // made makes the save over fakes that log, in order, what they were asked
-function made({ refuse = '', whole = null, picked = null, held = false, offTask = '' }: Options = {}) {
+function made({ refuse = '', whole = null, picked = null, held = false, offTask = '', tab = false }: Options = {}) {
   setBoot({ messages: { ui_saved: 'saved', ui_saved_off_task: 'saved, off %s' } } as unknown as Boot);
   const log: string[] = [];
   const toasts = createToasts();
@@ -55,7 +58,8 @@ function made({ refuse = '', whole = null, picked = null, held = false, offTask 
   } as unknown as Pages;
   const openPage = { frameAt: () => whole, picked: createStore(picked) } as unknown as OpenPage;
   const order = { renameKept: (was: string, now: string) => log.push(`rename ${was} ${now}`) } as unknown as Order;
-  const save = createSaveEdit({ writes, pages, toasts, openPage, order, go: (href) => log.push(`go ${href}`) });
+  const go = (href: string) => log.push(`go ${href}`);
+  const save = createSaveEdit({ writes, pages, toasts, openPage, order, ...(tab ? {} : { go }) });
   const whileHeld = async (write: () => Promise<void>) => {
     if (held) return false;
     await write();
@@ -81,11 +85,14 @@ describe(createSaveEdit, () => {
     expect(toasts.shown.get().map((x) => x.text)).toStrictEqual(['saved, off #1']);
   });
 
-  it('goes to the new name of the page open whole, keeping its rows, and reads nothing', async () => {
-    expect.assertions(2);
-    const { save, log } = made({ whole: { slug: 'a', file: '', v: 2 } });
+  it('goes to the new name of the page open whole in place of the old, keeping its rows, and reads nothing', async () => {
+    expect.assertions(3);
+    const calls = testLocation();
+    const { save, log } = made({ whole: { slug: 'a', file: '', v: 2 }, tab: true });
     const got = await save(values({ slug: 'b' }));
-    expect(log).toStrictEqual(['patch a {"slug":"b"}', 'rename a b', 'go /a/b/?v=2']);
+    vi.unstubAllGlobals();
+    expect(log).toStrictEqual(['patch a {"slug":"b"}', 'rename a b']);
+    expect(calls).toStrictEqual(['replace /a/b/?v=2']);
     expect(got).toMatchObject({ slug: 'b', away: true });
   });
 

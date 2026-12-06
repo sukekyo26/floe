@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { setBoot, type Boot } from '@/config/boot';
 import { createDiff } from '@/features/versions/stores/diff';
 import type { DiffAnswer, Section } from '@/features/versions/utils/diff-words';
 import type { Client } from '@/lib/api-client';
+import { testLocation } from '@/lib/test-location';
 import { createNotice } from '@/stores/notice';
 import type { Page } from '@/types/page';
 
@@ -32,8 +33,9 @@ const answerOf = (
 });
 
 // made makes the diff over a fake server: each read waits for the test to answer it, in order, with a value, a refusal
-// (a Response) or the server not reached (an Error); a read called off fails as fetch does
-function made(search = '?diff') {
+// (a Response) or the server not reached (an Error); a read called off fails as fetch does. tab reads and writes the URL
+// of this tab's window (testLocation), as the diff does by default
+function made(search = '?diff', tab = false) {
   setBoot({ messages: new Proxy({}, { get: (_, key) => `${String(key)} %s` }) } as unknown as Boot);
   const asked: { url: string; signal: AbortSignal }[] = [];
   const answers: { signal: AbortSignal; go: (with_: unknown) => void }[] = [];
@@ -59,15 +61,14 @@ function made(search = '?diff') {
   // The URL's query follows what is written, as the browser's does
   const urls: string[] = [];
   let query = search;
-  const diff = createDiff({
-    client,
-    notice,
+  const own = {
     search: () => query,
-    replace: (href) => {
+    replace: (href: string) => {
       urls.push(href);
       query = new URL(href, 'http://floe').search;
     },
-  });
+  };
+  const diff = createDiff({ client, notice, ...(tab ? {} : own) });
   // Answers the first read still going: one called off has failed already
   const answer = async (with_: unknown) => {
     const i = answers.findIndex((x) => !x.signal.aborted);
@@ -109,6 +110,16 @@ describe(createDiff, () => {
     off.diff.open(page());
     await off.answer(new Response('locked', { status: 500 }));
     expect([off.notice.said.get().message, off.diff.state.get().turn]).toStrictEqual(['ui_diff_failed locked', 0]);
+  });
+
+  it('reads the pair from the URL of the tab, and writes it there in place', async () => {
+    expect.assertions(1);
+    const calls = testLocation('http://127.0.0.1:7325/a/a/?diff&from=3&to=1');
+    const m = made('', true);
+    m.diff.open(page());
+    await m.answer(LIST);
+    vi.unstubAllGlobals();
+    expect(calls).toStrictEqual(['replaceState /a/a/?diff']);
   });
 
   it('writes the URL of a pair that cannot be compared, and keeps saying so through a read again, until one is chosen', async () => {

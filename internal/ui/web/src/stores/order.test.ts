@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { Boot } from '@/config/boot';
 import type { Kept } from '@/lib/storage';
+import { testLocation } from '@/lib/test-location';
 import type { ListQuery } from '@/stores/list-query';
 import { createOrder } from '@/stores/order';
 
@@ -16,16 +17,17 @@ const memory = (): Kept & { held: Map<string, string> } => {
 };
 
 describe(createOrder, () => {
-  it('keeps the rows under pages.order with where they came from, and goes back there from a page of them', () => {
+  it('keeps the rows under pages.order with the path and query of the tab they came from, and goes back there from a page of them', () => {
     expect.assertions(3);
     const storage = memory();
     const order = createOrder({
       boot: () => ({ framed: 'b' }) as Boot,
       storage,
       listQuery: { savedList: () => '?view=fav' } as ListQuery,
-      here: () => '/?q=x',
     });
+    testLocation('http://127.0.0.1:7325/?q=x#top');
     order.keepRows(['a', 'b'], ['a', 'b', 'd']);
+    vi.unstubAllGlobals();
     expect(storage.held.get('pages.order')).toBe('{"order":["a","b"],"shown":["a","b","d"],"back":"/?q=x"}');
     expect(order.keptBack()).toBe('/?q=x');
     order.forgetOrder();

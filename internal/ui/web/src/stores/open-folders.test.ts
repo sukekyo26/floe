@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { setBoot, type Boot } from '@/config/boot';
 import { createClient } from '@/lib/api-client';
 import type { Kept } from '@/lib/storage';
+import { testLocation } from '@/lib/test-location';
 import { createNotice } from '@/stores/notice';
 import { createFolders } from '@/stores/open-folders';
 import type { Page } from '@/types/page';
@@ -150,5 +151,14 @@ describe(createFolders, () => {
     vi.stubGlobal('fetch', () => Promise.resolve(new Response('no', { status: 500 })));
     await folders.toggleSide('f', 'a/b.html', 'a');
     expect(folders.side.get().fileListing).toBeUndefined();
+  });
+
+  it('takes open= from the URL of the tab', () => {
+    expect.assertions(1);
+    testLocation('http://x/?open=a&open=b:c');
+    const folders = createFolders({ storage: memory() });
+    folders.takeOpen();
+    vi.stubGlobal('window', globalThis);
+    expect([...folders.list.get().opened]).toStrictEqual(['a', 'b:c']);
   });
 });

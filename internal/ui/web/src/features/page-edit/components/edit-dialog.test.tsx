@@ -26,6 +26,14 @@ describe(EditDialog, () => {
     expect(html).toMatch(/<div id="edit-error"[^>]*hidden=""/);
   });
 
+  it('names a page of no file by its page whole', () => {
+    expect.assertions(1);
+    testBoot();
+    const { path: _path, ...stored } = page;
+    const html = renderToString(<EditDialog target={{ page: stored, back: () => false }} onClosed={() => undefined} />);
+    expect(html).toMatch(/id="edit-target"[^>]*>\/a\/a\/</);
+  });
+
   it('tells the folded slug and project as typed', () => {
     expect.assertions(2);
     testBoot();
