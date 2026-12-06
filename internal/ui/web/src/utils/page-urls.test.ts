@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import type { State } from '@/types/task';
-import { backOf } from '@/utils/back';
 import type { ListState } from '@/utils/list-view';
 import {
+  backOf,
   diffHref,
   downloadHref,
   frameQueryOf,
@@ -19,6 +19,7 @@ import {
   rawHref,
   screenOf,
   tasksHref,
+  withSearch,
   taskHref,
   taskOf,
   withoutVersion,
@@ -299,5 +300,49 @@ describe(isScreenHref, () => {
     expect.assertions(1);
     const here = 'http://127.0.0.1:7325';
     expect(OPENED.map(([to]) => [to, isScreenHref(new URL(to, here), here)])).toStrictEqual(OPENED);
+  });
+});
+
+describe(backOf, () => {
+  it('reads the way back to the page list, the task list and a task’s page', () => {
+    expect.assertions(3);
+    expect(backOf('/?view=new', 'http://127.0.0.1:7325')).toStrictEqual({ href: '/?view=new', to: 'pages', task: '' });
+    expect(backOf('/tasks?project=floe', 'http://127.0.0.1:7325')).toStrictEqual({
+      href: '/tasks?project=floe',
+      to: 'tasks',
+      task: '',
+    });
+    expect(backOf('/tasks?project=floe&task=%23130', 'http://127.0.0.1:7325')).toStrictEqual({
+      href: '/tasks?project=floe&task=%23130',
+      to: 'task',
+      task: '#130',
+    });
+  });
+});
+
+// This tab's URL, a search written in its place, and the URL and search written
+const SEARCH_IN_PLACE: readonly (readonly [string, string, string, string])[] = [
+  ['http://127.0.0.1:7325/?open=a&view=fav#x', '?view=fav', 'http://127.0.0.1:7325/?view=fav#x', '?view=fav'],
+  [
+    'http://127.0.0.1:7325/tasks?project=p',
+    '?project=p&view=done',
+    'http://127.0.0.1:7325/tasks?project=p&view=done',
+    '?project=p&view=done',
+  ],
+  ['http://127.0.0.1:7325/?q=a', '', 'http://127.0.0.1:7325/', ''],
+  ['http://127.0.0.1:7325/?q=a', '?', 'http://127.0.0.1:7325/?', ''],
+  ['http://127.0.0.1:7325/', '?q=%21%7E%27%28%29', 'http://127.0.0.1:7325/?q=%21%7E%27%28%29', '?q=%21%7E%27%28%29'],
+  ['http://127.0.0.1:7325/', '?q=a b', 'http://127.0.0.1:7325/?q=a%20b', '?q=a%20b'],
+];
+
+describe(withSearch, () => {
+  it('writes the search in place of the URL’s own, keeping its path and fragment', () => {
+    expect.assertions(1);
+    expect(
+      SEARCH_IN_PLACE.map(([href, search]) => {
+        const url = withSearch(href, search);
+        return [href, search, url.toString(), url.search];
+      }),
+    ).toStrictEqual(SEARCH_IN_PLACE);
   });
 });

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { frameUp } from '@/app/frame-up';
 import type { Boot } from '@/config/boot';
 import { createOrder } from '@/stores/order';
-import { backOf } from '@/utils/back';
+import { backOf } from '@/utils/page-urls';
 
 describe(frameUp, () => {
   it('goes where the page was opened from, and its press keeps that the rows go on there', () => {

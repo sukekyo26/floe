@@ -80,6 +80,24 @@ export function listQueryOf(search: string, boot: ListBoot): ListState & { open:
   };
 }
 
+// Where a page whole goes back to, as its button says it: the page list, the task list, or a task's page
+export interface Back {
+  href: string;
+  to: 'pages' | 'tasks' | 'task';
+  task: string;
+}
+
+// backOf reads the way back kept, a path and query of this origin
+// LIMIT: the name is the one in the URL kept: a task gone since, or a page moved to another, still says it; the screen
+// it leads to tells. Read the task if that comes to mislead
+export function backOf(kept: string, origin: string): Back {
+  const url = new URL(kept, origin);
+  const task = taskOf(url.search);
+  const href = url.pathname + url.search;
+  if (url.pathname !== TASKS_PATH) return { href, to: 'pages', task: '' };
+  return { href, to: task ? 'task' : 'tasks', task };
+}
+
 // picksSearch writes the picks of a list that are not empty as a query, '' for none
 export function picksSearch(picks: Partial<ListState>): string {
   const search = new URLSearchParams(Object.entries(picks).filter(([, value]) => value)).toString();
@@ -89,6 +107,13 @@ export function picksSearch(picks: Partial<ListState>): string {
 // listSearchOf writes a list's query as listQueryOf reads it, its defaults (the first view, no pick, no search) left out
 export const listSearchOf = (state: ListState, boot: ListBoot): string =>
   picksSearch({ ...state, view: state.view === firstViewOf(boot) ? '' : state.view, q: state.q.trim() });
+
+// withSearch is href with search, a query as listSearchOf writes it, in place of its own
+export function withSearch(href: string, search: string): URL {
+  const url = new URL(href);
+  url.search = search;
+  return url;
+}
 
 // listHref is the page list at search, a query as picksSearch writes it or as it was kept
 export const listHref = (search = ''): string => `/${search}`;
