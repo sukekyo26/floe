@@ -1,4 +1,4 @@
-import { client as pageClient, type Client } from '@/lib/api-client';
+import { client as pageClient, refusal, type Client } from '@/lib/api-client';
 import { createStore, type Store } from '@/lib/store';
 import { t } from '@/lib/t';
 import { NO_PICKS } from '@/features/page-list/utils/list-shelf';
@@ -64,7 +64,7 @@ export function createAddLink({
             body: JSON.stringify(body),
           });
           // The server answers with the reasons as text, a line each
-          if (!res.ok) got.reason = t('ui_http_error', await res.text(), res.status);
+          if (!res.ok) got.reason = await refusal(res);
           else got.added = (await res.json()) as { slug: string; folder?: boolean };
         } catch (e) {
           got.reason = e instanceof Error ? e.message : String(e);

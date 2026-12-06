@@ -1,7 +1,7 @@
 import { firstPair, type Pair } from '@/features/versions/utils/diff-pair';
 import type { DiffAnswer } from '@/features/versions/utils/diff-words';
 import type { VersionList } from '@/features/versions/utils/version-words';
-import { client as pageClient, type Client } from '@/lib/api-client';
+import { client as pageClient, getJSON, type Client } from '@/lib/api-client';
 import { createStore, type Store } from '@/lib/store';
 import { t } from '@/lib/t';
 import { here, replaceHere } from '@/lib/url';
@@ -96,12 +96,11 @@ export function createDiff({
     if (!pair) return;
     let answer: DiffAnswer;
     try {
-      const res = await client.api(
+      answer = await getJSON<DiffAnswer>(
+        client,
         `${PAGES_API}/${encodeURIComponent(slug)}/diff?from=${String(pair.from)}&to=${String(pair.to)}`,
         { signal },
       );
-      if (!res.ok) throw new Error(await res.text());
-      answer = (await res.json()) as DiffAnswer;
     } catch (err) {
       if (!fail(signal, err)) return;
       const shown = state.get().answer;
@@ -127,9 +126,7 @@ export function createDiff({
     }
     let list: VersionList;
     try {
-      const res = await client.api(`${PAGES_API}/${encodeURIComponent(slug)}/versions`, { signal });
-      if (!res.ok) throw new Error(await res.text());
-      list = (await res.json()) as VersionList;
+      list = await getJSON<VersionList>(client, `${PAGES_API}/${encodeURIComponent(slug)}/versions`, { signal });
     } catch (err) {
       fail(signal, err);
       return;

@@ -1,4 +1,4 @@
-import { client as pageClient, type Client } from '@/lib/api-client';
+import { client as pageClient, refusal, type Client } from '@/lib/api-client';
 import { sendRead } from '@/lib/pages';
 import type { ReadMark } from '@/types/page';
 import { createStore, type Store } from '@/lib/store';
@@ -76,7 +76,7 @@ export function createReads({
       try {
         const res = await sendRead(client, to, told?.read ?? null);
         if (!res.ok && res.status !== 404) {
-          fail(t(told ? 'ui_read_failed' : 'ui_unread_failed', t('ui_http_error', await res.text(), res.status)));
+          fail(t(told ? 'ui_read_failed' : 'ui_unread_failed', await refusal(res)));
           continue;
         }
         notice.say('', 'read');
