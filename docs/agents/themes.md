@@ -81,7 +81,7 @@ Set in `palette.css`. A palette may set properties of the root too (`default` se
 | `--on-fill` | The text on a box filled with `--accent` or a tone's colour | `var(--surface)` |
 | `--accent-fill`, `--good-fill`, `--warn-fill`, `--bad-fill`, `--muted-fill` | A theme's own fill for a tone: floe sets `--tone-fill` from `--<tone>-fill`, else from the tone's `-soft` | not set |
 | `--shadow` | A colour for shadows | `rgb(34 33 31 / 0.12)` |
-| `--floe-shadow-x`, `--floe-shadow-y`, `--floe-shadow-blur`, `--floe-shadow-spread` | The theme's one shadow, in px or rem | not set in a theme of your own: no shadow (floe's themes set their own) |
+| `--floe-shadow-x`, `--floe-shadow-y`, `--floe-shadow-blur`, `--floe-shadow-spread` | The theme's one shadow, in px or rem | not set: no shadow (a theme of floe's that casts one sets its own) |
 | `--radius`, `--radius-small`, `--radius-pill` | Round corners: a box's, a small box's within it, a pill's (*Corners*) | `20px`, `6px`, `999px` |
 | `--font` | The typeface of text | `"Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, system-ui, -apple-system, "Segoe UI", sans-serif` |
 | `--display` | The typeface of headings | `var(--font)` |
