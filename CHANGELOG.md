@@ -8,6 +8,10 @@ entry that breaks says **BREAKING**.
 
 ## [Unreleased]
 
+### Fixed
+
+- Fix the help of `floe guide` (`floe guide --help`) calling the management page's setting Put pages on tasks by its old name, the task mode.
+
 ## [0.7.0] - 2026-12-05
 
 ### Added
