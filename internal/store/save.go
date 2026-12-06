@@ -916,7 +916,7 @@ func setMarks(m *Meta, ed Edit) {
 	}
 }
 
-// without returns tags but those named in names, each name as tagged keeps it.
+// without returns tags but those named in names, each name as keptNames keeps it.
 func without(tags, names []string) []string {
 	off := keptNames(names)
 	return slices.DeleteFunc(slices.Clone(tags), func(tag string) bool { return slices.Contains(off, tag) })

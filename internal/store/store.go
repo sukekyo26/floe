@@ -95,7 +95,7 @@ type Meta struct {
 	Folder bool `json:"folder,omitempty"`
 	// Archived keeps the page off the list (floe list and the management page), served and drawn as any.
 	Archived bool `json:"archived,omitempty"`
-	// Tags are the page's tags, as tagged keeps them.
+	// Tags are the page's tags, as keptNames keeps them.
 	Tags []string `json:"tags,omitempty"`
 	// Task is its place on the task list; its task's state is in tasks.json.
 	Task *PageTask `json:"task,omitempty"`

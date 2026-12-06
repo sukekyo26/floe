@@ -138,8 +138,6 @@ func TestTaskWriteOne(t *testing.T) {
 	}
 }
 
-// A task's time is its last write's: a page that comes to it or changes its category on it writes it, its time and rev
-// moving, as a field does; a pin, a write that changes nothing, and the task a page leaves keep theirs.
 // tasks.json is written as the store's JSON files are: indented by two spaces, a newline at its end.
 func TestTasksFileBytes(t *testing.T) {
 	t.Parallel()
@@ -162,6 +160,8 @@ func TestTasksFileBytes(t *testing.T) {
 	}
 }
 
+// A task's time is its last write's: a page that comes to it or changes its category on it writes it, its time and rev
+// moving, as a field does; a pin, a write that changes nothing, and the task a page leaves keep theirs.
 func TestTaskWriteTime(t *testing.T) {
 	t.Parallel()
 
