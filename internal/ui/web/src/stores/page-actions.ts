@@ -172,7 +172,7 @@ export function createPageActions({
         // Asked of the page's task as the way off asks: what the way off holds to the read is asked no more
         undo: async () => {
           const res = await press(taskKey(a), `${name}\n${category}`, () => tasks.putPageOn(a, name, seen, category));
-          return res && { ok: res.ok, text: res.status === 409 ? res.stale : res.text };
+          return res && { ok: res.ok, text: res.refusal };
         },
         done: where.done,
         away: where.away,

@@ -45,11 +45,10 @@ export interface PageWritten extends Page {
 export interface TasksAnswer {
   ok: boolean;
   status: number;
-  text: string;
+  // What to say of a refusal, '' when written: of a 409, with the tasks read again (stores/tasks) and what to do next
+  refusal: string;
   // The rev of the first task written, null when refused
   rev: number | null;
-  // The refusal with what to do next, for a modal that can save again
-  stale: string;
   pages: PageWritten[];
   written: TaskWritten[];
 }
@@ -60,7 +59,7 @@ export interface TasksAnswer {
 // again: stores/tasks does
 export async function changeTasks(client: Client, body: TasksChange): Promise<TasksAnswer> {
   if (body.new === false && !Number.isInteger(body.rev)) {
-    return { ok: false, status: 0, text: t('ui_task_no_rev'), rev: null, stale: '', pages: [], written: [] };
+    return { ok: false, status: 0, refusal: t('ui_task_no_rev'), rev: null, pages: [], written: [] };
   }
   let res: Response;
   let text: string;
@@ -73,15 +72,7 @@ export async function changeTasks(client: Client, body: TasksChange): Promise<Ta
     text = res.ok ? '' : await res.text();
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    return {
-      ok: false,
-      status: 0,
-      text: message,
-      rev: null,
-      stale: t('ui_task_stale', message),
-      pages: [],
-      written: [],
-    };
+    return { ok: false, status: 0, refusal: message, rev: null, pages: [], written: [] };
   }
   let written: TaskWritten[] = [];
   let pages: PageWritten[] = [];
@@ -91,7 +82,8 @@ export async function changeTasks(client: Client, body: TasksChange): Promise<Ta
     pages = answer?.pages ?? [];
   }
   const rev = written[0]?.row.rev ?? null;
-  return { ok: res.ok, status: res.status, text, rev, stale: t('ui_task_stale', text), pages, written };
+  const refusal = res.status === 409 ? t('ui_task_stale', text) : text;
+  return { ok: res.ok, status: res.status, refusal, rev, pages, written };
 }
 
 // deleteTask sends the delete of the task name of project

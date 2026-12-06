@@ -176,7 +176,7 @@ function AddPageBody({
         // Refused as stale, the rev is the one read again
         if (!res.ok) {
           if (res.status === 409) setTo({ ...to, rev: pages.readRev(to.project, to.name) });
-          setError(t('ui_save_failed', res.status === 409 ? res.stale : res.text));
+          setError(t('ui_save_failed', res.refusal));
           return;
         }
         toasts.toast(addSaid(a, to, from, res.pages[0]));

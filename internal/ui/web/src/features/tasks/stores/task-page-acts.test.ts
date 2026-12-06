@@ -18,7 +18,10 @@ const kid: TaskOf = { project: 'p', name: '#2', state: 'doing', at: '', rev: 4, 
 type Answer = Partial<TasksAnswer> & { held?: boolean };
 
 // The answer of a write that reaches no server
-const offline: Answer = { ok: false, status: 0, text: 'offline', stale: 'stale' };
+const offline: Answer = { ok: false, status: 0, refusal: 'offline' };
+
+// The answer of a write over a task written since: the refusal is the one changeTasks makes of it
+const stale: Answer = { ok: false, status: 409, refusal: 'changed, read again' };
 
 // slow: the reads of the list never end
 function made(answers: Answer[], { deleted = 200, slow = false } = {}) {
@@ -34,7 +37,7 @@ function made(answers: Answer[], { deleted = 200, slow = false } = {}) {
       log.push(`write ${name} ${JSON.stringify(body)}`);
       const { held: holds, ...answer } = answers.shift() ?? {};
       if (holds) await held;
-      return { ok: true, status: 200, text: '', rev: 9, ...answer } as TasksAnswer;
+      return { ok: true, status: 200, refusal: '', rev: 9, ...answer } as TasksAnswer;
     },
   } as unknown as TaskWrites;
   const pages = {
@@ -79,18 +82,14 @@ describe(createTaskPageActs, () => {
 
   it('tells a refusal before the list is read again, but on a stale one, which the writes read', async () => {
     expect.assertions(1);
-    const { acts, log } = made([
-      { ok: false, status: 409, text: 'changed' },
-      { ok: false, status: 400, text: 'no' },
-      offline,
-    ]);
+    const { acts, log } = made([stale, { ok: false, status: 400, refusal: 'no' }, offline]);
     const answered = (rev: number | null) => log.push(`answered ${String(rev)}`);
     await acts.changeState('p', '#1', 5, 'done', answered);
     await acts.changeState('p', '#1', 5, 'done', answered);
     await acts.changeState('p', '#1', 5, 'done', answered);
     expect(log.filter((x) => !x.startsWith('write'))).toStrictEqual([
       'answered null',
-      'say ui_state_failed:changed',
+      'say ui_state_failed:changed, read again',
       'answered null',
       'load',
       'say ui_state_failed:no',
@@ -102,17 +101,13 @@ describe(createTaskPageActs, () => {
 
   it('archives and reads again; refused, says so, reading again but on a stale refusal', async () => {
     expect.assertions(1);
-    const { acts, log } = made([
-      {},
-      { ok: false, status: 409, text: 'changed' },
-      { ok: false, status: 500, text: 'no' },
-    ]);
+    const { acts, log } = made([{}, stale, { ok: false, status: 500, refusal: 'no' }]);
     await acts.archive(1, kid, true);
     await acts.archive(1, kid, false);
     await acts.archive(1, kid, true);
     expect(log.filter((x) => !x.startsWith('write'))).toStrictEqual([
       'load',
-      'say ui_save_failed:changed',
+      'say ui_save_failed:changed, read again',
       'load',
       'say ui_save_failed:no',
     ]);
@@ -172,13 +167,22 @@ describe(createTaskPageActs, () => {
     await acts.unlink(kid, '#1', '#1', true);
     await undos[0]?.undo();
     await acts.unlink(kid, '#1', '#1', true);
-    // A way back that could not go is told by its own words, not as stale
+    // A way back that could not go is told as the write tells it
     await expect(undos[1]?.undo()).resolves.toStrictEqual({ ok: false, text: 'offline' });
     await acts.unlink(kid, '#1', '#1', true);
     expect(log.filter((x) => x.startsWith('write'))[1]).toBe(
       'write #2 {"new":false,"rev":5,"parent":"#1","parentNew":false}',
     );
     expect(log.at(-1)).toBe('say ui_save_failed:offline');
+  });
+
+  it('says a child refused its taking off, or its way back, as the write tells it', async () => {
+    expect.assertions(2);
+    const { acts, log, undos } = made([stale, { rev: 5 }, stale]);
+    await acts.unlink(kid, '#1', '#1', true);
+    expect(log.at(-1)).toBe('say ui_save_failed:changed, read again');
+    await acts.unlink(kid, '#1', '#1', true);
+    await expect(undos[0]?.undo()).resolves.toStrictEqual({ ok: false, text: 'changed, read again' });
   });
 
   it('forgets a task gone already as removed, and tells why a refusal', async () => {

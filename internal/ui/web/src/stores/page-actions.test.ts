@@ -77,10 +77,10 @@ function made({
     state: createStore({ tasks: { tasks: { floe: known ? { '#1': { rev: 7 } } : {} } } }),
   } as unknown as Pages;
   const answer = unreached
-    ? { ok: false, status: 0, text: 'Failed to fetch', stale: 'stale', rev: null, pages: [], written: [] }
+    ? { ok: false, status: 0, refusal: 'Failed to fetch', rev: null, pages: [], written: [] }
     : stale
-      ? { ok: false, status: 409, text: 'refused', stale: 'stale', rev: null, pages: [], written: [] }
-      : { ok: true, status: 200, text: '', stale: '', rev: 8, pages: [], written: [] };
+      ? { ok: false, status: 409, refusal: 'stale', rev: null, pages: [], written: [] }
+      : { ok: true, status: 200, refusal: '', rev: 8, pages: [], written: [] };
   const writes = {
     patchPage: (slug: string, body: unknown) => {
       log.push(`patch ${slug} ${JSON.stringify(body)}`);
