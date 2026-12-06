@@ -29,7 +29,7 @@ import { diff as diffs } from '@/features/versions/stores/diff';
 import { useKeys } from '@/hooks/use-keys';
 import { useStore } from '@/hooks/use-store';
 import { t } from '@/lib/t';
-import { go } from '@/lib/url';
+import { go, here } from '@/lib/url';
 import { listQuery } from '@/stores/list-query';
 import { openPage } from '@/stores/open-page';
 import { order } from '@/stores/order';
@@ -60,11 +60,11 @@ export function FrameRoute() {
 
   // Where the page goes back to, as the rows that opened it kept it, read anew for a page come back to from the
   // browser's memory; a press of the link that goes there keeps that the rows go on (order.comeBack)
-  const [back, setBack] = useState(() => backOf(order.keptBack(), window.location.origin));
+  const [back, setBack] = useState(() => backOf(order.keptBack(), here().origin));
   useEffect(() => {
     const shown = (e: PageTransitionEvent) => {
       if (!e.persisted) return;
-      setBack(backOf(order.keptBack(), window.location.origin));
+      setBack(backOf(order.keptBack(), here().origin));
       const now = openPage.frameAt();
       if (now) order.keepAt(now);
     };
@@ -212,8 +212,8 @@ export function FrameRoute() {
       {seeking ? null : (
         <p id="print-alone" className="m-8 hidden text-fg print:block">
           <span id="print-alone-text">{t('ui_print_alone', t('ui_open_raw'))}</span>{' '}
-          <TextLink id="print-raw" tone="inherit" href={new URL(rawHref(at), window.location.href).href}>
-            {new URL(rawHref(at), window.location.href).href}
+          <TextLink id="print-raw" tone="inherit" href={new URL(rawHref(at), here().href).href}>
+            {new URL(rawHref(at), here().href).href}
           </TextLink>
         </p>
       )}

@@ -1,7 +1,9 @@
 import { getBoot, type Boot } from '@/config/boot';
 import { versions as frameVersions, type Versions } from '@/features/versions/stores/versions';
 import { openPage as page, type OpenPage } from '@/stores/open-page';
+import { here, replaceHere } from '@/lib/url';
 import { order as pageOrder, type Order } from '@/stores/order';
+import { withoutVersion } from '@/utils/page-urls';
 
 interface Deps {
   boot?: () => Boot;
@@ -20,17 +22,13 @@ export function startFrame({
   versions = frameVersions,
   openPage = page,
   order = pageOrder,
-  href = () => window.location.href,
-  replace = (url) => {
-    window.history.replaceState(window.history.state, '', url);
-  },
+  href = () => here().href,
+  replace = replaceHere,
 }: Deps = {}): void {
   versions.arrive();
   const at = openPage.frameAt();
   if (at) order.keepAt(at);
   const { version } = boot();
   if (openPage.diff() || !version || Number(version)) return;
-  const url = new URL(href());
-  url.searchParams.delete('v');
-  replace(url.href);
+  replace(withoutVersion(href()));
 }

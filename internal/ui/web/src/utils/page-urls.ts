@@ -99,3 +99,34 @@ export const tasksHref = (search = ''): string => `${TASKS_PATH}${search}`;
 // projectTasksHref is the task list of project at view, '' for its first
 export const projectTasksHref = (project: string, view = ''): string =>
   tasksHref(`?${new URLSearchParams(view ? { project, view } : { project }).toString()}`);
+
+// The keys of a page's frame URL, read by URLSearchParams: file, a folder's page's, which a diff gives way to; from and
+// to, the diff's pair
+
+// frameQueryOf is the file the frame shows ('' for none) and whether it shows the diff of the page's versions
+export function frameQueryOf(search: string): { file: string; diff: boolean } {
+  const query = new URLSearchParams(search);
+  return { file: query.get('file') ?? '', diff: !query.has('file') && query.has('diff') };
+}
+
+// pairOf is the diff's pair search asks for: undefined where it is left out, NaN where it is no whole number from 1
+export function pairOf(search: string): { from: number | undefined; to: number | undefined } {
+  const query = new URLSearchParams(search);
+  const asked = (name: string) => {
+    const value = query.get(name);
+    if (value === null) return undefined;
+    return /^[1-9][0-9]*$/.test(value) ? Number(value) : Number.NaN;
+  };
+  return { from: asked('from'), to: asked('to') };
+}
+
+// withoutVersion is href with no v
+export function withoutVersion(href: string): string {
+  const url = new URL(href);
+  url.searchParams.delete('v');
+  return url.href;
+}
+
+// isScreenHref tells whether to is, at the origin here, the page list or a page's frame: not a page alone (raw)
+export const isScreenHref = (to: URL, here: string): boolean =>
+  to.origin === here && /^\/(a\/[^/]+\/?)?$/.test(to.pathname) && !to.searchParams.has('raw');

@@ -6,11 +6,14 @@ import type { ListState } from '@/utils/list-view';
 import {
   diffHref,
   downloadHref,
+  frameQueryOf,
+  isScreenHref,
   listHref,
   listQueryOf,
   listSearchOf,
   openOf,
   pageHref,
+  pairOf,
   picksSearch,
   projectTasksHref,
   rawHref,
@@ -18,6 +21,7 @@ import {
   tasksHref,
   taskHref,
   taskOf,
+  withoutVersion,
 } from '@/utils/page-urls';
 
 describe(pageHref, () => {
@@ -182,5 +186,110 @@ describe(listHref, () => {
       return listSearchOf(state, LIST);
     };
     expect(now.map(opened)).toStrictEqual(was.map(opened));
+  });
+});
+
+// The frame's searches the old reads were checked on: none, empty, repeated, and every key with and without a value
+const FRAME_SEARCHES = [
+  '',
+  '?',
+  '?file=',
+  '?file=a/b.html',
+  '?file=a%20b&diff',
+  '?diff',
+  '?diff=',
+  '?diff&file=x',
+  '?from=1&to=2',
+  '?from=0&to=2',
+  '?from=x',
+  '?to=01',
+  '?from=&to=3',
+  '?from=1&from=2',
+  '?to=12&v=3',
+  '?from=+1',
+];
+
+// The reads and writes as the open page, the diff's pair, the frame's start and a page's message wrote them
+function oldFrameQuery(search: string) {
+  const query = new URLSearchParams(search);
+  return { file: query.get('file') ?? '', diff: !query.has('file') && query.has('diff') };
+}
+function oldPair(search: string) {
+  const q = new URLSearchParams(search);
+  const asked = (name: string) => {
+    const value = q.get(name);
+    if (value === null) return undefined;
+    return /^[1-9][0-9]*$/.test(value) ? Number(value) : Number.NaN;
+  };
+  return { from: asked('from'), to: asked('to') };
+}
+function oldWithoutVersion(href: string) {
+  const url = new URL(href);
+  url.searchParams.delete('v');
+  return url.href;
+}
+const oldIsScreen = (to: URL, here: string) =>
+  to.origin === here && /^\/(a\/[^/]+\/?)?$/.test(to.pathname) && !to.searchParams.has('raw');
+
+describe(frameQueryOf, () => {
+  it('reads file and diff as the open page read them, a diff giving way to file', () => {
+    expect.assertions(3);
+    expect(FRAME_SEARCHES.map(frameQueryOf)).toStrictEqual(FRAME_SEARCHES.map(oldFrameQuery));
+    expect(frameQueryOf('?diff&file=x')).toStrictEqual({ file: 'x', diff: false });
+    expect(frameQueryOf('?diff')).toStrictEqual({ file: '', diff: true });
+  });
+});
+
+describe(pairOf, () => {
+  it("reads from and to as the diff's pair read them, a key left out told from one that is no whole number", () => {
+    expect.assertions(3);
+    expect(FRAME_SEARCHES.map(pairOf)).toStrictEqual(FRAME_SEARCHES.map(oldPair));
+    expect(pairOf('?to=3')).toStrictEqual({ from: undefined, to: 3 });
+    expect(pairOf('?from=0&to=')).toStrictEqual({ from: Number.NaN, to: Number.NaN });
+  });
+});
+
+describe(withoutVersion, () => {
+  it("writes the URL the frame's start wrote", () => {
+    expect.assertions(2);
+    const hrefs = [
+      'http://h/a/s/',
+      'http://h/a/s/?v=2',
+      'http://h/a/s/?v',
+      'http://h/a/s/?file=x&v=2#top',
+      'http://h/a/s/?v=1&v=2&file=a%20b',
+      'http://h/a/s/?file=a+b&v=0',
+    ];
+    expect(hrefs.map(withoutVersion)).toStrictEqual(hrefs.map(oldWithoutVersion));
+    expect(withoutVersion('http://h/a/s/?v=2#top')).toBe('http://h/a/s/#top');
+  });
+});
+
+describe(isScreenHref, () => {
+  it("takes what a page's message took to open: the list or a page's frame at this origin, not a page alone", () => {
+    expect.assertions(2);
+    const here = 'http://h';
+    const tos = [
+      '/',
+      '/a/s',
+      '/a/s/',
+      '/a/s/?file=x',
+      '/a/s/?raw',
+      '/a/s/?v=2&raw=',
+      '/a/s/x.html',
+      '/tasks',
+      '/a//',
+      'http://other/a/s/',
+      'https://h/',
+      '/?view=new#x',
+    ].map((to) => new URL(to, here));
+    expect(tos.map((to) => isScreenHref(to, here))).toStrictEqual(tos.map((to) => oldIsScreen(to, here)));
+    expect(tos.filter((to) => isScreenHref(to, here)).map((to) => to.pathname + to.search)).toStrictEqual([
+      '/',
+      '/a/s',
+      '/a/s/',
+      '/a/s/?file=x',
+      '/?view=new',
+    ]);
   });
 });
