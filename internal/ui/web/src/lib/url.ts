@@ -1,4 +1,4 @@
-// This tab's URL, read and written in place; its keys are read by utils/page-urls.ts
+// This tab's URL: read, written in place, and left for another; its keys are read by utils/page-urls.ts
 
 // here is this tab's URL as it stands now, to read, never to keep or move by
 export const here = (): Readonly<Pick<Location, 'href' | 'host' | 'pathname' | 'search'>> => window.location;

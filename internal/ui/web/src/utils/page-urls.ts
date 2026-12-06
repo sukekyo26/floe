@@ -93,7 +93,7 @@ export const listSearchOf = (state: ListState, boot: ListBoot): string =>
 // listHref is the page list at search, a query as picksSearch writes it or as it was kept
 export const listHref = (search = ''): string => `/${search}`;
 
-// tasksHref is the task list at search, a query as it was kept
+// tasksHref is the task list at search, a query as it was kept or as projectTasksHref writes it
 export const tasksHref = (search = ''): string => `${TASKS_PATH}${search}`;
 
 // projectTasksHref is the task list of project at view, '' for its first
