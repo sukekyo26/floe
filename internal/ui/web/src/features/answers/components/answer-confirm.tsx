@@ -1,7 +1,7 @@
 import { Button } from '@/components/button';
 import { AnswerState } from '@/features/answers/components/answer-state';
 import { TellAgent } from '@/features/answers/components/tell-agent';
-import { open, type AnswerPage } from '@/features/answers/stores/answers';
+import { awaiting, open, type AnswerPage } from '@/features/answers/stores/answers';
 import { clock } from '@/lib/time';
 import { t } from '@/lib/t';
 import { pressOnce } from '@/stores/press-once';
@@ -24,9 +24,18 @@ export function AnswerConfirm({ page, slug, held, onConfirm }: AnswerConfirmProp
   const questions = open(page);
   if (questions.length === 0) return null;
   const readAt = time(t('ui_answer_state_read_at', clock(page.readAt ?? '')));
+  // While the user tells the agent, a question asked back waits for its reply: the words to tell it, in place of any
+  const tellQuery =
+    page.waitAnswers !== true && awaiting(questions) ? (
+      <>
+        {t('ui_answer_state_tell')}
+        <br />
+        <TellAgent id="answers-query-say" slug={slug} query />
+      </>
+    ) : undefined;
   const state =
     page.read === 'read' && (page.confirmed || page.waitAnswers !== true) ? (
-      <AnswerState mark="read" name={t('ui_answer_state_read')} side={time(clock(page.readAt ?? ''))} />
+      <AnswerState mark="read" name={t('ui_answer_state_read')} side={time(clock(page.readAt ?? ''))} box={tellQuery} />
     ) : page.waitAnswers !== true ? (
       page.read === 'changed' ? (
         <AnswerState
@@ -34,15 +43,22 @@ export function AnswerConfirm({ page, slug, held, onConfirm }: AnswerConfirmProp
           name={t('ui_answer_state_changed')}
           side={readAt}
           box={
-            <>
-              {t('ui_answer_state_tell')}
-              <br />
-              <TellAgent id="answers-changed-say" slug={slug} />
-            </>
+            tellQuery ?? (
+              <>
+                {t('ui_answer_state_tell')}
+                <br />
+                <TellAgent id="answers-changed-say" slug={slug} />
+              </>
+            )
           }
         />
       ) : (
-        <AnswerState mark="none" name={t('ui_answer_state_unread')} about={t('ui_wait_answers_tell_about')} />
+        <AnswerState
+          mark="none"
+          name={t('ui_answer_state_unread')}
+          about={t('ui_wait_answers_tell_about')}
+          box={tellQuery}
+        />
       )
     ) : page.confirmed ? (
       <AnswerState

@@ -22,9 +22,11 @@ const (
 	exitOK    = 0
 	exitFail  = 1
 	exitUsage = 2
-	// floe answers --wait ended before the user confirmed the answers: past --timeout, or Waiting for answers is You tell
+	// floe answers --wait ended before the user confirmed the answers: past --timeout, Waiting for answers is You tell,
+	// or the reader wrote to the agent on the page and waits for its reply
 	exitNotYet     = 3
 	exitNotWaiting = 4
+	exitAskedBack  = 5
 )
 
 // Env is what floe takes from its process.

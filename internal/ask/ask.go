@@ -58,10 +58,20 @@ type Page struct {
 	Questions []Asked `json:"questions"`
 }
 
-// Asked is a question with its answer, nil for none yet.
+// Asked is a question with its answer, nil for none yet, and what the reader asked back on it in place of an answer,
+// nil for nothing: a question has one of the two at most.
 type Asked struct {
 	Question
 	Answer *Answer `json:"answer"`
+	Query  *Query  `json:"query,omitzero"`
+}
+
+// Query is what the reader asked back on a question in place of answering it: their words, when (UTC), and the
+// agent's reply, "" until it replies. It is kept apart from Answer, as it answers nothing.
+type Query struct {
+	Text  string `json:"text"`
+	At    string `json:"at"`
+	Reply string `json:"reply"`
 }
 
 // Answer is what the reader answered a question: the options picked, as written (none for a question answered by
@@ -128,11 +138,8 @@ const (
 // the words in place of them; one of many takes any number beside the words; one answered by OK none, the words in
 // place of OK. The words are trimmed, and TextMax characters at most.
 func Check(w Words, picked []string, text string) Fault {
-	if utf8.RuneCountInString(text) > TextMax {
-		return TooLong
-	}
-	if text != strings.TrimSpace(text) {
-		return Untrimmed
+	if f := CheckText(text); f != Fits {
+		return f
 	}
 	if len(w.Options) == 0 && len(picked) > 0 {
 		return NotNone
@@ -147,6 +154,18 @@ func Check(w Words, picked []string, text string) Fault {
 	}
 	if len(w.Options) > 0 && !w.Many && Count(picked, text) != 1 {
 		return NotOne
+	}
+	return Fits
+}
+
+// CheckText tells what makes text no words floe keeps, an answer's, a query's or a reply's: TooLong, Untrimmed, or
+// Fits.
+func CheckText(text string) Fault {
+	if utf8.RuneCountInString(text) > TextMax {
+		return TooLong
+	}
+	if text != strings.TrimSpace(text) {
+		return Untrimmed
 	}
 	return Fits
 }

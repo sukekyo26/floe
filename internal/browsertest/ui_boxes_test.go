@@ -15,9 +15,9 @@ func TestUIBoxesForced(t *testing.T) { //nolint:paralleltest // the browser test
 	b := s.b
 	b.navigate("/a/asks/")
 	b.until("the pane's cards", "document.querySelectorAll('#answers [data-ask]').length === 3")
-	// The checked box of each, and one not
-	checked := map[string]string{"layout": "2", "screens": "0", "colors": "0"}
-	other := map[string]string{"layout": "0", "screens": "1", "colors": "1"}
+	// The checked box of each, and one not (input 0 of screens, many, is its radio Answer)
+	checked := map[string]string{"layout": "2", "screens": "1", "colors": "0"}
+	other := map[string]string{"layout": "0", "screens": "2", "colors": "1"}
 	for id, i := range checked {
 		box := "document.querySelectorAll('#answer-" + id + " input')[" + i + "]"
 		// In the pane's middle: the last card's box may stand past the window's foot
@@ -29,12 +29,14 @@ func TestUIBoxesForced(t *testing.T) { //nolint:paralleltest // the browser test
 	}
 	b.media("", &emulation.MediaFeature{Name: "forced-colors", Value: "active"})
 	defer b.media("")
-	b.still()
-	shot := screenshot(t, b)
 	for _, id := range []string{"layout", "screens", "colors"} {
 		box := func(i string) rect {
 			return b.rect("document.querySelectorAll('#answer-" + id + " input')[" + i + "]")
 		}
+		// The cards stand taller than the window: each is brought into sight for its shot
+		b.eval("document.querySelectorAll('#answer-" + id + " input')[" + checked[id] + "].scrollIntoView({ block: 'center' })")
+		b.still()
+		shot := screenshot(t, b)
 		if alike(shot, box(checked[id]), box(other[id])) {
 			t.Errorf("in forced colours the box checked of %s is painted as one not checked", id)
 		}
