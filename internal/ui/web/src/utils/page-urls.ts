@@ -35,7 +35,7 @@ export const downloadHref = (x: PageAt): string => `${PAGES_API}/${x.slug}/downl
 export const taskHref = (task: { project: string; name: string }): string =>
   `${TASKS_PATH}?${new URLSearchParams({ project: task.project, task: task.name }).toString()}`;
 
-// The keys of the screens' URLs are read here alone, of this tab's URL or of one kept, by URLSearchParams
+// The keys of the page list's and the task screens' URLs, of this tab's URL or of one kept, read by URLSearchParams
 
 // taskOf is the task a task's page names, '' for none: no task has an empty name
 export const taskOf = (search: string): string => new URLSearchParams(search).get('task') ?? '';
