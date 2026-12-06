@@ -7,7 +7,7 @@ import { PageRow } from '@/components/page-row';
 import { RowSub } from '@/components/row-sub';
 import { Rows, type RowItem } from '@/components/rows';
 import { TagPill } from '@/components/tag-pill';
-import { TreeRow } from '@/components/tree-row';
+import { treeRows } from '@/components/tree-row';
 import { groupName } from '@/features/tasks/utils/add-page';
 import { taskGroups } from '@/features/tasks/utils/task-page';
 import { pageTitlePress, useRowPress } from '@/hooks/use-row-press';
@@ -18,7 +18,6 @@ import { openPage as pageOpen, type OpenPage } from '@/stores/open-page';
 import { pages as pagePages, type Pages } from '@/stores/pages';
 import type { TaskOf } from '@/types/task';
 import { unseen } from '@/utils/list-view';
-import { treeItems } from '@/utils/tree-items';
 
 export interface TaskPageRowsProps {
   readonly task: TaskOf | null;
@@ -111,30 +110,7 @@ export function TaskPageRows({
         ),
       });
       if (!a.folder || a.missing || !opened.has(a.slug)) continue;
-      const folder = { slug: a.slug, path: a.path ?? '' };
-      for (const item of treeItems(a.slug, '', 1, listings, opened))
-        rows.push({
-          kind: 'row',
-          key: item.key,
-          titled: item.kind !== 'note',
-          render: () => (
-            <TreeRow
-              item={item}
-              folder={folder}
-              picked={item.kind === 'page' && isPicked(a.slug, item.file)}
-              archived={Boolean(a.archived)}
-              onTitleClick={(e) => {
-                if (item.kind === 'page') presses.press({ slug: a.slug, file: item.file }, e);
-              }}
-              onTitleKeyDown={(e) => {
-                if (item.kind === 'page') presses.key({ slug: a.slug, file: item.file }, e);
-              }}
-              onToggle={(path) => {
-                void folders.toggle(a.slug, path);
-              }}
-            />
-          ),
-        });
+      rows.push(...treeRows(a, { listings, opened, isPicked, presses, folders, archived: Boolean(a.archived) }));
     }
   }
   return <Rows items={rows} selecting={false} pages={pages} />;

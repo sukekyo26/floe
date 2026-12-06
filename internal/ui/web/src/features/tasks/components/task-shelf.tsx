@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react';
 
-import { ArchiveIcon } from '@/components/icons';
 import { Shelf } from '@/components/shelf';
 import { ShelfAdd, ShelfAddButton } from '@/components/shelf-add';
-import { Chip, SHELF_MARK } from '@/components/shelf-chip';
+import { Chip } from '@/components/shelf-chip';
 import { ChipGroup } from '@/components/shelf-chips';
-import { ViewButton } from '@/components/shelf-views';
+import { ArchivedButton, ViewButton } from '@/components/shelf-views';
 import { getBoot } from '@/config/boot';
 import { projectKept as kept0, type ProjectKept } from '@/features/tasks/stores/project-kept';
 import { stateWord } from '@/features/tasks/utils/kin-forms';
@@ -81,13 +80,8 @@ export function TaskShelf({
             }}
           />
         ))}
-      <ViewButton
-        view="archived"
-        mark={<ArchiveIcon />}
-        markColor={`${SHELF_MARK} wide:aria-pressed:[&_svg]:text-on-ink`}
+      <ArchivedButton
         label={stateWord('archived')}
-        labelFrom="narrow"
-        countFolds
         n={counts['archived'] ?? 0}
         lit={view === 'archived'}
         onPress={() => {
