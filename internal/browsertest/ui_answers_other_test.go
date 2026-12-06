@@ -21,6 +21,9 @@ func TestUIAnswersOther(t *testing.T) { //nolint:paralleltest // the browser tes
 	send := "[...document.querySelectorAll('#answer-layout button')].find((e) => e.textContent === 'Send').disabled"
 	pressBox := func(sel string) {
 		b.until(sel, "document.querySelector("+js(sel)+") !== null")
+		// The cards stand taller than the window: the one pressed is brought into sight first
+		b.eval("document.querySelector(" + js(sel) + ").scrollIntoView({ block: 'center' })")
+		b.still()
 		r := b.rect("document.querySelector(" + js(sel) + ")")
 		b.click(r.X+r.Width/2, r.Y+r.Height/2)
 	}
