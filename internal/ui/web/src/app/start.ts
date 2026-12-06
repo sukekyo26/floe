@@ -1,7 +1,7 @@
 import { getBoot, type Boot } from '@/config/boot';
 import { versions as frameVersions, type Versions } from '@/features/versions/stores/versions';
-import { openPage as page, type OpenPage } from '@/stores/open-page';
 import { here, replaceHere } from '@/lib/url';
+import { openPage as page, type OpenPage } from '@/stores/open-page';
 import { order as pageOrder, type Order } from '@/stores/order';
 import { withoutVersion } from '@/utils/page-urls';
 
