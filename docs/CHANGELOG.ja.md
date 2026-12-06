@@ -10,10 +10,12 @@ floe の主要な変更を記録します。フォーマットは
 ### 追加
 
 - 追加：回答の欄の問いごとに「質問する」を足した。読み手は問いに答える代わりに、その問いについてエージェントへの質問を書いて「送信」を押す（`many` の問いでは「回答する」と「質問する」を選ぶ）。質問した問いは答えていないと数え、エージェントは `floe answers` の `query` で読み、`floe answers <slug> --reply <id> "<文>"` で返す。返事は欄のその問いの下に出る。返事待ちの質問がある間、`floe answers --wait` は終了コード 5 で終わる。質問のあるページは、答えるか取り消すまで、前の版の floe では答えを読めず、publish もできない（新しい版に戻せば読める）。
-- 追加：テンプレートの `page.html` で関数 `zoom` を使えるようにした。見た目 `zoom` を取る要素の中の `class="floe-zoom"` の枠に入れた絵が、部品 `image` の絵と同じく拡大できる（`floe template guide`）。
+- 追加：テンプレートの `page.html` の絵を拡大できるようにした。見た目 `zoom` を取る要素の中の `class="floe-zoom"` の枠に入れた絵が、部品 `image` の絵と同じく拡大できる（`floe template guide`）。
 
 ### 変更
 
+- **BREAKING**: 変更：拡大のスクリプトを floe が置くようにした。`class="floe-zoom"` の枠があるページの終わりに 1 つだけ置き、関数 `zoom` はなくした。`part.html` に `{{zoom}}` を書いた自分の部品は断られる（`part.html:<行>: function "zoom" not defined`）ので、`{{zoom}}` を消す。枠は前と同じく拡大する。前に publish したページは、描き直す（`floe rebuild`）までスクリプトを何個も持ったままで、前と同じく拡大する。
+- 変更：絵や図の多いページを軽くした。絵と図ごとに 1 個（約 8 KB）あった拡大のスクリプトを、ページに 1 個にした。
 - 変更：`page.html` と `part.html` の `markdown`・`markdownLine`・`markdownLabel` に、もう描いた値（format が `markdown`・`html`・`image` の項目や部品）を渡したときの誤りの文を、text/template の `wrong type for value` から、`{{.text}}` のように項目だけを書くよう言う文に変えた。行は前と同じで、列は関数の名前の所になる。値が無いときと字でないときも、floe の文で言う。
 - 変更：自分の部品の `part.html` で `num`・`bytes` が値を断ったとき（数でない値、値が無いとき、`num` が取らない桁の数）の誤りを、部品が描くデータの項目でなく、`page.html` と同じく `part.html` の行に出すようにした。
 - 変更：テーマ `default` の timeline と steps、テーマ `pebble` の timeline を、やわらかい影の付いた白い面にした。これまでは灰色の盆（`default`）と砂色の盆（`pebble`）だった。

@@ -11,10 +11,12 @@ entry that breaks says **BREAKING**.
 ### Added
 
 - Add Ask back to each question of the Answers pane: the reader writes what they ask the agent in place of an answer and presses Send (with `many`, they choose between Answer and Ask back). A question asked back counts as not answered; the agent reads it as `query` in `floe answers` and replies with `floe answers <slug> --reply <id> "<words>"`, shown under it in the pane. `floe answers --wait` ends with exit code 5 while one waits for a reply. A page asked back on cannot have its answers read or be published again by an earlier floe, till what was asked back is answered or cleared, or a newer floe is back.
-- Add the function `zoom` to a template's `page.html`: an image there zooms as an image part's does, in a frame of `class="floe-zoom"` in an element that takes the look `zoom` (`floe template guide`).
+- Add zooming to a template's `page.html`: an image in a frame of `class="floe-zoom"`, in an element that takes the look `zoom`, zooms as an image part's does (`floe template guide`).
 
 ### Changed
 
+- **BREAKING**: Change who puts the script that zooms into a page: floe puts it, once, at the end of each page that holds a frame of `class="floe-zoom"`, and the function `zoom` is removed. A part of your own whose `part.html` writes `{{zoom}}` is refused (`part.html:<line>: function "zoom" not defined`): delete `{{zoom}}` from it; its frame zooms as before. Pages published before keep their copies of the script until they are drawn again (`floe rebuild`), and zoom as before.
+- Change a page of many images and diagrams to weigh less: it holds the script that zooms once, where it held a copy (some 8 KB) for each image and diagram.
 - Change what `markdown`, `markdownLine` and `markdownLabel` say in `page.html` and `part.html` when given a value drawn already (an item of format `markdown`, `html` or `image`, or a part): they say to write the item alone, like `{{.text}}`, in place of text/template's `wrong type for value`, at the same line (its column now at the function's name); given no value or one that is not text, they say so in floe's words too.
 - Change where `num` and `bytes` in a `part.html` of your own say they refuse a value (one that is not a number, none, or a count of digits `num` does not take): at the line of the `part.html`, as in `page.html`, in place of the item in the data that the part draws.
 - Change the timeline and the steps of the theme `default`, and the timeline of the theme `pebble`, to a white face under a soft shadow; they were a grey tray (`default`) and a sand one (`pebble`).
