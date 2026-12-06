@@ -28,10 +28,17 @@ func TestZoomOnce(t *testing.T) {
 		{"many", frame + frame + frame, 1},
 		{"nested", `<div class="floe-zoom"><div class="x floe-zoom"><svg viewBox="0 0 1 1"></svg></div></div>`, 1},
 		{"in an item", `{{.Data.h}}`, 1},
+		// A frameset makes no body: the frame in a template is not drawn.
+		{"no body", "", 0},
 	} {
+		html := "<!doctype html>\n<html lang=\"{{.Lang}}\"><head><title>{{.Title}}</title></head><body>" + tt.body +
+			"</body></html>\n"
+		if tt.name == "no body" {
+			html = "<!doctype html>\n<html lang=\"{{.Lang}}\"><head><title>{{.Title}}</title><template>" + frame +
+				"</template></head><frameset></frameset></html>\n"
+		}
 		templates := mapFS(map[string]string{
-			"t/page.html": "<!doctype html>\n<html lang=\"{{.Lang}}\"><head><title>{{.Title}}</title></head><body>" +
-				tt.body + "</body></html>\n",
+			"t/page.html": html,
 			"t/schema.json":  `{"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "properties": {"h": {"type": "string", "format": "html"}}}`,
 			"t/example.yaml": "lang: en\ntemplate: t\n",
 		})

@@ -209,8 +209,15 @@ func withStyles(tree *html.Node, sheets []string) {
 }
 
 // withZoom puts the script that zooms at the end of the body of tree, once, when tree holds a frame (zoom.Frame),
-// wherever it was written: page.html, a part or an item of format html.
+// wherever it was written: page.html, a part or an item of format html. A page of no body (a frameset) draws no
+// frame, and gets none.
+// LIMIT: the class is matched as written; a quirks page (no doctype) whose frame is written Floe-Zoom gets the CSS,
+// which the browser matches in any case there, but no script. Match it so if such pages come.
 func withZoom(tree *html.Node) error {
+	body := page.First(tree, atom.Body)
+	if body == nil {
+		return nil
+	}
 	for n := range tree.Descendants() {
 		if n.Type != html.ElementNode || !page.HasClass(n, zoom.Frame) {
 			continue
@@ -219,7 +226,6 @@ func withZoom(tree *html.Node) error {
 		if err != nil {
 			return fmt.Errorf("draw: the script that zooms: %w", err)
 		}
-		body := page.First(tree, atom.Body)
 		nodes, err := html.ParseFragment(strings.NewReader(string(script)), body)
 		if err != nil {
 			return fmt.Errorf("draw: the script that zooms: %w", err)
