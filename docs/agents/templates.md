@@ -173,6 +173,7 @@ A data file of the template, to start one from: `floe template show <template> e
 | `num` | A number with its digits grouped (`{{.Calc.total \| num}}` is `1,234,567`), or rounded to significant digits (`{{.Calc.rate \| num 3}}` is `0.00648`) |
 | `count` | The index of a `range`, from 0, as a number from 1 (`{{range $i, $a := .Data.asks}}Q{{count $i}}{{end}}` writes `Q1`, `Q2`…): a number in the page's text, which a reader can copy and a screen reader reads, unlike a CSS counter. It takes an `int` alone |
 | `bytes` | A count of bytes in a binary unit (`{{.Calc.size \| bytes}}` is `1.5 KiB`) |
+| `zoom` | The script that zooms the page's frames of `class="floe-zoom"`: write it once in the page, and each frame in an element that takes the look `zoom` (`<div data-floe-look="zoom"><div class="floe-zoom"><img src="{{.Data.shot}}" alt="…"></div></div>`), which lays the image out and draws the toolbar (`floe part guide`, *zoom*) |
 | `asset` | An image of the template's `assets/` as a data URI (`<img src="{{asset "logo.svg"}}">`) |
 | `word` | A word of the template's `words.yaml` in the page's language (`{{word "status_doing"}}`) |
 
@@ -258,6 +259,7 @@ An element of the template borrows a look with `data-floe-look`, drawn alike in 
 | `toc` | A `<nav>` of the page's contents | A quiet list of links, the one being read in the accent |
 | `tags` | An element of short values | The values spaced and wrapping, in small quiet text |
 | `marked` | A `<ul>` | A letter before each item as a row's mark |
+| `zoom` | A box that holds a frame of `class="floe-zoom"` and nothing else | The frame that zooms its image or svg, and its toolbar, with `{{zoom}}` in the page |
 
 - `cards`: write each card as a child of `class="card"`, a panel by `data-floe-look="panel"`, with its title in an element of `class="title"` (`<h3 class="title">` for a heading).
 - The cards stand side by side in a grid: for one on a line, write `grid-template-columns: 1fr` in `page.css`, on a class of the element.

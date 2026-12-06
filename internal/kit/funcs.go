@@ -15,6 +15,8 @@ import (
 	"github.com/yuin/goldmark/renderer"
 	gmtext "github.com/yuin/goldmark/text"
 	"github.com/yuin/goldmark/util"
+
+	"floe/internal/zoom"
 )
 
 // funcs are the functions page.html draws with, and part.html too but those partFuncs sets over; word, which each
@@ -30,6 +32,18 @@ var funcs = template.FuncMap{
 	"markdownLine": func(text string) (template.HTML, error) { return line(markdownLine, "markdownLine", text) },
 	// markdownLabel writes a line of Markdown as markdownLine does, its links as their words: a label that goes in a link.
 	"markdownLabel": func(text string) (template.HTML, error) { return line(markdownLabel, "markdownLabel", text) },
+	"zoom":          zoomScript,
+}
+
+// zoomScript is the function zoom: the script that zooms the frames of class floe-zoom, as the diagram has it.
+// LIMIT: the script goes into each part that zooms, as the copy button's does (some 7 KB each). Put it into the page
+// once if pages of many images come to weigh.
+func zoomScript() (template.HTML, error) {
+	s, err := zoom.Script()
+	if err != nil {
+		return "", fmt.Errorf("%w: zoom: %w", ErrFunc, err)
+	}
+	return s, nil
 }
 
 // line writes text, a line of Markdown, by md, without a paragraph around it. The text is made one paragraph of
