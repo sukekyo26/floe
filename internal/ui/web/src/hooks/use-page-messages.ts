@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, type RefObject } from 'react';
 
 import { freeToOpen } from '@/lib/modals';
 import { newKey } from '@/lib/press-rest';
+import { go } from '@/lib/url';
 import type { ReadMark } from '@/types/page';
 import { pageMessage, type FrameKind } from '@/utils/page-message';
 
@@ -49,7 +50,7 @@ export function usePageMessages(
         calls.onKey(action.key);
       } else if (action.kind === 'open') {
         if (calls.onOpen) calls.onOpen(action.href);
-        else window.location.assign(action.href);
+        else go(action.href);
       } else if (action.kind === 'changed') calls.onChanged?.();
       else if (action.kind === 'hash') calls.onHash?.(action.hash);
       else if (action.kind === 'askOpen') calls.onAskOpen?.(action.id);

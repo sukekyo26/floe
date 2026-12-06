@@ -1,4 +1,5 @@
 import { t } from '@/lib/t';
+import { goInstead } from '@/lib/url';
 import { openPage as pageOpen, type OpenPage } from '@/stores/open-page';
 import { order as pageOrder, type Order } from '@/stores/order';
 import { pageWrites, type PageWrites } from '@/stores/page-writes';
@@ -53,9 +54,7 @@ export function createSaveEdit({
   toasts = pageToasts,
   openPage = pageOpen,
   order = pageOrder,
-  go = (href) => {
-    window.location.replace(href);
-  },
+  go = goInstead,
 }: Deps = {}): (
   a: Page,
   values: EditValues,

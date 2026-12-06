@@ -6,12 +6,16 @@ import type { ListState } from '@/utils/list-view';
 import {
   diffHref,
   downloadHref,
+  listHref,
   listQueryOf,
   listSearchOf,
   openOf,
   pageHref,
+  picksSearch,
+  projectTasksHref,
   rawHref,
   screenOf,
+  tasksHref,
   taskHref,
   taskOf,
 } from '@/utils/page-urls';
@@ -120,5 +124,61 @@ describe(openOf, () => {
   it('reads every folder open= names', () => {
     expect.assertions(1);
     expect(openOf('?kind=folder&open=a&open=b%3Ad%2Fe')).toStrictEqual(['a', 'b:d/e']);
+  });
+});
+
+// The screens' URLs as they were written by hand before they were written here: what they make must not change by a
+// letter
+const KEPT = [
+  '',
+  '?view=new',
+  '?view=fav&kind=folder&q=a+b',
+  '?x=1&view=archived',
+  '?q=%E3%81%82',
+  '?project=p%2Fq&tag=',
+];
+const PROJECTS = ['p', 'p/q', '', 'a b', '日本', '&#=+%', "!~'()"];
+
+describe(listHref, () => {
+  it('writes the screens’ URLs letter for letter as they were written by hand', () => {
+    expect.assertions(5);
+    expect(KEPT.map((x) => listHref(x))).toStrictEqual(KEPT.map((x) => `/${x}`));
+    expect(KEPT.map((x) => tasksHref(x))).toStrictEqual(KEPT.map((x) => `/tasks${x}`));
+    expect([listHref(), tasksHref()]).toStrictEqual(['/', '/tasks']);
+    expect(PROJECTS.map((p) => projectTasksHref(p))).toStrictEqual(
+      PROJECTS.map((p) => `/tasks?${new URLSearchParams({ project: p }).toString()}`),
+    );
+    expect(PROJECTS.map((p) => projectTasksHref(p, 'todo'))).toStrictEqual(
+      PROJECTS.map((p) => {
+        const to = new URLSearchParams({ project: p });
+        to.set('view', 'todo');
+        return `/tasks?${to.toString()}`;
+      }),
+    );
+  });
+
+  it('writes no empty pick, and a list read back from its URL as it was', () => {
+    expect.assertions(3);
+    expect(listHref(picksSearch({ view: 'new' }))).toBe('/?view=new');
+    expect([picksSearch({}), picksSearch({ view: '', q: '' }), picksSearch({ tag: 'a b', kind: '' })]).toStrictEqual([
+      '',
+      '',
+      '?tag=a+b',
+    ]);
+    const state = { ...NONE, view: 'fav', tag: 'a b', q: 'x&y' };
+    expect(listQueryOf(new URL(listHref(listSearchOf(state, LIST)), 'http://x').search, LIST)).toMatchObject(state);
+  });
+
+  it('takes a page whole’s search to the same list, written another way: the list writes it again as it opens', () => {
+    expect.assertions(2);
+    const words = ['a b', 'a+b', '100%', 'a&b', '#1', 'あいう', "!~'()", '  a  ', ''];
+    const was = words.map((w) => new URL(`/?q=${encodeURIComponent(w.trim())}`, 'http://x').search);
+    const now = words.map((w) => new URL(listHref(picksSearch({ q: w.trim() })), 'http://x').search);
+    expect(now.map((x) => listQueryOf(x, LIST))).toStrictEqual(was.map((x) => listQueryOf(x, LIST)));
+    const opened = (search: string) => {
+      const { open: _open, ...state } = listQueryOf(search, LIST);
+      return listSearchOf(state, LIST);
+    };
+    expect(now.map(opened)).toStrictEqual(was.map(opened));
   });
 });

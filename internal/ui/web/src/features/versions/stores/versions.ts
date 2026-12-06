@@ -9,6 +9,7 @@ import {
 import type { VersionList } from '@/features/versions/utils/version-words';
 import { client as pageClient, type Client } from '@/lib/api-client';
 import { createStore, type Store } from '@/lib/store';
+import { go as goHref, reload as loadAgain } from '@/lib/url';
 import { openPage as pageOpen, type OpenAt, type OpenPage } from '@/stores/open-page';
 import { reads as sharedReads, type Reads } from '@/stores/reads';
 import { versionMove as sharedMove, type VersionMove } from '@/stores/version-move';
@@ -78,12 +79,8 @@ export function createVersions({
   reads = sharedReads,
   versionMove = sharedMove,
   boot = getBoot,
-  go = (href) => {
-    window.location.assign(href);
-  },
-  reload = () => {
-    window.location.reload();
-  },
+  go = goHref,
+  reload = loadAgain,
   afterModal = modalClosed,
 }: Deps = {}): Versions {
   const state = createStore<VersionsState>({
