@@ -1,8 +1,12 @@
 blockquote > * { --face: initial; --on-face: initial; --quiet: var(--default-quote-quiet); }
 blockquote { --floe-shadow-color: var(--shadow); border: 0; padding: 1rem 1.4rem; border-radius: var(--radius); background: var(--default-quote); color: var(--fg); }
 blockquote::before { content: "“"; content: "“" / ""; display: block; font: 1.9rem/0.6 Georgia, serif; color: var(--accent); }
-/* A table or a quote first in a part's Markdown casts its shadow up, as far as the blur less the fall: the Markdown's
-   box keeps it off the title or the tags right above, which a part sets nearer than that */
-[data-floe-part] :not(.floe-hidden, [data-floe-part], [data-floe-text]) + [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) {
-  padding-top: calc(var(--floe-shadow-blur) - var(--floe-shadow-y));
+/* A table or a quote at an end of a part's Markdown casts its shadow past the room the part leaves there: the
+   Markdown's box keeps it off the title or the tags above, and off what stands under it, where a part leaves 0.4rem
+   at the least (a row's pad, a card's gap). TestLookRule/shadows measures each part that holds Markdown */
+[data-floe-part] [data-floe-text]:not([data-floe-part=stack] > *):has(> :is(blockquote, [data-floe-part]):first-child) {
+  padding-top: calc(var(--floe-shadow-blur) + var(--floe-shadow-spread, 0px) - var(--floe-shadow-y));
+}
+[data-floe-part] [data-floe-text]:not([data-floe-part=stack] > *):has(> :is(blockquote, [data-floe-part]):last-child) {
+  padding-bottom: max(0px, calc(var(--floe-shadow-blur) + var(--floe-shadow-spread, 0px) + var(--floe-shadow-y) - 0.4rem));
 }

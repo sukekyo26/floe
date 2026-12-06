@@ -15,7 +15,7 @@ entry that breaks says **BREAKING**.
 ### Changed
 
 - Change the timeline and the steps of the theme `default`, and the timeline of the theme `pebble`, to a white face under a soft shadow; they were a grey tray (`default`) and a sand one (`pebble`).
-- Change the themes `default` and `pebble` to cast a soft shadow from every box that has a ground of its own: in `default` a table, a tree, a quote, checks, details, the tray of cards, a note and code, which cast none; in `pebble` a table, rows, checks, a quote, a note and code, and its white faces cast a little more than they did. The grey trays and their white rows are as they were.
+- Change the themes `default` and `pebble` to cast a soft shadow from every box that has a ground of its own, such as a table, a tree, rows, a quote, checks, details, a note and code: in `default` none cast one, and in `pebble` its trays (a table, rows, checks), quotes, notes and code cast none; `pebble`'s white faces now cast a little more than they did. The grey trays and their white rows are as they were.
 
 ### Fixed
 

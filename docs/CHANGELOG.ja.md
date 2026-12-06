@@ -14,7 +14,7 @@ floe の主要な変更を記録します。フォーマットは
 ### 変更
 
 - 変更：テーマ `default` の timeline と steps、テーマ `pebble` の timeline を、やわらかい影の付いた白い面にした。これまでは灰色の盆（`default`）と砂色の盆（`pebble`）だった。
-- 変更：テーマ `default` と `pebble` で、自分の地を持つ箱がどれもやわらかい影を落とすようにした。`default` では表・tree・引用・checks・details・カードの盆・note・コード（これまで影が無かった）、`pebble` では表・rows・checks・引用・note・コードに影が付き、白い面の影は少し濃くなる。灰色の盆と白い行はそのまま。
+- 変更：テーマ `default` と `pebble` で、自分の地を持つ箱（表・tree・rows・引用・checks・details・note・コードなど）がどれもやわらかい影を落とすようにした。これまで `default` ではどの箱にも影が無く、`pebble` では盆（表・rows・checks）と引用・note・コードに影が無かった。`pebble` の白い面の影は少し濃くなる。灰色の盆と白い行はそのまま。
 
 ### 修正
 
