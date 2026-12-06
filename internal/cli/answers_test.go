@@ -255,7 +255,7 @@ func TestAnswersWait(t *testing.T) {
 	check("a reply to no query", run("--reply", "two", "a"), 1, "", `has not asked back on question "two"`)
 	check("replied", run("--reply", "pick", "It is the first"), 0, `"reply": "It is the first"`, "")
 	put("/api/pages/q/queries/two", `{"text":"And c?","version":4}`)
-	check("another question asked back", run("--wait"), 5, `"text": "And c?"`, "asked back")
+	check("another question asked back", run("--wait", "--timeout", "5s"), 5, `"text": "And c?"`, "asked back")
 	check("both replied", run("--reply", "two", "The third"), 0, `"reply": "The third"`, "")
 	check("replies waited on no more", run("--wait", "--timeout", "100ms"), 3, `"reply": "It is the first"`, "not confirmed yet")
 	publish(pick)
