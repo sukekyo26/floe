@@ -23,3 +23,6 @@
 /* A part's box stands --floe-room from what is next to it, as what it draws outside itself reaches that far */
 :scope > :is([data-floe-part], [data-floe-look]) + *, :scope > :not(.floe-hidden) + :is([data-floe-part], [data-floe-look]) { margin-top: var(--floe-room); }
 :scope code { background: var(--face, var(--surface)); }
+/* A box first or last in the text (a table, a quote) stands --floe-room from the title, as parts do, as
+   far as what it draws outside itself reaches */
+:scope > .title + [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { margin-top: var(--floe-room); }

@@ -16,9 +16,12 @@
 /* The text and the pros and cons in one box, one under another as a card's children are */
 .option > .body { display: grid; gap: var(--cards-gap); align-content: start; }
 /* --floe-room from the title and from the words, as between parts, never less than the card's gap; parts as tall as
-   their own, not as the row */
+   their own, not as the row. So too a box first or last in the text (a table, a quote), from the title and the pros
+   (options holding parts keep it from the title by their rows) */
 .option > .parts { align-self: start; margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
 .option > .parts + .body { margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+:scope:not(:has(> .option > .parts)) > .option > .title + .body > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+.option > .body > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):last-child):has(+ .points) { padding-bottom: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
 /* On paper a card holding parts goes to the next page whole, not its title left at the foot of one and its parts on
    the next.
    LIMIT: a card taller than a page still breaks where the browser breaks it */

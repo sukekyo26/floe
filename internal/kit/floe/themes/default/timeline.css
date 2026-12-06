@@ -1,7 +1,5 @@
-/* A face of the surface under a shadow, not the panel: its words hold panels of their own (a table, a quote), told
-   from it. The shadow's shape is here and not at the root, where it would show on a part of one's own that asks one */
+/* A face of the surface, not the panel: its words hold panels of their own (a table, a quote), told from it */
 :scope {
   background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel);
-  --default-quote-quiet: var(--surface); --floe-shadow-color: var(--shadow);
-  --floe-shadow-y: 1px; --floe-shadow-blur: 4px;
+  --default-quote-quiet: var(--surface);
 }
