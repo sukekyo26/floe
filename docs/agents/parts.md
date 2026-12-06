@@ -403,7 +403,7 @@ A tone (one of `tone.json`'s) is marked by `data-floe-tone` on the element drawn
 ### Shadows
 
 - Do not write `box-shadow` on a part's box, a look's element or a quote (floe's base writes it from the shadow variables, and one written over it drops them). Set `--floe-shadow-color` and, for a shadow within, `--floe-inset` on the box that casts (`.card { --floe-shadow-color: var(--fg); }`, on an element that is a part's box or takes a look; the colour reaches no box inside).
-- The theme's `palette.css` gives the shadow's shape, `--floe-shadow-x`, `--floe-shadow-y`, `--floe-shadow-blur` and `--floe-shadow-spread`: floe's `default` theme gives none, so no shadow shows there.
+- The theme's `palette.css` gives the shadow's shape, `--floe-shadow-x`, `--floe-shadow-y`, `--floe-shadow-blur` and `--floe-shadow-spread`: floe's `default` theme gives none there, only on the boxes of its timeline and steps, so no shadow shows on another part in it.
 
 ### Scrolling boxes
 

@@ -97,6 +97,7 @@ var looks = []look{
 	{name: "speech-read", fix: lookSpeechReadFix, floe: lookSpeechRead, broken: brokenSpeechRead},
 	{name: "template-markdown", fix: lookTemplateMarkdownFix, floe: lookTemplateMarkdown, broken: brokenTemplateMarkdown},
 	{name: "tone", fix: lookToneFix, floe: lookTone, broken: brokenTone},
+	{name: "tray-on-tray", fix: lookTrayOnTrayFix, floe: lookTrayOnTray, broken: brokenTrayOnTray},
 	{name: "wrapped-alike", fix: lookWrappedAlikeFix, floe: lookWrappedAlike, broken: brokenWrappedAlike},
 }
 

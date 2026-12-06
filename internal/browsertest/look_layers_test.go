@@ -176,8 +176,8 @@ func lookLayers(t *testing.T, s *site) measured {
 	// A card takes the panel's look without being a part's box, a layer under the parts': options and default's
 	// cards.css keep it a face of the surface on the panel of default, the nearer scope though.
 	open("cards", "template: report\nlang: en\nsections:\n  - parts:\n"+
-		"      - options: [{ title: a }]\n      - steps: [{ title: b }]\n", ".card")
-	got = b.eval(`['.card', '[data-floe-part=steps]'].map((at) => {
+		"      - options: [{ title: a }]\n      - tree: [{ path: b }]\n", ".card")
+	got = b.eval(`['.card', '[data-floe-part=tree]'].map((at) => {
 		const s = getComputedStyle(document.querySelector(at)); return s.backgroundColor + ' ' + s.borderTopLeftRadius; }).join(' | ')`)
 	m.expect("cards", got, "rgb(255, 255, 255) 8px | color(srgb 0.919137 0.912314 0.894745) 20px")
 
