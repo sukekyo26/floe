@@ -67,7 +67,7 @@
 
 ## `floe guide`
 
-エージェント向けの手引き [guide.md](agents/guide.md) を出します。ページの書き方・検査・出し方、テンプレートと部品の選び方、floe が書いたとおりに読む YAML、誤りの読み方です。リポジトリの文書については `floe repository guide` を指します。この docs の要約で、エージェントがページを書く前に読みます。Tasks の節は `floe task guide` を指し、その中の Ask after publishing（新しいページを publish するたびに、どのタスクのどのカテゴリに置くかを、質問ダイアログでユーザーに聞く決まり）は、管理ページの設定でタスクモードが入のときだけ出します。設定は、ほかのコマンドが送る保存先（`FLOE_DIR`）から、サーバーを起こさずに読みます。保存先を決められないとき（`HOME`（Windows では `USERPROFILE`）が絶対パスでなく、`FLOE_DIR` も無い）は、その節を除いて出します。`settings.json` を読めないとき、`FLOE_DIR` が使えないときは、`floe theme default` と同じく断ります。引数は取りません。
+エージェント向けの手引き [guide.md](agents/guide.md) を出します。ページの書き方・検査・出し方、テンプレートと部品の選び方、floe が書いたとおりに読む YAML、誤りの読み方です。リポジトリの文書については `floe repository guide` を指します。この docs の要約で、エージェントがページを書く前に読みます。Tasks の節は `floe task guide` を指し、その中の Ask after publishing（新しいページを publish するたびに、どのタスクのどのカテゴリに置くかを、質問ダイアログでユーザーに聞く決まり）は、管理ページの設定で「ページをタスクに載せる」が入のときだけ出します。設定は、ほかのコマンドが送る保存先（`FLOE_DIR`）から、サーバーを起こさずに読みます。保存先を決められないとき（`HOME`（Windows では `USERPROFILE`）が絶対パスでなく、`FLOE_DIR` も無い）は、その節を除いて出します。`settings.json` を読めないとき、`FLOE_DIR` が使えないときは、`floe theme default` と同じく断ります。引数は取りません。
 
 ## `floe skill install <agent>`
 
@@ -458,7 +458,7 @@ task #130 in project floe: forgotten
 
 ## `floe task guide`
 
-タスク一覧の読み方、ページのタスクへの載せ方、タスクの変え方 [tasks.md](agents/tasks.md) を、全部出します。タスクが持つもの、コマンド、floe が断るものです。docs そのもので、エージェントがタスクを読み書きする前に読みます。`floe guide` は、タスクモードによらず、これを指します。引数は取りません。
+タスク一覧の読み方、ページのタスクへの載せ方、タスクの変え方 [tasks.md](agents/tasks.md) を、全部出します。タスクが持つもの、コマンド、floe が断るものです。docs そのもので、エージェントがタスクを読み書きする前に読みます。`floe guide` は、「ページをタスクに載せる」が入でも切でも、これを指します。引数は取りません。
 
 ## `floe serve`
 
