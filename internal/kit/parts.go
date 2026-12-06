@@ -307,10 +307,8 @@ func (k *Kit) readPart(d Dir, name string) error {
 				return failed
 			}
 			k.looks[name] = &Look{
-				shape: shape{
-					name: name, dir: dir, looks: looks, marks: marks, css: css, hasCSS: hasCSS, unread: unread,
-					files: inOrder(lookFiles, d),
-				},
+				name: name, dir: dir, looks: looks, marks: marks, css: css, hasCSS: hasCSS, unread: unread,
+				files: inOrder(lookFiles, d),
 				about: about,
 			}
 		}
@@ -353,10 +351,8 @@ func (k *Kit) readPart(d Dir, name string) error {
 		return err
 	}
 	k.parts[name] = &Part{
-		shape: shape{
-			name: name, dir: dir, looks: looks, marks: marks, css: css, hasCSS: hasCSS, unread: unread,
-			files: inOrder(partFiles, d),
-		},
+		name: name, dir: dir, looks: looks, marks: marks, css: css, hasCSS: hasCSS, unread: unread,
+		files:  inOrder(partFiles, d),
 		checks: checks, words: w, pages: ps, pageSrc: pageSrc, schema: nil, examples: read, assets: a,
 	}
 	return nil
