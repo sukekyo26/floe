@@ -1,13 +1,15 @@
 package browsertest_test
 
 import (
+	"strings"
 	"testing"
 
 	"floe/internal/kit"
 )
 
-// trayPage holds a table and a quote in the Markdown of a timeline and of steps, and a table in a timeline within
-// details: boxes that stand on the ground of the part around them.
+// trayPage holds a table and a quote in the Markdown of a timeline and of steps, a table in a timeline within
+// details, a table and a quote in a quote, and a table among the parts of a check: boxes that stand on the ground of the
+// box around them.
 const trayPage = `template: report
 lang: en
 title: Trays
@@ -45,19 +47,40 @@ sections:
                     | Name | Value |
                     | --- | --- |
                     | alpha | 12 |
+      - text: |-
+          > A quote.
+          >
+          > | Name | Value |
+          > | --- | --- |
+          > | alpha | 12 |
+          >
+          > > A quote in it.
+      - checks:
+          - title: A table
+            result: ok
+            actual: one row
+            parts:
+              - table: { columns: [Name], rows: [[alpha]] }
 `
 
-// measureTrayOnTray looks at each table and quote that paints a ground in a timeline or steps: it is amiss when that
+// trayInnerQuote is trayPage's quote in a quote.
+const trayInnerQuote = "          >\n          > > A quote in it.\n"
+
+// trayOpen names the themes whose quote in a quote is not told from it, which draw trayPage without that quote.
+// LIMIT: app, ink and soft paint a quote in a quote the outer quote's ground with no frame or shadow (floe-issues
+// S611); take a theme off once its quote is told
+var trayOpen = map[string]bool{"app": true, "ink": true, "soft": true}
+
+// measureTrayOnTray looks at each table and quote that paints a ground in a part or in a quote: it is amiss when that
 // ground is the colour of what is painted under it and no frame, shadow cast outside it or picture of its ground, of
-// another colour than that ground, marks it. What stands in a quote is left out: a theme's quote may hold a table or a quote of
-// its own ground (the LIMIT of default's and pebble's markdown.css).
+// another colour than that ground, marks it.
 const measureTrayOnTray = `(() => {` + colours + `
   const colour = /rgba?\([^)]*\)|color\([^)]*\)/g;
   const key = (c) => c.slice(0, 3).map(Math.round).join(' ');
   const out = { seen: 0, amiss: [] };
-  for (const host of document.querySelectorAll('[data-floe-part="timeline"], [data-floe-part="steps"]')) {
-    for (const box of host.querySelectorAll('[data-floe-part="table"], blockquote')) {
-      if (box.parentElement.closest('blockquote')) continue;
+  for (const box of document.querySelectorAll('[data-floe-part="table"], blockquote')) {
+    const host = box.parentElement.closest('[data-floe-part], blockquote');
+    if (host) {
       const s = getComputedStyle(box);
       if (rgba(s.backgroundColor)[3] === 0 && s.backgroundImage === 'none') continue;
       out.seen++;
@@ -70,7 +93,7 @@ const measureTrayOnTray = `(() => {` + colours + `
       });
       const drawn = (s.backgroundImage.match(colour) || []).some(told);
       if (key(ground(box).colour) === key(under) && !framed && !shadowed && !drawn) {
-        out.amiss.push({ at: (box.dataset.floePart || 'quote') + ' in ' + host.dataset.floePart, text: 'its ground is the ground under it, rgb ' + key(under) + ', with no frame, shadow or picture of another colour' });
+        out.amiss.push({ at: (box.dataset.floePart || 'quote') + ' in ' + (host.dataset.floePart || 'quote'), text: 'its ground is the ground under it, rgb ' + key(under) + ', with no frame, shadow or picture of another colour' });
       }
     }
   }
@@ -80,8 +103,8 @@ const measureTrayOnTray = `(() => {` + colours + `
 const lookTrayOnTrayFix = "paint a box that stands on a ground of the theme's own in another colour than that ground, or give it a frame or a shadow: " +
 	"or paint the part that holds it another ground (default's timeline.css: a face of the surface, as its words hold panels)"
 
-// lookTrayOnTray draws trayPage in every theme, as measureTrayOnTray measures: a table and a quote in a timeline or
-// steps are told from the ground they stand on.
+// lookTrayOnTray draws trayPage in every theme, as measureTrayOnTray measures: a table and a quote in a part or in a
+// quote are told from the ground they stand on.
 func lookTrayOnTray(t *testing.T, s *site) measured {
 	t.Helper()
 
@@ -90,9 +113,13 @@ func lookTrayOnTray(t *testing.T, s *site) measured {
 		t.Fatal(err)
 	}
 	_, _, themes, _ := k.Names()
-	page := s.write(t, "trays.yaml", trayPage)
 	var m measured
 	for _, theme := range themes {
+		data := trayPage
+		if trayOpen[theme] {
+			data = strings.Replace(trayPage, trayInnerQuote, "", 1)
+		}
+		page := s.write(t, "trays-"+theme+".yaml", data)
 		s.floe(t, "publish", page, "--slug", "trays-"+theme, "--theme", theme)
 		s.b.navigate("/a/trays-" + theme + "/?raw")
 		m.add(s.b.measure("trayPage in "+theme, measureTrayOnTray))

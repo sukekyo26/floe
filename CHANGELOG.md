@@ -15,10 +15,11 @@ entry that breaks says **BREAKING**.
 ### Changed
 
 - Change the timeline and the steps of the theme `default`, and the timeline of the theme `pebble`, to a white face under a soft shadow; they were a grey tray (`default`) and a sand one (`pebble`).
+- Change the themes `default` and `pebble` to cast a soft shadow from every box that has a ground of its own: in `default` a table, a tree, a quote, checks, details, the tray of cards, a note and code, which cast none; in `pebble` a table, rows, checks, a quote, a note and code, and its white faces cast a little more than they did. The grey trays and their white rows are as they were.
 
 ### Fixed
 
-- Fix a table written in the text of a timeline or of steps in the theme `default`, and a table or a quote written in the text of a timeline in the theme `pebble`, melting into the ground around it: its outside was the colour of that ground. A table or a quote within a quote still stands on the quote's own colour.
+- Fix a table or a quote that stands on a ground of its own colour melting into it, in the themes `default` and `pebble`: a table or a quote within a quote in both, a table in the text of a timeline or of steps and a table among the parts of a check in `default`, and a table or a quote in the text of a timeline in `pebble`. Its outside was the colour of that ground.
 - Fix the screens of the template `design`, which were hard to read: each screen's number and name now come over its images, under a rule over each screen; its images and its states' zoom as an image part's do, in the same thin line in place of a dotted canvas; a state's image lies in the middle of its card, and states with images lie at most two a row, a lone one as wide as the row, where they were shrunk into small tiles.
 - Fix the help of `floe guide` (`floe guide --help`) calling the management page's setting Put pages on tasks by its old name, the task mode.
 

@@ -1,6 +1,10 @@
 :is(h3, h4) { color: var(--on-face, var(--accent)); }
 :not(pre) > code { background: var(--face, var(--quiet)); }
 blockquote > * { --face: initial; --on-face: initial; }
-/* LIMIT: a table or a quote in a quote stands on the quote's own tray, its edge unseen; its rows and words read */
-blockquote { position: relative; border: 0; padding: 1rem 1.4rem 1rem 4rem; border-radius: var(--radius); background: var(--pebble-tray); --quiet: var(--surface); color: var(--fg); font-size: 1.1rem; }
+blockquote { --floe-shadow-color: var(--shadow); position: relative; border: 0; padding: 1rem 1.4rem 1rem 4rem; border-radius: var(--radius); background: var(--pebble-tray); --quiet: var(--surface); color: var(--fg); font-size: 1.1rem; }
 blockquote::before { content: "“"; content: "“" / ""; position: absolute; left: 1.1rem; top: 0.9rem; color: var(--accent); font: 800 4.2rem/1 var(--font); height: 2.2rem; overflow: hidden; }
+/* A table or a quote first in a part's Markdown casts its shadow up, as far as the blur less the fall: the Markdown's
+   box keeps it off the title or the tags right above, which a part sets nearer than that */
+[data-floe-part] :not(.floe-hidden, [data-floe-part], [data-floe-text]) + [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) {
+  padding-top: calc(var(--floe-shadow-blur) - var(--floe-shadow-y));
+}
