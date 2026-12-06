@@ -13,7 +13,7 @@
    neither's shadow falls on the other.
    LIMIT: parts of blank text alone draw an empty row with this room, plain on the page; no check is added for it */
 :scope .parts > div { padding-block: calc(var(--floe-room) - var(--entries-row-gap)) calc(var(--floe-room) - var(--floe-row-pad)); }
-:scope .text > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: calc(var(--floe-room) - var(--entries-row-gap)); }
-:scope .text:not(:has(+ .parts)) > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):last-child) { padding-bottom: calc(var(--floe-room) - var(--floe-row-pad)); }
-:scope .text:has(> [data-floe-text] > :is(blockquote, [data-floe-part]):last-child) + .parts { margin-top: calc(var(--floe-room) - var(--entries-row-gap)); }
+:scope .text > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: max(0px, calc(var(--floe-room) - var(--entries-row-gap))); }
+:scope .text:not(:has(+ .parts)) > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):last-child) { padding-bottom: max(0px, calc(var(--floe-room) - var(--floe-row-pad))); }
+:scope .text:has(> [data-floe-text] > :is(blockquote, [data-floe-part]):last-child) + .parts { margin-top: max(0px, calc(var(--floe-room) - var(--entries-row-gap))); }
 :scope .text:has(> [data-floe-text] > :is(blockquote, [data-floe-part]):last-child) + .parts > div { padding-top: 0; }

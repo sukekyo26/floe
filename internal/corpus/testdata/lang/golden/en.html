@@ -360,8 +360,8 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
    came of it (a table, a quote), draw outside their boxes reaches */
 :scope .parts { padding-top: calc(var(--floe-room) - var(--checks-gap)); }
 :scope .parts + .how { margin-top: calc(var(--floe-room) - var(--checks-gap)); }
-:scope .actual > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: calc(var(--floe-room) - var(--checks-gap)); }
-:scope .actual:has(> [data-floe-text] > :is(blockquote, [data-floe-part]):last-child) + .how { margin-top: calc(var(--floe-room) - var(--checks-gap)); }
+:scope .actual > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: max(0px, calc(var(--floe-room) - var(--checks-gap))); }
+:scope .actual:has(> [data-floe-text] > :is(blockquote, [data-floe-part]):last-child) + .how { margin-top: max(0px, calc(var(--floe-room) - var(--checks-gap))); }
 :scope .how { font-size: var(--floe-text-aside); color: var(--muted); }
 }
 }
@@ -515,8 +515,8 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 :scope .rejected > li::before { content: "×"; content: "×" / ""; color: var(--bad); }
 /* A box first or last in the text (a table, a quote) stands --floe-room from the title and from what is set aside, as parts do, as
    far as what it draws outside itself reaches */
-:scope .title + [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: calc(var(--floe-room) - var(--cards-gap)); }
-:scope [data-floe-text]:has(> :is(blockquote, [data-floe-part]):last-child) + .set-aside { margin-top: calc(var(--floe-room) - var(--cards-gap)); }
+:scope .title + [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+:scope [data-floe-text]:has(> :is(blockquote, [data-floe-part]):last-child) + .set-aside { margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
 }
 }
 </style>

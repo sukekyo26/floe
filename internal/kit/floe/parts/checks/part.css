@@ -18,6 +18,6 @@
    came of it (a table, a quote), draw outside their boxes reaches */
 :scope .parts { padding-top: calc(var(--floe-room) - var(--checks-gap)); }
 :scope .parts + .how { margin-top: calc(var(--floe-room) - var(--checks-gap)); }
-:scope .actual > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: calc(var(--floe-room) - var(--checks-gap)); }
-:scope .actual:has(> [data-floe-text] > :is(blockquote, [data-floe-part]):last-child) + .how { margin-top: calc(var(--floe-room) - var(--checks-gap)); }
+:scope .actual > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: max(0px, calc(var(--floe-room) - var(--checks-gap))); }
+:scope .actual:has(> [data-floe-text] > :is(blockquote, [data-floe-part]):last-child) + .how { margin-top: max(0px, calc(var(--floe-room) - var(--checks-gap))); }
 :scope .how { font-size: var(--floe-text-aside); color: var(--muted); }
