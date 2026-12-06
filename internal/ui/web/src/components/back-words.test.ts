@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { backWords } from '@/components/back-words';
 import { testBoot } from '@/components/test-boot';
-import { backOf } from '@/utils/back';
+import { backOf } from '@/utils/page-urls';
 
 describe(backWords, () => {
   it('says in full where each way back goes', () => {
