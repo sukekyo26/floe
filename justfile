@@ -266,6 +266,21 @@ release-files:
     for asset in {{assets}}; do echo "bin/${asset}"; done
     echo bin/SHA256SUMS
 
+# Print CHANGELOG.md's section of a version, without its heading: the top of that version's GitHub release
+release-notes version:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    notes=$(awk -v head="## [{{version}}]" '
+        index($0, head) == 1 { on = 1; next }
+        on && (/^## \[/ || /^\[[^]]*\]: /) { exit }
+        on { print }
+    ' CHANGELOG.md)
+    if [ -z "${notes//[[:space:]]/}" ]; then
+        echo "release-notes: CHANGELOG.md has no section '## [{{version}}]', or it is empty: cut it from Unreleased with the version bump before releasing" >&2
+        exit 1
+    fi
+    printf '%s\n' "$notes" | sed -e '/./,$!d'
+
 # Run shellcheck on the shell scripts
 shellcheck:
     shellcheck --severity=style install.sh
