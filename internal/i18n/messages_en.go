@@ -109,6 +109,8 @@ var messagesEN = map[string]string{
 	"kit_part_yaml_description":  "a part's description is its schema.json's description; part.yaml's description: is a look alone's, which has no schema",
 	"kit_part_yaml_marks":        "write marks: as box (the part's box is a row with a mark at its left), items (each li of the box is one) or joined (items, a line joining each to the next)",
 	"kit_part_yaml_about":        "write description: as text, what the look is",
+	"kit_text_drawn":             "%s takes the text written; this value is drawn already (an item of format markdown, html or image, and a part, come drawn): write the item alone, like {{.text}}, not through %s",
+	"kit_text_missing":           "%s takes text; none is written, or it is null: write it, or draw it only where it is written, as {{with .text}}{{%s .}}{{end}} does",
 	"kit_words_yaml":             "write words.yaml as language tags, each the names of the words and their text",
 	"kit_words_lang_not_mapping": "%s: write the names of the words and their text",
 	"kit_words_not_text":         "%s.%s: write text, in quotes where YAML would read a number, true, false or null",

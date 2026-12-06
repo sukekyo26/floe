@@ -109,7 +109,7 @@ func TestBoundArgs(t *testing.T) {
 		{`<p>{{if (code .text).Numbered}}x{{end}}{{len (script .js .data)}}</p>`, []string{"p/part.html:1:10: code", "p/part.html:1:47: script"}},
 		{`{{define "x"}}{{diagram .}}{{end}}<p>{{template "x" chart}}</p>`, []string{"p/part.html:1:17: diagram"}},
 	} {
-		page, err := template.New("part.html").Funcs(partFuncsAll()).Parse(tt.src)
+		page, err := template.New("part.html").Funcs(partFuncsAll("")).Parse(tt.src)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -343,7 +343,7 @@ func (k *Kit) readPart(d Dir, name string) error {
 	if failed := found.Add(err); failed != nil {
 		return failed
 	}
-	ps, pageSrc, err := readPages(d, name, "part.html", partFuncsAll(), w)
+	ps, pageSrc, err := readPages(d, name, "part.html", partFuncsAll(d.path(name, "part.html")), w)
 	if failed := found.Add(err); failed != nil {
 		return failed
 	}
