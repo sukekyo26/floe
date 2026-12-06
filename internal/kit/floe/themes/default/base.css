@@ -10,5 +10,8 @@
   /* A quote's ground, and the quiet ground within it, the other way round: the panel's on the page and on a face of the
      surface, the surface in a panel; each box that turns --quiet turns them with it */
   --default-quote: var(--default-panel); --default-quote-quiet: var(--surface);
+  /* The one shadow every box of a ground casts, so that a panel on a panel (a table in a quote) is told from it;
+     here as default's own: the palette's --shadow is every theme's */
+  --shadow: rgb(34 33 31 / 0.18); --floe-shadow-y: 2px; --floe-shadow-blur: 6px;
   --default-pad: 6px; --default-inner: calc(var(--radius) - var(--default-pad));
 }

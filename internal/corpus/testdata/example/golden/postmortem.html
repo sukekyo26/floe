@@ -89,6 +89,10 @@ pre {
 pre code { font-size: inherit; background: none; box-shadow: none; padding: 0; }
 blockquote { margin: 0; padding-left: 1rem; border-left: 3px solid var(--line); color: var(--on-face, var(--muted)); }
 blockquote > * + * { margin-top: 0.6rem; }
+/* A box in a quote (a table, a quote) stands --floe-room from what is next to it, as far as what it draws outside
+   itself reaches: below by its own margin, which a block's margin above meets and an inline one (a theme's) does not */
+blockquote > * + :is(blockquote, [data-floe-part]) { margin-top: var(--floe-room); }
+blockquote > :is(blockquote, [data-floe-part]):not(:last-child) { margin-bottom: var(--floe-room); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 /* The copy button a part draws with copyButton, the same in every part: round, in the colours of code on its ground
    (--code-ground, which a theme sets where it gives code a ground of its own), its icon a check once it copied. Above
@@ -124,9 +128,8 @@ blockquote > * + * { margin-top: 0.6rem; }
    none is no shadow and voids them both). box-shadow on a part's box, a look's element and a quote is written here alone.
    LIMIT: a box-shadow written on such a box elsewhere wins over this and silently drops its shadow and --floe-inset; a
    length in em scales with the box's font, and a percentage leaves it no shadow. TestLookRule/shadow-cast measures, no rule refuses.
-   LIMIT: a part spaces its Markdown's box from its own elements and edge (a title above, its padding below) under
-   --floe-room, so a theme's quote shadowed as far as that, first or last in a part's Markdown, may reach the title or
-   leave the part's box */
+   A part spaces a box first or last in its Markdown (a table, a quote) --floe-room from its own elements too, as it
+   does the parts it holds */
 @property --floe-shadow-color { syntax: "<color>"; inherits: false; initial-value: transparent; }
 @property --floe-inset { syntax: "*"; inherits: false; initial-value: 0 0 #0000; }
 [data-floe-part], [data-floe-look], blockquote {
@@ -223,6 +226,9 @@ blockquote > * + * { margin-top: 0.6rem; }
   /* A quote's ground, and the quiet ground within it, the other way round: the panel's on the page and on a face of the
      surface, the surface in a panel; each box that turns --quiet turns them with it */
   --default-quote: var(--default-panel); --default-quote-quiet: var(--surface);
+  /* The one shadow every box of a ground casts, so that a panel on a panel (a table in a quote) is told from it;
+     here as default's own: the palette's --shadow is every theme's */
+  --shadow: rgb(34 33 31 / 0.18); --floe-shadow-y: 2px; --floe-shadow-blur: 6px;
   --default-pad: 6px; --default-inner: calc(var(--radius) - var(--default-pad));
 }
 }
@@ -232,8 +238,7 @@ blockquote > * + * { margin-top: 0.6rem; }
 @layer floe.theme {
 @scope (:root) {
 blockquote > * { --face: initial; --on-face: initial; --quiet: var(--default-quote-quiet); }
-/* LIMIT: a table or a quote in a quote stands on the quote's own ground, its edge unseen; its rows and words read */
-blockquote { border: 0; padding: 1rem 1.4rem; border-radius: var(--radius); background: var(--default-quote); color: var(--fg); }
+blockquote { --floe-shadow-color: var(--shadow); border: 0; padding: 1rem 1.4rem; border-radius: var(--radius); background: var(--default-quote); color: var(--fg); }
 blockquote::before { content: "“"; content: "“" / ""; display: block; font: 1.9rem/0.6 Georgia, serif; color: var(--accent); }
 }
 }
@@ -456,6 +461,9 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
   }
   :scope .date { grid-area: 1 / text; max-width: none; margin-inline-end: 0; text-align: left; }
 }
+/* A box first or last in the text (a table, a quote) stands --floe-room from the title, as parts do, as
+   far as what it draws outside itself reaches */
+:scope > li > div > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { margin-top: var(--floe-room); }
 }
 }
 </style>
@@ -471,10 +479,10 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="facts"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* The grey panel around the cards: a ground, so it takes no face from around it (a band's), for what it holds */
-:scope { background: var(--default-panel); color: var(--fg); --face: initial; --on-face: initial; --quiet: var(--surface); border-radius: var(--radius); padding: var(--floe-room); }
+:scope { --floe-shadow-color: var(--shadow); background: var(--default-panel); color: var(--fg); --face: initial; --on-face: initial; --quiet: var(--surface); border-radius: var(--radius); padding: var(--floe-room); }
 /* A tile of the surface on the panel of the cards */
 .card {
-  background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel);
+  --floe-shadow-color: transparent; background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel);
   --default-quote-quiet: var(--surface); border-radius: calc(var(--radius) - var(--floe-room)); }
 :scope.numbered { --floe-mark: auto; }
 :scope.numbered > .card::before {
@@ -488,7 +496,7 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="timeline"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A face of the panel's ground, on which what is quiet is of the surface */
-:scope { background: var(--default-panel); border: 0; --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
+:scope { background: var(--default-panel); border: 0; --floe-shadow-color: var(--shadow); --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
 }
 }
 </style>
@@ -496,7 +504,7 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @layer floe.looks.depth0 {
 @scope ([data-floe-look~="table"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A face of the panel's ground, on which what is quiet is of the surface */
-:scope { background: var(--default-panel); border: 0; --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
+:scope { background: var(--default-panel); border: 0; --floe-shadow-color: var(--shadow); --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
 }
 }
 </style>
@@ -504,7 +512,7 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @layer floe.looks.depth1 {
 @scope ([data-floe-look~="panel"]:where(:is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A face of the panel's ground, on which what is quiet is of the surface */
-:scope { background: var(--default-panel); border: 0; --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
+:scope { background: var(--default-panel); border: 0; --floe-shadow-color: var(--shadow); --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
 }
 }
 </style>
@@ -524,12 +532,10 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 <style>
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="timeline"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-/* A face of the surface under a shadow, not the panel: its words hold panels of their own (a table, a quote), told
-   from it. The shadow's shape is here and not at the root, where it would show on a part of one's own that asks one */
+/* A face of the surface, not the panel: its words hold panels of their own (a table, a quote), told from it */
 :scope {
   background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel);
-  --default-quote-quiet: var(--surface); --floe-shadow-color: var(--shadow);
-  --floe-shadow-y: 1px; --floe-shadow-blur: 4px;
+  --default-quote-quiet: var(--surface);
 }
 }
 }
