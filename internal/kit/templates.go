@@ -150,7 +150,7 @@ func themeRank(file string) int {
 	if file == themeYAML {
 		return 0
 	}
-	if i := slices.IndexFunc(themeFiles, func(f themeFile) bool { return f.file == file }); i >= 0 {
+	if i := themeFileAt(file); i >= 0 {
 		return i + 1
 	}
 	return len(themeFiles) + 1
@@ -169,12 +169,15 @@ var themeFiles = []themeFile{
 	{"markdown.css", func(t *Theme) *[]byte { return &t.markdown }},
 }
 
+// themeFileAt returns the place of file in themeFiles, -1 for a file not there.
+func themeFileAt(file string) int {
+	return slices.IndexFunc(themeFiles, func(f themeFile) bool { return f.file == file })
+}
+
 // ownFile returns the field of t that holds file, a file of CSS of the theme's own; nil for another file.
 func (t *Theme) ownFile(file string) *[]byte {
-	for _, f := range themeFiles {
-		if f.file == file {
-			return f.of(t)
-		}
+	if i := themeFileAt(file); i >= 0 {
+		return themeFiles[i].of(t)
 	}
 	return nil
 }
