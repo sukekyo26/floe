@@ -131,6 +131,8 @@ describe(openOf, () => {
 // letter
 const KEPT = [
   '',
+  '?',
+  '?&',
   '?view=new',
   '?view=fav&kind=folder&q=a+b',
   '?x=1&view=archived',
