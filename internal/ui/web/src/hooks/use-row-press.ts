@@ -2,6 +2,7 @@ import type { KeyboardEvent, MouseEvent } from 'react';
 import { useMemo } from 'react';
 
 import { oneColumn } from '@/lib/platform';
+import { go } from '@/lib/url';
 import { menus as pageMenus, type Menus } from '@/stores/menus';
 import { openPage as pageOpen, type OpenPage } from '@/stores/open-page';
 import { order as pageOrder, type Order } from '@/stores/order';
@@ -44,9 +45,7 @@ export function rowPresses({
   order = pageOrder,
   menus = pageMenus,
   narrow = oneColumn,
-  assign = (url) => {
-    window.location.assign(url);
-  },
+  assign = go,
 }: RowPressDeps): RowPresses {
   const keep = () => {
     const { order: pages, shown } = orderOf(drawn());

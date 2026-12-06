@@ -3,7 +3,7 @@ import { ReadMark } from '@/components/page-row';
 import { RowCard } from '@/components/row-card';
 import { NEW_PILL } from '@/components/row-sub';
 import { taskRowKey, unreadOf, urlEnd } from '@/features/tasks/utils/task-list';
-import { goTo } from '@/lib/platform';
+import { go } from '@/lib/url';
 import { projectWord, t } from '@/lib/t';
 import type { TaskOf } from '@/types/task';
 import { taskHref } from '@/utils/page-urls';
@@ -74,7 +74,7 @@ export interface TaskRowProps {
 // TaskRow is a row of a task on the task list, of the page's own form with nothing to select or do but open it and its
 // links. Enter on its title opens it, from the page's keys too (a key sent by a script, which opens no link of itself),
 // as on a page's row; it keeps no order of rows, as no page is of it
-export function TaskRow({ task, index, kept, fresh, assign = goTo }: TaskRowProps) {
+export function TaskRow({ task, index, kept, fresh, assign = go }: TaskRowProps) {
   const unread = unreadOf(task);
   const href = taskHref(task);
   return (

@@ -15,7 +15,7 @@ import { taskNames, taskOffer } from '@/features/tasks/utils/task-names';
 import { useSeenTask } from '@/features/tasks/hooks/use-seen-task';
 import { useHold } from '@/hooks/use-hold';
 import { useStore } from '@/hooks/use-store';
-import { goTo } from '@/lib/platform';
+import { go } from '@/lib/url';
 import { projectWord, t } from '@/lib/t';
 import { pages as pagePages, type Pages } from '@/stores/pages';
 import { nameOffers } from '@/utils/name-offers';
@@ -50,7 +50,7 @@ export function KinDialog({
   pages = pagePages,
   acts = acts0,
   fresh = fresh0,
-  assign = goTo,
+  assign = go,
 }: KinDialogProps) {
   const hold = useHold();
   const { entries, tasks: taken } = useStore(pages.state);

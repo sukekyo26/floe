@@ -1,5 +1,6 @@
 import { getBoot, type Boot } from '@/config/boot';
 import { t } from '@/lib/t';
+import { go as leave } from '@/lib/url';
 import { notice as pageNotice, type Notice } from '@/stores/notice';
 import { order as pageOrder, type Order } from '@/stores/order';
 import { pageWrites as pageWriteStore, type PageWrites } from '@/stores/page-writes';
@@ -92,9 +93,7 @@ export function createPageActions({
   openPage = pageOpen,
   note = pagePageNote,
   boot = getBoot,
-  go = (href) => {
-    window.location.assign(href);
-  },
+  go = leave,
   press = pressOnce,
   write = (text) => navigator.clipboard.writeText(text),
 }: Deps = {}): PageActions {
