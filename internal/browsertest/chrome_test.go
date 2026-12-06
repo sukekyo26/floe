@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -32,6 +33,7 @@ import (
 	"github.com/chromedp/chromedp/kb"
 
 	"floe/internal/cli"
+	"floe/internal/daemon"
 	"floe/internal/i18n"
 	"floe/internal/kit"
 	"floe/internal/servetest"
@@ -634,6 +636,24 @@ func (s *site) get(t *testing.T, path string) string {
 		t.Fatal(err)
 	}
 	return res
+}
+
+// put sends body to path of the server as the management page does, and fails the test on a refusal.
+func (s *site) put(t *testing.T, path, body string) {
+	t.Helper()
+
+	req, err := daemon.Request(t.Context(), s.Base, http.MethodPut, path, []byte(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = res.Body.Close() //nolint:errcheck // read-only
+	if res.StatusCode >= http.StatusMultipleChoices {
+		t.Fatalf("PUT %s: %d", path, res.StatusCode)
+	}
 }
 
 // everyPart returns the corpus's every-part, the sample of every part, and writes the image its part image shows

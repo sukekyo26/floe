@@ -2,8 +2,6 @@ package browsertest_test
 
 import (
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"floe/internal/i18n"
@@ -324,9 +322,7 @@ func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	})
 	closeModal("set-dialog")
 	// The question before an answer confirmed is changed (the browser is in Japanese by now), on a page of questions while agents wait for answers
-	if err := os.WriteFile(filepath.Join(s.Env["FLOE_DIR"], "settings.json"), []byte(`{"waitAnswers":true}`), 0o600); err != nil {
-		t.Fatal(err)
-	}
+	s.put(t, "/api/settings", `{"waitAnswers":true}`)
 	s.floe(t, "publish", s.write(t, "asks.yaml", answersPage), "--slug", "asks")
 	b.navigate("/a/asks/")
 	// Every question answered, by its first option (of many, the first in its radio Answer's group)
