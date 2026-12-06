@@ -86,6 +86,43 @@ func waitGone(t *testing.T, port int) {
 	}
 }
 
+// floe answers prints an answer by OK, of a question with no options, as the text "OK", and leaves the others as
+// they are: words under Other, none picked of many, a stale answer, and no answer.
+func TestAnswersPrintOK(t *testing.T) {
+	t.Parallel()
+
+	ok := []string{}
+	tests := []struct {
+		name    string
+		options []string
+		answer  *ask.Answer
+		want    string
+	}{
+		{"by OK", ok, &ask.Answer{Picked: []string{}}, `"text": "OK"`},
+		{"words in place of OK", ok, &ask.Answer{Picked: []string{}, Text: "at one"}, `"text": "at one"`},
+		{"many, none picked", []string{"a", "b"}, &ask.Answer{Picked: []string{}}, `"text": ""`},
+		{"stale", ok, &ask.Answer{Picked: []string{}, Stale: true}, `"text": ""`},
+		{"no answer", ok, nil, `"answer": null`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var out bytes.Buffer
+			dir := t.TempDir()
+			vars := homeVars(dir)
+			_, a := newRoot(Env{Stdout: &out, Stderr: &out, Dir: dir, Getenv: func(key string) string { return vars[key] }}, &out)
+			got := ask.Page{Version: 1, Questions: []ask.Asked{{ //nolint:exhaustruct // the rest unprinted
+				Question: ask.Question{ID: "q", Question: "Q", Options: tt.options, Many: true}, //nolint:exhaustruct // as written
+				Answer:   tt.answer,
+			}}}
+			if err := a.printAnswers("p", got); err != nil || !strings.Contains(out.String(), tt.want) {
+				t.Errorf("printed %s, %v; want %s in it", out.String(), err, tt.want)
+			}
+		})
+	}
+}
+
 // floe answers tells a read it could not record in a line on stderr, of what the user sees, and goes on.
 func TestAnswersReadUntold(t *testing.T) {
 	t.Parallel()
