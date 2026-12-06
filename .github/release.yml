@@ -1,4 +1,5 @@
+# GitHub's generated release notes, under CHANGELOG's section (release.yml): a bot's login is written with [bot].
 changelog:
   exclude:
     authors:
-      - dependabot
+      - dependabot[bot]

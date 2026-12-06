@@ -369,6 +369,9 @@ jobs:
               exit 1
             fi
           done <<< "$files"
+      # release.yml tops the release with this; the version bump changes VERSION and cuts its section together.
+      - name: Check the release notes
+        run: just release-notes "$(tr -d '[:space:]' < VERSION)" > /dev/null
       # build-all passes -buildvcs=false, so a release says VERSION alone, with no commit after a "+".
       - name: Run the host binary
         run: |
