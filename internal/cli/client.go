@@ -48,6 +48,12 @@ func (e *remoteError) Report() usererr.Report {
 	return e.report
 }
 
+// notFound tells whether err is the server's 404.
+func notFound(err error) bool {
+	re, ok := errors.AsType[*remoteError](err)
+	return ok && re.status == http.StatusNotFound
+}
+
 // do sends body as JSON (nil for none) and reads a 2xx answer into out (nil to leave it). It sends Origin:
 // base, which the server takes as its own, and Accept: JSON for its refusals; one comes back as a *remoteError,
 // in JSON for the user's mistakes and floe's failures, or as text for the protocol's (a forbidden origin, a body
