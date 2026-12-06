@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { unreadFocus } from '@/components/focus-places';
 import { pageReads as sharedReads, type PageReads } from '@/features/reader/stores/page-reads';
 import { usePageMessages } from '@/hooks/use-page-messages';
+import { here, replaceHere } from '@/lib/url';
 import type { OpenAt } from '@/stores/open-page';
 import type { ReadMark } from '@/types/page';
 import { rawHref } from '@/utils/page-urls';
@@ -40,14 +41,14 @@ export function FramePage({ at, found, diff, name, keys, onKey, reads = sharedRe
   const href = rawHref(at);
   const [src, setSrc] = useState<string | null>(null);
   // A diff's frame is not loaded, so that opening it reads nothing of the latest
-  if (found && !diff && src === null) setSrc(href + window.location.hash);
+  if (found && !diff && src === null) setSrc(href + here().hash);
   usePageMessages(frame, 'whole', {
     shown: () => found && !diff,
-    givenPath: () => new URL(href, window.location.href).pathname,
+    givenPath: () => new URL(href, here().href).pathname,
     keys,
     onKey,
     onHash: (hash) => {
-      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + hash);
+      replaceHere(here().pathname + here().search + hash);
     },
     onServed: (mark) => {
       void reads.served(at.slug, mark, unreadFocus);
@@ -66,7 +67,7 @@ export function FramePage({ at, found, diff, name, keys, onKey, reads = sharedRe
   useEffect(() => {
     if (src === null) return undefined;
     const moved = () => {
-      frame.current?.contentWindow?.location.replace(href + (window.location.hash || '#'));
+      frame.current?.contentWindow?.location.replace(href + (here().hash || '#'));
     };
     window.addEventListener('hashchange', moved);
     return () => {

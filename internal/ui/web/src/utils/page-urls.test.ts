@@ -6,11 +6,14 @@ import type { ListState } from '@/utils/list-view';
 import {
   diffHref,
   downloadHref,
+  frameQueryOf,
+  isScreenHref,
   listHref,
   listQueryOf,
   listSearchOf,
   openOf,
   pageHref,
+  pairOf,
   picksSearch,
   projectTasksHref,
   rawHref,
@@ -18,6 +21,7 @@ import {
   tasksHref,
   taskHref,
   taskOf,
+  withoutVersion,
 } from '@/utils/page-urls';
 
 describe(pageHref, () => {
@@ -127,35 +131,50 @@ describe(openOf, () => {
   });
 });
 
-// The screens' URLs as they were written by hand before they were written here: what they make must not change by a
-// letter
-const KEPT = [
-  '',
-  '?',
-  '?&',
-  '?view=new',
-  '?view=fav&kind=folder&q=a+b',
-  '?x=1&view=archived',
-  '?q=%E3%81%82',
-  '?project=p%2Fq&tag=',
+// Each screen's URL from a query kept: the page list's and the task list's
+const KEPT: readonly (readonly [string, string, string])[] = [
+  ['', '/', '/tasks'],
+  ['?', '/?', '/tasks?'],
+  ['?&', '/?&', '/tasks?&'],
+  ['?view=new', '/?view=new', '/tasks?view=new'],
+  ['?view=fav&kind=folder&q=a+b', '/?view=fav&kind=folder&q=a+b', '/tasks?view=fav&kind=folder&q=a+b'],
+  ['?x=1&view=archived', '/?x=1&view=archived', '/tasks?x=1&view=archived'],
+  ['?q=%E3%81%82', '/?q=%E3%81%82', '/tasks?q=%E3%81%82'],
+  ['?project=p%2Fq&tag=', '/?project=p%2Fq&tag=', '/tasks?project=p%2Fq&tag='],
 ];
-const PROJECTS = ['p', 'p/q', '', 'a b', '日本', '&#=+%', "!~'()"];
+
+// Each project's task list, at its first view and at todo
+const PROJECTS: readonly (readonly [string, string, string])[] = [
+  ['p', '/tasks?project=p', '/tasks?project=p&view=todo'],
+  ['p/q', '/tasks?project=p%2Fq', '/tasks?project=p%2Fq&view=todo'],
+  ['', '/tasks?project=', '/tasks?project=&view=todo'],
+  ['a b', '/tasks?project=a+b', '/tasks?project=a+b&view=todo'],
+  ['日本', '/tasks?project=%E6%97%A5%E6%9C%AC', '/tasks?project=%E6%97%A5%E6%9C%AC&view=todo'],
+  ['&#=+%', '/tasks?project=%26%23%3D%2B%25', '/tasks?project=%26%23%3D%2B%25&view=todo'],
+  ["!~'()", '/tasks?project=%21%7E%27%28%29', '/tasks?project=%21%7E%27%28%29&view=todo'],
+];
+
+// A page whole's search for words: the list's URL, the search read from it, and the URL the list writes as it opens
+const SEARCHED: readonly (readonly [string, string, string, string])[] = [
+  ['a b', '/?q=a+b', 'a b', '?q=a+b'],
+  ['a+b', '/?q=a%2Bb', 'a+b', '?q=a%2Bb'],
+  ['100%', '/?q=100%25', '100%', '?q=100%25'],
+  ['a&b', '/?q=a%26b', 'a&b', '?q=a%26b'],
+  ['#1', '/?q=%231', '#1', '?q=%231'],
+  ['あいう', '/?q=%E3%81%82%E3%81%84%E3%81%86', 'あいう', '?q=%E3%81%82%E3%81%84%E3%81%86'],
+  ["!~'()", '/?q=%21%7E%27%28%29', "!~'()", '?q=%21%7E%27%28%29'],
+  ['  a  ', '/?q=a', 'a', '?q=a'],
+  ['', '/', '', ''],
+];
 
 describe(listHref, () => {
-  it('writes the screens’ URLs letter for letter as they were written by hand', () => {
-    expect.assertions(5);
-    expect(KEPT.map((x) => listHref(x))).toStrictEqual(KEPT.map((x) => `/${x}`));
-    expect(KEPT.map((x) => tasksHref(x))).toStrictEqual(KEPT.map((x) => `/tasks${x}`));
+  it('writes the screens’ URLs from a query kept, and a project’s task list', () => {
+    expect.assertions(4);
+    expect(KEPT.map(([x]) => listHref(x))).toStrictEqual(KEPT.map(([, list]) => list));
+    expect(KEPT.map(([x]) => tasksHref(x))).toStrictEqual(KEPT.map(([, , tasks]) => tasks));
     expect([listHref(), tasksHref()]).toStrictEqual(['/', '/tasks']);
-    expect(PROJECTS.map((p) => projectTasksHref(p))).toStrictEqual(
-      PROJECTS.map((p) => `/tasks?${new URLSearchParams({ project: p }).toString()}`),
-    );
-    expect(PROJECTS.map((p) => projectTasksHref(p, 'todo'))).toStrictEqual(
-      PROJECTS.map((p) => {
-        const to = new URLSearchParams({ project: p });
-        to.set('view', 'todo');
-        return `/tasks?${to.toString()}`;
-      }),
+    expect(PROJECTS.map(([p]) => [projectTasksHref(p), projectTasksHref(p, 'todo')])).toStrictEqual(
+      PROJECTS.map(([, first, todo]) => [first, todo]),
     );
   });
 
@@ -171,16 +190,114 @@ describe(listHref, () => {
     expect(listQueryOf(new URL(listHref(listSearchOf(state, LIST)), 'http://x').search, LIST)).toMatchObject(state);
   });
 
-  it('takes a page whole’s search to the same list, written another way: the list writes it again as it opens', () => {
-    expect.assertions(2);
-    const words = ['a b', 'a+b', '100%', 'a&b', '#1', 'あいう', "!~'()", '  a  ', ''];
-    const was = words.map((w) => new URL(`/?q=${encodeURIComponent(w.trim())}`, 'http://x').search);
-    const now = words.map((w) => new URL(listHref(picksSearch({ q: w.trim() })), 'http://x').search);
-    expect(now.map((x) => listQueryOf(x, LIST))).toStrictEqual(was.map((x) => listQueryOf(x, LIST)));
-    const opened = (search: string) => {
-      const { open: _open, ...state } = listQueryOf(search, LIST);
-      return listSearchOf(state, LIST);
-    };
-    expect(now.map(opened)).toStrictEqual(was.map(opened));
+  it('takes a page whole’s search to the list of its words, which the list does not write again as it opens', () => {
+    expect.assertions(1);
+    const opened = SEARCHED.map(([words]) => {
+      const href = listHref(picksSearch({ q: words.trim() }));
+      const { open: _open, ...state } = listQueryOf(new URL(href, 'http://x').search, LIST);
+      return [words, href, state.q, listSearchOf(state, LIST)];
+    });
+    expect(opened).toStrictEqual(SEARCHED);
+  });
+});
+
+// A page frame's search: file and diff as the frame reads them
+const FRAME: readonly (readonly [string, string, boolean])[] = [
+  ['', '', false],
+  ['?', '', false],
+  ['?file', '', false],
+  ['?file=', '', false],
+  ['?file=a/b.html', 'a/b.html', false],
+  ['?file=a%20b&diff', 'a b', false],
+  ['?diff', '', true],
+  ['?diff=', '', true],
+  ['?diff&file=x', 'x', false],
+  ['?FILE=x&DIFF', '', false],
+  ['?file=a&file=b', 'a', false],
+];
+
+// A diff's search: from and to, undefined where left out and NaN where no whole number from 1
+const PAIRS: readonly (readonly [string, number | undefined, number | undefined])[] = [
+  ['', undefined, undefined],
+  ['?', undefined, undefined],
+  ['?from=1&to=2', 1, 2],
+  ['?from', NaN, undefined],
+  ['?from=&to=3', NaN, 3],
+  ['?from=0&to=2', NaN, 2],
+  ['?from=-1', NaN, undefined],
+  ['?from=1e3', NaN, undefined],
+  ['?from=１', NaN, undefined],
+  ['?to=01', undefined, NaN],
+  ['?from=+1', NaN, undefined],
+  ['?from=x', NaN, undefined],
+  ['?from=1&from=2', 1, undefined],
+  ['?FROM=2&to=3', undefined, 3],
+];
+
+// A page frame's URL and the same with no v
+const VERSIONED: readonly (readonly [string, string])[] = [
+  ['http://h/a/s/', 'http://h/a/s/'],
+  ['http://h/a/s/?v=2', 'http://h/a/s/'],
+  ['http://h/a/s/?v', 'http://h/a/s/'],
+  ['http://h/a/s/?v=', 'http://h/a/s/'],
+  ['http://h/a/s/?V=2', 'http://h/a/s/?V=2'],
+  ['http://h/a/s/?file=x&v=2#top', 'http://h/a/s/?file=x#top'],
+  ['http://h/a/s/?v=1&v=2&file=a%20b', 'http://h/a/s/?file=a+b'],
+  ['http://h/a/s/?file=a+b&v=0', 'http://h/a/s/?file=a+b'],
+  ['http://h/a/s/#v=2', 'http://h/a/s/#v=2'],
+];
+
+// What a page's message may ask to open, from the admin page at http://127.0.0.1:7325
+const OPENED: readonly (readonly [string, boolean])[] = [
+  ['/', true],
+  ['/a/s', true],
+  ['/a/s/', true],
+  ['/a/s/?file=x', true],
+  ['/a/s/?raw', false],
+  ['/a/s/?v=2&raw=', false],
+  ['/a/s/?RAW', true],
+  ['/a/s/x.html', false],
+  ['/a/s/b/', false],
+  ['/tasks', false],
+  ['/tasks/', false],
+  ['/a/', false],
+  ['/a//', false],
+  ['//evil/', false],
+  ['//evil/a/s/', false],
+  ['javascript:alert(1)', false],
+  ['http://127.0.0.1:7326/', false],
+  ['https://127.0.0.1:7325/', false],
+  ['/?view=new#x', true],
+  ['/a/s/#x', true],
+];
+
+describe(frameQueryOf, () => {
+  it('reads file, and diff where no file is', () => {
+    expect.assertions(1);
+    expect(FRAME.map(([search]) => [search, frameQueryOf(search).file, frameQueryOf(search).diff])).toStrictEqual(
+      FRAME,
+    );
+  });
+});
+
+describe(pairOf, () => {
+  it('reads from and to as whole numbers from 1, telling a key left out from one that is not', () => {
+    expect.assertions(1);
+    expect(PAIRS.map(([search]) => [search, pairOf(search).from, pairOf(search).to])).toStrictEqual(PAIRS);
+  });
+});
+
+describe(withoutVersion, () => {
+  it('takes v out, and nothing else', () => {
+    expect.assertions(1);
+    expect(VERSIONED.map(([href]) => [href, withoutVersion(href)])).toStrictEqual(VERSIONED);
+  });
+});
+
+describe(isScreenHref, () => {
+  it('takes the list or a page frame at this origin alone, not a page alone (raw)', () => {
+    expect.assertions(1);
+    const here = 'http://127.0.0.1:7325';
+    expect(OPENED.map(([to]) => [to, isScreenHref(new URL(to, here), here)])).toStrictEqual(OPENED);
   });
 });
