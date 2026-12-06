@@ -10,6 +10,7 @@ entry that breaks says **BREAKING**.
 
 ### Added
 
+- Add Ask back to each question of the Answers pane: the reader writes what they ask the agent in place of an answer and presses Send (with `many`, they choose between Answer and Ask back). A question asked back counts as not answered; the agent reads it as `query` in `floe answers` and replies with `floe answers <slug> --reply <id> "<words>"`, shown under it in the pane. `floe answers --wait` ends with exit code 5 while one waits for a reply. A page asked back on cannot have its answers read or be published again by an earlier floe, till what was asked back is answered or cleared, or a newer floe is back.
 - Add the function `zoom` to a template's `page.html`: an image there zooms as an image part's does, in a frame of `class="floe-zoom"` in an element that takes the look `zoom` (`floe template guide`).
 
 ### Changed

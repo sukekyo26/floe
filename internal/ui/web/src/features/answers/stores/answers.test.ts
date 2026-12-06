@@ -17,6 +17,7 @@ import type { Client } from '@/lib/api-client';
 import { createStore } from '@/lib/store';
 import type { Kept } from '@/lib/storage';
 import { testTab } from '@/stores/test-tab';
+import { PAGES_API } from '@/utils/page-urls';
 
 const asked: Question = {
   id: 'q',
@@ -31,10 +32,13 @@ const asked: Question = {
 const page = (version: number): AnswerPage => ({ version, confirmed: false, questions: [asked] });
 
 // A server answering the reads in turn, the last again once all are given, and every write with write
-function server(reads: (() => Promise<Response>)[], write: (init: RequestInit) => Promise<Response>): Client {
+function server(
+  reads: (() => Promise<Response>)[],
+  write: (init: RequestInit, url: string) => Promise<Response>,
+): Client {
   let n = 0;
-  const api = (_url: string, init?: RequestInit) =>
-    init?.method ? write(init) : (reads[Math.min(n++, reads.length - 1)] ?? json('none', 500))();
+  const api = (url: string, init?: RequestInit) =>
+    init?.method ? write(init, url) : (reads[Math.min(n++, reads.length - 1)] ?? json('none', 500))();
   return { api } as unknown as Client;
 }
 const kept: Kept = { read: () => null, write: () => undefined, remove: () => undefined };
@@ -132,6 +136,34 @@ describe(createAnswers, () => {
     await a.pick('q', [], 'Black');
     expect(JSON.parse(sent)).toStrictEqual({ picked: [], text: 'Black', version: 1 });
     expect(a.state.get().page?.questions[0]?.answer).toStrictEqual(kept1);
+  });
+
+  it('asks back on a question in place of its answer, and takes it away, each by the path of its queries', async () => {
+    expect.assertions(3);
+    testBoot();
+    const sent: string[] = [];
+    const query = { text: 'Why?', at: 'now', reply: '' };
+    const answeredPage = {
+      ...page(1),
+      questions: [{ ...asked, answer: { picked: ['A'], text: '', at: 'now', version: 1, stale: false } }],
+    };
+    const replies = [json(query), () => Promise.resolve(new Response(null, { status: 204 }))];
+    const a = createAnswers({
+      kept,
+      client: server([json(answeredPage)], (init, url) => {
+        sent.push([init.method, url, init.body as string | undefined].join(' '));
+        return (replies.shift() as () => Promise<Response>)();
+      }),
+    });
+    await a.load('s');
+    await a.query('q', 'Why?');
+    expect(a.state.get().page?.questions[0]).toMatchObject({ answer: null, query });
+    await a.unquery('q');
+    expect(a.state.get().page?.questions[0]?.query).toBeUndefined();
+    expect(sent).toStrictEqual([
+      `PUT ${PAGES_API}/s/queries/q {"text":"Why?","version":1}`,
+      `DELETE ${PAGES_API}/s/queries/q?version=1 `,
+    ]);
   });
 
   it('confirms the answers of the version read, and an answer written or taken away since takes the confirming away', async () => {
@@ -311,6 +343,71 @@ describe(createAnswers, () => {
     await vi.advanceTimersByTimeAsync(6000);
     tab.show();
     expect(n).toBe(4);
+    vi.useRealTimers();
+  });
+
+  it('reads the answers again while a question asked back waits for its reply, and shows the reply once it comes', async () => {
+    expect.assertions(3);
+    testBoot();
+    vi.useFakeTimers();
+    const tab = testTab();
+    let n = 0;
+    const counted = (p: AnswerPage) => () => {
+      n++;
+      return json(p)();
+    };
+    const asking = (reply: string): AnswerPage => ({
+      ...page(1),
+      questions: [{ ...asked, query: { text: 'Why?', at: 'now', reply } }],
+    });
+    const a = createAnswers({
+      kept,
+      shown: () => tab.doc as unknown as Document,
+      pollMs: 3000,
+      client: server([json(asking('')), counted(asking('')), counted(asking('Because.'))], json('', 500)),
+    });
+    await a.load('s');
+    const stop = a.watch();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect([n, a.state.get().page?.questions[0]?.query?.reply, a.state.get().said]).toStrictEqual([1, '', '']);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect([n, a.state.get().page?.questions[0]?.query?.reply, a.state.get().said]).toStrictEqual([
+      2,
+      'Because.',
+      'ui_answer_reply_said:Q1',
+    ]);
+    await vi.advanceTimersByTimeAsync(6000);
+    stop();
+    expect(n).toBe(2);
+    vi.useRealTimers();
+  });
+
+  it('takes no reply to a query other than the one shown, of other words or asked at another time', async () => {
+    expect.assertions(1);
+    testBoot();
+    vi.useFakeTimers();
+    const tab = testTab();
+    const shown = { ...asked, query: { text: 'Why?', at: 'now', reply: '' } };
+    const other = { ...asked, id: 'r', number: 2, query: { text: 'How?', at: 'now', reply: '' } };
+    const replied: AnswerPage = {
+      ...page(1),
+      questions: [
+        { ...shown, query: { text: 'Why?', at: 'later', reply: 'Because.' } },
+        { ...other, query: { text: 'How so?', at: 'now', reply: 'So.' } },
+      ],
+    };
+    const a = createAnswers({
+      kept,
+      shown: () => tab.doc as unknown as Document,
+      pollMs: 3000,
+      client: server([json({ ...page(1), questions: [shown, other] }), json(replied)], json('', 500)),
+    });
+    await a.load('s');
+    const stop = a.watch();
+    await vi.advanceTimersByTimeAsync(3000);
+    stop();
+    const { page: read, said } = a.state.get();
+    expect([read?.questions[0]?.query?.reply, read?.questions[1]?.query?.reply, said]).toStrictEqual(['', '', '']);
     vi.useRealTimers();
   });
 

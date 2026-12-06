@@ -51,9 +51,10 @@ place of the options, or of OK, and beside the options checked of a question wit
 there when the reader asked back on the question in place of answering it: text holds their words,
 at when, and reply your reply, "" until you reply.
 
-With --reply <id>, it keeps the words given after the slug, in quotes as one argument (after --
-when they start with -), as your reply to what the reader asked back on the question id, which the
-Answers pane shows under it, then prints the answers.
+With --reply <id>, it keeps the words given after the slug, in quotes as one argument, as your
+reply to what the reader asked back on the question id, which the Answers pane shows under it, then
+prints the answers. Words that start with - go after --:
+floe answers <slug> --reply <id> -- "- the first point".
 
 confirmed is whether the reader confirmed the answers on the page's last version, with the button
 the management page shows once every question not decided is answered, only while Waiting for
