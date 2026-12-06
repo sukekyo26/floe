@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createClient } from '@/lib/api-client';
+import { setBoot, type Boot } from '@/config/boot';
+import { createClient, getJSON, type Client } from '@/lib/api-client';
 
 // The page's window is the global one, as in a browser, so that window.fetch is the fetch a test stubs
 vi.stubGlobal('window', globalThis);
@@ -84,5 +85,15 @@ describe(createClient, () => {
     const got = [];
     for (let i = 0; i < 3; i++) got.push((await api('/x', { method: 'DELETE' })).status);
     expect(got).toStrictEqual([204, 205, 304]);
+  });
+});
+
+describe(getJSON, () => {
+  it('reads the JSON of an answer that is ok, and throws the refusal of one that is not', async () => {
+    expect.assertions(2);
+    setBoot({ messages: { ui_http_error: '%s (%d)' } } as unknown as Boot);
+    const answering = (res: Response) => ({ api: () => Promise.resolve(res) }) as unknown as Client;
+    await expect(getJSON(answering(new Response('{"a":1}')), '/x')).resolves.toStrictEqual({ a: 1 });
+    await expect(getJSON(answering(new Response('locked', { status: 500 })), '/x')).rejects.toThrow(/^locked \(500\)$/);
   });
 });
