@@ -12,6 +12,7 @@ import { usePageMessages } from '@/hooks/use-page-messages';
 import { useStore } from '@/hooks/use-store';
 import { useWindowWidth } from '@/hooks/use-window-width';
 import { t } from '@/lib/t';
+import { here } from '@/lib/url';
 import type { KeptSide } from '@/stores/kept-side';
 import type { Page } from '@/types/page';
 import { clampSide, shownSide } from '@/utils/edge';
@@ -56,7 +57,7 @@ export function DiffView({ page, hidden, keys, onKey, diff = sharedDiff, toc = s
     shown: () => !hidden,
     givenPath: () => {
       const src = frame.current?.getAttribute('src');
-      return src ? new URL(src, window.location.href).pathname : null;
+      return src ? new URL(src, here().href).pathname : null;
     },
     keys,
     onKey,

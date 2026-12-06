@@ -1,5 +1,7 @@
 import { getBoot, type Boot } from '@/config/boot';
 import { createStore, type Store } from '@/lib/store';
+import { here } from '@/lib/url';
+import { frameQueryOf } from '@/utils/page-urls';
 
 // A page open: its slug, a folder's page's file ('' for any other) and, of a stored page, a version other than the latest
 export interface OpenAt {
@@ -26,18 +28,17 @@ interface Deps {
   search?: () => string;
 }
 
-export function createOpenPage({ boot = getBoot, search = () => window.location.search }: Deps = {}): OpenPage {
+export function createOpenPage({ boot = getBoot, search = () => here().search }: Deps = {}): OpenPage {
   const picked = createStore<OpenAt | null>(null);
   const diff = (): boolean => {
     if (boot().screen !== 'frame') return false;
-    const query = new URLSearchParams(search());
-    return !query.has('file') && query.has('diff');
+    return frameQueryOf(search()).diff;
   };
   // framed is '' on the lists, which are no frame
   const frameAt = (): OpenAt | null => {
     const { screen, framed, version } = boot();
     if (screen !== 'frame') return null;
-    const file = new URLSearchParams(search()).get('file') ?? '';
+    const { file } = frameQueryOf(search());
     return { slug: framed, file, v: diff() ? 0 : Number(version) || 0 };
   };
   return {

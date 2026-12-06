@@ -1,4 +1,5 @@
 import type { ReadMark } from '@/types/page';
+import { isScreenHref } from '@/utils/page-urls';
 
 // Which iframe shows the page: whole (the frame), beside (the list's), or diff (the diff's)
 export type FrameKind = 'whole' | 'beside' | 'diff';
@@ -75,7 +76,7 @@ export function pageMessage(data: unknown, from: MessageFrom): PageAction[] {
     } catch {
       return [];
     }
-    if (to.origin === from.here && /^\/(a\/[^/]+\/?)?$/.test(to.pathname) && !to.searchParams.has('raw')) {
+    if (isScreenHref(to, from.here)) {
       actions.push({ kind: 'open', href: to.href });
     }
   }

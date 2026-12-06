@@ -1,7 +1,8 @@
 // This tab's URL: read, written in place, and left for another; its keys are read by utils/page-urls.ts
 
 // here is this tab's URL as it stands now, to read, never to keep or move by
-export const here = (): Readonly<Pick<Location, 'href' | 'host' | 'pathname' | 'search'>> => window.location;
+export const here = (): Readonly<Pick<Location, 'href' | 'host' | 'origin' | 'pathname' | 'search' | 'hash'>> =>
+  window.location;
 
 // replaceHere writes href as this tab's URL, adding no history and keeping its state
 export const replaceHere = (href: string): void => {
