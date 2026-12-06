@@ -67,7 +67,7 @@ Flags are in each command's section below.
 
 ## `floe guide`
 
-Print the guide for agents, [guide.md](agents/guide.md): how to write, check and publish a page, pick the template and the parts, write YAML that floe reads as meant, and read its mistakes; for a document a repository keeps, it points to `floe repository guide`. It is a summary of these docs, for an agent to read before it writes a page. Its Tasks section points to `floe task guide`; its Ask after publishing, which has the agent ask the user, in a dialog of choices, which task to put each new page on and under which of its categories, is printed only when the task mode is on in the management page's settings, which it reads from the store the other commands send to (`FLOE_DIR`) without starting the server. With no store to be had (`HOME`, `USERPROFILE` on Windows, not an absolute path and no `FLOE_DIR`) it prints the guide without that part; a `settings.json` that cannot be read, or a `FLOE_DIR` that cannot be used, is refused as `floe theme default` refuses it. It takes no arguments.
+Print the guide for agents, [guide.md](agents/guide.md): how to write, check and publish a page, pick the template and the parts, write YAML that floe reads as meant, and read its mistakes; for a document a repository keeps, it points to `floe repository guide`. It is a summary of these docs, for an agent to read before it writes a page. Its Tasks section points to `floe task guide`; its Ask after publishing, which has the agent ask the user, in a dialog of choices, which task to put each new page on and under which of its categories, is printed only when Put pages on tasks is on in the management page's settings, which it reads from the store the other commands send to (`FLOE_DIR`) without starting the server. With no store to be had (`HOME`, `USERPROFILE` on Windows, not an absolute path and no `FLOE_DIR`) it prints the guide without that part; a `settings.json` that cannot be read, or a `FLOE_DIR` that cannot be used, is refused as `floe theme default` refuses it. It takes no arguments.
 
 ## `floe skill install <agent>`
 
@@ -458,7 +458,7 @@ A page keeps its `task` when published again, renamed or drawn again. `tasks.jso
 
 ## `floe task guide`
 
-Print how to read the task list, put pages on a task and change a task, [tasks.md](agents/tasks.md), whole: what a task holds, the commands, and what floe refuses. It is the doc itself, for an agent to read before it reads or writes tasks; `floe guide` points to it, whatever the task mode. It takes no arguments.
+Print how to read the task list, put pages on a task and change a task, [tasks.md](agents/tasks.md), whole: what a task holds, the commands, and what floe refuses. It is the doc itself, for an agent to read before it reads or writes tasks; `floe guide` points to it, whether Put pages on tasks is on or off. It takes no arguments.
 
 ## `floe serve`
 
