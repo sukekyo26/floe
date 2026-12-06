@@ -12,11 +12,15 @@ entry that breaks says **BREAKING**.
 
 - Add the function `zoom` to a template's `page.html`: an image there zooms as an image part's does, in a frame of `class="floe-zoom"` in an element that takes the look `zoom` (`floe template guide`).
 
+### Changed
+
+- Change the timeline and the steps of the theme `default`, and the timeline of the theme `pebble`, to a white face under a soft shadow; they were a grey tray (`default`) and a sand one (`pebble`).
+
 ### Fixed
 
+- Fix a table or a quote written in the text of a timeline or of steps melting into the ground around it in the themes `default` and `pebble`: its outside was the colour of that ground. A table or a quote within a quote still stands on the quote's own colour.
 - Fix the screens of the template `design`, which were hard to read: each screen's number and name now come over its images, under a rule over each screen; its images and its states' zoom as an image part's do, in the same thin line in place of a dotted canvas; a state's image lies in the middle of its card, and states with images lie at most two a row, a lone one as wide as the row, where they were shrunk into small tiles.
 - Fix the help of `floe guide` (`floe guide --help`) calling the management page's setting Put pages on tasks by its old name, the task mode.
-- Fix a table in the text of a timeline melting into the timeline's ground in the themes `default` and `pebble`, its outside the same colour: a table or a quote that stands on the coloured ground of a part (a timeline; in `default` also steps) is now a white box, told from the ground under it. A table on the page or on a white face is drawn as before.
 
 ## [0.7.0] - 2026-12-05
 

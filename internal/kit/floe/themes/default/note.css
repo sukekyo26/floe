@@ -4,7 +4,7 @@
 :scope {
   background: color-mix(in srgb, var(--tone-soft) 45%, var(--surface)); --floe-mark: 1.75rem;
   --floe-inset: inset 0 0 0 var(--default-pad) color-mix(in srgb, var(--tone) 15%, var(--tone-soft));
-  --quiet: var(--default-panel); --default-quote: var(--default-panel); --default-quote-quiet: var(--surface); --default-on-tray: no;
+  --quiet: var(--default-panel); --default-quote: var(--default-panel); --default-quote-quiet: var(--surface);
 }
 /* A line's code on the tile takes its quiet ground, as the tile would melt into it */
 :scope code { background: var(--quiet); }

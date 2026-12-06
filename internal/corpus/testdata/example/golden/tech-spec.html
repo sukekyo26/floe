@@ -223,9 +223,6 @@ blockquote > * + * { margin-top: 0.6rem; }
   /* A quote's ground, and the quiet ground within it, the other way round: the panel's on the page and on a face of the
      surface, the surface in a panel; each box that turns --quiet turns them with it */
   --default-quote: var(--default-panel); --default-quote-quiet: var(--surface);
-  /* --default-on-tray is yes in what stands straight on a tray's ground (a panel's, a quote's) and no on a face of the
-     surface: a tray there is a face of the surface, told from the tray under it.
-     LIMIT: a browser with no style queries paints a tray on a tray as on the page, one with the ground under it */
   --default-pad: 6px; --default-inner: calc(var(--radius) - var(--default-pad));
 }
 }
@@ -235,8 +232,8 @@ blockquote > * + * { margin-top: 0.6rem; }
 @layer floe.theme {
 @scope (:root) {
 blockquote > * { --face: initial; --on-face: initial; --quiet: var(--default-quote-quiet); }
-blockquote { border: 0; padding: 1rem 1.4rem; border-radius: var(--radius); background: var(--default-quote); color: var(--fg); --default-on-tray: yes; }
-@container style(--default-on-tray: yes) { blockquote { --default-on-tray: no; } }
+/* LIMIT: a table or a quote in a quote stands on the quote's own ground, its edge unseen; its rows and words read */
+blockquote { border: 0; padding: 1rem 1.4rem; border-radius: var(--radius); background: var(--default-quote); color: var(--fg); }
 blockquote::before { content: "“"; content: "“" / ""; display: block; font: 1.9rem/0.6 Georgia, serif; color: var(--accent); }
 }
 }
@@ -839,7 +836,7 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 /* A tile of the surface on the panel of the cards */
 .card {
   background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel);
-  --default-quote-quiet: var(--surface); --default-on-tray: no; border-radius: calc(var(--radius) - var(--floe-room)); }
+  --default-quote-quiet: var(--surface); border-radius: calc(var(--radius) - var(--floe-room)); }
 :scope.numbered { --floe-mark: auto; }
 :scope.numbered > .card::before {
   content: counter(floe-card, decimal-leading-zero); content: counter(floe-card, decimal-leading-zero) / counter(floe-card, decimal-leading-zero); background: none;
@@ -852,10 +849,7 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="steps"]:where(:not(:is([data-floe-part], [data-floe-look]) *)), [data-floe-part="table"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A face of the panel's ground, on which what is quiet is of the surface */
-:scope { background: var(--default-panel); border: 0; --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); --default-on-tray: yes; }
-@container style(--default-on-tray: yes) {
-  :scope { background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel); --default-quote-quiet: var(--surface); --default-on-tray: no; }
-}
+:scope { background: var(--default-panel); border: 0; --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
 }
 }
 </style>
@@ -863,10 +857,7 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @layer floe.looks.depth0 {
 @scope ([data-floe-look~="panel"]:where(:not(:is([data-floe-part], [data-floe-look]) *)), [data-floe-look~="rows"]:where(:not(:is([data-floe-part], [data-floe-look]) *)), [data-floe-look~="table"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A face of the panel's ground, on which what is quiet is of the surface */
-:scope { background: var(--default-panel); border: 0; --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); --default-on-tray: yes; }
-@container style(--default-on-tray: yes) {
-  :scope { background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel); --default-quote-quiet: var(--surface); --default-on-tray: no; }
-}
+:scope { background: var(--default-panel); border: 0; --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
 }
 }
 </style>
@@ -874,10 +865,7 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @layer floe.looks.depth1 {
 @scope ([data-floe-look~="panel"]:where(:is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A face of the panel's ground, on which what is quiet is of the surface */
-:scope { background: var(--default-panel); border: 0; --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); --default-on-tray: yes; }
-@container style(--default-on-tray: yes) {
-  :scope { background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel); --default-quote-quiet: var(--surface); --default-on-tray: no; }
-}
+:scope { background: var(--default-panel); border: 0; --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
 }
 }
 </style>
@@ -887,11 +875,23 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 :scope { padding: var(--default-pad); }
 :scope > * {
   background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel);
-  --default-quote-quiet: var(--surface); --default-on-tray: no;
+  --default-quote-quiet: var(--surface);
 }
 :scope > :first-child { border-radius: var(--default-inner) var(--default-inner) 0 0; }
 :scope > :last-child { border-radius: 0 0 var(--default-inner) var(--default-inner); }
 :scope > :only-child { border-radius: var(--default-inner); }
+}
+}
+</style>
+<style>
+@layer floe.parts.depth0 {
+@scope ([data-floe-part="steps"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
+/* A face of the surface under a shadow, as the timeline: its words hold panels of their own */
+:scope {
+  background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel);
+  --default-quote-quiet: var(--surface); --floe-shadow-color: var(--shadow);
+  --floe-shadow-y: 1px; --floe-shadow-blur: 4px;
+}
 }
 }
 </style>

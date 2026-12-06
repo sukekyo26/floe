@@ -10,10 +10,6 @@
   --pebble-tray: #f3e9d9; --pebble-bar: #ecdfc8; --pebble-mark: #8f6f4e;
   /* Within a box of a ground of its own --quiet turns: the tray on a face, the surface on a tray */
   --quiet: var(--pebble-tray);
-  /* --pebble-on-tray is yes in what stands straight on the ground of a timeline, a table or a quote, the trays
-     Markdown puts a tray on, and no on a face of the surface: a table or a quote there is a face of the surface,
-     told from the tray under it.
-     LIMIT: a browser with no style queries paints a tray on a tray as on the page, one with the ground under it */
   /* A note of the accent; a pill of it is filled (cell.css) */
   --accent-fill: #e6d3bf;
   /* The pad of a tray, and the gap of its stones */

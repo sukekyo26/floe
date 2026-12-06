@@ -1,0 +1,6 @@
+/* A face of the surface under a shadow, as the timeline: its words hold panels of their own */
+:scope {
+  background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel);
+  --default-quote-quiet: var(--surface); --floe-shadow-color: var(--shadow);
+  --floe-shadow-y: 1px; --floe-shadow-blur: 4px;
+}
