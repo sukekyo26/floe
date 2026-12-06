@@ -1,3 +1,7 @@
+import type { BootScreen, Screen } from '@/types/screen';
+import type { State } from '@/types/task';
+import type { ListState } from '@/utils/list-view';
+
 // The URLs of a page. These alone write them: the frame URL of an entry, or of a folder's page (file), and the page
 // alone at its own URL. v is a version of a stored page other than the latest
 
@@ -30,3 +34,55 @@ export const downloadHref = (x: PageAt): string => `${PAGES_API}/${x.slug}/downl
 // A task's URL: by the query, as / may be in either part of its name
 export const taskHref = (task: { project: string; name: string }): string =>
   `${TASKS_PATH}?${new URLSearchParams({ project: task.project, task: task.name }).toString()}`;
+
+// The keys of the screens' URLs are read here alone, of this tab's URL or of one kept, by URLSearchParams
+
+// taskOf is the task a task's page names, '' for none: no task has an empty name
+export const taskOf = (search: string): string => new URLSearchParams(search).get('task') ?? '';
+
+export const screenOf = (boot: { screen: BootScreen }, search: string): Screen => {
+  if (boot.screen !== 'tasks') return boot.screen;
+  return taskOf(search) ? 'taskPage' : 'taskList';
+};
+
+const KINDS = ['page', 'link', 'folder'];
+const LIST_VIEWS = ['new', 'fav', 'archived'];
+
+interface ListBoot {
+  screen: BootScreen;
+  states: readonly State[];
+}
+
+// firstViewOf is the view a list's URL that names none is at: all pages, or the task list's first state
+export const firstViewOf = (boot: ListBoot): string =>
+  boot.screen === 'tasks' ? (boot.states.find((s) => s.first)?.name ?? '') : 'all';
+
+// openOf is the folders a list's URL opens (open=), each a slug or slug:dir
+export const openOf = (search: string): string[] => new URLSearchParams(search).getAll('open');
+
+// listQueryOf reads a list's query: the view and the picks, what the task list has not left out, and open=. A view or
+// kind that is none of them is the default
+export function listQueryOf(search: string, boot: ListBoot): ListState & { open: string[] } {
+  const tasks = boot.screen === 'tasks';
+  const p = new URLSearchParams(search);
+  if (tasks) for (const key of ['kind', 'template', 'tag', 'q']) p.delete(key);
+  const views = tasks ? boot.states.map((s) => s.name) : LIST_VIEWS;
+  const view = p.get('view') ?? '';
+  const kind = p.get('kind') ?? '';
+  return {
+    view: views.includes(view) ? view : firstViewOf(boot),
+    kind: KINDS.includes(kind) ? kind : '',
+    template: p.get('template') ?? '',
+    project: p.get('project') ?? '',
+    tag: p.get('tag') ?? '',
+    q: p.get('q') ?? '',
+    open: openOf(search),
+  };
+}
+
+// listSearchOf writes a list's query as listQueryOf reads it, its defaults (the first view, no pick, no search) left out
+export function listSearchOf(state: ListState, boot: ListBoot): string {
+  const written = { ...state, view: state.view === firstViewOf(boot) ? '' : state.view, q: state.q.trim() };
+  const search = new URLSearchParams(Object.entries(written).filter(([, value]) => value)).toString();
+  return search ? `?${search}` : '';
+}

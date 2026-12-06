@@ -1,13 +1,15 @@
-import { getBoot, screenOf, type Boot } from '@/config/boot';
+import { getBoot, type Boot } from '@/config/boot';
 import { client as pageClient, type Client } from '@/lib/api-client';
 import { readPages } from '@/lib/pages';
 import { createStore, type Store } from '@/lib/store';
 import { t } from '@/lib/t';
 import { readTasks, type TasksRead } from '@/lib/tasks';
+import { here } from '@/lib/url';
 import { notice as pageNotice, type Notice } from '@/stores/notice';
 import { folders as pageFolders, type Folders } from '@/stores/open-folders';
 import type { Page } from '@/types/page';
 import type { TaskWritten } from '@/types/task';
+import { screenOf } from '@/utils/page-urls';
 
 // The list as last taken: the entries, the tasks (their error only the task screens say), why the last read failed, and
 // why the screen failed to draw what it took. read tells a list taken once at least: till then, entries is no list
@@ -79,7 +81,7 @@ export function createPages({
   notice = pageNotice,
   folders = pageFolders,
   boot = getBoot,
-  search = () => window.location.search,
+  search = () => here().search,
   shown = () => document,
   count = countOnPage,
   readMs = 10000,
