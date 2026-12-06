@@ -1,5 +1,5 @@
 import { t } from '@/lib/t';
-import type { Back } from '@/utils/back';
+import type { Back } from '@/utils/page-urls';
 
 // backWords says in full where a page whole goes back to: its way back's name and the help's h
 export const backWords = (back: Back): string => {
