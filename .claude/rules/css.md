@@ -13,7 +13,7 @@ paths:
 - **箱の中の余白は `--floe-pad-block` と `--floe-pad-inline`** [box-pad]：部品の間に地や枠を持つ箱は、縁から字までをこの 2 つで書き、数で書かない（箱の中の小さな升・行・code の行と、見た目 panel 自身は外）。`TestLookRule/box-pad`
 - **部品の小さい字は `--floe-text-small` か `--floe-text-aside`** [text-scale]：`TestLintRule/text-scale`
 - **折り返す並びは、並びの位置で描き分けない** [wrapped-alike]：`TestLookRule/wrapped-alike`
-- **まず floe の形を探す** [borrow]：部品・テンプレートの CSS を書く前に、floe の部品・見た目（`floe part list --all`）と part.html の関数（`{{copyButton}}`・`{{zoom}}`・`{{contents}}`）に同じ形が無いかを探し、あれば借りて、置き場所と大きさだけを書く。借り方と落とし穴は、その見た目の part.yaml の description と part.css のコメント、関数の doc コメントにある。（判断）
+- **まず floe の形を探す** [borrow]：部品・テンプレートの CSS を書く前に、floe の部品・見た目（`floe part list --all`）と part.html の関数（`{{copyButton}}`・`{{contents}}`）に同じ形が無いかを探し、あれば借りて、置き場所と大きさだけを書く。借り方と落とし穴は、その見た目の part.yaml の description と part.css のコメント、関数の doc コメントにある。（判断）
 - **code の一族は code の `--floe-code-*` で描く** [code-look]：`TestLintRule/code-look`
 - **code の一族の行** [code-lines]：行は `pre` の子の要素か `<code class="lines">` の子の要素にし、行に padding を書かず、`:has(> .floe-copy)` を写さない（code の余白が黙って消える）。テーマは `--floe-code-*` を置き直さない。（判断）
 - **CSS の `content` は `/` の後ろに読み上げを書く** [speech-css]：`TestLintRule/speech-css`

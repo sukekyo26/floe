@@ -17,7 +17,6 @@ import (
 	"github.com/yuin/goldmark/util"
 
 	"floe/internal/usererr"
-	"floe/internal/zoom"
 )
 
 // funcs are the functions page.html draws with, and part.html too but those partFuncs sets over; those that draw text
@@ -28,7 +27,6 @@ var funcs = template.FuncMap{
 	// count writes the index of a range, from 0, as a number from 1: {{count $i}}.
 	"count": func(i int) int { return i + 1 },
 	"num":   formatNum,
-	"zoom":  zoomScript,
 }
 
 // textFuncs are the functions of page.html and part.html that draw text, of the file file: markdown draws by md, in
@@ -70,17 +68,6 @@ func takesText(file, name string, draw func(string) (template.HTML, error)) func
 		}
 		return "", usererr.NewAt(file, 0, 0, "kit_text_missing", name, name)
 	}
-}
-
-// zoomScript is the function zoom: the script that zooms the frames of class floe-zoom, as the diagram has it.
-// LIMIT: the script goes into each part that zooms, as the copy button's does (some 7 KB each). Put it into the page
-// once if pages of many images come to weigh.
-func zoomScript() (template.HTML, error) {
-	s, err := zoom.Script()
-	if err != nil {
-		return "", fmt.Errorf("%w: zoom: %w", ErrFunc, err)
-	}
-	return s, nil
 }
 
 // line writes text, a line of Markdown, by md, without a paragraph around it. The text is made one paragraph of

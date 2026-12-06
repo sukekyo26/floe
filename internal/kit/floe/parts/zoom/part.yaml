@@ -1,1 +1,1 @@
-description: 'A frame of class floe-zoom that zooms the diagram or image it holds, and its toolbar, which the function {{zoom}} of a part.html or a page.html puts before it; take it by looks or data-floe-look'
+description: 'A frame of class floe-zoom that zooms the diagram or image it holds, and the toolbar before it; floe puts the script that zooms into each page with a frame; take it by looks or data-floe-look'

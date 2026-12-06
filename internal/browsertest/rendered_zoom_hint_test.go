@@ -205,7 +205,7 @@ func TestRenderedZoomHintOwnTitle(t *testing.T) { //nolint:paralleltest // the b
 		"parts/shot/schema.json":   `{"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "properties": {"file": {"type": "string", "format": "image"}}}`,
 		"parts/shot/part.yaml":     "looks: [zoom]\n",
 		"parts/shot/part.css":      "",
-		"parts/shot/part.html":     `<figure data-floe-part="shot">{{zoom}}<div class="floe-zoom" title="Mine" aria-describedby="mine"><img src="{{.file}}" alt="Own"></div><p id="mine">Own words</p></figure>`,
+		"parts/shot/part.html":     `<figure data-floe-part="shot"><div class="floe-zoom" title="Mine" aria-describedby="mine"><img src="{{.file}}" alt="Own"></div><p id="mine">Own words</p></figure>`,
 		"templates/m/schema.json":  `{"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "properties": {"shot": {"$ref": "floe:///parts/shot.json"}}}`,
 		"templates/m/page.html":    "<!doctype html>\n<html lang=\"{{.Lang}}\"><head><meta charset=\"utf-8\"><title>{{.Title}}</title></head>\n<body>{{.Data.shot}}</body></html>\n",
 		"templates/m/page.css":     "",

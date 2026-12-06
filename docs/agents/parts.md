@@ -112,7 +112,7 @@ A schema takes floe's `format`s as a template's does, declared under `properties
 
 ## Functions of part.html
 
-The functions floe adds to html/template's own (`printf`, `index`, `eq` and the rest, which `part.html` can call too). The first seven are `page.html`'s without `asset` (`floe template guide`, *page.html*); `markdown` is `page.html`'s too, but draws the box described in *part.html*. `floe part show <part> part.html` prints a floe part's (`floe part show code part.html`).
+The functions floe adds to html/template's own (`printf`, `index`, `eq` and the rest, which `part.html` can call too). The first six are `page.html`'s without `asset` (`floe template guide`, *page.html*); `markdown` is `page.html`'s too, but draws the box described in *part.html*. `floe part show <part> part.html` prints a floe part's (`floe part show code part.html`).
 
 | Function | Call | What it gives |
 |---|---|---|
@@ -122,7 +122,6 @@ The functions floe adds to html/template's own (`printf`, `index`, `eq` and the 
 | `count` | `{{count $i}}` | The index of a `range` (`range $i, $a := .items`), from 0, as a number from 1: `1` for the first |
 | `bytes` | `{{bytes .n}}` | A count of bytes in the binary unit that keeps it under 1024 (1536 is `1.5 KiB`) |
 | `contents` | `{{contents}}` | The script that marks, in the contents just before it, the place the page is read at |
-| `zoom` | `{{zoom}}` | The script that zooms a frame |
 | `word` | `{{word "by"}}` | A word of the part's `words.yaml`, in the page's language |
 | `markdown` | `{{markdown .text}}` | A Markdown text drawn in a box of no part (*part.html*) |
 | `copyButton` | `{{copyButton}}` | The copy button, in the page's language |
@@ -166,9 +165,9 @@ It takes nothing and draws the part's whole value as a diagram. The value MUST b
 
 ### zoom
 
-It draws the script that zooms, the one the parts `image` and `diagram` use, once for each use of the part in a page: each frame is set up once however many copies of the script the page holds.
+floe puts the script that zooms into each page that holds a frame of `class="floe-zoom"`, once, as it does for the parts `image` and `diagram`: write the frame alone.
 
-- Put `{{zoom}}` in the part's box before a frame of `class="floe-zoom"`, and take the look `zoom` in `part.yaml` (`looks: [zoom]`): `<figure data-floe-part="shot">{{zoom}}<div class="floe-zoom"><img src="{{.file}}" alt="{{.alt}}"></div></figure>`.
+- Put a frame of `class="floe-zoom"` in the part's box, and take the look `zoom` in `part.yaml` (`looks: [zoom]`): `<figure data-floe-part="shot"><div class="floe-zoom"><img src="{{.file}}" alt="{{.alt}}"></div></figure>`.
 - The frame's first element is what it zooms, an `svg` or an `img` itself (an element that holds one is not moved): an `svg` by its `viewBox`, an `img` by a `transform`, its size taken from the `viewBox` or the image.
 - The look `zoom` lays an `img` out shrunk to the frame's width (`display: block; max-width: 100%; height: auto`), so the example above, copied as it is, zooms. While zoomed, the image's line is dropped.
 - A toolbar before the frame and a tab stop on it stand only while what it holds is drawn smaller than its actual size, or zoomed. A frame written with a `title` keeps it, in place of the tooltip that tells how to zoom; a `title` of an element in the frame wins over the frame's while the pointer is over that element.
@@ -265,7 +264,7 @@ It reads a list of items of `path` (a folder's ending in `/`), `note` and `chang
 A look draws nothing and lends its style to parts and elements that take it. `floe part list --all` lists the looks, floe's and yours.
 
 - A look takes looks as a part does (`rows` takes `panel`: `floe part show <look> part.yaml` prints what one takes), and a part's `looks:` may name a part, which lends its CSS (`diff` takes `code`).
-- `floe template guide` says what each draws (*Looks to borrow*); `zoom` is the frame that zooms and its toolbar, which a part or a template's `page.html` takes with the function `zoom` (*zoom*).
+- `floe template guide` says what each draws (*Looks to borrow*); `zoom` is the frame that zooms and its toolbar, which a part or a template's `page.html` takes by writing the frame (*zoom*).
 
 | Way to take a look | Where | What it makes |
 |---|---|---|
@@ -287,7 +286,7 @@ A theme's rules for a look draw every part that takes it. A card in an element t
 | `data-floe-copy` | An element of a part | Its text is what the copy button copies |
 | `.title` | An element in a `.card`, or in the heading of code's look | A card's title, which the look `cards` draws; the title in the heading, which code's look draws |
 | `.floe-hidden` | A word | Shown to no one, read to a screen reader (*Rows with a mark*) |
-| `.floe-zoom` | A frame | What the function `zoom` zooms |
+| `.floe-zoom` | A frame | What zooms (*zoom*) |
 | `.floe-copy` | The copy button | The button `copyButton` draws |
 
 ## The CSS layers and @scope
