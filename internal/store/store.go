@@ -604,3 +604,15 @@ func Now() string {
 func (s *Store) Root() string {
 	return s.root
 }
+
+// writeJSON writes v to file as the JSON file name, indented, ending in a newline.
+func writeJSON(file, name string, v any) error {
+	b, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return fmt.Errorf("encode %s: %w", name, err)
+	}
+	if err := files.WriteAtomic(file, append(b, '\n'), 0o600, nil); err != nil {
+		return usererr.CannotWrite(file, err) //nolint:wrapcheck // the system's words, at the file
+	}
+	return nil
+}
