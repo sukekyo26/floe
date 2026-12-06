@@ -1,0 +1,5 @@
+/* A face of the surface, not the panel: its words hold panels of their own (a table, a quote), told from it */
+:scope {
+  background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel);
+  --default-quote-quiet: var(--surface);
+}

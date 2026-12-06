@@ -1,4 +1,5 @@
 import { getBoot, type Boot } from '@/config/boot';
+import { go as leave } from '@/lib/url';
 import { listQuery as pageQuery, type ListQuery } from '@/stores/list-query';
 import { folders as openFolders, type Folders } from '@/stores/open-folders';
 import { openPage as page, type OpenPage } from '@/stores/open-page';
@@ -30,9 +31,7 @@ export function createFrameMoves({
   pages = allPages,
   folders = openFolders,
   openPage = page,
-  go = (href) => {
-    window.location.assign(href);
-  },
+  go = leave,
 }: Deps = {}): FrameMoves {
   // The order first found is kept, though what was kept goes or the list read changes since
   let first: string[] | null = null;

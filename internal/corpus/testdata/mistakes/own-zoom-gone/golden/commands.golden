@@ -1,0 +1,15 @@
+$ floe part check
+exit 1
+--- stderr
+$SAMPLE/own/parts/shot/part.html:2: function "zoom" not defined
+floe: no page is drawn until the mistakes in your own templates, parts and themes are fixed
+$ floe check page.yaml
+exit 1
+--- stderr
+$SAMPLE/own/parts/shot/part.html:2: function "zoom" not defined
+floe: no page is drawn until the mistakes in your own templates, parts and themes are fixed
+$ floe render --out-dir $TMP/pages/page.yaml page.yaml
+exit 1
+--- stderr
+$SAMPLE/own/parts/shot/part.html:2: function "zoom" not defined
+floe: no page is drawn until the mistakes in your own templates, parts and themes are fixed

@@ -1,2 +1,2 @@
-:scope { --code-head-bg: none; }
+:scope { --floe-shadow-color: var(--shadow); --code-head-bg: none; }
 :scope figcaption { border: 0; }

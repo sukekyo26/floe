@@ -28,6 +28,7 @@ import {
 import { useHold } from '@/hooks/use-hold';
 import { useStore } from '@/hooks/use-store';
 import { t } from '@/lib/t';
+import { goInstead } from '@/lib/url';
 import { pages as pagePages, type Pages } from '@/stores/pages';
 import { taskWrites, type TaskWrites } from '@/stores/tasks';
 import { toasts as pageToasts, type Toasts } from '@/stores/toasts';
@@ -188,7 +189,7 @@ export function TaskEditDialog({
       // A new ID is another task's page: the one open names the old, which is no longer there
       const moved = movedTo(res.written, task.name);
       if (moved !== null) {
-        window.location.replace(taskHref({ project: task.project, name: moved }));
+        goInstead(taskHref({ project: task.project, name: moved }));
         return;
       }
       toasts.toast(t('ui_saved'));

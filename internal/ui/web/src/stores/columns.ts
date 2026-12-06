@@ -1,9 +1,11 @@
-import { getBoot, screenOf } from '@/config/boot';
+import { getBoot } from '@/config/boot';
 import { local, readJSON, type Kept } from '@/lib/storage';
 import { createStore, type Store } from '@/lib/store';
+import { here } from '@/lib/url';
 import { openPage as pageOpen, type OpenAt, type OpenPage } from '@/stores/open-page';
 import type { Screen } from '@/types/screen';
 import { listShown } from '@/utils/column-widths';
+import { screenOf } from '@/utils/page-urls';
 import { onPlainPress } from '@/utils/plain-press';
 
 // The two columns left of the page, the viewer's, kept in the browser: their widths in px (null for the default, whose
@@ -42,7 +44,7 @@ interface Deps {
 }
 
 export function createColumns({
-  screen = () => screenOf(getBoot(), window.location.search),
+  screen = () => screenOf(getBoot(), here().search),
   storage = local,
   openPage = pageOpen,
 }: Deps = {}): ColumnsStore {

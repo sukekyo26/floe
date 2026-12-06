@@ -39,7 +39,7 @@ A theme holds these files, each optional. `floe theme show <name>` lists the fil
 | `palette.css` | The variables of the palette (*Variables*) and variables of names of your own, on `:scope`, the page's root. It goes over `default`'s `palette.css`, so it writes only what it changes; `default`'s other files (its panel, rows, table and the like) are not read under another theme |
 | `base.css` | Rules for the page around the parts, its root as `:scope` (`:root` and `html` are outside the scope). They reach the page, not what a part holds (style that in the part's file) nor a text's Markdown |
 | `markdown.css` | The look of Markdown (quotes, headings) wherever it stands: on the page, in a text and in what the parts hold. A rule for `p` or `ul` reaches a part's own `p` and `ul` too |
-| `<name>.css` | The style of the part or look `<name>`: `panel.css` reaches every panel, `code.css` code, a diff and a terminal. It is scoped as the part's `part.css` is (*Layers*) |
+| `<name>.css` | The style of the part or look `<name>`: `panel.css` reaches the parts and looks that take the look `panel` (`floe part show <part> part.yaml` prints a part's `looks:`), `code.css` code, a diff and a terminal. It is scoped as the part's `part.css` is (*Layers*) |
 
 - A file or directory of any other name MUST NOT be in a theme: floe refuses it, a `<name>.css` of a name that no part or look has too.
 - A name that begins with `.` (`.git/`, `.DS_Store`) is skipped, neither read nor refused.
@@ -81,7 +81,7 @@ Set in `palette.css`. A palette may set properties of the root too (`default` se
 | `--on-fill` | The text on a box filled with `--accent` or a tone's colour | `var(--surface)` |
 | `--accent-fill`, `--good-fill`, `--warn-fill`, `--bad-fill`, `--muted-fill` | A theme's own fill for a tone: floe sets `--tone-fill` from `--<tone>-fill`, else from the tone's `-soft` | not set |
 | `--shadow` | A colour for shadows | `rgb(34 33 31 / 0.12)` |
-| `--floe-shadow-x`, `--floe-shadow-y`, `--floe-shadow-blur`, `--floe-shadow-spread` | The theme's one shadow, in px or rem | not set: no shadow |
+| `--floe-shadow-x`, `--floe-shadow-y`, `--floe-shadow-blur`, `--floe-shadow-spread` | The theme's one shadow, in px or rem | not set: no shadow (a theme of floe's that casts one sets its own) |
 | `--radius`, `--radius-small`, `--radius-pill` | Round corners: a box's, a small box's within it, a pill's (*Corners*) | `20px`, `6px`, `999px` |
 | `--font` | The typeface of text | `"Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, system-ui, -apple-system, "Segoe UI", sans-serif` |
 | `--display` | The typeface of headings | `var(--font)` |
@@ -170,7 +170,7 @@ The template `report` reads this on a section's heading, for the side its `page.
 
 ### Shadows and space
 
-- Give a shadow its shape with `--floe-shadow-x`, `--floe-shadow-y`, `--floe-shadow-blur` and `--floe-shadow-spread` in `palette.css`, and its colour with `--floe-shadow-color` on the element that casts it, in one of two files: `:scope { --floe-shadow-color: var(--fg); }` in `panel.css` reaches every panel, a card too, and `.card { … }` in `cards.css` the cards alone; a quote's goes in `markdown.css`.
+- Give a shadow its shape with `--floe-shadow-x`, `--floe-shadow-y`, `--floe-shadow-blur` and `--floe-shadow-spread` in `palette.css`, and its colour with `--floe-shadow-color` on the element that casts it, in one of two files: `:scope { --floe-shadow-color: var(--shadow); }` in `panel.css` reaches every panel, a card too, and `.card { … }` in `cards.css` the cards alone; a quote's goes in `markdown.css`.
 - Give a shadow within the box with `--floe-inset`. floe's base writes `box-shadow` from the shape, the colour and the inset.
 - Do not write `box-shadow` on a part's box, a look's element or a blockquote (it is written over floe's and drops the shadow and the inset).
 - Keep what a box draws outside itself within `--floe-room` (a shadow, a pseudo-element standing out or an outline that reaches further meets the next box or the page's edge).

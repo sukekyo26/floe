@@ -73,4 +73,20 @@ describe(AnswerConfirm, () => {
       /<strong id="answers-changed-say"[^>]*>ui_answer_unconfirm_say:s</,
     );
   });
+
+  it('tells, while the user tells the agent and a question asked back waits for its reply, to ask it for the reply', () => {
+    expect.assertions(3);
+    const asking = (reply: string) => [question('a', { query: { text: 'Why?', at, reply } }), question('b')];
+    const tell = { waitAnswers: false, answered: false };
+    for (const p of [
+      page({ ...tell, questions: asking('') }),
+      page({ ...tell, questions: asking(''), read: 'changed' }),
+    ])
+      expect(draw(p)).toMatch(/<strong id="answers-query-say"[^>]*>ui_answer_query_say:s</);
+    expect(
+      [page({ ...tell, questions: asking('So.') }), page({ questions: asking(''), answered: false })].map((p) =>
+        draw(p).includes('answers-query-say'),
+      ),
+    ).toStrictEqual([false, false]);
+  });
 });

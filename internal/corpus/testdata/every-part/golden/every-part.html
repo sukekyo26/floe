@@ -89,6 +89,10 @@ pre {
 pre code { font-size: inherit; background: none; box-shadow: none; padding: 0; }
 blockquote { margin: 0; padding-left: 1rem; border-left: 3px solid var(--line); color: var(--on-face, var(--muted)); }
 blockquote > * + * { margin-top: 0.6rem; }
+/* A box in a quote (a table, a quote) stands --floe-room from what is next to it, as far as what it draws outside
+   itself reaches: below by its own margin, which a block's margin above meets and an inline one (a theme's) does not */
+blockquote > * + :is(blockquote, [data-floe-part]) { margin-top: var(--floe-room); }
+blockquote > :is(blockquote, [data-floe-part]):not(:last-child) { margin-bottom: var(--floe-room); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 /* The copy button a part draws with copyButton, the same in every part: round, in the colours of code on its ground
    (--code-ground, which a theme sets where it gives code a ground of its own), its icon a check once it copied. Above
@@ -124,9 +128,8 @@ blockquote > * + * { margin-top: 0.6rem; }
    none is no shadow and voids them both). box-shadow on a part's box, a look's element and a quote is written here alone.
    LIMIT: a box-shadow written on such a box elsewhere wins over this and silently drops its shadow and --floe-inset; a
    length in em scales with the box's font, and a percentage leaves it no shadow. TestLookRule/shadow-cast measures, no rule refuses.
-   LIMIT: a part spaces its Markdown's box from its own elements and edge (a title above, its padding below) under
-   --floe-room, so a theme's quote shadowed as far as that, first or last in a part's Markdown, may reach the title or
-   leave the part's box */
+   A part spaces a box first or last in its Markdown (a table, a quote) --floe-room from its own elements too, as it
+   does the parts it holds */
 @property --floe-shadow-color { syntax: "<color>"; inherits: false; initial-value: transparent; }
 @property --floe-inset { syntax: "*"; inherits: false; initial-value: 0 0 #0000; }
 [data-floe-part], [data-floe-look], blockquote {
@@ -223,6 +226,9 @@ blockquote > * + * { margin-top: 0.6rem; }
   /* A quote's ground, and the quiet ground within it, the other way round: the panel's on the page and on a face of the
      surface, the surface in a panel; each box that turns --quiet turns them with it */
   --default-quote: var(--default-panel); --default-quote-quiet: var(--surface);
+  /* The one shadow every box of a ground casts, so that a panel on a panel (a table in a quote) is told from it;
+     here as default's own: the palette's --shadow is every theme's */
+  --shadow: rgb(34 33 31 / 0.18); --floe-shadow-y: 2px; --floe-shadow-blur: 6px;
   --default-pad: 6px; --default-inner: calc(var(--radius) - var(--default-pad));
 }
 }
@@ -232,7 +238,7 @@ blockquote > * + * { margin-top: 0.6rem; }
 @layer floe.theme {
 @scope (:root) {
 blockquote > * { --face: initial; --on-face: initial; --quiet: var(--default-quote-quiet); }
-blockquote { border: 0; padding: 1rem 1.4rem; border-radius: var(--radius); background: var(--default-quote); color: var(--fg); }
+blockquote { --floe-shadow-color: var(--shadow); border: 0; padding: 1rem 1.4rem; border-radius: var(--radius); background: var(--default-quote); color: var(--fg); }
 blockquote::before { content: "“"; content: "“" / ""; display: block; font: 1.9rem/0.6 Georgia, serif; color: var(--accent); }
 }
 }
@@ -857,9 +863,12 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 :scope .head { display: flex; align-items: flex-start; gap: 0.5rem; }
 :scope .result { display: flex; align-items: center; height: 1lh; }
 :scope .title { font-weight: 700; }
-/* --floe-room from what is next to it, with the row's gap, as far as what the parts draw outside their boxes reaches */
+/* --floe-room from what is next to it, with the row's gap, as far as what the parts, and a box first or last in what
+   came of it (a table, a quote), draw outside their boxes reaches */
 :scope .parts { padding-top: calc(var(--floe-room) - var(--checks-gap)); }
 :scope .parts + .how { margin-top: calc(var(--floe-room) - var(--checks-gap)); }
+:scope .actual > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: max(0px, calc(var(--floe-room) - var(--checks-gap))); }
+:scope .actual:has(> [data-floe-text] > :is(blockquote, [data-floe-part]):last-child) + .how { margin-top: max(0px, calc(var(--floe-room) - var(--checks-gap))); }
 :scope .how { font-size: var(--floe-text-aside); color: var(--muted); }
 }
 }
@@ -883,9 +892,12 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 :scope .head { display: flex; align-items: flex-start; gap: 0.5rem; }
 :scope .result { display: flex; align-items: center; height: 1lh; }
 :scope .title { font-weight: 700; }
-/* --floe-room from what is next to it, with the row's gap, as far as what the parts draw outside their boxes reaches */
+/* --floe-room from what is next to it, with the row's gap, as far as what the parts, and a box first or last in what
+   came of it (a table, a quote), draw outside their boxes reaches */
 :scope .parts { padding-top: calc(var(--floe-room) - var(--checks-gap)); }
 :scope .parts + .how { margin-top: calc(var(--floe-room) - var(--checks-gap)); }
+:scope .actual > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: max(0px, calc(var(--floe-room) - var(--checks-gap))); }
+:scope .actual:has(> [data-floe-text] > :is(blockquote, [data-floe-part]):last-child) + .how { margin-top: max(0px, calc(var(--floe-room) - var(--checks-gap))); }
 :scope .how { font-size: var(--floe-text-aside); color: var(--muted); }
 }
 }
@@ -1341,6 +1353,10 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 :scope .set-aside { margin-top: 0.3rem; font-size: var(--floe-text-aside); font-weight: 600; }
 :scope .rejected { gap: 0.15rem; }
 :scope .rejected > li::before { content: "×"; content: "×" / ""; color: var(--bad); }
+/* A box first or last in the text (a table, a quote) stands --floe-room from the title and from what is set aside, as parts do, as
+   far as what it draws outside itself reaches */
+:scope .title + [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+:scope [data-floe-text]:has(> :is(blockquote, [data-floe-part]):last-child) + .set-aside { margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
 }
 }
 </style>
@@ -1354,6 +1370,10 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 :scope .set-aside { margin-top: 0.3rem; font-size: var(--floe-text-aside); font-weight: 600; }
 :scope .rejected { gap: 0.15rem; }
 :scope .rejected > li::before { content: "×"; content: "×" / ""; color: var(--bad); }
+/* A box first or last in the text (a table, a quote) stands --floe-room from the title and from what is set aside, as parts do, as
+   far as what it draws outside itself reaches */
+:scope .title + [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+:scope [data-floe-text]:has(> :is(blockquote, [data-floe-part]):last-child) + .set-aside { margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
 }
 }
 </style>
@@ -1653,9 +1673,15 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 :scope .text { display: grid; grid-template-columns: minmax(0, 1fr); }
 :scope .text, :scope .parts > div { line-height: 1.65; }
 /* --floe-room from what is above, with the row's gap, and from the rule below, with the row's padding, as far as what
-   the parts draw outside their boxes reaches. On a div of its own: a row that wraps draws its dd's alike.
+   the parts, and a box first or last in the text (a table, a quote), draw outside their boxes reaches. On a div of its
+   own: a row that wraps draws its dd's alike. Between a text ending in a box and the parts, outside both dd's, where
+   neither's shadow falls on the other.
    LIMIT: parts of blank text alone draw an empty row with this room, plain on the page; no check is added for it */
 :scope .parts > div { padding-block: calc(var(--floe-room) - var(--entries-row-gap)) calc(var(--floe-room) - var(--floe-row-pad)); }
+:scope .text > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: max(0px, calc(var(--floe-room) - var(--entries-row-gap))); }
+:scope .text:not(:has(+ .parts)) > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):last-child) { padding-bottom: max(0px, calc(var(--floe-room) - var(--floe-row-pad))); }
+:scope .text:has(> [data-floe-text] > :is(blockquote, [data-floe-part]):last-child) + .parts { margin-top: max(0px, calc(var(--floe-room) - var(--entries-row-gap))); }
+:scope .text:has(> [data-floe-text] > :is(blockquote, [data-floe-part]):last-child) + .parts > div { padding-top: 0; }
 }
 }
 </style>
@@ -1672,9 +1698,15 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 :scope .text { display: grid; grid-template-columns: minmax(0, 1fr); }
 :scope .text, :scope .parts > div { line-height: 1.65; }
 /* --floe-room from what is above, with the row's gap, and from the rule below, with the row's padding, as far as what
-   the parts draw outside their boxes reaches. On a div of its own: a row that wraps draws its dd's alike.
+   the parts, and a box first or last in the text (a table, a quote), draw outside their boxes reaches. On a div of its
+   own: a row that wraps draws its dd's alike. Between a text ending in a box and the parts, outside both dd's, where
+   neither's shadow falls on the other.
    LIMIT: parts of blank text alone draw an empty row with this room, plain on the page; no check is added for it */
 :scope .parts > div { padding-block: calc(var(--floe-room) - var(--entries-row-gap)) calc(var(--floe-room) - var(--floe-row-pad)); }
+:scope .text > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: max(0px, calc(var(--floe-room) - var(--entries-row-gap))); }
+:scope .text:not(:has(+ .parts)) > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):last-child) { padding-bottom: max(0px, calc(var(--floe-room) - var(--floe-row-pad))); }
+:scope .text:has(> [data-floe-text] > :is(blockquote, [data-floe-part]):last-child) + .parts { margin-top: max(0px, calc(var(--floe-room) - var(--entries-row-gap))); }
+:scope .text:has(> [data-floe-text] > :is(blockquote, [data-floe-part]):last-child) + .parts > div { padding-top: 0; }
 }
 }
 </style>
@@ -2038,6 +2070,9 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 /* A part's box stands --floe-room from what is next to it, as what it draws outside itself reaches that far */
 :scope > :is([data-floe-part], [data-floe-look]) + *, :scope > :not(.floe-hidden) + :is([data-floe-part], [data-floe-look]) { margin-top: var(--floe-room); }
 :scope code { background: var(--face, var(--surface)); }
+/* A box first or last in the text (a table, a quote) stands --floe-room from the title, as parts do, as
+   far as what it draws outside itself reaches */
+:scope > .title + [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { margin-top: var(--floe-room); }
 }
 }
 </style>
@@ -2069,6 +2104,9 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 /* A part's box stands --floe-room from what is next to it, as what it draws outside itself reaches that far */
 :scope > :is([data-floe-part], [data-floe-look]) + *, :scope > :not(.floe-hidden) + :is([data-floe-part], [data-floe-look]) { margin-top: var(--floe-room); }
 :scope code { background: var(--face, var(--surface)); }
+/* A box first or last in the text (a table, a quote) stands --floe-room from the title, as parts do, as
+   far as what it draws outside itself reaches */
+:scope > .title + [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { margin-top: var(--floe-room); }
 }
 }
 </style>
@@ -2093,9 +2131,12 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 /* The text and the pros and cons in one box, one under another as a card's children are */
 .option > .body { display: grid; gap: var(--cards-gap); align-content: start; }
 /* --floe-room from the title and from the words, as between parts, never less than the card's gap; parts as tall as
-   their own, not as the row */
+   their own, not as the row. So too a box first or last in the text (a table, a quote), from the title and the pros
+   (options holding parts keep it from the title by their rows) */
 .option > .parts { align-self: start; margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
 .option > .parts + .body { margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+:scope:not(:has(> .option > .parts)) > .option > .title + .body > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+.option > .body > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):last-child):has(+ .points) { padding-bottom: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
 /* On paper a card holding parts goes to the next page whole, not its title left at the foot of one and its parts on
    the next.
    LIMIT: a card taller than a page still breaks where the browser breaks it */
@@ -2142,9 +2183,12 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 /* The text and the pros and cons in one box, one under another as a card's children are */
 .option > .body { display: grid; gap: var(--cards-gap); align-content: start; }
 /* --floe-room from the title and from the words, as between parts, never less than the card's gap; parts as tall as
-   their own, not as the row */
+   their own, not as the row. So too a box first or last in the text (a table, a quote), from the title and the pros
+   (options holding parts keep it from the title by their rows) */
 .option > .parts { align-self: start; margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
 .option > .parts + .body { margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+:scope:not(:has(> .option > .parts)) > .option > .title + .body > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+.option > .body > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):last-child):has(+ .points) { padding-bottom: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
 /* On paper a card holding parts goes to the next page whole, not its title left at the foot of one and its parts on
    the next.
    LIMIT: a card taller than a page still breaks where the browser breaks it */
@@ -2191,9 +2235,12 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 /* The text and the pros and cons in one box, one under another as a card's children are */
 .option > .body { display: grid; gap: var(--cards-gap); align-content: start; }
 /* --floe-room from the title and from the words, as between parts, never less than the card's gap; parts as tall as
-   their own, not as the row */
+   their own, not as the row. So too a box first or last in the text (a table, a quote), from the title and the pros
+   (options holding parts keep it from the title by their rows) */
 .option > .parts { align-self: start; margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
 .option > .parts + .body { margin-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+:scope:not(:has(> .option > .parts)) > .option > .title + .body > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
+.option > .body > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):last-child):has(+ .points) { padding-bottom: max(0px, calc(var(--floe-room) - var(--cards-gap))); }
 /* On paper a card holding parts goes to the next page whole, not its title left at the foot of one and its parts on
    the next.
    LIMIT: a card taller than a page still breaks where the browser breaks it */
@@ -2368,6 +2415,9 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 :scope > li.done::before { content: "✓"; content: "✓" / ""; }
 :scope > li > strong { line-height: 1.6; }
 :scope > li > [data-floe-text] { color: var(--on-face, var(--muted)); font-size: var(--floe-text-aside); }
+/* A box first or last in the text (a table, a quote) stands --floe-room from the title and the tags, as parts do, as
+   far as what it draws outside itself reaches */
+:scope > li > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { margin-top: var(--floe-room); }
 }
 }
 </style>
@@ -2380,6 +2430,9 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 :scope > li.done::before { content: "✓"; content: "✓" / ""; }
 :scope > li > strong { line-height: 1.6; }
 :scope > li > [data-floe-text] { color: var(--on-face, var(--muted)); font-size: var(--floe-text-aside); }
+/* A box first or last in the text (a table, a quote) stands --floe-room from the title and the tags, as parts do, as
+   far as what it draws outside itself reaches */
+:scope > li > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { margin-top: var(--floe-room); }
 }
 }
 </style>
@@ -2531,6 +2584,9 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
   }
   :scope .date { grid-area: 1 / text; max-width: none; margin-inline-end: 0; text-align: left; }
 }
+/* A box first or last in the text (a table, a quote) stands --floe-room from the title, as parts do, as
+   far as what it draws outside itself reaches */
+:scope > li > div > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { margin-top: var(--floe-room); }
 }
 }
 </style>
@@ -2573,6 +2629,9 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
   }
   :scope .date { grid-area: 1 / text; max-width: none; margin-inline-end: 0; text-align: left; }
 }
+/* A box first or last in the text (a table, a quote) stands --floe-room from the title, as parts do, as
+   far as what it draws outside itself reaches */
+:scope > li > div > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { margin-top: var(--floe-room); }
 }
 }
 </style>
@@ -2694,10 +2753,10 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="asks"]:where(:not(:is([data-floe-part], [data-floe-look]) *)), [data-floe-part="decision"]:where(:not(:is([data-floe-part], [data-floe-look]) *)), [data-floe-part="facts"]:where(:not(:is([data-floe-part], [data-floe-look]) *)), [data-floe-part="options"]:where(:not(:is([data-floe-part], [data-floe-look]) *)), [data-floe-part="stats"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* The grey panel around the cards: a ground, so it takes no face from around it (a band's), for what it holds */
-:scope { background: var(--default-panel); color: var(--fg); --face: initial; --on-face: initial; --quiet: var(--surface); border-radius: var(--radius); padding: var(--floe-room); }
+:scope { --floe-shadow-color: var(--shadow); background: var(--default-panel); color: var(--fg); --face: initial; --on-face: initial; --quiet: var(--surface); border-radius: var(--radius); padding: var(--floe-room); }
 /* A tile of the surface on the panel of the cards */
 .card {
-  background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel);
+  --floe-shadow-color: transparent; background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel);
   --default-quote-quiet: var(--surface); border-radius: calc(var(--radius) - var(--floe-room)); }
 :scope.numbered { --floe-mark: auto; }
 :scope.numbered > .card::before {
@@ -2711,10 +2770,10 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @layer floe.parts.depth2 {
 @scope ([data-floe-part="asks"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *)), [data-floe-part="decision"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *)), [data-floe-part="facts"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *)), [data-floe-part="options"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *)), [data-floe-part="stats"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* The grey panel around the cards: a ground, so it takes no face from around it (a band's), for what it holds */
-:scope { background: var(--default-panel); color: var(--fg); --face: initial; --on-face: initial; --quiet: var(--surface); border-radius: var(--radius); padding: var(--floe-room); }
+:scope { --floe-shadow-color: var(--shadow); background: var(--default-panel); color: var(--fg); --face: initial; --on-face: initial; --quiet: var(--surface); border-radius: var(--radius); padding: var(--floe-room); }
 /* A tile of the surface on the panel of the cards */
 .card {
-  background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel);
+  --floe-shadow-color: transparent; background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel);
   --default-quote-quiet: var(--surface); border-radius: calc(var(--radius) - var(--floe-room)); }
 :scope.numbered { --floe-mark: auto; }
 :scope.numbered > .card::before {
@@ -2728,10 +2787,10 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @layer floe.parts.depth3 {
 @scope ([data-floe-part="options"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* The grey panel around the cards: a ground, so it takes no face from around it (a band's), for what it holds */
-:scope { background: var(--default-panel); color: var(--fg); --face: initial; --on-face: initial; --quiet: var(--surface); border-radius: var(--radius); padding: var(--floe-room); }
+:scope { --floe-shadow-color: var(--shadow); background: var(--default-panel); color: var(--fg); --face: initial; --on-face: initial; --quiet: var(--surface); border-radius: var(--radius); padding: var(--floe-room); }
 /* A tile of the surface on the panel of the cards */
 .card {
-  background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel);
+  --floe-shadow-color: transparent; background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel);
   --default-quote-quiet: var(--surface); border-radius: calc(var(--radius) - var(--floe-room)); }
 :scope.numbered { --floe-mark: auto; }
 :scope.numbered > .card::before {
@@ -2745,7 +2804,7 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="bars"]:where(:not(:is([data-floe-part], [data-floe-look]) *)), [data-floe-part="chart"]:where(:not(:is([data-floe-part], [data-floe-look]) *)), [data-floe-part="checklist"]:where(:not(:is([data-floe-part], [data-floe-look]) *)), [data-floe-part="checks"]:where(:not(:is([data-floe-part], [data-floe-look]) *)), [data-floe-part="details"]:where(:not(:is([data-floe-part], [data-floe-look]) *)), [data-floe-part="entries"]:where(:not(:is([data-floe-part], [data-floe-look]) *)), [data-floe-part="fields"]:where(:not(:is([data-floe-part], [data-floe-look]) *)), [data-floe-part="keys"]:where(:not(:is([data-floe-part], [data-floe-look]) *)), [data-floe-part="steps"]:where(:not(:is([data-floe-part], [data-floe-look]) *)), [data-floe-part="table"]:where(:not(:is([data-floe-part], [data-floe-look]) *)), [data-floe-part="timeline"]:where(:not(:is([data-floe-part], [data-floe-look]) *)), [data-floe-part="tree"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A face of the panel's ground, on which what is quiet is of the surface */
-:scope { background: var(--default-panel); border: 0; --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
+:scope { background: var(--default-panel); border: 0; --floe-shadow-color: var(--shadow); --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
 }
 }
 </style>
@@ -2753,7 +2812,7 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @layer floe.parts.depth1 {
 @scope ([data-floe-part="details"]:where(:is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *)), [data-floe-part="table"]:where(:is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A face of the panel's ground, on which what is quiet is of the surface */
-:scope { background: var(--default-panel); border: 0; --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
+:scope { background: var(--default-panel); border: 0; --floe-shadow-color: var(--shadow); --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
 }
 }
 </style>
@@ -2761,7 +2820,7 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @layer floe.parts.depth2 {
 @scope ([data-floe-part="chart"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *)), [data-floe-part="checklist"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *)), [data-floe-part="checks"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *)), [data-floe-part="details"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *)), [data-floe-part="entries"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *)), [data-floe-part="fields"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *)), [data-floe-part="keys"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *)), [data-floe-part="steps"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *)), [data-floe-part="table"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *)), [data-floe-part="timeline"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *)), [data-floe-part="tree"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A face of the panel's ground, on which what is quiet is of the surface */
-:scope { background: var(--default-panel); border: 0; --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
+:scope { background: var(--default-panel); border: 0; --floe-shadow-color: var(--shadow); --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
 }
 }
 </style>
@@ -2769,7 +2828,7 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @layer floe.parts.depth3 {
 @scope ([data-floe-part="bars"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *)), [data-floe-part="details"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A face of the panel's ground, on which what is quiet is of the surface */
-:scope { background: var(--default-panel); border: 0; --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
+:scope { background: var(--default-panel); border: 0; --floe-shadow-color: var(--shadow); --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
 }
 }
 </style>
@@ -2777,7 +2836,7 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @layer floe.parts.depth4 {
 @scope ([data-floe-part="table"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A face of the panel's ground, on which what is quiet is of the surface */
-:scope { background: var(--default-panel); border: 0; --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
+:scope { background: var(--default-panel); border: 0; --floe-shadow-color: var(--shadow); --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
 }
 }
 </style>
@@ -2785,7 +2844,7 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @layer floe.looks.depth1 {
 @scope ([data-floe-look~="panel"]:where(:is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A face of the panel's ground, on which what is quiet is of the surface */
-:scope { background: var(--default-panel); border: 0; --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
+:scope { background: var(--default-panel); border: 0; --floe-shadow-color: var(--shadow); --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
 }
 }
 </style>
@@ -2793,7 +2852,7 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @layer floe.looks.depth3 {
 @scope ([data-floe-look~="panel"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A face of the panel's ground, on which what is quiet is of the surface */
-:scope { background: var(--default-panel); border: 0; --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
+:scope { background: var(--default-panel); border: 0; --floe-shadow-color: var(--shadow); --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
 }
 }
 </style>
@@ -2801,7 +2860,7 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 @layer floe.looks.depth4 {
 @scope ([data-floe-look~="panel"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
 /* A face of the panel's ground, on which what is quiet is of the surface */
-:scope { background: var(--default-panel); border: 0; --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
+:scope { background: var(--default-panel); border: 0; --floe-shadow-color: var(--shadow); --quiet: var(--surface); --default-quote: var(--surface); --default-quote-quiet: var(--default-panel); }
 }
 }
 </style>
@@ -2884,7 +2943,7 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 <style>
 @layer floe.parts.depth0 {
 @scope ([data-floe-part="code"]:where(:not(:is([data-floe-part], [data-floe-look]) *)), [data-floe-part="diff"]:where(:not(:is([data-floe-part], [data-floe-look]) *)), [data-floe-part="terminal"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-:scope { padding: var(--default-pad); --code-ground: color-mix(in srgb, var(--code-fg) 4%, var(--code-bg)); --code-head-bg: none; }
+:scope { --floe-shadow-color: var(--shadow); padding: var(--default-pad); --code-ground: color-mix(in srgb, var(--code-fg) 4%, var(--code-bg)); --code-head-bg: none; }
 :scope figcaption { border: 0; padding: 0.3rem 0.6rem 0.5rem; }
 :scope pre { background: var(--code-ground); border-radius: var(--default-inner); }
 }
@@ -2893,7 +2952,7 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 <style>
 @layer floe.parts.depth2 {
 @scope ([data-floe-part="code"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *)), [data-floe-part="diff"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *)), [data-floe-part="terminal"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-:scope { padding: var(--default-pad); --code-ground: color-mix(in srgb, var(--code-fg) 4%, var(--code-bg)); --code-head-bg: none; }
+:scope { --floe-shadow-color: var(--shadow); padding: var(--default-pad); --code-ground: color-mix(in srgb, var(--code-fg) 4%, var(--code-bg)); --code-head-bg: none; }
 :scope figcaption { border: 0; padding: 0.3rem 0.6rem 0.5rem; }
 :scope pre { background: var(--code-ground); border-radius: var(--default-inner); }
 }
@@ -2902,7 +2961,7 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 <style>
 @layer floe.parts.depth4 {
 @scope ([data-floe-part="code"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-:scope { padding: var(--default-pad); --code-ground: color-mix(in srgb, var(--code-fg) 4%, var(--code-bg)); --code-head-bg: none; }
+:scope { --floe-shadow-color: var(--shadow); padding: var(--default-pad); --code-ground: color-mix(in srgb, var(--code-fg) 4%, var(--code-bg)); --code-head-bg: none; }
 :scope figcaption { border: 0; padding: 0.3rem 0.6rem 0.5rem; }
 :scope pre { background: var(--code-ground); border-radius: var(--default-inner); }
 }
@@ -2911,7 +2970,7 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
 <style>
 @layer floe.parts.depth5 {
 @scope ([data-floe-part="code"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
-:scope { padding: var(--default-pad); --code-ground: color-mix(in srgb, var(--code-fg) 4%, var(--code-bg)); --code-head-bg: none; }
+:scope { --floe-shadow-color: var(--shadow); padding: var(--default-pad); --code-ground: color-mix(in srgb, var(--code-fg) 4%, var(--code-bg)); --code-head-bg: none; }
 :scope figcaption { border: 0; padding: 0.3rem 0.6rem 0.5rem; }
 :scope pre { background: var(--code-ground); border-radius: var(--default-inner); }
 }
@@ -3036,7 +3095,7 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
    colour, drawn within the note to --default-pad. The colours are mixed here, not in base.css, as --tone-soft is each
    note's own and the root's would take the root's tone */
 :scope {
-  background: color-mix(in srgb, var(--tone-soft) 45%, var(--surface)); --floe-mark: 1.75rem;
+  --floe-shadow-color: var(--shadow); background: color-mix(in srgb, var(--tone-soft) 45%, var(--surface)); --floe-mark: 1.75rem;
   --floe-inset: inset 0 0 0 var(--default-pad) color-mix(in srgb, var(--tone) 15%, var(--tone-soft));
   --quiet: var(--default-panel); --default-quote: var(--default-panel); --default-quote-quiet: var(--surface);
 }
@@ -3052,12 +3111,56 @@ blockquote::before { content: "“"; content: "“" / ""; display: block; font: 
    colour, drawn within the note to --default-pad. The colours are mixed here, not in base.css, as --tone-soft is each
    note's own and the root's would take the root's tone */
 :scope {
-  background: color-mix(in srgb, var(--tone-soft) 45%, var(--surface)); --floe-mark: 1.75rem;
+  --floe-shadow-color: var(--shadow); background: color-mix(in srgb, var(--tone-soft) 45%, var(--surface)); --floe-mark: 1.75rem;
   --floe-inset: inset 0 0 0 var(--default-pad) color-mix(in srgb, var(--tone) 15%, var(--tone-soft));
   --quiet: var(--default-panel); --default-quote: var(--default-panel); --default-quote-quiet: var(--surface);
 }
 /* A line's code on the tile takes its quiet ground, as the tile would melt into it */
 :scope code { background: var(--quiet); }
+}
+}
+</style>
+<style>
+@layer floe.parts.depth0 {
+@scope ([data-floe-part="steps"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
+/* A face of the surface, as the timeline: its words hold panels of their own */
+:scope {
+  background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel);
+  --default-quote-quiet: var(--surface);
+}
+}
+}
+</style>
+<style>
+@layer floe.parts.depth2 {
+@scope ([data-floe-part="steps"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
+/* A face of the surface, as the timeline: its words hold panels of their own */
+:scope {
+  background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel);
+  --default-quote-quiet: var(--surface);
+}
+}
+}
+</style>
+<style>
+@layer floe.parts.depth0 {
+@scope ([data-floe-part="timeline"]:where(:not(:is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
+/* A face of the surface, not the panel: its words hold panels of their own (a table, a quote), told from it */
+:scope {
+  background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel);
+  --default-quote-quiet: var(--surface);
+}
+}
+}
+</style>
+<style>
+@layer floe.parts.depth2 {
+@scope ([data-floe-part="timeline"]:where(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *):where(:not(:is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) :is([data-floe-part], [data-floe-look]) *))) to (:scope [data-floe-part] > *) {
+/* A face of the surface, not the panel: its words hold panels of their own (a table, a quote), told from it */
+:scope {
+  background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel);
+  --default-quote-quiet: var(--surface);
+}
 }
 }
 </style>
@@ -3937,201 +4040,7 @@ main > .body, .body > .sections { display: grid; gap: 2.5rem; grid-template-colu
 <section id="section.4">
 <h2 id="choices">Choices</h2>
 <div class="numbered" data-floe-part="options">
-<div class="card option recommend" data-floe-look="panel"><div class="title">Copy in one go <span data-floe-part="cell" data-floe-tone="accent">Recommended</span></div><div class="parts"><div data-floe-part="stack"><figure data-floe-part="image"><script>(function zoomable({ words, frame: frameClass, tools: toolsClass }) {
-  const MAX = 4;
-  const lang = (document.documentElement.lang || 'en').toLowerCase().replace(/_/g, '-');
-  const msg = words[lang] || words[lang.split('-')[0]] || words.en;
-  const setup = (wrap) => {
-    if (wrap.dataset.zoomable) return;
-    const first = wrap.firstElementChild;
-    const svg = first?.localName === 'svg' ? first : null;
-    const img = first?.localName === 'img' ? first : null;
-    if (!svg && !img) return;
-    if (img && !img.complete) {
-      wrap.dataset.zoomable = 'pending';
-      const again = () => {
-        delete wrap.dataset.zoomable;
-        setup(wrap);
-      };
-      img.addEventListener('load', again, { once: true });
-      img.addEventListener('error', again, { once: true });
-      return;
-    }
-    const [W, H] = svg ? (svg.getAttribute('viewBox') ?? '').split(/[\s,]+/).map(Number).slice(2) : [img.naturalWidth, img.naturalHeight];
-    if (!(W > 0 && H > 0)) return;
-    wrap.dataset.zoomable = 'on';
-    if (img) img.draggable = false;
-    let s = 1, cx = W / 2, cy = H / 2, fitted = true;
-    let printing = false;
-    let offered;
-    const fit = () => (svg ? Math.min(wrap.clientWidth / W, wrap.clientHeight / H) : img.clientWidth / W);
-    const min = () => Math.min(fit(), 1);
-    const shrunk = () => (svg ? Math.min(wrap.offsetWidth / W, wrap.offsetHeight / H) : fit()) < 1;
-    const tools = document.createElement('div');
-    tools.className = toolsClass;
-    tools.hidden = true;
-    for (const [k, text, label] of [
-      ['in', '+', msg.zoom_in], ['out', '−', msg.zoom_out],
-      ['fit', msg.zoom_fit, msg.zoom_fit_label], ['one', msg.zoom_one, msg.zoom_one_label],
-    ]) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.dataset.zoom = k;
-      b.title = label;
-      b.setAttribute('aria-label', label);
-      b.textContent = text;
-      tools.append(b);
-    }
-    wrap.before(tools);
-    const button = (k) => tools.querySelector(`[data-zoom="${k}"]`);
-    const title = wrap.hasAttribute('title'), described = wrap.hasAttribute('aria-describedby');
-    const hint = document.createElement('div');
-    hint.className = `${frameClass}-hint`;
-    hint.id = `${frameClass}-hint-${document.querySelectorAll(`.${hint.className}`).length}`;
-    hint.textContent = msg.zoom_hint;
-    wrap.after(hint);
-
-    const offer = (can) => {
-      if (can === offered) return;
-      offered = can;
-      const focused = wrap.contains(document.activeElement) || tools.contains(document.activeElement);
-      tools.hidden = !can;
-      wrap.classList.toggle('can-zoom', can);
-      wrap.tabIndex = can ? 0 : -1;
-      if (can) {
-        wrap.setAttribute('role', 'group');
-        wrap.setAttribute('aria-label', msg.zoom_frame);
-        if (!described) wrap.setAttribute('aria-describedby', hint.id);
-        if (!title) wrap.title = msg.zoom_hint;
-      } else {
-        wrap.removeAttribute('role');
-        wrap.removeAttribute('aria-label');
-        if (!described) wrap.removeAttribute('aria-describedby');
-        if (!title) wrap.removeAttribute('title');
-        if (focused) wrap.focus();
-      }
-    };
-    const show = (x, y, w, h) => {
-      if (svg) {
-        svg.setAttribute('viewBox', `${x} ${y} ${w} ${h}`);
-        return;
-      }
-      if (fitted || printing) {
-        img.style.transform = '';
-        img.style.borderColor = '';
-        return;
-      }
-      const k = s / fit(), ox = img.clientLeft, oy = img.clientTop;
-      img.style.borderColor = 'transparent';
-      img.style.transform = `translate(${ox * (1 - k) - x * s}px, ${oy * (1 - k) - y * s}px) scale(${k})`;
-    };
-
-    const render = () => {
-      if (printing) {
-        show(0, 0, W, H);
-        wrap.classList.remove('zoomed');
-        return;
-      }
-      const w = wrap.clientWidth, h = wrap.clientHeight;
-      if (!w || !h) return;
-      if (fitted) [s, cx, cy] = [fit(), W / 2, H / 2];
-      s = Math.min(Math.max(s, min()), MAX);
-      const vw = w / s, vh = h / s;
-      const clamp = (c, v, size) => (v >= size ? (svg ? size / 2 : v / 2) : Math.min(Math.max(c, v / 2), size - v / 2));
-      cx = clamp(cx, vw, W);
-      cy = clamp(cy, vh, H);
-      show(cx - vw / 2, cy - vh / 2, vw, vh);
-      wrap.classList.toggle('zoomed', vw < W - 0.5 || vh < H - 0.5);
-      offer(!fitted || shrunk());
-      button('in').disabled = s >= MAX;
-      button('out').disabled = s <= min();
-      button('fit').disabled = fitted;
-      button('one').disabled = Math.abs(s - 1) < 1e-3;
-    };
-    const local = (x, y) => {
-      const r = wrap.getBoundingClientRect();
-      return [x - r.left - wrap.clientLeft, y - r.top - wrap.clientTop];
-    };
-    const zoomAt = (k, ax = wrap.clientWidth / 2, ay = wrap.clientHeight / 2) => {
-      const ns = Math.min(Math.max(s * k, min()), MAX);
-      const dx = ax - wrap.clientWidth / 2, dy = ay - wrap.clientHeight / 2;
-      cx += dx / s - dx / ns;
-      cy += dy / s - dy / ns;
-      s = ns;
-      fitted = Math.abs(ns / fit() - 1) < 1e-9;
-      render();
-    };
-
-    tools.addEventListener('click', (e) => {
-      const k = e.target.closest('button')?.dataset.zoom;
-      if (k === 'in') zoomAt(1.25);
-      if (k === 'out') zoomAt(0.8);
-      if (k === 'one') zoomAt(1 / s);
-      if (k === 'fit') {
-        fitted = true;
-        render();
-      }
-    });
-    wrap.addEventListener('wheel', (e) => {
-      if (!offered || (!e.ctrlKey && !e.metaKey)) return;
-      e.preventDefault();
-      const dy = e.deltaY * [1, 16, wrap.clientHeight][e.deltaMode];
-      zoomAt(Math.exp(-dy * 0.002), ...local(e.clientX, e.clientY));
-    }, { passive: false });
-
-    const points = new Map();
-    const gesture = () => {
-      const [a, b = a] = [...points.values()];
-      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) };
-    };
-    wrap.addEventListener('pointerdown', (e) => {
-      if (!offered || e.button !== 0 || (e.pointerType === 'mouse' && !wrap.classList.contains('zoomed'))) return;
-      e.preventDefault();
-      wrap.setPointerCapture(e.pointerId);
-      points.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    });
-    wrap.addEventListener('pointermove', (e) => {
-      if (!points.has(e.pointerId)) return;
-      const before = gesture();
-      points.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      const after = gesture();
-      cx -= (after.x - before.x) / s;
-      cy -= (after.y - before.y) / s;
-      if (before.d && after.d) zoomAt(after.d / before.d, ...local(after.x, after.y));
-      else render();
-    });
-    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) wrap.addEventListener(type, (e) => points.delete(e.pointerId));
-
-    wrap.addEventListener('keydown', (e) => {
-      if (!offered || e.ctrlKey || e.metaKey || e.altKey) return;
-      const zoom = { '+': 'in', '=': 'in', '-': 'out', 0: 'fit' }[e.key];
-      if (zoom) {
-        e.preventDefault();
-        button(zoom).click();
-        return;
-      }
-      const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-      if (!step || !wrap.classList.contains('zoomed')) return;
-      e.preventDefault();
-      cx += (step[0] * 40) / s;
-      cy += (step[1] * 40) / s;
-      render();
-    });
-    render();
-    new ResizeObserver(render).observe(wrap);
-    addEventListener('beforeprint', () => {
-      printing = true;
-      render();
-    });
-    addEventListener('afterprint', () => {
-      printing = false;
-      render();
-    });
-  };
-  const init = () => document.querySelectorAll('.' + frameClass).forEach(setup);
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
-})({"frame":"floe-zoom","tools":"floe-zoom-tools","words":{"en":{"zoom_fit":"Fit","zoom_fit_label":"Show the whole figure","zoom_frame":"Zoomable figure","zoom_hint":"Ctrl / ⌘ + wheel or pinch to zoom. Click or Tab to the figure, then + - 0 to zoom in, out and fit. Drag or use the arrow keys to move while zoomed","zoom_in":"Zoom in","zoom_one":"1:1","zoom_one_label":"Show at actual size","zoom_out":"Zoom out"},"ja":{"zoom_fit":"全体","zoom_fit_label":"全体を表示","zoom_frame":"拡大できる図","zoom_hint":"Ctrl / ⌘ + ホイール・ピンチで拡大。クリックか Tab で図を選ぶと + - 0 で拡大・縮小・全体。拡大中はドラッグか矢印キーで移動","zoom_in":"拡大","zoom_one":"原寸","zoom_one_label":"原寸で表示","zoom_out":"縮小"}}});</script><div class="floe-zoom"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAIAAABwJOjsAAAAJElEQVR42mOwqTgxIIhh1OJRi0ctHrV41OJRi0ctHrV45FgMAGfIo72jTm6ZAAAAAElFTkSuQmCC" alt="The old host&#39;s pages moved in one go"/></div></figure></div></div><div class="body"><div data-floe-text=""><p>Two days of read-only, as <a href="https://example.com/plan">the plan</a> says: <code>export --all</code>.</p></div><ul class="points" data-floe-look="marked"><li class="pro"><span><span class="floe-hidden">Pro: </span>Simple</span></li><li class="con"><span><span class="floe-hidden">Con: </span>Longer freeze</span></li></ul></div></div>
+<div class="card option recommend" data-floe-look="panel"><div class="title">Copy in one go <span data-floe-part="cell" data-floe-tone="accent">Recommended</span></div><div class="parts"><div data-floe-part="stack"><figure data-floe-part="image"><div class="floe-zoom"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAIAAABwJOjsAAAAJElEQVR42mOwqTgxIIhh1OJRi0ctHrV41OJRi0ctHrV45FgMAGfIo72jTm6ZAAAAAElFTkSuQmCC" alt="The old host&#39;s pages moved in one go"/></div></figure></div></div><div class="body"><div data-floe-text=""><p>Two days of read-only, as <a href="https://example.com/plan">the plan</a> says: <code>export --all</code>.</p></div><ul class="points" data-floe-look="marked"><li class="pro"><span><span class="floe-hidden">Pro: </span>Simple</span></li><li class="con"><span><span class="floe-hidden">Con: </span>Longer freeze</span></li></ul></div></div>
 <div class="card option" data-floe-look="panel"><div class="title">Copy by space</div><div class="parts"><div data-floe-part="stack"><div class="numbered" data-floe-part="options">
 <div class="card option other recommend" data-floe-look="panel"><div class="title">Docs first <span data-floe-part="cell" data-floe-tone="accent">Recommended</span></div><div class="body"><div data-floe-text=""><p>The most read space.</p></div></div></div>
 <div class="card option decided" data-floe-tone="good" data-floe-look="panel"><div class="title">By size <span data-floe-part="cell" data-floe-tone="good">Decided</span></div><div class="body"><div data-floe-text=""><p>The smallest space first.</p></div></div></div>
@@ -4683,201 +4592,7 @@ main > .body, .body > .sections { display: grid; gap: 2.5rem; grid-template-colu
   document.currentScript.after(button, status);
 })({"copied":"Copied","copy":"Copy","failed":"Could not copy"});</script></figure><dl data-floe-part="entries">
 <div><dt>Copied</dt><dd data-floe-look="tags"><span>412 pages</span></dd><dd class="text"><div data-floe-text=""><p>Every page but the drafts.</p></div></dd></div>
-</dl><figure data-floe-part="image"><script>(function zoomable({ words, frame: frameClass, tools: toolsClass }) {
-  const MAX = 4;
-  const lang = (document.documentElement.lang || 'en').toLowerCase().replace(/_/g, '-');
-  const msg = words[lang] || words[lang.split('-')[0]] || words.en;
-  const setup = (wrap) => {
-    if (wrap.dataset.zoomable) return;
-    const first = wrap.firstElementChild;
-    const svg = first?.localName === 'svg' ? first : null;
-    const img = first?.localName === 'img' ? first : null;
-    if (!svg && !img) return;
-    if (img && !img.complete) {
-      wrap.dataset.zoomable = 'pending';
-      const again = () => {
-        delete wrap.dataset.zoomable;
-        setup(wrap);
-      };
-      img.addEventListener('load', again, { once: true });
-      img.addEventListener('error', again, { once: true });
-      return;
-    }
-    const [W, H] = svg ? (svg.getAttribute('viewBox') ?? '').split(/[\s,]+/).map(Number).slice(2) : [img.naturalWidth, img.naturalHeight];
-    if (!(W > 0 && H > 0)) return;
-    wrap.dataset.zoomable = 'on';
-    if (img) img.draggable = false;
-    let s = 1, cx = W / 2, cy = H / 2, fitted = true;
-    let printing = false;
-    let offered;
-    const fit = () => (svg ? Math.min(wrap.clientWidth / W, wrap.clientHeight / H) : img.clientWidth / W);
-    const min = () => Math.min(fit(), 1);
-    const shrunk = () => (svg ? Math.min(wrap.offsetWidth / W, wrap.offsetHeight / H) : fit()) < 1;
-    const tools = document.createElement('div');
-    tools.className = toolsClass;
-    tools.hidden = true;
-    for (const [k, text, label] of [
-      ['in', '+', msg.zoom_in], ['out', '−', msg.zoom_out],
-      ['fit', msg.zoom_fit, msg.zoom_fit_label], ['one', msg.zoom_one, msg.zoom_one_label],
-    ]) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.dataset.zoom = k;
-      b.title = label;
-      b.setAttribute('aria-label', label);
-      b.textContent = text;
-      tools.append(b);
-    }
-    wrap.before(tools);
-    const button = (k) => tools.querySelector(`[data-zoom="${k}"]`);
-    const title = wrap.hasAttribute('title'), described = wrap.hasAttribute('aria-describedby');
-    const hint = document.createElement('div');
-    hint.className = `${frameClass}-hint`;
-    hint.id = `${frameClass}-hint-${document.querySelectorAll(`.${hint.className}`).length}`;
-    hint.textContent = msg.zoom_hint;
-    wrap.after(hint);
-
-    const offer = (can) => {
-      if (can === offered) return;
-      offered = can;
-      const focused = wrap.contains(document.activeElement) || tools.contains(document.activeElement);
-      tools.hidden = !can;
-      wrap.classList.toggle('can-zoom', can);
-      wrap.tabIndex = can ? 0 : -1;
-      if (can) {
-        wrap.setAttribute('role', 'group');
-        wrap.setAttribute('aria-label', msg.zoom_frame);
-        if (!described) wrap.setAttribute('aria-describedby', hint.id);
-        if (!title) wrap.title = msg.zoom_hint;
-      } else {
-        wrap.removeAttribute('role');
-        wrap.removeAttribute('aria-label');
-        if (!described) wrap.removeAttribute('aria-describedby');
-        if (!title) wrap.removeAttribute('title');
-        if (focused) wrap.focus();
-      }
-    };
-    const show = (x, y, w, h) => {
-      if (svg) {
-        svg.setAttribute('viewBox', `${x} ${y} ${w} ${h}`);
-        return;
-      }
-      if (fitted || printing) {
-        img.style.transform = '';
-        img.style.borderColor = '';
-        return;
-      }
-      const k = s / fit(), ox = img.clientLeft, oy = img.clientTop;
-      img.style.borderColor = 'transparent';
-      img.style.transform = `translate(${ox * (1 - k) - x * s}px, ${oy * (1 - k) - y * s}px) scale(${k})`;
-    };
-
-    const render = () => {
-      if (printing) {
-        show(0, 0, W, H);
-        wrap.classList.remove('zoomed');
-        return;
-      }
-      const w = wrap.clientWidth, h = wrap.clientHeight;
-      if (!w || !h) return;
-      if (fitted) [s, cx, cy] = [fit(), W / 2, H / 2];
-      s = Math.min(Math.max(s, min()), MAX);
-      const vw = w / s, vh = h / s;
-      const clamp = (c, v, size) => (v >= size ? (svg ? size / 2 : v / 2) : Math.min(Math.max(c, v / 2), size - v / 2));
-      cx = clamp(cx, vw, W);
-      cy = clamp(cy, vh, H);
-      show(cx - vw / 2, cy - vh / 2, vw, vh);
-      wrap.classList.toggle('zoomed', vw < W - 0.5 || vh < H - 0.5);
-      offer(!fitted || shrunk());
-      button('in').disabled = s >= MAX;
-      button('out').disabled = s <= min();
-      button('fit').disabled = fitted;
-      button('one').disabled = Math.abs(s - 1) < 1e-3;
-    };
-    const local = (x, y) => {
-      const r = wrap.getBoundingClientRect();
-      return [x - r.left - wrap.clientLeft, y - r.top - wrap.clientTop];
-    };
-    const zoomAt = (k, ax = wrap.clientWidth / 2, ay = wrap.clientHeight / 2) => {
-      const ns = Math.min(Math.max(s * k, min()), MAX);
-      const dx = ax - wrap.clientWidth / 2, dy = ay - wrap.clientHeight / 2;
-      cx += dx / s - dx / ns;
-      cy += dy / s - dy / ns;
-      s = ns;
-      fitted = Math.abs(ns / fit() - 1) < 1e-9;
-      render();
-    };
-
-    tools.addEventListener('click', (e) => {
-      const k = e.target.closest('button')?.dataset.zoom;
-      if (k === 'in') zoomAt(1.25);
-      if (k === 'out') zoomAt(0.8);
-      if (k === 'one') zoomAt(1 / s);
-      if (k === 'fit') {
-        fitted = true;
-        render();
-      }
-    });
-    wrap.addEventListener('wheel', (e) => {
-      if (!offered || (!e.ctrlKey && !e.metaKey)) return;
-      e.preventDefault();
-      const dy = e.deltaY * [1, 16, wrap.clientHeight][e.deltaMode];
-      zoomAt(Math.exp(-dy * 0.002), ...local(e.clientX, e.clientY));
-    }, { passive: false });
-
-    const points = new Map();
-    const gesture = () => {
-      const [a, b = a] = [...points.values()];
-      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) };
-    };
-    wrap.addEventListener('pointerdown', (e) => {
-      if (!offered || e.button !== 0 || (e.pointerType === 'mouse' && !wrap.classList.contains('zoomed'))) return;
-      e.preventDefault();
-      wrap.setPointerCapture(e.pointerId);
-      points.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    });
-    wrap.addEventListener('pointermove', (e) => {
-      if (!points.has(e.pointerId)) return;
-      const before = gesture();
-      points.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      const after = gesture();
-      cx -= (after.x - before.x) / s;
-      cy -= (after.y - before.y) / s;
-      if (before.d && after.d) zoomAt(after.d / before.d, ...local(after.x, after.y));
-      else render();
-    });
-    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) wrap.addEventListener(type, (e) => points.delete(e.pointerId));
-
-    wrap.addEventListener('keydown', (e) => {
-      if (!offered || e.ctrlKey || e.metaKey || e.altKey) return;
-      const zoom = { '+': 'in', '=': 'in', '-': 'out', 0: 'fit' }[e.key];
-      if (zoom) {
-        e.preventDefault();
-        button(zoom).click();
-        return;
-      }
-      const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-      if (!step || !wrap.classList.contains('zoomed')) return;
-      e.preventDefault();
-      cx += (step[0] * 40) / s;
-      cy += (step[1] * 40) / s;
-      render();
-    });
-    render();
-    new ResizeObserver(render).observe(wrap);
-    addEventListener('beforeprint', () => {
-      printing = true;
-      render();
-    });
-    addEventListener('afterprint', () => {
-      printing = false;
-      render();
-    });
-  };
-  const init = () => document.querySelectorAll('.' + frameClass).forEach(setup);
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
-})({"frame":"floe-zoom","tools":"floe-zoom-tools","words":{"en":{"zoom_fit":"Fit","zoom_fit_label":"Show the whole figure","zoom_frame":"Zoomable figure","zoom_hint":"Ctrl / ⌘ + wheel or pinch to zoom. Click or Tab to the figure, then + - 0 to zoom in, out and fit. Drag or use the arrow keys to move while zoomed","zoom_in":"Zoom in","zoom_one":"1:1","zoom_one_label":"Show at actual size","zoom_out":"Zoom out"},"ja":{"zoom_fit":"全体","zoom_fit_label":"全体を表示","zoom_frame":"拡大できる図","zoom_hint":"Ctrl / ⌘ + ホイール・ピンチで拡大。クリックか Tab で図を選ぶと + - 0 で拡大・縮小・全体。拡大中はドラッグか矢印キーで移動","zoom_in":"拡大","zoom_one":"原寸","zoom_one_label":"原寸で表示","zoom_out":"縮小"}}});</script><div class="floe-zoom"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAIAAABwJOjsAAAAJElEQVR42mOwqTgxIIhh1OJRi0ctHrV41OJRi0ctHrV45FgMAGfIo72jTm6ZAAAAAElFTkSuQmCC" alt="The wiki after the move"/></div><figcaption>Figure 1: the wiki on the new host, at <code>wiki.example.com</code></figcaption></figure><dl data-floe-part="stats">
+</dl><figure data-floe-part="image"><div class="floe-zoom"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAIAAABwJOjsAAAAJElEQVR42mOwqTgxIIhh1OJRi0ctHrV41OJRi0ctHrV45FgMAGfIo72jTm6ZAAAAAElFTkSuQmCC" alt="The wiki after the move"/></div><figcaption>Figure 1: the wiki on the new host, at <code>wiki.example.com</code></figcaption></figure><dl data-floe-part="stats">
 <div class="card stat" data-floe-look="panel"><dt>Copied</dt><dd class="value moved"><span class="from"><span class="floe-hidden">Before </span>1200</span><span class="arrow" aria-hidden="true">→</span><span><span class="floe-hidden">After </span>1840</span></dd>
 <dd class="note" data-floe-tone="good">+640 better</dd></div>
 </dl><ol data-floe-part="steps">
@@ -5268,7 +4983,14 @@ main > .body, .body > .sections { display: grid; gap: 2.5rem; grid-template-colu
 }
 
 ;floeScript(document.currentScript.previousElementSibling, JSON.parse("{\"__proto__\":\"\\u003cb\\u003e\",\"pages\":1840}"));}</script>
-<div data-floe-part="diagram"><script>(function zoomable({ words, frame: frameClass, tools: toolsClass }) {
+<div data-floe-part="diagram"><div class="floe-zoom" style="aspect-ratio: 192 / 192; max-height: min(85vh, 236px)"><svg viewBox="0 0 192 192" class="dg" role="img" aria-label="The pages from the old server to the new host"><defs><marker id="dg1-65f406_arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-fill"></path></marker></defs><path d="M98,66 V90" class="edge" marker-end="url(#dg1-65f406_arrow)"></path><path d="M96,119 V143" class="edge" marker-end="url(#dg1-65f406_arrow)"></path><g class="box"><rect x="38" y="20" width="120" height="46" rx="8"></rect><text x="98" y="34.5" text-anchor="middle" class="main">Old server</text><text x="98" y="51.5" text-anchor="middle" class="sub">read-only</text></g><g class="box" data-floe-tone="accent"><rect x="20" y="90" width="152" height="29" rx="8"></rect><text x="96" y="104.5" text-anchor="middle" class="main">Copy the pages</text></g><g class="box" data-floe-tone="good"><rect x="44" y="143" width="104" height="29" rx="8"></rect><text x="96" y="157.5" text-anchor="middle" class="main">New host</text></g></svg></div></div>
+</section>
+</div>
+</div>
+</main>
+
+
+<script>(function zoomable({ words, frame: frameClass, tools: toolsClass }) {
   const MAX = 4;
   const lang = (document.documentElement.lang || 'en').toLowerCase().replace(/_/g, '-');
   const msg = words[lang] || words[lang.split('-')[0]] || words.en;
@@ -5462,11 +5184,4 @@ main > .body, .body > .sections { display: grid; gap: 2.5rem; grid-template-colu
   const init = () => document.querySelectorAll('.' + frameClass).forEach(setup);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-})({"frame":"floe-zoom","tools":"floe-zoom-tools","words":{"en":{"zoom_fit":"Fit","zoom_fit_label":"Show the whole figure","zoom_frame":"Zoomable figure","zoom_hint":"Ctrl / ⌘ + wheel or pinch to zoom. Click or Tab to the figure, then + - 0 to zoom in, out and fit. Drag or use the arrow keys to move while zoomed","zoom_in":"Zoom in","zoom_one":"1:1","zoom_one_label":"Show at actual size","zoom_out":"Zoom out"},"ja":{"zoom_fit":"全体","zoom_fit_label":"全体を表示","zoom_frame":"拡大できる図","zoom_hint":"Ctrl / ⌘ + ホイール・ピンチで拡大。クリックか Tab で図を選ぶと + - 0 で拡大・縮小・全体。拡大中はドラッグか矢印キーで移動","zoom_in":"拡大","zoom_one":"原寸","zoom_one_label":"原寸で表示","zoom_out":"縮小"}}});</script><div class="floe-zoom" style="aspect-ratio: 192 / 192; max-height: min(85vh, 236px)"><svg viewBox="0 0 192 192" class="dg" role="img" aria-label="The pages from the old server to the new host"><defs><marker id="dg1-65f406_arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-fill"></path></marker></defs><path d="M98,66 V90" class="edge" marker-end="url(#dg1-65f406_arrow)"></path><path d="M96,119 V143" class="edge" marker-end="url(#dg1-65f406_arrow)"></path><g class="box"><rect x="38" y="20" width="120" height="46" rx="8"></rect><text x="98" y="34.5" text-anchor="middle" class="main">Old server</text><text x="98" y="51.5" text-anchor="middle" class="sub">read-only</text></g><g class="box" data-floe-tone="accent"><rect x="20" y="90" width="152" height="29" rx="8"></rect><text x="96" y="104.5" text-anchor="middle" class="main">Copy the pages</text></g><g class="box" data-floe-tone="good"><rect x="44" y="143" width="104" height="29" rx="8"></rect><text x="96" y="157.5" text-anchor="middle" class="main">New host</text></g></svg></div></div>
-</section>
-</div>
-</div>
-</main>
-
-
-</body></html>
+})({"frame":"floe-zoom","tools":"floe-zoom-tools","words":{"en":{"zoom_fit":"Fit","zoom_fit_label":"Show the whole figure","zoom_frame":"Zoomable figure","zoom_hint":"Ctrl / ⌘ + wheel or pinch to zoom. Click or Tab to the figure, then + - 0 to zoom in, out and fit. Drag or use the arrow keys to move while zoomed","zoom_in":"Zoom in","zoom_one":"1:1","zoom_one_label":"Show at actual size","zoom_out":"Zoom out"},"ja":{"zoom_fit":"全体","zoom_fit_label":"全体を表示","zoom_frame":"拡大できる図","zoom_hint":"Ctrl / ⌘ + ホイール・ピンチで拡大。クリックか Tab で図を選ぶと + - 0 で拡大・縮小・全体。拡大中はドラッグか矢印キーで移動","zoom_in":"拡大","zoom_one":"原寸","zoom_one_label":"原寸で表示","zoom_out":"縮小"}}});</script></body></html>

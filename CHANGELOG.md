@@ -8,6 +8,27 @@ entry that breaks says **BREAKING**.
 
 ## [Unreleased]
 
+### Added
+
+- Add Ask back to each question of the Answers pane: the reader writes what they ask the agent in place of an answer and presses Send (with `many`, they choose between Answer and Ask back). A question asked back counts as not answered; the agent reads it as `query` in `floe answers` and replies with `floe answers <slug> --reply <id> "<words>"`, shown under it in the pane. `floe answers --wait` ends with exit code 5 while one waits for a reply. A page asked back on cannot have its answers read or be published again by an earlier floe, till what was asked back is answered or cleared, or a newer floe is back.
+- Add zooming to a template's `page.html`: an image in a frame of `class="floe-zoom"`, in an element that takes the look `zoom`, zooms as an image part's does (`floe template guide`).
+
+### Changed
+
+- **BREAKING**: Change who puts the script that zooms into a page: floe puts it, once, at the end of each page that holds a frame of `class="floe-zoom"`, and the function `zoom` is removed. A part of your own whose `part.html` writes `{{zoom}}` is refused (`part.html:<line>: function "zoom" not defined`): delete `{{zoom}}` from it; its frame zooms as before. Pages published before keep their copies of the script until they are drawn again (`floe rebuild`), and zoom as before.
+- Change a page of many images and diagrams to weigh less: it holds the script that zooms once, where it held a copy (some 8 KB) for each image and diagram.
+- Change what `markdown`, `markdownLine` and `markdownLabel` say in `page.html` and `part.html` when given a value drawn already (an item of format `markdown`, `html` or `image`, or a part): they say to write the item alone, like `{{.text}}`, in place of text/template's `wrong type for value`, at the same line (its column now at the function's name); given no value or one that is not text, they say so in floe's words too.
+- Change the timeline and the steps of the theme `default`, and the timeline of the theme `pebble`, to a white face under a soft shadow; they were a grey tray (`default`) and a sand one (`pebble`).
+- Change the themes `default` and `pebble` to cast a soft shadow from every box that has a ground of its own, such as a table, a tree, rows, a quote, checks, details, a note and code: in `default` none cast one, and in `pebble` its trays (a table, rows, checks), quotes, notes and code cast none; `pebble`'s white faces now cast a little more than they did. The grey trays and their white rows are as they were. In `app` a quote, and in `soft` a quote, a note and code, cast the theme's shadow too, as its other boxes did. In `default`, a part of your own that sets `--floe-shadow-color` casts a shadow now too: set it to the theme's `var(--shadow)`.
+- Change steps, a timeline, entries, checks, options, a decision and a note to stand a table or a quote that is first or last in their text as far from their title, tags and the row next to it as parts stand from each other, in every theme: its shadow fell on them in the themes `app`, `aurora`, `cyber` and `soft`, and in `default` and `pebble` with the shadows above. So too a table or a quote within a quote stands that far from the words next to it. A quote in the theme `app` is a little taller, so that the shadow of a quote within it stays inside.
+
+### Fixed
+
+- Fix the management page's `/tasks?project=…&task=` with `task=` empty opening the page of a task with no name, which said there was no such task; it opens the project's task list, where the way back from a page leads too.
+- Fix a table or a quote that stands on a ground of its own colour melting into it, in the themes `default` and `pebble`: a table or a quote within a quote in both, a table in the text of a timeline or of steps and a table among the parts of a check in `default`, and a table or a quote in the text of a timeline in `pebble`; and a quote within a quote in `app` and `soft`. Its outside was the colour of that ground.
+- Fix the screens of the template `design`, which were hard to read: each screen's number and name now come over its images, under a rule over each screen; its images and its states' zoom as an image part's do, in the same thin line in place of a dotted canvas; a state's image lies in the middle of its card, and states with images lie at most two a row, a lone one as wide as the row, where they were shrunk into small tiles.
+- Fix the help of `floe guide` (`floe guide --help`) calling the management page's setting Put pages on tasks by its old name, the task mode.
+
 ## [0.7.0] - 2026-12-05
 
 ### Added

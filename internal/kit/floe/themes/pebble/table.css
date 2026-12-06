@@ -1,5 +1,6 @@
-/* The head a band apart, the rows each on a face */
-:scope { background: var(--pebble-tray); --quiet: var(--surface); padding: calc(var(--pebble-pad) - var(--pebble-gap)) var(--pebble-pad); --floe-shadow-color: transparent; --table-head-bg: none; --table-head-fg: var(--accent); --table-rule: none; }
+/* The head a band apart, the rows each on a face. A tray casts the theme's shadow, as a quote does: one on a tray (a
+   table in a quote) is told from it by that */
+:scope { background: var(--pebble-tray); --quiet: var(--surface); padding: calc(var(--pebble-pad) - var(--pebble-gap)) var(--pebble-pad); --floe-shadow-color: var(--shadow); --table-head-bg: none; --table-head-fg: var(--accent); --table-rule: none; }
 :scope table { border-collapse: separate; border-spacing: 0 var(--pebble-gap); }
 :scope thead th { background: var(--pebble-bar); font-weight: 700; }
 :scope tbody td { background: var(--surface); --quiet: var(--pebble-tray); }

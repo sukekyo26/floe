@@ -1,0 +1,6 @@
+lang: en
+template: report
+title: Shot
+sections:
+  - parts:
+      - text: A shot.

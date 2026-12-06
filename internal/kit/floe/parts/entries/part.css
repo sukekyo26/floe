@@ -8,6 +8,12 @@
 :scope .text { display: grid; grid-template-columns: minmax(0, 1fr); }
 :scope .text, :scope .parts > div { line-height: 1.65; }
 /* --floe-room from what is above, with the row's gap, and from the rule below, with the row's padding, as far as what
-   the parts draw outside their boxes reaches. On a div of its own: a row that wraps draws its dd's alike.
+   the parts, and a box first or last in the text (a table, a quote), draw outside their boxes reaches. On a div of its
+   own: a row that wraps draws its dd's alike. Between a text ending in a box and the parts, outside both dd's, where
+   neither's shadow falls on the other.
    LIMIT: parts of blank text alone draw an empty row with this room, plain on the page; no check is added for it */
 :scope .parts > div { padding-block: calc(var(--floe-room) - var(--entries-row-gap)) calc(var(--floe-room) - var(--floe-row-pad)); }
+:scope .text > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):first-child) { padding-top: max(0px, calc(var(--floe-room) - var(--entries-row-gap))); }
+:scope .text:not(:has(+ .parts)) > [data-floe-text]:has(> :is(blockquote, [data-floe-part]):last-child) { padding-bottom: max(0px, calc(var(--floe-room) - var(--floe-row-pad))); }
+:scope .text:has(> [data-floe-text] > :is(blockquote, [data-floe-part]):last-child) + .parts { margin-top: max(0px, calc(var(--floe-room) - var(--entries-row-gap))); }
+:scope .text:has(> [data-floe-text] > :is(blockquote, [data-floe-part]):last-child) + .parts > div { padding-top: 0; }

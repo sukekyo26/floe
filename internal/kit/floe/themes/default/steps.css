@@ -1,0 +1,5 @@
+/* A face of the surface, as the timeline: its words hold panels of their own */
+:scope {
+  background: var(--surface); --quiet: var(--default-panel); --default-quote: var(--default-panel);
+  --default-quote-quiet: var(--surface);
+}

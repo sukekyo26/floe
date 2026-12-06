@@ -1,7 +1,9 @@
 import { getBoot, type Boot } from '@/config/boot';
 import { readJSON, session, type Kept } from '@/lib/storage';
+import { here as hereURL } from '@/lib/url';
 import { listQuery as pageQuery, type ListQuery } from '@/stores/list-query';
 import type { OpenAt } from '@/stores/open-page';
+import { listHref } from '@/utils/page-urls';
 
 // What a page open whole goes by: order for j and k, shown for telling that this page is of them, back for where it came
 // from, and what the rows that opened it know of it (at, pressed)
@@ -57,7 +59,7 @@ export function createOrder({
   boot = getBoot,
   storage = session,
   listQuery = pageQuery,
-  here = () => window.location.pathname + window.location.search,
+  here = () => hereURL().pathname + hereURL().search,
 }: Deps = {}): Order {
   // Plain, not a store: read once by backToRow, which nothing draws from
   let cameFrom: OpenAt | null = null;
@@ -86,7 +88,7 @@ export function createOrder({
     },
     keptBack: () => {
       const kept = keptOrder();
-      return kept?.shown.includes(boot().framed) ? kept.back : `/${listQuery.savedList()}`;
+      return kept?.shown.includes(boot().framed) ? kept.back : listHref(listQuery.savedList());
     },
     keepAt: (at) => {
       editKept((kept) => ({ at: kept.shown.includes(boot().framed) ? at : null }));

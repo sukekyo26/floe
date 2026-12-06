@@ -1,4 +1,4 @@
-import { TASKS_PATH } from '@/utils/page-urls';
+import { TASKS_PATH, taskOf } from '@/utils/page-urls';
 
 // Where a page whole goes back to, as its button says it: the page list, the task list, or a task's page
 export interface Back {
@@ -12,7 +12,7 @@ export interface Back {
 // it leads to tells. Read the task if that comes to mislead
 export function backOf(kept: string, origin: string): Back {
   const url = new URL(kept, origin);
-  const task = url.searchParams.get('task') ?? '';
+  const task = taskOf(url.search);
   const href = url.pathname + url.search;
   if (url.pathname !== TASKS_PATH) return { href, to: 'pages', task: '' };
   return { href, to: task ? 'task' : 'tasks', task };

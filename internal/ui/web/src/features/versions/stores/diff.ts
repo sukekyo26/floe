@@ -4,6 +4,7 @@ import type { VersionList } from '@/features/versions/utils/version-words';
 import { client as pageClient, type Client } from '@/lib/api-client';
 import { createStore, type Store } from '@/lib/store';
 import { t } from '@/lib/t';
+import { here, replaceHere } from '@/lib/url';
 import { notice as pageNotice, type Notice } from '@/stores/notice';
 import type { Page } from '@/types/page';
 import { canDiff } from '@/utils/list-view';
@@ -56,10 +57,8 @@ const messageOf = (err: unknown) => (err instanceof Error ? err.message : String
 export function createDiff({
   client = pageClient,
   notice = pageNotice,
-  search = () => window.location.search,
-  replace = (href) => {
-    window.history.replaceState(window.history.state, '', href);
-  },
+  search = () => here().search,
+  replace = replaceHere,
 }: Deps = {}): Diff {
   const state = createStore<DiffState>({
     opened: false,

@@ -6,6 +6,7 @@ import { usePageMessages } from '@/hooks/use-page-messages';
 import { useReplacedFrame } from '@/features/reader/hooks/use-replaced-frame';
 import { pageReads as sharedReads, type PageReads } from '@/features/reader/stores/page-reads';
 import { t } from '@/lib/t';
+import { here } from '@/lib/url';
 import { pageNote as sharedNote, type PageNote as Notes } from '@/stores/page-note';
 import type { OpenAt } from '@/stores/open-page';
 import type { Page, ReadMark } from '@/types/page';
@@ -60,7 +61,7 @@ export function ReaderPane({
     reads.opened(at?.slug);
   });
   usePageMessages(frame, 'beside', {
-    givenPath: () => (at ? new URL(rawHref(at), window.location.href).pathname : null),
+    givenPath: () => (at ? new URL(rawHref(at), here().href).pathname : null),
     keys,
     onKey,
     onServed: (mark) => {
