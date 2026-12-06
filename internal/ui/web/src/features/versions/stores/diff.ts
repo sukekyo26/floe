@@ -9,6 +9,7 @@ import { notice as pageNotice, type Notice } from '@/stores/notice';
 import type { Page } from '@/types/page';
 import { canDiff } from '@/utils/list-view';
 import { diffHref, PAGES_API } from '@/utils/page-urls';
+import { messageOf } from '@/utils/errors';
 
 // What the diff shows: whether it was opened, none to compare, the versions, the pair chosen, the answer shown (of the
 // pair answered, whatever is chosen meanwhile), the place n and p went to last (-1 for none) and the section of it,
@@ -46,8 +47,6 @@ interface Deps {
   search?: () => string;
   replace?: (href: string) => void;
 }
-
-const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 // createDiff is what changed between two versions, read and moved through: one for a load of the frame at ?diff, as
 // what closes it (the bar's button, j and k) loads another URL. A read asked again calls the one before off: one

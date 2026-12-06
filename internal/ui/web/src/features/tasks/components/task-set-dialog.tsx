@@ -19,6 +19,7 @@ import type { TakenOff } from '@/stores/page-actions';
 import { pages as pagePages, type Pages } from '@/stores/pages';
 import { nameOffers } from '@/utils/name-offers';
 import { knownTasks } from '@/utils/tasks-of';
+import { messageOf } from '@/utils/errors';
 
 export interface TaskSetDialogProps {
   readonly open: TaskSetOpen | null;
@@ -136,7 +137,7 @@ export function TaskSetDialog({ open, onClosed, pages = pagePages, acts = acts0,
       });
       if (!ran) return;
     } catch (err) {
-      setError(t('ui_save_failed', err instanceof Error ? err.message : String(err)));
+      setError(t('ui_save_failed', messageOf(err)));
       return;
     }
     onClosed();

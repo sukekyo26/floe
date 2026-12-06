@@ -1,6 +1,7 @@
 import type { BootScreen, Screen } from '@/types/screen';
 import type { State } from '@/types/task';
 import type { ListState } from '@/utils/list-view';
+import { stateMarked } from '@/utils/tasks-of';
 
 // The URLs of a page. These alone write them: the frame URL of an entry, or of a folder's page (file), and the page
 // alone at its own URL. v is a version of a stored page other than the latest
@@ -55,7 +56,7 @@ interface ListBoot {
 
 // firstViewOf is the view a list's URL that names none is at: all pages, or the task list's first state
 export const firstViewOf = (boot: ListBoot): string =>
-  boot.screen === 'tasks' ? (boot.states.find((s) => s.first)?.name ?? '') : 'all';
+  boot.screen === 'tasks' ? stateMarked(boot.states, 'first') : 'all';
 
 // openOf is the folders a list's URL opens (open=), each a slug or slug:dir
 export const openOf = (search: string): string[] => new URLSearchParams(search).getAll('open');

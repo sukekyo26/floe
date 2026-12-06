@@ -1,4 +1,4 @@
-import { client as pageClient, refusal, type Client } from '@/lib/api-client';
+import { client as pageClient, jsonRequest, refusal, type Client } from '@/lib/api-client';
 import { createStore, type Store } from '@/lib/store';
 import { t } from '@/lib/t';
 import { NO_PICKS } from '@/features/page-list/utils/list-shelf';
@@ -7,6 +7,7 @@ import { folders as pageFolders, type Folders } from '@/stores/open-folders';
 import { pages as pagePages, type Pages } from '@/stores/pages';
 import { toasts as pageToasts, type Toasts } from '@/stores/toasts';
 import { PAGES_API } from '@/utils/page-urls';
+import { messageOf } from '@/utils/errors';
 
 export interface AddValues {
   path: string;
@@ -58,16 +59,12 @@ export function createAddLink({
       const got: { added: { slug: string; folder?: boolean } | null; reason: string } = { added: null, reason: '' };
       const ran = await whileHeld(async () => {
         try {
-          const res = await client.api(PAGES_API, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify(body),
-          });
+          const res = await client.api(PAGES_API, jsonRequest('POST', body));
           // The server answers with the reasons as text, a line each
           if (!res.ok) got.reason = await refusal(res);
           else got.added = (await res.json()) as { slug: string; folder?: boolean };
         } catch (e) {
-          got.reason = e instanceof Error ? e.message : String(e);
+          got.reason = messageOf(e);
         }
       });
       if (!ran) return null;
