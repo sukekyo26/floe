@@ -396,11 +396,13 @@ func pathData(pts [][2]float64) string {
 // straight from point to point by via, right-angled by turns without via, or right-angled through via, turning as the
 // via are written and entering the last side by enter.
 // LIMIT: the runs between via go round nothing in the way.
-func (l *layout) edgePoints(e *edge, at string) (pts [][2]float64, free loose, fromWho, toWho string, ok bool) {
-	from, to, pts, across, fromWho, toWho, ok := l.edgeEnds(e, at)
+func (l *layout) edgePoints(e *edge, at string) (edgeRoute, bool) {
+	ends, ok := l.edgeEnds(e, at)
 	if !ok {
-		return nil, noLoose, "", "", false
+		return edgeRoute{pts: nil, free: noLoose, fromWho: "", toWho: ""}, false
 	}
+	from, to, pts := ends.from, ends.to, ends.pts
+	var free loose
 	startMark, endMark := markerKinds(e)
 	marks := [2]float64{markLength(startMark), markLength(endMark)}
 	start, last := [][2]float64{{from.x, from.y}}, [2]float64{to.x, to.y}
@@ -412,9 +414,26 @@ func (l *layout) edgePoints(e *edge, at string) (pts [][2]float64, free loose, f
 		mid, free = turns(from, to, marks)
 		pts = slices.Concat(start, mid, [][2]float64{last})
 	default:
-		pts, free = enter(pts, to, across, marks[1])
+		pts, free = enter(pts, to, ends.across, marks[1])
 	}
-	return pts, free, fromWho, toWho, true
+	return edgeRoute{pts: pts, free: free, fromWho: ends.fromWho, toWho: ends.toWho}, true
+}
+
+// edgeRoute is an edge's route as edgePoints finds it: the points it runs through, its run left free to move, and
+// what its ends are called (endOf).
+type edgeRoute struct {
+	pts            [][2]float64
+	free           loose
+	fromWho, toWho string
+}
+
+// resolvedEnds is an edge's ends as edgeEnds resolves them: with via or straight, also the points from its start
+// through its via, and whether it goes across at the last of them.
+type resolvedEnds struct {
+	from, to       anchor
+	pts            [][2]float64
+	across         bool
+	fromWho, toWho string
 }
 
 // viaOf is the points of e's via: an axis not written is the point before's, the first point's the centre of e's start,
@@ -437,9 +456,11 @@ func (l *layout) viaOf(e *edge) [][2]float64 {
 // edgeEnds resolves e's ends and the sides they take, false when an end cannot be one (told at at): with via or
 // straight, also the points from its start through its via, turning as written when right-angled, and whether it goes
 // across at the last of them.
-func (l *layout) edgeEnds(e *edge, at string) (
-	from, to anchor, pts [][2]float64, across bool, fromWho, toWho string, ok bool,
-) {
+func (l *layout) edgeEnds(e *edge, at string) (resolvedEnds, bool) {
+	var from, to anchor
+	var pts [][2]float64
+	var across bool
+	var fromWho, toWho string
 	fromSide, toSide := e.FromSide, e.ToSide
 	fromAt, toAt := l.centre(e.From), l.centre(e.To)
 	via := l.viaOf(e)
@@ -472,7 +493,7 @@ func (l *layout) edgeEnds(e *edge, at string) (
 	// Resolved even when from is not, so that both are told.
 	to, toWho, okTo = l.endOf(at, e.To, toSide, fromAt)
 	to = l.sharedEnd(e, 1, to)
-	return from, to, pts, across, fromWho, toWho, okFrom && okTo
+	return resolvedEnds{from: from, to: to, pts: pts, across: across, fromWho: fromWho, toWho: toWho}, okFrom && okTo
 }
 
 // atDots is pts, an edge's points as routed, as drawn: each end at a dot it names moved back from the centre towards
@@ -575,10 +596,11 @@ func edgeWho(from, to string) string {
 }
 
 func (l *layout) addEdge(e *edge, at string) {
-	pts, free, fromWho, toWho, ok := l.edgePoints(e, at)
+	r, ok := l.edgePoints(e, at)
 	if !ok {
 		return
 	}
+	pts, free, fromWho, toWho := r.pts, r.free, r.fromWho, r.toWho
 	segs := segsOf(pts)
 	who := e.who
 	if who == "" {

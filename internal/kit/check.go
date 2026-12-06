@@ -155,11 +155,7 @@ func (k *Kit) lookCycles(own map[string][]taken) usererr.List {
 	takes := map[string][]taken{}
 	uses := map[string][]string{}
 	for _, name := range all {
-		if p, ok := k.Part(name); ok {
-			takes[name] = p.looks
-		} else if l, ok := k.Look(name); ok {
-			takes[name] = l.looks
-		}
+		takes[name] = k.looksOf(name)
 		uses[name] = names(takes[name])
 	}
 	var found usererr.List

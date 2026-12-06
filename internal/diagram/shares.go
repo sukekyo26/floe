@@ -76,9 +76,9 @@ func (l *layout) placeEnds(items []item) (*sharing, []*edge) {
 	told := len(l.problems)
 	for _, it := range items {
 		if e := it.p.Edge; e != nil {
-			if from, to, _, _, _, _, ok := l.edgeEnds(e, it.at); ok && movable(e, from.side, to.side) {
-				pts, _, _, _, _ := l.edgePoints(e, it.at)
-				s.before[e], s.sides[e] = pts, [2]string{from.side, to.side}
+			if ends, ok := l.edgeEnds(e, it.at); ok && movable(e, ends.from.side, ends.to.side) {
+				r, _ := l.edgePoints(e, it.at)
+				s.before[e], s.sides[e] = r.pts, [2]string{ends.from.side, ends.to.side}
 				moving = append(moving, e)
 			}
 		}
@@ -124,8 +124,8 @@ func (s *sharing) straighten(moving []*edge) {
 	bands := s.rest.beside(nil)
 	now := make(map[*edge][]seg, len(moving))
 	for _, e := range moving {
-		if pts, _, _, _, ok := s.l.edgePoints(e, ""); ok {
-			now[e] = segsOf(pts)
+		if r, ok := s.l.edgePoints(e, ""); ok {
+			now[e] = segsOf(r.pts)
 		}
 	}
 	for _, e := range moving {
@@ -155,12 +155,12 @@ func (s *sharing) straightenEdge(e *edge, moving []*edge, bands []rule, now map[
 			continue
 		}
 		l.shares[end0], l.shares[end1] = shared{sides[0], at}, shared{sides[1], at}
-		pts, _, _, _, ok := l.edgePoints(e, "")
-		if !ok || len(pts) != 2 || runLength(pts) < arrowRun {
+		r, ok := l.edgePoints(e, "")
+		if !ok || len(r.pts) != 2 || runLength(r.pts) < arrowRun {
 			continue
 		}
-		if s.clear(e, segsOf(pts)[0], moving, bands, now) {
-			now[e] = segsOf(pts)
+		if s.clear(e, segsOf(r.pts)[0], moving, bands, now) {
+			now[e] = segsOf(r.pts)
 			return true
 		}
 	}
@@ -471,7 +471,7 @@ func (s *sharing) meet(e *edge, a, b *sideEnd, on map[partSide][]*sideEnd) {
 	}
 	was := s.l.shares[one.handEnd]
 	s.l.shares[one.handEnd] = shared{was.side, at}
-	if pts, _, _, _, ok := s.l.edgePoints(e, ""); !ok || s.newlyThrough(e, segsOf(pts)) {
+	if r, ok := s.l.edgePoints(e, ""); !ok || s.newlyThrough(e, segsOf(r.pts)) {
 		s.l.shares[one.handEnd] = was
 	}
 }
@@ -499,8 +499,8 @@ func (s *sharing) newlyThrough(e *edge, segs []seg) bool {
 func (s *sharing) troubled(moving []*edge) map[*edge]bool {
 	now := make(map[*edge]path, len(moving))
 	for _, e := range moving {
-		if pts, _, _, _, ok := s.l.edgePoints(e, ""); ok {
-			now[e] = s.line(e, segsOf(pts))
+		if r, ok := s.l.edgePoints(e, ""); ok {
+			now[e] = s.line(e, segsOf(r.pts))
 		}
 	}
 	back := map[*edge]bool{}
