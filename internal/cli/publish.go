@@ -372,7 +372,7 @@ func (a *app) eachPage(cmd *cobra.Command, slugs []string, method string, body a
 			out = &got
 		}
 		err = c.do(cmd.Context(), method, pagesPath+"/"+url.PathEscape(slug), sent, out)
-		if re, ok := errors.AsType[*remoteError](err); ok && re.status == http.StatusNotFound {
+		if notFound(err) {
 			return usererr.New("store_no_page", slug)
 		}
 		if err != nil {

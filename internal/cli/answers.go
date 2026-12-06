@@ -120,7 +120,7 @@ guide is read with floe answers -- guide.`,
 func (c client) answers(ctx context.Context, slug string) (ask.Page, error) {
 	var got ask.Page
 	err := c.do(ctx, http.MethodGet, "/api/pages/"+url.PathEscape(slug)+"/answers", nil, &got)
-	if re, ok := errors.AsType[*remoteError](err); ok && re.status == http.StatusNotFound {
+	if notFound(err) {
 		return got, usererr.New("store_no_page", slug)
 	}
 	return got, err
@@ -132,7 +132,7 @@ func (c client) answers(ctx context.Context, slug string) (ask.Page, error) {
 func (c client) replyTo(ctx context.Context, slug, id, words string, got ask.Page) (ask.Page, error) {
 	path := "/api/pages/" + url.PathEscape(slug) + "/queries/" + url.PathEscape(id) + "/reply"
 	err := c.do(ctx, http.MethodPut, path, server.Said{Text: words, Version: got.Version}, nil)
-	if re, ok := errors.AsType[*remoteError](err); ok && re.status == http.StatusNotFound {
+	if notFound(err) {
 		if !slices.ContainsFunc(got.Questions, func(q ask.Asked) bool { return q.ID == id }) {
 			return got, usererr.New("cli_answers_no_question", slug, id)
 		}
