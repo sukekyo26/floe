@@ -4,7 +4,7 @@ import { createStore, type Store } from '@/lib/store';
 import { here, replaceHere } from '@/lib/url';
 import { folders as pageFolders, type Folders } from '@/stores/open-folders';
 import type { ListState } from '@/utils/list-view';
-import { listQueryOf, listSearchOf, screenOf } from '@/utils/page-urls';
+import { listQueryOf, listSearchOf, screenOf, withSearch } from '@/utils/page-urls';
 
 // The list's state (the shelf's picks and the search) lives in the URL, so a reload opens the same list. It is also kept
 // for the tab, for going back to the list from a page; the task list keeps its own, which never holds the list's
@@ -97,9 +97,8 @@ export function createListQuery({
       // open= opens folders once, as the page opens: taken before the URL is written without it
       folders.takeOpen();
       const { seen: _seen, ...now } = store().get();
-      const url = new URL(href());
       // Whatever else it has (open=, once taken) goes
-      url.search = listSearchOf(now, boot());
+      const url = withSearch(href(), listSearchOf(now, boot()));
       replace(url.toString());
       storage.write(taskList() ? TASKS_KEY : LIST_KEY, url.search);
       synced.set(url.search);

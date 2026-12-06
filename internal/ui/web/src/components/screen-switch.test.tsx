@@ -6,7 +6,7 @@ import { testBoot } from '@/components/test-boot';
 import type { Boot } from '@/config/boot';
 import { createListQuery } from '@/stores/list-query';
 import type { Screen } from '@/types/screen';
-import type { Back } from '@/utils/back';
+import type { Back } from '@/utils/page-urls';
 
 // A list query of a tab that kept the task list it was last on, the page list none
 const query = (search: string) => {

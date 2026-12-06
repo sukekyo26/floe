@@ -15,6 +15,7 @@ paths:
 - **ページの中身とタブの印**：印は中身の前に取る。返すページはサーバーへのつなぎを持ち続けない（Chrome は 1 つのサーバーに 6 本まで）。
 - **ページと枠の知らせ**：枠は自分の iframe の、origin が `null` で道が自分の開いた URL と合う知らせだけを受け、slug は自分の持つ値から決める。ページから受けるのは移る・開く知らせだけで、ページへ送るのは道と版の合う `pageServed` の後に、origin を名指して。`TestUIFindTrap`
 - **起動の値は `reactPage` だけが入れる**：React の HTML（`web/dist`）を html/template に通さない。
+- **URL は 2 つのモジュールだけが扱う**：管理ページの URL の鍵を読む・URL を組むのは `utils/page-urls.ts`、今のタブの URL を読む・書き換える・離れるのは `lib/url.ts`（ほかで `location`・`history`・`URLSearchParams`・`searchParams` を使うと oxlint が落とす）。
 - **版**：ページの URL は `pageHref`・`rawHref`・`diffHref`・`downloadHref` で作り、`?v=` を JS で読まない。版を選んで見ている間は最新を既読にしない。
 - **版の差分のページの HTML はサンドボックスの枠（`?raw&v=&from=`）の中だけで見せる**：管理ページは `pagediff.Diff` の字の答えを `textContent` で描く。
 - **幅と畳んだかは `localStorage` にだけ持つ**。

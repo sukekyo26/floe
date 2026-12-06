@@ -237,6 +237,39 @@
       {
         "name": "fetch",
         "message": "ask the server through lib/api-client.ts"
+      },
+      {
+        "name": "location",
+        "message": "read, write or leave this tab's URL through lib/url.ts"
+      },
+      {
+        "name": "history",
+        "message": "read, write or leave this tab's URL through lib/url.ts"
+      },
+      {
+        "name": "navigation",
+        "message": "read, write or leave this tab's URL through lib/url.ts"
+      },
+      {
+        "name": "URLSearchParams",
+        "message": "read and build the admin page's URLs in utils/page-urls.ts"
+      }
+    ],
+    "no-restricted-properties": [
+      "error",
+      {
+        "object": "window",
+        "property": "location",
+        "message": "read, write or leave this tab's URL through lib/url.ts"
+      },
+      {
+        "object": "window",
+        "property": "history",
+        "message": "read, write or leave this tab's URL through lib/url.ts"
+      },
+      {
+        "property": "searchParams",
+        "message": "read and build the admin page's URLs in utils/page-urls.ts"
       }
     ],
     "import/no-cycle": "error",
@@ -263,6 +296,14 @@
     {
       "files": ["**/*.test.{ts,tsx}"],
       "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "fetch",
+            "message": "ask the server through lib/api-client.ts"
+          }
+        ],
+        "no-restricted-properties": "off",
         "vitest/consistent-each-for": "error",
         "vitest/consistent-test-filename": "error",
         "vitest/consistent-test-it": "error",
@@ -487,6 +528,85 @@
       "files": ["src/lib/api-client.ts"],
       "rules": {
         "no-restricted-globals": "off"
+      }
+    },
+    {
+      "files": ["gallery/**"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "fetch",
+            "message": "ask the server through lib/api-client.ts"
+          }
+        ],
+        "no-restricted-properties": "off"
+      }
+    },
+    {
+      "files": ["src/lib/url.ts"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "fetch",
+            "message": "ask the server through lib/api-client.ts"
+          },
+          {
+            "name": "URLSearchParams",
+            "message": "read and build the admin page's URLs in utils/page-urls.ts"
+          }
+        ],
+        "no-restricted-properties": "off"
+      }
+    },
+    {
+      "files": ["src/utils/page-urls.ts"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "fetch",
+            "message": "ask the server through lib/api-client.ts"
+          },
+          {
+            "name": "location",
+            "message": "read, write or leave this tab's URL through lib/url.ts"
+          },
+          {
+            "name": "history",
+            "message": "read, write or leave this tab's URL through lib/url.ts"
+          },
+          {
+            "name": "navigation",
+            "message": "read, write or leave this tab's URL through lib/url.ts"
+          }
+        ],
+        "no-restricted-properties": "off"
+      }
+    },
+    {
+      "files": ["src/lib/tasks.ts", "src/features/help/api/help.ts"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "fetch",
+            "message": "ask the server through lib/api-client.ts"
+          },
+          {
+            "name": "location",
+            "message": "read, write or leave this tab's URL through lib/url.ts"
+          },
+          {
+            "name": "history",
+            "message": "read, write or leave this tab's URL through lib/url.ts"
+          },
+          {
+            "name": "navigation",
+            "message": "read, write or leave this tab's URL through lib/url.ts"
+          }
+        ]
       }
     },
     {
