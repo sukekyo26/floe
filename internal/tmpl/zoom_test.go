@@ -38,7 +38,7 @@ func TestZoomOnce(t *testing.T) {
 				"</template></head><frameset></frameset></html>\n"
 		}
 		templates := mapFS(map[string]string{
-			"t/page.html": html,
+			"t/page.html":    html,
 			"t/schema.json":  `{"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "properties": {"h": {"type": "string", "format": "html"}}}`,
 			"t/example.yaml": "lang: en\ntemplate: t\n",
 		})
