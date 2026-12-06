@@ -238,7 +238,7 @@ func (k *Kit) refusedName(dir string, kind Kind, name string, twice bool) *usere
 	switch {
 	case !validName(name):
 		return usererr.NewAt(at, 0, 0, "kit_bad_name")
-	case kind == KindPart && (name == "base" || name == "palette" || name == "markdown"):
+	case kind == KindPart && themeFileAt(name+".css") >= 0:
 		return usererr.NewAt(at, 0, 0, "kit_name_theme_file", name)
 	case twice:
 		return usererr.NewAt(at, 0, 0, "kit_name_twice", name, under(dir, name), under(dir, name+".json"))
