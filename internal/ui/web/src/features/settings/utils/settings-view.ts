@@ -44,6 +44,8 @@ export function settingsView(
 ): SettingsView {
   const broken = failed ? (panel === 'theme' ? null : failed) : panel === 'list' && read?.settings ? brokenWords : null;
   const unread = failed !== '' || read?.settings !== undefined;
+  const nowOf = <T extends string>(pick: (r: ThemesRead) => T): T | '—' | '' =>
+    read === null ? (failed ? '—' : '') : unread ? '—' : pick(read);
   return {
     title: page ? 'ui_theme_page' : TITLES[panel],
     back: !page && panel !== 'list',
@@ -53,18 +55,9 @@ export function settingsView(
     mode: panel === 'mode',
     answers: panel === 'answers',
     close: panel === 'list' ? 'ui_close' : 'ui_cancel',
-    themeNow: read === null ? (failed ? '—' : '') : unread ? '—' : read.default || 'default',
-    modeNow: read === null ? (failed ? '—' : '') : unread ? '—' : read.taskMode ? 'ui_mode_on' : 'ui_mode_off',
-    answersNow:
-      read === null
-        ? failed
-          ? '—'
-          : ''
-        : unread
-          ? '—'
-          : read.waitAnswers
-            ? 'ui_wait_answers_wait'
-            : 'ui_wait_answers_tell',
+    themeNow: nowOf((r) => r.default || 'default'),
+    modeNow: nowOf((r) => (r.taskMode ? 'ui_mode_on' : 'ui_mode_off')),
+    answersNow: nowOf((r) => (r.waitAnswers ? 'ui_wait_answers_wait' : 'ui_wait_answers_tell')),
     modeSaves: read !== null,
   };
 }
