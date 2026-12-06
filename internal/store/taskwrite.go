@@ -304,7 +304,7 @@ func (s *Store) checkTask(rows map[string]Task, w TaskChange, ref taskRef, pages
 	if w.Categories == nil {
 		return nil
 	}
-	return s.checkPaged(ref, categoriesOf(*w.Categories), pages)
+	return s.checkPaged(ref, keptNames(*w.Categories), pages)
 }
 
 // checkURLCount refuses ed when it adds URLs to the row t of the task name beyond MaxURLs. A row over it already,
@@ -407,7 +407,7 @@ func applyRow(rows map[string]Task, w TaskChange, ref taskRef, pages []changedPa
 	wrote := !had || parentMade || renames(w, ref) || pageCame(ref, pages) ||
 		!reflect.DeepEqual(t.tidied(), was.tidied())
 	added := slices.DeleteFunc(slices.Clone(t.Categories), func(c string) bool {
-		return slices.Contains(was.Categories, c) || (w.Categories != nil && slices.Contains(categoriesOf(*w.Categories), c))
+		return slices.Contains(was.Categories, c) || (w.Categories != nil && slices.Contains(keptNames(*w.Categories), c))
 	})
 	if wrote {
 		t.At = Now()

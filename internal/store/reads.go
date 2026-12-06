@@ -65,14 +65,7 @@ func (s *Store) readReads() (map[string]viewerReads, error) {
 
 // writeReads replaces reads.json with all. It is called under the lock.
 func (s *Store) writeReads(all map[string]viewerReads) error {
-	b, err := json.MarshalIndent(all, "", "  ")
-	if err != nil {
-		return fmt.Errorf("encode %s: %w", readsName, err)
-	}
-	if err := files.WriteAtomic(s.readsFile(), append(b, '\n'), 0o600, nil); err != nil {
-		return usererr.CannotWrite(s.readsFile(), err) //nolint:wrapcheck // the system's words, at the file
-	}
-	return nil
+	return writeJSON(s.readsFile(), readsName, all)
 }
 
 // Begin writes when viewer starts, the time now, unless reads.json has it: since never moves after. A reads.json that
@@ -253,10 +246,7 @@ func (s *Store) changeRead(viewer, slug string, next nextRecord) error {
 	if _, _, rec, err := s.nextRead(viewer, slug, next); err != nil || rec == nil {
 		return err
 	}
-	unlock, err := s.lock(false)
-	if errors.Is(err, fs.ErrNotExist) {
-		return ErrNotFound
-	}
+	unlock, err := s.lockPage()
 	if err != nil {
 		return err
 	}
