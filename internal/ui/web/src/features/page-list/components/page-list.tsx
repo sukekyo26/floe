@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { backToRow } from '@/components/focus-places';
 import type { Openers } from '@/components/page-menu';
 import { Rows, type RowItem } from '@/components/rows';
-import { TreeRow } from '@/components/tree-row';
+import { treeRows } from '@/components/tree-row';
 import { getBoot } from '@/config/boot';
 import { ListEmpty } from '@/features/page-list/components/list-empty';
 import { ListRow } from '@/features/page-list/components/list-row';
@@ -23,7 +23,6 @@ import { openPage as pageOpen, type OpenPage } from '@/stores/open-page';
 import { pages as pagePages, type Pages } from '@/stores/pages';
 import { arrange, unseen } from '@/utils/list-view';
 import { projectOrder } from '@/utils/project-order';
-import { treeItems } from '@/utils/tree-items';
 
 export interface PageListProps {
   readonly openers: Openers;
@@ -132,29 +131,7 @@ export function PageList({
         ),
       });
       if (!open) continue;
-      const folder = { slug: a.slug, path: a.path ?? '' };
-      for (const item of treeItems(a.slug, '', 1, listings, opened))
-        rows.push({
-          kind: 'row',
-          key: item.key,
-          titled: item.kind !== 'note',
-          render: () => (
-            <TreeRow
-              item={item}
-              folder={folder}
-              picked={item.kind === 'page' && isPicked(a.slug, item.file)}
-              onTitleClick={(e) => {
-                if (item.kind === 'page') presses.press({ slug: a.slug, file: item.file }, e);
-              }}
-              onTitleKeyDown={(e) => {
-                if (item.kind === 'page') presses.key({ slug: a.slug, file: item.file }, e);
-              }}
-              onToggle={(path) => {
-                void folders.toggle(a.slug, path);
-              }}
-            />
-          ),
-        });
+      rows.push(...treeRows(a, { listings, opened, isPicked, presses, folders }));
     }
   }
 

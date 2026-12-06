@@ -1,13 +1,12 @@
 import type { ReactNode } from 'react';
 
 import { getBoot } from '@/config/boot';
-import { ArchiveIcon, FolderMark, LinkMark, PageMark, StarMark } from '@/components/icons';
+import { FolderMark, LinkMark, PageMark, StarMark } from '@/components/icons';
 import { Shelf } from '@/components/shelf';
 import { ShelfAdd, ShelfAddButton } from '@/components/shelf-add';
 import { Chip } from '@/components/shelf-chip';
 import { ChipGroup } from '@/components/shelf-chips';
-import { SHELF_MARK } from '@/components/shelf-chip';
-import { ViewButton } from '@/components/shelf-views';
+import { ArchivedButton, ViewButton } from '@/components/shelf-views';
 import { showResults } from '@/features/page-list/stores/show-results';
 import {
   chipPress,
@@ -115,13 +114,8 @@ export function ListShelf({
           pick(viewPress(state, 'fav'));
         }}
       />
-      <ViewButton
-        view="archived"
-        mark={<ArchiveIcon />}
-        markColor={`${SHELF_MARK} wide:aria-pressed:[&_svg]:text-on-ink`}
+      <ArchivedButton
         label={viewWords('archived')}
-        labelFrom="narrow"
-        countFolds
         n={counts.archived}
         lit={viewLit(state, 'archived')}
         onPress={() => {
