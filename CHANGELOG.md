@@ -15,7 +15,7 @@ entry that breaks says **BREAKING**.
 
 ### Changed
 
-- Change what the management page says when changing a task's state, archiving or restoring it, taking a task off its parent, or undoing that, is refused because the task was changed elsewhere since it was read: it now ends, as the modals' refusal does, with "the tasks are read again, so check and save again".
+- Change what the management page says when changing a task's state, archiving or restoring it, taking a task off its parent, or undoing that, is refused because the task was changed or removed elsewhere since it was read: it now ends, as the modals' refusal does, with "the tasks are read again, so check and save again".
 - **BREAKING**: Change who puts the script that zooms into a page: floe puts it, once, at the end of each page that holds a frame of `class="floe-zoom"`, and the function `zoom` is removed. A part of your own whose `part.html` writes `{{zoom}}` is refused (`part.html:<line>: function "zoom" not defined`): delete `{{zoom}}` from it; its frame zooms as before. Pages published before keep their copies of the script until they are drawn again (`floe rebuild`), and zoom as before.
 - Change a page of many images and diagrams to weigh less: it holds the script that zooms once, where it held a copy (some 8 KB) for each image and diagram.
 - Change what `markdown`, `markdownLine` and `markdownLabel` say in `page.html` and `part.html` when given a value drawn already (an item of format `markdown`, `html` or `image`, or a part): they say to write the item alone, like `{{.text}}`, in place of text/template's `wrong type for value`, at the same line (its column now at the function's name); given no value or one that is not text, they say so in floe's words too.
