@@ -552,7 +552,7 @@ func TestZgotmplZ(t *testing.T) {
 }
 
 // text/template's mistake of running a part.html is told at its line and column in part.html, once however many
-// values bring it, in a {{define}} too; a function's refusing a value stays at the value.
+// values bring it, in a {{define}} too, and so is a function's refusing a value part.html passes it.
 func TestPartExecPlaced(t *testing.T) {
 	t.Parallel()
 

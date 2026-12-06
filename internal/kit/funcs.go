@@ -60,11 +60,10 @@ func inFile[R any](file string, f func(any) (R, error)) func(any) (R, error) {
 	}
 }
 
-// ofFile is err, a function's mistake, in the file file, for draw to place at the line of the call; floe's failure
-// as it is.
+// ofFile is err, a function's mistake, in the file file, for draw to place at the line of the call.
 func ofFile(file string, err error) error {
 	var e *usererr.Error
-	if errors.Is(err, ErrFunc) || !errors.As(err, &e) {
+	if !errors.As(err, &e) {
 		return err
 	}
 	return e.PlacedAt(file, 0, 0)
