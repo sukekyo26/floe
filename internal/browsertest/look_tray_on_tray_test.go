@@ -51,15 +51,9 @@ sections:
 // ground is the colour of what is painted under it and no frame, shadow cast outside it or picture of its ground, of
 // another colour than that ground, marks it. What stands in a quote is left out: a theme's quote may hold a table or a quote of
 // its own ground (the LIMIT of default's and pebble's markdown.css).
-const measureTrayOnTray = `(() => {
-  const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-  const rgba = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data]; };
-  const over = (top, under) => [0, 1, 2].map((i) => Math.round(top[i] * top[3] / 255 + under[i] * (1 - top[3] / 255))).concat(255);
-  const ground = (e) => {
-    const stack = [];
-    for (let n = e; n; n = n.parentElement) { const p = rgba(getComputedStyle(n).backgroundColor); if (p[3] > 0) stack.push(p); if (p[3] === 255) break; }
-    return stack.reverse().reduce((c, p) => over(p, c), [255, 255, 255, 255]).join(' ');
-  };
+const measureTrayOnTray = `(() => {` + colours + `
+  const colour = /rgba?\([^)]*\)|color\([^)]*\)/g;
+  const key = (c) => c.slice(0, 3).map(Math.round).join(' ');
   const out = { seen: 0, amiss: [] };
   for (const host of document.querySelectorAll('[data-floe-part="timeline"], [data-floe-part="steps"]')) {
     for (const box of host.querySelectorAll('[data-floe-part="table"], blockquote')) {
@@ -67,17 +61,16 @@ const measureTrayOnTray = `(() => {
       const s = getComputedStyle(box);
       if (rgba(s.backgroundColor)[3] === 0 && s.backgroundImage === 'none') continue;
       out.seen++;
-      const under = ground(box.parentElement);
-      const framed = ['Top', 'Right', 'Bottom', 'Left'].some((d) => parseFloat(s['border' + d + 'Width']) > 0 && s['border' + d + 'Style'] !== 'none' &&
-        rgba(s['border' + d + 'Color'])[3] > 0 && over(rgba(s['border' + d + 'Color']), under.split(' ').map(Number)).join(' ') !== under);
+      const under = ground(box.parentElement).colour;
+      const told = (c) => rgba(c)[3] > 0 && key(over(rgba(c), under)) !== key(under);
+      const framed = ['Top', 'Right', 'Bottom', 'Left'].some((d) => parseFloat(s['border' + d + 'Width']) > 0 && s['border' + d + 'Style'] !== 'none' && told(s['border' + d + 'Color']));
       const shadowed = s.boxShadow !== 'none' && s.boxShadow.split(/,(?![^(]*\))/).some((l) => {
-        const c = l.match(/rgba?\([^)]*\)/);
-        return c && !/\binset\b/.test(l) && over(rgba(c[0]), under.split(' ').map(Number)).join(' ') !== under &&
-          (l.replace(c[0], '').match(/-?[\d.]+px/g) || []).some((n) => parseFloat(n) !== 0);
+        const c = l.match(colour);
+        return c && !/\binset\b/.test(l) && told(c[0]) && (l.replace(c[0], '').match(/-?[\d.]+px/g) || []).some((n) => parseFloat(n) !== 0);
       });
-      const drawn = (s.backgroundImage.match(/rgba?\([^)]*\)/g) || []).some((c) => over(rgba(c), under.split(' ').map(Number)).join(' ') !== under);
-      if (ground(box) === under && !framed && !shadowed && !drawn) {
-        out.amiss.push({ at: (box.dataset.floePart || 'quote') + ' in ' + host.dataset.floePart, text: 'its ground is the ground under it, rgb ' + under + ', with no frame, shadow or picture of another colour' });
+      const drawn = (s.backgroundImage.match(colour) || []).some(told);
+      if (key(ground(box).colour) === key(under) && !framed && !shadowed && !drawn) {
+        out.amiss.push({ at: (box.dataset.floePart || 'quote') + ' in ' + host.dataset.floePart, text: 'its ground is the ground under it, rgb ' + key(under) + ', with no frame, shadow or picture of another colour' });
       }
     }
   }
