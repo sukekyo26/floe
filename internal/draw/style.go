@@ -179,6 +179,9 @@ func toneRule(selector, tone string) string {
 
 // pageScoped is css reaching the page short of what the parts and texts hold (a text draws Markdown in a box of no
 // part, data-floe-text, which has no ground or tone of its own), or nil when css is empty.
+// LIMIT: it reaches a part's box, so a rule for a class the box has (options' numbered, terminal's shell) styles the
+// part's box too, and nothing refuses it; the docs tell to name classes apart. Mark boxes by data-floe-* alone if one
+// comes to collide.
 func pageScoped(css []byte) []byte {
 	if len(css) == 0 {
 		return nil

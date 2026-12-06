@@ -315,6 +315,7 @@ A word is text alone, and the spaces of a quoted word are kept: build a sentence
 
 - floe puts it in the layer `floe.page`, over floe's base, the theme's `base.css` and `markdown.css`, the looks and the layout of the rows with a mark, and under the parts' styles and the theme's files of the parts: it does not restyle a part.
 - floe scopes it, as it scopes the theme's `base.css`, as `@scope (:root) to ([data-floe-part] > *, [data-floe-text] > *)`: it reaches a part's box and a part text's box (`data-floe-text`), so that it places them, but not what they hold.
+- Do not give a class of yours the name of a class on a part's box (your rule reaches that box too; `floe part show <part> part.html` shows the box's classes).
 - Write the page's variables and the rules of its root on `:scope` (`:root` and `html` are outside the scope: a rule for them applies to nothing).
 - Name `@keyframes`, `@counter-style` and `@font-face` with your template's name (`memo-q`, for a template `memo`): the names are the page's, not held by the scope. Of two files that make one name the higher layer wins: a part's, or a theme's file of a part, over yours, and yours over the theme's `base.css` and `markdown.css`.
 - `page.css` MUST NOT hold a `}` that closes no block, an `@import` (load a stylesheet, such as Google Fonts, with a `<link>` in `page.html`), a block, string, comment or `url()` left open at the end of the file, a string that runs past its line, an escape (`\`) outside a string, a `url()` or a comment, or a `url()` that is not one address or one quoted string alone.

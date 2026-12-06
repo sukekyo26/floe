@@ -308,6 +308,7 @@ floe puts a page's CSS into `<style>`s before its `</head>`, in cascade layers, 
 The layers have sublayers, the names DevTools shows: `floe.looks.boxes` and `floe.parts.boxes` (the list layout below), `floe.looks.depth<N>` and `floe.parts.depth<N>` (a layer for each depth of nesting, below), and `floe.page.defaults` (the body's margin and the column), a sublayer of `floe.page`, apart from the layer `floe.defaults`.
 
 - A part's `part.css`, and a theme's file of it, are scoped to the elements that have its look, from their own on: they reach the box of a part those hold, not what that part holds. Write the element itself as `:scope`.
+- Put your part's own classes on what the box holds, and on the box only a class a look asks for, as `numbered` of `cards` (a template's `page.css`, a theme's `base.css` and the style of a part that holds yours reach a class on the box).
 - A theme's file of a part wins over its `part.css` (its `@media print` too). floe's themes, `default` among them, hold such files for floe's parts and looks (`floe theme show default`), which draw a part that takes one of those looks too.
 - A part's `}` that closes no block, and an `@import`, are refused (*What `floe part check` refuses*).
 - Nested, the outer wins: `floe.looks` and `floe.parts` are each split into layers by the depth of the element a style is scoped to (the element that takes the look or is the part's box), counted by the parts' boxes and elements that take looks around it.
