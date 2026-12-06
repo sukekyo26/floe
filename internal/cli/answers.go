@@ -48,7 +48,7 @@ asks that has an id; question and options are as the data file writes them. answ
 question not answered yet; picked holds the options picked, as written; text holds what the reader
 wrote under Other, in their own words, "" for none: the answer in place of the options, or of OK, and
 beside the options checked of a question with many. A question with no options answered by OK has
-the text "OK", but in a stale answer, which is printed as it is kept. query is
+the text "OK", except in a stale answer, which is printed as it is kept. query is
 there when the reader asked back on the question in place of answering it: text holds their words,
 at when, and reply your reply, "" until you reply.
 
