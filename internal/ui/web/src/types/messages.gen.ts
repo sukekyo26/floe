@@ -33,6 +33,7 @@ export type MessageKey =
   | 'ui_answer_read_failed'
   | 'ui_answer_recommended'
   | 'ui_answer_reply'
+  | 'ui_answer_reply_said'
   | 'ui_answer_reread'
   | 'ui_answer_saved'
   | 'ui_answer_send'

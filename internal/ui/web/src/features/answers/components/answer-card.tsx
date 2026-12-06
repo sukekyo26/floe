@@ -72,6 +72,9 @@ export function draft(q: Question, edit: Edit) {
   const queryText = queryWritten.trim();
   const queryCount = countOf(queryText);
   const queryOver = queryCount > TEXT_MAX;
+  // Other's words not to be sent are dimmed: Other not chosen, or Ask back chosen of one to pick (with many, the group
+  // of the answer is dimmed whole, which the box is in)
+  const otherDim = written !== '' && (!chosen || (asking && !q.many));
   const changed = asking
     ? !queryOver && queryText !== '' && queryText !== sentQuery
     : !over && some && (text !== sentText || checked.join(',') !== sent.join(','));
@@ -91,8 +94,21 @@ export function draft(q: Question, edit: Edit) {
     queryText,
     queryCount,
     queryOver,
+    otherDim,
   };
 }
+
+// send sends what draft d holds: the words asked back while Ask back is chosen, the answer else
+export const send = (
+  d: Pick<ReturnType<typeof draft>, 'asking' | 'queryText' | 'picked' | 'text'>,
+  on: { pick: (picked: number[], text: string) => Promise<boolean>; query: (text: string) => Promise<boolean> },
+): Promise<boolean> => (d.asking ? on.query(d.queryText) : on.pick(d.picked, d.text));
+
+// clear takes away what q has sent: what was asked back on it, or its answer
+export const clear = (
+  q: Pick<Question, 'query'>,
+  on: { clear: () => Promise<boolean>; unquery: () => Promise<boolean> },
+): Promise<boolean> => (q.query ? on.unquery() : on.clear());
 
 // AnswerCard is one question in the pane: its options to pick one of or to check, OK alone for a question of none,
 // and Other, words in place of them (beside them with many), kept once Send is pressed; then Ask back, words asked of
@@ -109,6 +125,7 @@ export function AnswerCard({ q, held, onPick, onClear, onQuery, onUnquery, onSho
   const [other, setOther] = useState<boolean | null>(null);
   const [askingEdit, setAsking] = useState<boolean | null>(null);
   const [query, setQuery] = useState<string | null>(null);
+  const d = draft(q, { checks, words, other, asking: askingEdit, query });
   const {
     checked,
     written,
@@ -117,13 +134,13 @@ export function AnswerCard({ q, held, onPick, onClear, onQuery, onUnquery, onSho
     count,
     over,
     changed,
-    picked,
     asking,
     queryWritten,
     queryText,
     queryCount,
     queryOver,
-  } = draft(q, { checks, words, other, asking: askingEdit, query });
+    otherDim,
+  } = d;
   const box = useRef<HTMLTextAreaElement>(null);
   const queryBox = useRef<HTMLTextAreaElement>(null);
   const card = useRef<HTMLElement>(null);
@@ -182,7 +199,7 @@ export function AnswerCard({ q, held, onPick, onClear, onQuery, onUnquery, onSho
           setWords(e.target.value);
           choseOther();
         }}
-        className={`${AREA} ${(asking || !chosen) && written !== '' ? 'opacity-50' : ''}`}
+        className={`${AREA} ${otherDim ? 'opacity-50' : ''}`}
       />
       <Said id={part('over')} said={over ? t('ui_answer_text_over', count, TEXT_MAX) : ''} />
     </>
@@ -352,7 +369,7 @@ export function AnswerCard({ q, held, onPick, onClear, onQuery, onUnquery, onSho
               disabled={!changed}
               onClick={() => {
                 press(asking ? `query:${queryText}` : `${checked.join(',')}:${text}`, async () => {
-                  if (!(await (asking ? onQuery(queryText) : onPick(picked, text)))) return;
+                  if (!(await send(d, { pick: onPick, query: onQuery }))) return;
                   settle();
                 });
               }}
@@ -363,7 +380,7 @@ export function AnswerCard({ q, held, onPick, onClear, onQuery, onUnquery, onSho
               <Button
                 onClick={() => {
                   press('clear', async () => {
-                    if (!(await (asked ? onUnquery() : onClear()))) return;
+                    if (!(await clear(q, { clear: onClear, unquery: onUnquery }))) return;
                     settle();
                   });
                 }}

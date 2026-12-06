@@ -310,7 +310,7 @@ Print, as JSON, the questions of the page's last version and their answers, writ
 
 With `--wait`, it reads the answers again each second until the reader confirms them, then prints them as above; a page with no question but those `decided` is printed at once, and so is one confirmed already on its last version. It waits only while Waiting for answers is Agents wait in the management page's settings, and ends too once a question has a `query` with no `reply` (exit code 5).
 
-With `--reply <id>`, it keeps the words given after the slug, in quotes as one argument (`floe answers <slug> --reply <id> "<words>"`; after `--` when they start with `-`), as your reply to the `query` of the question `id`, which the Answers pane shows under it, then prints the answers. A reply replaces the one before; a question with no `query`, or one `decided`, is refused. It takes 2,000 characters at most.
+With `--reply <id>`, it keeps the words given after the slug, in quotes as one argument (`floe answers <slug> --reply <id> "<words>"`; words that start with `-` go after `--`, as in `floe answers <slug> --reply <id> -- "- the first point"`), as your reply to the `query` of the question `id`, which the Answers pane shows under it, then prints the answers. A reply replaces the one before; a question with no `query`, or one `decided`, is refused. It takes 2,000 characters at most.
 
 | Flag | What it does | Default |
 |---|---|---|

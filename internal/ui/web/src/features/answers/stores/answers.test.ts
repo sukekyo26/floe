@@ -369,12 +369,45 @@ describe(createAnswers, () => {
     await a.load('s');
     const stop = a.watch();
     await vi.advanceTimersByTimeAsync(3000);
-    expect([n, a.state.get().page?.questions[0]?.query?.reply]).toStrictEqual([1, '']);
+    expect([n, a.state.get().page?.questions[0]?.query?.reply, a.state.get().said]).toStrictEqual([1, '', '']);
     await vi.advanceTimersByTimeAsync(3000);
-    expect([n, a.state.get().page?.questions[0]?.query?.reply]).toStrictEqual([2, 'Because.']);
+    expect([n, a.state.get().page?.questions[0]?.query?.reply, a.state.get().said]).toStrictEqual([
+      2,
+      'Because.',
+      'ui_answer_reply_said:Q1',
+    ]);
     await vi.advanceTimersByTimeAsync(6000);
     stop();
     expect(n).toBe(2);
+    vi.useRealTimers();
+  });
+
+  it('takes no reply to a query other than the one shown, of other words or asked at another time', async () => {
+    expect.assertions(1);
+    testBoot();
+    vi.useFakeTimers();
+    const tab = testTab();
+    const shown = { ...asked, query: { text: 'Why?', at: 'now', reply: '' } };
+    const other = { ...asked, id: 'r', number: 2, query: { text: 'How?', at: 'now', reply: '' } };
+    const replied: AnswerPage = {
+      ...page(1),
+      questions: [
+        { ...shown, query: { text: 'Why?', at: 'later', reply: 'Because.' } },
+        { ...other, query: { text: 'How so?', at: 'now', reply: 'So.' } },
+      ],
+    };
+    const a = createAnswers({
+      kept,
+      shown: () => tab.doc as unknown as Document,
+      pollMs: 3000,
+      client: server([json({ ...page(1), questions: [shown, other] }), json(replied)], json('', 500)),
+    });
+    await a.load('s');
+    const stop = a.watch();
+    await vi.advanceTimersByTimeAsync(3000);
+    stop();
+    const { page: read, said } = a.state.get();
+    expect([read?.questions[0]?.query?.reply, read?.questions[1]?.query?.reply, said]).toStrictEqual(['', '', '']);
     vi.useRealTimers();
   });
 

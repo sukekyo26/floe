@@ -1083,6 +1083,7 @@ var messagesEN = map[string]string{
 	"ui_answer_query_waiting":      "Awaiting a reply",
 	"ui_answer_query_replied":      "Replied",
 	"ui_answer_reply":              "Reply",
+	"ui_answer_reply_said":         "The agent replied on %s.",
 	"ui_answer_query_say":          "“I asked back on the floe page %s; reply to me there”",
 	"ui_answer_query_failed":       "Failed to save what you asked back: %s",
 	"ui_answer_show":               "Show in page",

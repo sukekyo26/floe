@@ -224,9 +224,21 @@ export function createAnswers({
     try {
       const now = await read(slug);
       const at = state.get();
-      if (asked === turn && mine === looks && at.page && now.version === at.page.version)
+      if (asked === turn && mine === looks && at.page && now.version === at.page.version) {
+        // A reply to a query as it is shown comes in, said once; anything else of the cards is the user's to write
+        // LIMIT: a query written anew or taken away in another tab stays awaiting here, read again every pollMs, till
+        // the pane reads the page anew. Take the server's query whole if that comes to mislead someone
+        const replied: number[] = [];
+        const questions = at.page.questions.map((q) => {
+          const there = now.questions.find((n) => n.id === q.id)?.query;
+          if (!q.query || there?.text !== q.query.text || there.at !== q.query.at) return q;
+          if (q.query.reply === '' && there.reply !== '') replied.push(q.number);
+          return { ...q, query: there };
+        });
         state.set({
           ...at,
+          said:
+            replied.length > 0 ? t('ui_answer_reply_said', replied.map((n) => `Q${String(n)}`).join(', ')) : at.said,
           page: {
             ...at.page,
             answered: now.answered === true,
@@ -235,13 +247,10 @@ export function createAnswers({
             confirmedAt: now.confirmedAt,
             read: now.read ?? '',
             readAt: now.readAt,
-            // A reply to a query as it is shown comes in; anything else of the cards is the user's to write
-            questions: at.page.questions.map((q) => {
-              const there = now.questions.find((n) => n.id === q.id)?.query;
-              return q.query && there?.text === q.query.text && there.at === q.query.at ? { ...q, query: there } : q;
-            }),
+            questions,
           },
         });
+      }
     } catch {
       // Said by the next read
     }

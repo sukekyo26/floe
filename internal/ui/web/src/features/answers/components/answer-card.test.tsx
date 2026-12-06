@@ -1,8 +1,8 @@
 import { renderToString } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { testBoot } from '@/components/test-boot';
-import { AnswerCard, draft, TEXT_MAX } from '@/features/answers/components/answer-card';
+import { AnswerCard, clear, draft, send, TEXT_MAX } from '@/features/answers/components/answer-card';
 import type { Question } from '@/features/answers/stores/answers';
 
 const question = (change: Partial<Question> = {}): Question => ({
@@ -215,6 +215,15 @@ describe(draft, () => {
     });
   });
 
+  it('dims the words of Other not sent, but not in the group of many, dimmed whole while Ask back is chosen', () => {
+    expect.assertions(4);
+    const words = { ...none, words: 'Black', other: true };
+    expect(draft(question(), words).otherDim).toBe(false);
+    expect(draft(question(), { ...words, other: false }).otherDim).toBe(true);
+    expect(draft(question(), { ...words, asking: true }).otherDim).toBe(true);
+    expect(draft(question({ many: true }), { ...words, asking: true }).otherDim).toBe(false);
+  });
+
   it('sends the checks and the words together with many, and none picked for a question of OK', () => {
     expect.assertions(2);
     expect(draft(question({ many: true }), { ...none, checks: [0, 1], words: 'Corners', other: true })).toMatchObject({
@@ -228,5 +237,36 @@ describe(draft, () => {
       text: '',
       changed: true,
     });
+  });
+});
+
+describe(send, () => {
+  it('sends the words asked back alone while Ask back is chosen, the checks of many left, and the answer else', async () => {
+    expect.assertions(4);
+    const on = {
+      pick: vi.fn<(picked: number[], text: string) => Promise<boolean>>(() => Promise.resolve(true)),
+      query: vi.fn<(text: string) => Promise<boolean>>(() => Promise.resolve(true)),
+    };
+    const many = question({ many: true });
+    await send(draft(many, { checks: [0, 1], words: 'Corners', other: true, asking: true, query: ' Which? ' }), on);
+    expect(on.query.mock.calls).toStrictEqual([['Which?']]);
+    expect(on.pick).not.toHaveBeenCalled();
+    await send(draft(many, { checks: [0, 1], words: 'Corners', other: true, asking: false, query: 'Which?' }), on);
+    expect(on.pick.mock.calls).toStrictEqual([[[0, 1], 'Corners']]);
+    expect(on.query).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe(clear, () => {
+  it('takes away what was asked back by its own path, and else the answer', async () => {
+    expect.assertions(2);
+    const on = {
+      clear: vi.fn<() => Promise<boolean>>(() => Promise.resolve(true)),
+      unquery: vi.fn<() => Promise<boolean>>(() => Promise.resolve(true)),
+    };
+    await clear(question({ query: { text: 'Why?', at: '', reply: '' } }), on);
+    expect([on.unquery.mock.calls.length, on.clear.mock.calls.length]).toStrictEqual([1, 0]);
+    await clear(question({ answer: { picked: ['One'], text: '', at: '', version: 1, stale: false } }), on);
+    expect([on.unquery.mock.calls.length, on.clear.mock.calls.length]).toStrictEqual([1, 1]);
   });
 });

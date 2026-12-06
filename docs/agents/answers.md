@@ -12,7 +12,8 @@ The user answers a page's questions in the Answers pane beside the page in the m
 - Do not run `floe answers <slug>` to see whether the user answered (when the user tells you, the pane shows them each run as your read, and asks them to tell you of an answer changed after it): the section of the setting says when to read.
 - `picked` holds the options as you wrote them and `text` what the user wrote under Other: with `many`, act on both; else `text`, when there, is the whole answer.
 - Do not act on an answer with `stale: true` (it answers the question before you changed it, and the pane asks it again).
-- A question with `query` was asked back by the user in the Answers pane, in place of an answer: reply with `floe answers <slug> --reply <id> "<words>"`, which the pane shows under it; do not answer it in the conversation. A `query` whose `reply` is not `""` you replied to already.
+- A question with `query` was asked back by the user in the Answers pane, in place of an answer: reply with `floe answers <slug> --reply <id> "<words>"`, which the pane shows under it; do not answer it in the conversation. A `query` whose `reply` is not `""` you replied to already. Words that start with `-` go after `--` (`floe answers <slug> --reply <id> -- "- the first point"`).
+- Asked back again on the same question, the new `query` replaces the one before and its reply, and shows with `reply` `""`: reply to it.
 - Where `text` leaves what to do unclear, make the question clearer and publish the page again: the pane asks it again (the answer goes stale), and the user can ask back there.
 
 ## Act on the answers
