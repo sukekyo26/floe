@@ -20,6 +20,9 @@ interface AnswerCardProps {
   readonly held: boolean;
   readonly onPick: (picked: number[], text: string) => Promise<boolean>;
   readonly onClear: () => Promise<boolean>;
+  // onQuery asks back on the question with the words written, onUnquery takes that away
+  readonly onQuery: (text: string) => Promise<boolean>;
+  readonly onUnquery: () => Promise<boolean>;
   // onShow brings the question into sight in the page; left out where the page is not beside
   readonly onShow?: (() => void) | undefined;
 }
@@ -33,16 +36,23 @@ const pickedOf = (q: Question): number[] => {
 };
 
 // An edit of a card not sent yet, null for each part as sent: the options checked, the words in the box, whether
-// Other is chosen
+// Other is chosen, whether Ask back is, and the words in its box
 export interface Edit {
   readonly checks: number[] | null;
   readonly words: string | null;
   readonly other: boolean | null;
+  readonly asking: boolean | null;
+  readonly query: string | null;
 }
 
-// draft is what the card holds with edit over the answer sent: the options checked, the words in the box, whether
-// Other is chosen, the words sent (trimmed, "" for Other not chosen) and their count, whether they are over the most,
-// and whether Send sends a change: an answer (Other with words, or else an option checked) other than the one sent
+// Code points, as Go's utf8.RuneCountInString counts them on the server: not graphemes
+// oxlint-disable-next-line typescript/no-misused-spread -- code points are what the server counts
+const countOf = (text: string): number => [...text].length;
+
+// draft is what the card holds with edit over the answer or the query sent: the options checked, the words in the box,
+// whether Other is chosen, the words sent (trimmed, "" for Other not chosen) and their count, whether they are over the
+// most, the same of Ask back and its box, and whether Send sends a change: with Ask back chosen, words other than those
+// asked back; else an answer (Other with words, or else an option checked) other than the one sent
 export function draft(q: Question, edit: Edit) {
   const sent = pickedOf(q);
   const sentText = q.answer && !q.answer.stale ? q.answer.text : '';
@@ -53,31 +63,76 @@ export function draft(q: Question, edit: Edit) {
   // the server for a question of one option (said as its mistake), and kept as no words, the checks alone, with many
   // and as OK for a question of OK. Mend it if a reader ever writes them
   const text = chosen ? written.trim() : '';
-  // Code points, as Go's utf8.RuneCountInString counts them on the server: not graphemes
-  // oxlint-disable-next-line typescript/no-misused-spread -- code points are what the server counts
-  const count = [...text].length;
+  const count = countOf(text);
   const over = count > TEXT_MAX;
   const some = chosen ? text !== '' : checked.length > 0;
-  const changed = !over && some && (text !== sentText || checked.join(',') !== sent.join(','));
+  const sentQuery = q.query?.text ?? '';
+  const asking = edit.asking ?? q.query !== undefined;
+  const queryWritten = edit.query ?? sentQuery;
+  const queryText = queryWritten.trim();
+  const queryCount = countOf(queryText);
+  const queryOver = queryCount > TEXT_MAX;
+  const changed = asking
+    ? !queryOver && queryText !== '' && queryText !== sentQuery
+    : !over && some && (text !== sentText || checked.join(',') !== sent.join(','));
   // A question of OK is one of one option, OK, sent as none picked
   const picked = q.options.length === 0 ? [] : checked;
-  return { checked, written, chosen, text, count, over, changed, picked };
+  return {
+    checked,
+    written,
+    chosen,
+    text,
+    count,
+    over,
+    changed,
+    picked,
+    asking,
+    queryWritten,
+    queryText,
+    queryCount,
+    queryOver,
+  };
 }
 
 // AnswerCard is one question in the pane: its options to pick one of or to check, OK alone for a question of none,
-// and Other, words in place of them (beside them with many), kept once Send is pressed; a pill by the question once
-// answered, to clear; an answer to the question as it was, to answer again. The question's and options' words
-// are text, never HTML. Words written stay in their box when an option is picked in place of them, not sent. A press
-// that takes its button away or disables it leaves the focus on the card, not on the page's body
-export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps) {
+// and Other, words in place of them (beside them with many), kept once Send is pressed; then Ask back, words asked of
+// the agent in place of an answer, under which its reply shows. Ask back is one more radio after Other, and with many
+// one of two radios, Answer over the options checked and Ask back. Send sends the one chosen; the other stays as
+// written, dimmed. A pill by the question once answered or asked back, to clear; an answer to the question as it was,
+// to answer again. The question's and options' words are text, never HTML. Words written stay in their box when an
+// option is picked in place of them, not sent. A press that takes its button away or disables it leaves the focus on
+// the card, not on the page's body
+export function AnswerCard({ q, held, onPick, onClear, onQuery, onUnquery, onShow }: AnswerCardProps) {
   const answered = q.answer && !q.answer.stale ? q.answer : null;
   const [checks, setChecks] = useState<number[] | null>(null);
   const [words, setWords] = useState<string | null>(null);
   const [other, setOther] = useState<boolean | null>(null);
-  const { checked, written, chosen, text, count, over, changed, picked } = draft(q, { checks, words, other });
+  const [askingEdit, setAsking] = useState<boolean | null>(null);
+  const [query, setQuery] = useState<string | null>(null);
+  const {
+    checked,
+    written,
+    chosen,
+    text,
+    count,
+    over,
+    changed,
+    picked,
+    asking,
+    queryWritten,
+    queryText,
+    queryCount,
+    queryOver,
+  } = draft(q, { checks, words, other, asking: askingEdit, query });
   const box = useRef<HTMLTextAreaElement>(null);
+  const queryBox = useRef<HTMLTextAreaElement>(null);
   const card = useRef<HTMLElement>(null);
   const settle = () => {
+    setChecks(null);
+    setWords(null);
+    setOther(null);
+    setAsking(null);
+    setQuery(null);
     card.current?.focus({ preventScroll: true });
   };
   const shownOptions = q.options.length === 0 ? [t('ui_answer_ok')] : q.shown.options;
@@ -85,6 +140,7 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
     void pressOnce(`answer:${q.id}`, to, act);
   };
   const choose = (i: number) => {
+    setAsking(false);
     if (!q.many) {
       setChecks([i]);
       setOther(false);
@@ -93,16 +149,25 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
   // Typing in the box chooses Other: in place of the option picked, or beside the options checked. Coming into it does
   // not, for the keyboard to pass it on to the buttons
   const choseOther = () => {
+    setAsking(false);
     setOther(true);
     if (!q.many) setChecks([]);
   };
   const toBox = () => {
     box.current?.focus();
   };
+  // Typing in the box of Ask back chooses it, as Other's box chooses Other
+  const askBack = () => {
+    setAsking(true);
+  };
+  const toQueryBox = () => {
+    queryBox.current?.focus();
+  };
   // A part's id puts _ after the question's id, which holds none, so that question x's x_stale is no other question's
   const part = (name: string) => `answer-${q.id}_${name}`;
   const legend = part('question');
   const stale = q.answer?.stale ? q.answer : null;
+  const asked = q.query ?? null;
   const area = (
     <>
       <textarea
@@ -117,10 +182,64 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
           setWords(e.target.value);
           choseOther();
         }}
-        className={`${AREA} ${!chosen && written !== '' ? 'opacity-50' : ''}`}
+        className={`${AREA} ${(asking || !chosen) && written !== '' ? 'opacity-50' : ''}`}
       />
       <Said id={part('over')} said={over ? t('ui_answer_text_over', count, TEXT_MAX) : ''} />
     </>
+  );
+  const options = shownOptions.map((shown, i) => {
+    const recommended = q.options[i] !== undefined && q.recommend === q.options[i];
+    return (
+      <label key={q.options[i] ?? 'ok'} className={`flex cursor-pointer items-center gap-2 ${CHOICE}`}>
+        {q.many ? (
+          <Checkbox
+            checked={checked.includes(i)}
+            onChange={() => {
+              choose(i);
+            }}
+          />
+        ) : (
+          <Radio
+            name={`ask-${q.id}`}
+            checked={!asking && checked.includes(i)}
+            onChange={() => {
+              choose(i);
+            }}
+          />
+        )}
+        <span className="min-w-0 flex-1 wrap-anywhere">{shown}</span>
+        {recommended ? (
+          <span className="flex-none">
+            <Badge>{t('ui_answer_recommended')}</Badge>
+          </span>
+        ) : null}
+      </label>
+    );
+  });
+  const otherChoice = (
+    <div className={`grid gap-1.5 ${CHOICE}`}>
+      {/* A press of the pointer that chooses Other goes on to the box; the keys leave the focus on the radio, to
+                pass Other by */}
+      <label className="flex cursor-pointer items-center gap-2">
+        {q.many ? (
+          <Checkbox
+            checked={chosen}
+            onChange={(on) => {
+              if (on) choseOther();
+              else {
+                setAsking(false);
+                setOther(false);
+              }
+            }}
+            onPointerChecked={toBox}
+          />
+        ) : (
+          <Radio name={`ask-${q.id}`} checked={!asking && chosen} onChange={choseOther} onPointerChecked={toBox} />
+        )}
+        <span id={part('other')}>{t('ui_answer_other')}</span>
+      </label>
+      {area}
+    </div>
   );
   return (
     <section
@@ -130,6 +249,7 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
       data-answered={answered ? 'true' : 'false'}
       data-changed={changed ? 'true' : undefined}
       data-stale={stale ? 'true' : undefined}
+      data-query={asked ? (asked.reply === '' ? 'waiting' : 'replied') : undefined}
       aria-labelledby={legend}
       aria-describedby={stale ? part('stale') : undefined}
       tabIndex={-1}
@@ -151,6 +271,10 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
             <span data-done className="flex-none">
               <Badge tone="good">{t('ui_answer_done')}</Badge>
             </span>
+          ) : asked ? (
+            <span className="flex-none">
+              <Badge>{t(asked.reply === '' ? 'ui_answer_query_waiting' : 'ui_answer_query_replied')}</Badge>
+            </span>
           ) : null}
         </legend>
         {stale ? (
@@ -164,54 +288,61 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
                 : t('ui_answer_stale_both', stale.version, stale.picked.join(' / '))}
           </NoteBox>
         ) : null}
-        {shownOptions.map((shown, i) => {
-          const recommended = q.options[i] !== undefined && q.recommend === q.options[i];
-          return (
-            <label key={q.options[i] ?? 'ok'} className={`flex cursor-pointer items-center gap-2 ${CHOICE}`}>
-              {q.many ? (
-                <Checkbox
-                  checked={checked.includes(i)}
-                  onChange={() => {
-                    choose(i);
-                  }}
-                />
-              ) : (
-                <Radio
-                  name={`ask-${q.id}`}
-                  checked={checked.includes(i)}
-                  onChange={() => {
-                    choose(i);
-                  }}
-                />
-              )}
-              <span className="min-w-0 flex-1 wrap-anywhere">{shown}</span>
-              {recommended ? (
-                <span className="flex-none">
-                  <Badge>{t('ui_answer_recommended')}</Badge>
-                </span>
-              ) : null}
-            </label>
-          );
-        })}
-        <div className={`grid gap-1.5 ${CHOICE}`}>
-          {/* A press of the pointer that chooses Other goes on to the box; the keys leave the focus on the radio, to
-                pass Other by */}
-          <label className="flex cursor-pointer items-center gap-2">
-            {q.many ? (
-              <Checkbox
-                checked={chosen}
-                onChange={(on) => {
-                  if (on) choseOther();
-                  else setOther(false);
+        {q.many ? (
+          <>
+            <label className={`flex cursor-pointer items-center gap-2 ${CHOICE}`}>
+              <Radio
+                name={`ask-${q.id}_mode`}
+                checked={!asking}
+                onChange={() => {
+                  setAsking(false);
                 }}
-                onPointerChecked={toBox}
               />
-            ) : (
-              <Radio name={`ask-${q.id}`} checked={chosen} onChange={choseOther} onPointerChecked={toBox} />
-            )}
-            <span id={part('other')}>{t('ui_answer_other')}</span>
+              <span id={part('give')}>{t('ui_answer_give')}</span>
+            </label>
+            {/* The options checked stay while Ask back is chosen, dimmed, not sent; a press on one chooses Answer */}
+            <fieldset
+              aria-labelledby={part('give')}
+              className={`m-0 grid min-w-0 gap-2 border-0 p-0 ps-6 ${asking ? 'opacity-50' : ''}`}
+            >
+              {options}
+              {otherChoice}
+            </fieldset>
+          </>
+        ) : (
+          <>
+            {options}
+            {otherChoice}
+          </>
+        )}
+        <div className={`grid gap-1.5 ${CHOICE}`}>
+          <label className="flex cursor-pointer items-center gap-2">
+            <Radio
+              name={q.many ? `ask-${q.id}_mode` : `ask-${q.id}`}
+              checked={asking}
+              onChange={askBack}
+              onPointerChecked={toQueryBox}
+            />
+            <span id={part('ask')}>{t('ui_answer_ask_back')}</span>
           </label>
-          {area}
+          <textarea
+            ref={queryBox}
+            id={part('query')}
+            aria-labelledby={part('ask')}
+            aria-invalid={queryOver ? true : undefined}
+            aria-describedby={part('query_over')}
+            rows={2}
+            value={queryWritten}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              askBack();
+            }}
+            className={`${AREA} ${!asking && queryWritten !== '' ? 'opacity-50' : ''}`}
+          />
+          <Said id={part('query_over')} said={queryOver ? t('ui_answer_text_over', queryCount, TEXT_MAX) : ''} />
+          {asked && asked.reply !== '' ? (
+            <NoteBox id={part('reply')} tone="info" unmarked title={t('ui_answer_reply')} quote={asked.reply} />
+          ) : null}
         </div>
         {/* The buttons stay together; Show in page alone goes to the next line where they do not fit */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -220,25 +351,19 @@ export function AnswerCard({ q, held, onPick, onClear, onShow }: AnswerCardProps
               kind="primary"
               disabled={!changed}
               onClick={() => {
-                press(`${checked.join(',')}:${text}`, async () => {
-                  if (!(await onPick(picked, text))) return;
-                  setChecks(null);
-                  setWords(null);
-                  setOther(null);
+                press(asking ? `query:${queryText}` : `${checked.join(',')}:${text}`, async () => {
+                  if (!(await (asking ? onQuery(queryText) : onPick(picked, text)))) return;
                   settle();
                 });
               }}
             >
               {t('ui_answer_send')}
             </Button>
-            {answered ? (
+            {answered || asked ? (
               <Button
                 onClick={() => {
                   press('clear', async () => {
-                    if (!(await onClear())) return;
-                    setChecks(null);
-                    setWords(null);
-                    setOther(null);
+                    if (!(await (asked ? onUnquery() : onClear()))) return;
                     settle();
                   });
                 }}
