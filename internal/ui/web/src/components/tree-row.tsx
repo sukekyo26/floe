@@ -11,7 +11,11 @@ import type { CssVars } from '@/utils/css-vars';
 import { pageHref, rawHref } from '@/utils/page-urls';
 import { baseName } from '@/utils/paths';
 import type { Listing } from '@/types/page';
-import type { TreeItem } from '@/utils/tree-items';
+import type { RowItem } from '@/components/rows';
+import type { RowPresses } from '@/hooks/use-row-press';
+import type { Folders } from '@/stores/open-folders';
+import type { Page } from '@/types/page';
+import { treeItems, type TreeItem } from '@/utils/tree-items';
 
 export interface TreeRowProps {
   readonly item: TreeItem;
@@ -157,4 +161,43 @@ export function TreeRow({
       </div>
     </li>
   );
+}
+
+export interface TreeRowsOf {
+  readonly listings: ReadonlyMap<string, Listing | Error>;
+  readonly opened: ReadonlySet<string>;
+  readonly isPicked: (slug: string, file: string) => boolean;
+  readonly presses: RowPresses;
+  readonly folders: Folders;
+  readonly archived?: boolean;
+}
+
+// treeRows are the rows of the open tree of the folder a, under its own row (the list's and a task's page)
+export function treeRows(
+  a: Page,
+  { listings, opened, isPicked, presses, folders, archived = false }: TreeRowsOf,
+): RowItem[] {
+  const folder = { slug: a.slug, path: a.path ?? '' };
+  return treeItems(a.slug, '', 1, listings, opened).map((item) => ({
+    kind: 'row',
+    key: item.key,
+    titled: item.kind !== 'note',
+    render: () => (
+      <TreeRow
+        item={item}
+        folder={folder}
+        picked={item.kind === 'page' && isPicked(a.slug, item.file)}
+        archived={archived}
+        onTitleClick={(e) => {
+          if (item.kind === 'page') presses.press({ slug: a.slug, file: item.file }, e);
+        }}
+        onTitleKeyDown={(e) => {
+          if (item.kind === 'page') presses.key({ slug: a.slug, file: item.file }, e);
+        }}
+        onToggle={(path) => {
+          void folders.toggle(a.slug, path);
+        }}
+      />
+    ),
+  }));
 }
