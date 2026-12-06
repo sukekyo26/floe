@@ -3,7 +3,7 @@ import { openingProject, taskProjects } from '@/features/tasks/utils/task-list';
 import { projectKept as kept0, type ProjectKept } from '@/features/tasks/stores/project-kept';
 import { listQuery, type ListQuery } from '@/stores/list-query';
 import { pages as pagePages, type Pages } from '@/stores/pages';
-import { tasksFrom } from '@/utils/tasks-of';
+import { stateMarked, tasksFrom } from '@/utils/tasks-of';
 
 interface Deps {
   query?: ListQuery;
@@ -31,7 +31,7 @@ export function holdProject({
     const tasks = tasksFrom(entries, taken.tasks);
     const { project } = query.query.get();
     if (!project) {
-      const first = boot().states.find((s) => s.first)?.name ?? '';
+      const first = stateMarked(boot().states, 'first');
       const opening = openingProject({ tasks, entries, kept: kept.kept(), failed: false, first, lang: boot().lang });
       // Put in the query, which tells this again, to go on from there
       if (opening) {

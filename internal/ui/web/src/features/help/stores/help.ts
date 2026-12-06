@@ -2,6 +2,7 @@ import { readHelp as readHelpOf, type HelpRead } from '@/features/help/api/help'
 import { client } from '@/lib/api-client';
 import { createStore, type Store } from '@/lib/store';
 import { t } from '@/lib/t';
+import { messageOf } from '@/utils/errors';
 
 // The help's lists as opened: which opening this is, what was read, and why they could not be read
 export interface HelpState {
@@ -34,7 +35,7 @@ export function createHelpLists({ readHelp = () => readHelpOf(client) }: Deps = 
         if (state.get().opened !== opened) return;
         state.set({
           ...state.get(),
-          failed: t('ui_help_lists_failed', err instanceof Error ? err.message : String(err)),
+          failed: t('ui_help_lists_failed', messageOf(err)),
         });
       }
     },

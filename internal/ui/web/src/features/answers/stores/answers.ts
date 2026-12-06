@@ -1,4 +1,4 @@
-import { client as pageClient, getJSON, type Client } from '@/lib/api-client';
+import { client as pageClient, getJSON, jsonInit, type Client } from '@/lib/api-client';
 import { local, session, type Kept } from '@/lib/storage';
 import { createStore, type Store } from '@/lib/store';
 import { t } from '@/lib/t';
@@ -7,6 +7,7 @@ import { createKeptSide, type KeptSide } from '@/stores/kept-side';
 import type { MessageKey } from '@/types/messages.gen';
 import { POLL_MS } from '@/stores/pages';
 import { PAGES_API } from '@/utils/page-urls';
+import { messageOf } from '@/utils/errors';
 
 // An answer as the server keeps it: the options picked in words, none for OK, and the words written, '' for none
 export interface Answer {
@@ -285,11 +286,7 @@ export function createAnswers({
       return settled(
         await write(
           `answers/${encodeURIComponent(id)}`,
-          {
-            method: 'PUT',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ picked, text, version }),
-          },
+          jsonInit('PUT', { picked, text, version }),
           'ui_answer_failed',
           answerOf(id, (body) => ({ answer: JSON.parse(body) as Answer, query: undefined }), t('ui_answer_saved')),
         ),
@@ -311,11 +308,7 @@ export function createAnswers({
       return settled(
         await write(
           `queries/${encodeURIComponent(id)}`,
-          {
-            method: 'PUT',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ text, version }),
-          },
+          jsonInit('PUT', { text, version }),
           'ui_answer_query_failed',
           answerOf(id, (body) => ({ answer: null, query: JSON.parse(body) as Query }), t('ui_answer_saved')),
         ),
@@ -336,7 +329,7 @@ export function createAnswers({
       const version = state.get().page?.version ?? 0;
       return write(
         'confirmed',
-        { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ version }) },
+        jsonInit('PUT', { version }),
         'ui_answer_confirm_failed',
         // The time is this one's till the next read gives the server's
         (page) => ({
@@ -384,8 +377,6 @@ export function createAnswers({
     },
   };
 }
-
-const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 // askFirst writes an answer of answers, asked by ask first while the answers are confirmed and the agent read them: no,
 // and nothing is written

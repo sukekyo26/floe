@@ -60,6 +60,13 @@ export function createClient(): Client {
   };
 }
 
+// jsonInit is a request of method that sends body as JSON
+export const jsonInit = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
 // client is the page's one
 export const client = createClient();
 
