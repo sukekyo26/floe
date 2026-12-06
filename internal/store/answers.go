@@ -384,9 +384,9 @@ func (s *Store) Reply(slug, id, text string, version int) (ask.Query, error) {
 		return ask.Query{}, err
 	}
 	var kept ask.Query
-	err = s.withAnswers(slug, version, func(m *Meta, got *answers) error {
-		if _, open := openQuestion(m, id); open != nil {
-			return open
+	if err := s.withAnswers(slug, version, func(m *Meta, got *answers) error {
+		if _, err := openQuestion(m, id); err != nil {
+			return err
 		}
 		asked := got.Queries[id]
 		if asked == nil {
@@ -395,8 +395,7 @@ func (s *Store) Reply(slug, id, text string, version int) (ask.Query, error) {
 		asked.Reply = text
 		kept = *asked
 		return nil
-	})
-	if err != nil {
+	}); err != nil {
 		return ask.Query{}, err
 	}
 	return kept, nil
