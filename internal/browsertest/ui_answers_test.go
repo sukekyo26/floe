@@ -4,8 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"math"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -535,9 +533,7 @@ func TestUIAnswersTold(t *testing.T) { //nolint:paralleltest // the browser test
 func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := answersSite(t)
 	b := s.b
-	if err := os.WriteFile(filepath.Join(s.Env["FLOE_DIR"], "settings.json"), []byte(`{"waitAnswers":true}`), 0o600); err != nil {
-		t.Fatal(err)
-	}
+	s.put(t, "/api/settings", `{"waitAnswers":true}`)
 	confirmed := func() string {
 		var got struct{ Confirmed bool }
 		if err := json.Unmarshal([]byte(s.floe(t, "answers", "asks")), &got); err != nil {
