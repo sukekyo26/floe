@@ -9,6 +9,7 @@ import { sameListings } from '@/utils/listings';
 import { openOf } from '@/utils/page-urls';
 import { dirOf, openKey } from '@/utils/paths';
 import type { Listing, Page } from '@/types/page';
+import { messageOf } from '@/utils/errors';
 
 // What is open of the folders in the list, and of the tree on the frame's left of a folder's page, with each directory
 // as read (GET /api/pages/{slug}/files): an Error for one that could not be read. The two differ in what they key,
@@ -175,7 +176,7 @@ export function createFolders({
       l = await readListing(client, slug, dir);
     } catch (err) {
       // The load's: it stays open, and the next look reads it again
-      notice.say(t('ui_load_failed', err instanceof Error ? err.message : String(err)), 'load');
+      notice.say(t('ui_load_failed', messageOf(err)), 'load');
       return;
     }
     const after = list.get();
@@ -210,7 +211,7 @@ export function createFolders({
       l = await readListing(client, slug, dir);
     } catch (err) {
       // The load's: it stays open, and the next look reads it again
-      notice.say(t('ui_load_failed', err instanceof Error ? err.message : String(err)), 'load');
+      notice.say(t('ui_load_failed', messageOf(err)), 'load');
       return;
     }
     const after = side.get();

@@ -14,6 +14,7 @@ import { openPage as pageOpen, type OpenPage } from '@/stores/open-page';
 import { pageNote as pagePageNote, type PageNote } from '@/stores/page-note';
 import type { Page } from '@/types/page';
 import { removal } from '@/utils/list-view';
+import { messageOf } from '@/utils/errors';
 
 // Where the focus goes after an archive, taken before the list is read: Escape on its way back
 export interface ArchiveFocus {
@@ -239,7 +240,7 @@ export function createPageActions({
       try {
         await write(path);
       } catch (err) {
-        notice.say(t('ui_copy_failed', err instanceof Error ? err.message : String(err)));
+        notice.say(t('ui_copy_failed', messageOf(err)));
         return false;
       }
       toasts.toast(t('ui_path_copied'));

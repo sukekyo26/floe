@@ -19,6 +19,7 @@ import { taskListHref } from '@/features/tasks/utils/task-page';
 import { useKeys } from '@/hooks/use-keys';
 import { useRowKeys } from '@/hooks/use-row-keys';
 import { listQuery } from '@/stores/list-query';
+import { stateMarked } from '@/utils/tasks-of';
 
 const NO_READER = <ReaderPane at={null} page={null} keys={new Set()} onKey={() => undefined} />;
 
@@ -41,7 +42,7 @@ export function TasksRoute({ name }: { readonly name: string | null }) {
   // A task's page: its task as read, and its way up, the bar's task list and the head's back link: to the list at the
   // task's state, its row kept to come back to (it stands as the page opens: h may be pressed before the first answer)
   const view = useTaskPage(name ?? '');
-  const first = getBoot().states.find((s) => s.first)?.name ?? '';
+  const first = stateMarked(getBoot().states, 'first');
   const up: Up = {
     href: taskListHref(view.project, view.head?.state, first),
     onPress: () => {
