@@ -85,7 +85,7 @@ A schema takes floe's `format`s as a template's does, declared under `properties
 | `markdown` | The Markdown as HTML | `{{.m}}` |
 | `image` | A data URI | `<img src="{{.file}}" alt="{{.alt}}">` (the format is on the item that holds the path, `file` here; `alt` is a plain item beside it) |
 
-- Do not pass such an item to `markdown`, `markdownLine` or `markdownLabel` (refused at the line of `part.html`: wrong type for value), nor to `printf`, `slice`, `eq` or `len` (they take the HTML or the data URI, not the text written). A plain string drawn as Markdown is `{{markdown .text}}`; an item of format `markdown` is written `{{.text}}`.
+- Do not pass such an item to `markdown`, `markdownLine` or `markdownLabel` (refused at the line of `part.html`: it is drawn already), nor to `printf`, `slice`, `eq` or `len` (they take the HTML or the data URI, not the text written). A plain string drawn as Markdown is `{{markdown .text}}`; an item of format `markdown` is written `{{.text}}`.
 - An item that names a part comes drawn too, as HTML: write `{{.snippet}}` for an item `snippet`, and do not pass it to the functions above.
 - Do not put such an item in a `<script>` (an `html` item is refused at the data file's `template:`; a `markdown` or `image` item becomes a string of its HTML or data URI).
 - A value of `any.json` does not come as one item drawn but as a map of every kind: the kind written holds the part drawn, the others nil. `{{.x}}` writes the map as text: draw it with `{{range .x}}{{.}}{{end}}`, or `{{range .}}{{.}}{{end}}` when the schema's root is `any.json` (`floe template guide`, *Parts in a template*).

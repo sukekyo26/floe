@@ -1,0 +1,20 @@
+$ floe part check
+exit 0
+--- stderr
+checked your own parts in $SAMPLE/own/parts: 3 (drawn-box, drawn-null, drawn-number); examples drawn: none; your own themes in no directory (FLOE_THEMES_DIR is not set): none
+$ floe template check
+exit 1
+--- stderr
+$SAMPLE/own/templates/drawn/page.html:9:3: markdown takes the text written; this value is drawn already (an item of format markdown, html or image, and a part, come drawn): write the item alone, like {{.text}}, not through markdown
+$ floe check page.yaml
+exit 1
+--- stderr
+$SAMPLE/own/parts/drawn-box/part.html:2:5: markdown takes the text written; this value is drawn already (an item of format markdown, html or image, and a part, come drawn): write the item alone, like {{.text}}, not through markdown
+$SAMPLE/own/parts/drawn-null/part.html:2:12: markdownLine takes text; none is written, or it is null: write it, or draw it only where it is written, as {{with .text}}{{markdownLine .}}{{end}} does
+$SAMPLE/own/parts/drawn-number/part.html:2:5: markdown takes text, not 3
+$ floe render --out-dir $TMP/pages/page.yaml page.yaml
+exit 1
+--- stderr
+$SAMPLE/own/parts/drawn-box/part.html:2:5: markdown takes the text written; this value is drawn already (an item of format markdown, html or image, and a part, come drawn): write the item alone, like {{.text}}, not through markdown
+$SAMPLE/own/parts/drawn-null/part.html:2:12: markdownLine takes text; none is written, or it is null: write it, or draw it only where it is written, as {{with .text}}{{markdownLine .}}{{end}} does
+$SAMPLE/own/parts/drawn-number/part.html:2:5: markdown takes text, not 3

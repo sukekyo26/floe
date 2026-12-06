@@ -57,9 +57,9 @@ func TestMarkdown(t *testing.T) {
 			t.Errorf("markdown(%q) = %q, %v; want %q", src, got, err, want)
 		}
 	}
-	line, ok := funcs["markdownLine"].(func(string) (template.HTML, error))
+	line, ok := pageFuncs("")["markdownLine"].(func(any) (template.HTML, error))
 	if !ok {
-		t.Fatal("markdownLine is not a func(string) (template.HTML, error)")
+		t.Fatal("markdownLine is not a func(any) (template.HTML, error)")
 	}
 	for src, want := range map[string]template.HTML{
 		"-": "-", "1. x": "1. x", "# x": "# x", "**a**\n  b": "<strong>a</strong>\nb",
@@ -97,9 +97,9 @@ func TestPlainLine(t *testing.T) {
 func TestMarkdownLabel(t *testing.T) {
 	t.Parallel()
 
-	label, ok := funcs["markdownLabel"].(func(string) (template.HTML, error))
+	label, ok := pageFuncs("")["markdownLabel"].(func(any) (template.HTML, error))
 	if !ok {
-		t.Fatal("markdownLabel is not a func(string) (template.HTML, error)")
+		t.Fatal("markdownLabel is not a func(any) (template.HTML, error)")
 	}
 	for src, want := range map[string]template.HTML{
 		"See [the guide](https://example.com/g)": "See the guide",
@@ -121,10 +121,10 @@ func TestMarkdownLabel(t *testing.T) {
 func TestStrikethrough(t *testing.T) {
 	t.Parallel()
 
-	line, okLine := funcs["markdownLine"].(func(string) (template.HTML, error))
-	label, okLabel := funcs["markdownLabel"].(func(string) (template.HTML, error))
+	line, okLine := pageFuncs("")["markdownLine"].(func(any) (template.HTML, error))
+	label, okLabel := pageFuncs("")["markdownLabel"].(func(any) (template.HTML, error))
 	if !okLine || !okLabel {
-		t.Fatal("markdownLine or markdownLabel is not a func(string) (template.HTML, error)")
+		t.Fatal("markdownLine or markdownLabel is not a func(any) (template.HTML, error)")
 	}
 	for src, want := range map[string]template.HTML{
 		"2026-11-01~11-08 · 見積 2~3 日":      "2026-11-01~11-08 · 見積 2~3 日",
@@ -213,10 +213,10 @@ func TestMarkdownFlow(t *testing.T) {
 			}
 		}
 	}
-	for name, fns := range map[string]template.FuncMap{"part.html": partFuncsAll(), "page.html": pageFuncs()} {
-		md, ok := fns["markdown"].(func(string) (template.HTML, error))
+	for name, fns := range map[string]template.FuncMap{"part.html": partFuncsAll(""), "page.html": pageFuncs("")} {
+		md, ok := fns["markdown"].(func(any) (template.HTML, error))
 		if !ok {
-			t.Fatalf("%s's markdown is not a func(string) (template.HTML, error)", name)
+			t.Fatalf("%s's markdown is not a func(any) (template.HTML, error)", name)
 		}
 		got, err := md("a")
 		if want := map[string]template.HTML{"part.html": "<div data-floe-text><p>a</p></div>", "page.html": "<div data-floe-markdown><p>a</p></div>"}[name]; err != nil || got != want {
@@ -312,6 +312,50 @@ func TestDrawFailureToldOnce(t *testing.T) {
 		_, err := convert(onFull{c.md}, "name", c.text)
 		if !errors.Is(err, errFull) || strings.Count(err.Error(), ErrFunc.Error()) != 1 {
 			t.Errorf("%.30q…: %.200v; want errFull, as a function of floe's once", c.text, err)
+		}
+	}
+}
+
+// The functions that draw text take what text/template passed them before (a string, a pointer to one) and refuse the
+// rest in floe's words: a value drawn already says to write the item alone, piped or passed alike, in page.html and
+// part.html.
+func TestTakesText(t *testing.T) {
+	t.Parallel()
+
+	type named string
+	text := "zq"
+	drawn := "takes the text written; this value is drawn already"
+	for _, tt := range []struct {
+		name  string
+		value any
+		want  string // the start of the mistake after the function's name; "" for none
+	}{
+		{"string", "zq", ""},
+		{"pointer", &text, ""},
+		{"html", template.HTML("<p>a</p>"), drawn},
+		{"url", template.URL("data:image/png;base64,AA"), drawn},
+		{"nil", nil, "takes text; none is written, or it is null: write it"},
+		{"number", 3, "takes text, not 3"},
+		{"named", named("a"), `takes text, not "a"`},
+		{"map", map[string]any{"a": 1}, "takes text, not map[a:1]"},
+	} {
+		for page, fns := range map[string]template.FuncMap{"part.html": partFuncsAll(""), "page.html": pageFuncs("")} {
+			for _, fn := range []string{"markdown", "markdownLine", "markdownLabel"} {
+				for _, src := range []string{"{{" + fn + " .v}}", "{{.v | " + fn + "}}"} {
+					tmpl := template.Must(template.New(page).Funcs(fns).Parse(src))
+					var b strings.Builder
+					err := tmpl.Execute(&b, map[string]any{"v": tt.value})
+					if tt.want == "" {
+						if err != nil || !strings.Contains(b.String(), "zq") {
+							t.Errorf("%s %s, %s = %q, %v; want it drawn", page, src, tt.name, b.String(), err)
+						}
+						continue
+					}
+					if err == nil || !strings.Contains(err.Error(), ": "+fn+" "+tt.want) {
+						t.Errorf("%s %s, %s: %v; want %s %s", page, src, tt.name, err, fn, tt.want)
+					}
+				}
+			}
 		}
 	}
 }

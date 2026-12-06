@@ -269,7 +269,7 @@ func (k *Kit) readTemplate(d Dir, name string, partsRead bool) error {
 	if failed := found.Add(err); failed != nil {
 		return failed
 	}
-	fns := pageFuncs()
+	fns := pageFuncs(d.path(name, "page.html"))
 	fns["asset"] = t.asset
 	t.pages, t.pageSrc, err = readPages(d, name, "page.html", fns, t.words)
 	if failed := found.Add(err); failed != nil {

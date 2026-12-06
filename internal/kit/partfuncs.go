@@ -21,10 +21,10 @@ import (
 	"floe/internal/usererr"
 )
 
-// partFuncs are the functions floe's parts draw with, besides those of page.html and over them: markdown draws in a
-// text's box, as all a part holds of Markdown is (MarkdownFlow).
+// partFuncs are the functions floe's parts draw with, besides those of page.html; a part's markdown draws in a text's
+// box, as all a part holds of Markdown is (partFuncsAll).
 var partFuncs = template.FuncMap{
-	"copyButton": copyButtonOf, "diff": diffOf, "linkTo": linkTo, "markdown": MarkdownFlow, "tree": treeOf,
+	"copyButton": copyButtonOf, "diff": diffOf, "linkTo": linkTo, "tree": treeOf,
 }
 
 // copyButtonOf holds the name of the function that draws the copy button of a part, which Part.Page binds anew in

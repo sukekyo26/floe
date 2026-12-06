@@ -16,23 +16,60 @@ import (
 	gmtext "github.com/yuin/goldmark/text"
 	"github.com/yuin/goldmark/util"
 
+	"floe/internal/usererr"
 	"floe/internal/zoom"
 )
 
-// funcs are the functions page.html draws with, and part.html too but those partFuncs sets over; word, which each
-// words.yaml gives, is added where they are read.
+// funcs are the functions page.html draws with, and part.html too but those partFuncs sets over; those that draw text
+// (textFuncs) and word, which each words.yaml gives, are added for the file they are read in.
 var funcs = template.FuncMap{
 	"bytes":    formatBytes,
 	"contents": contentsScript,
 	// count writes the index of a range, from 0, as a number from 1: {{count $i}}.
-	"count":    func(i int) int { return i + 1 },
-	"num":      formatNum,
-	"markdown": Markdown,
-	// markdownLine writes a line of Markdown, such as a table cell, as HTML without a paragraph around it.
-	"markdownLine": func(text string) (template.HTML, error) { return line(markdownLine, "markdownLine", text) },
-	// markdownLabel writes a line of Markdown as markdownLine does, its links as their words: a label that goes in a link.
-	"markdownLabel": func(text string) (template.HTML, error) { return line(markdownLabel, "markdownLabel", text) },
-	"zoom":          zoomScript,
+	"count": func(i int) int { return i + 1 },
+	"num":   formatNum,
+	"zoom":  zoomScript,
+}
+
+// textFuncs are the functions of page.html and part.html that draw text, of the file file: markdown draws by md, in
+// the box of a template's Markdown or of a text's.
+func textFuncs(file string, md func(string) (template.HTML, error)) template.FuncMap {
+	return template.FuncMap{
+		"markdown": takesText(file, "markdown", md),
+		// markdownLine writes a line of Markdown, such as a table cell, as HTML without a paragraph around it.
+		"markdownLine": takesText(file, "markdownLine", func(text string) (template.HTML, error) {
+			return line(markdownLine, "markdownLine", text)
+		}),
+		// markdownLabel writes a line of Markdown as markdownLine does, its links as their words: a label that goes in
+		// a link.
+		"markdownLabel": takesText(file, "markdownLabel", func(text string) (template.HTML, error) {
+			return line(markdownLabel, "markdownLabel", text)
+		}),
+	}
+}
+
+// takesText makes draw, a function of text, the function name of the template file, which takes the values
+// text/template would pass draw (a string, or a pointer to one) and refuses the rest in floe's words, as file's
+// mistakes, at its line, as text/template's were: the value is the schema's, which file draws. Of a value drawn
+// already, the HTML of an item of format markdown or html or of a part, or an image's data URI, the item is to be
+// written alone.
+func takesText(file, name string, draw func(string) (template.HTML, error)) func(any) (template.HTML, error) {
+	return func(v any) (template.HTML, error) {
+		switch t := v.(type) {
+		case string:
+			return draw(t)
+		case *string:
+			if t != nil {
+				return draw(*t)
+			}
+		case template.HTML, template.URL:
+			return "", usererr.NewAt(file, 0, 0, "kit_text_drawn", name, name)
+		case nil:
+		default:
+			return "", usererr.NewAt(file, 0, 0, "kit_not_text", name, shown(v))
+		}
+		return "", usererr.NewAt(file, 0, 0, "kit_text_missing", name, name)
+	}
 }
 
 // zoomScript is the function zoom: the script that zooms the frames of class floe-zoom, as the diagram has it.
