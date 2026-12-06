@@ -1,5 +1,6 @@
 import { getBoot, type Boot } from '@/config/boot';
 import { readJSON, session, type Kept } from '@/lib/storage';
+import { here as hereURL } from '@/lib/url';
 import { listQuery as pageQuery, type ListQuery } from '@/stores/list-query';
 import type { OpenAt } from '@/stores/open-page';
 
@@ -57,7 +58,7 @@ export function createOrder({
   boot = getBoot,
   storage = session,
   listQuery = pageQuery,
-  here = () => window.location.pathname + window.location.search,
+  here = () => hereURL().pathname + hereURL().search,
 }: Deps = {}): Order {
   // Plain, not a store: read once by backToRow, which nothing draws from
   let cameFrom: OpenAt | null = null;
