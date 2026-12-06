@@ -45,6 +45,7 @@ paths:
 - **`--radius-small`・`--radius-pill` の値は 1 つの項** [radius-length]：`TestLintRule/radius-length`
 - **1 つの所だけが置く変数** [one-place]：`TestLintRule/one-place`
 - **floe の根の変数の既定値は defaults.css だけ** [defaults-root]：`TestLintRule/defaults-root`
+- **地の上に立つ箱は、その地と見分けられる** [tray-on-tray]：`TestLookRule/tray-on-tray`
 - **静かな地は `--quiet`** [quiet]：部品が割合を混ぜない。テーマだけの変数はパレットか base.css の `:scope` に、default だけのものは base.css に置く（default の palette.css はどのテーマの下にも入る）。（判断）
 - **テーマの飾りは言葉を書かない** [theme-marks]：`TestLintRule/theme-marks`
 - **字の大文字と小文字は変えない** [text-case]：`TestLintRule/text-case`
