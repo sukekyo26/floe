@@ -661,6 +661,15 @@ func (s *Store) lock(create bool) (func(), error) {
 	return unlock, nil
 }
 
+// lockPage is lock for a write to what the store holds: ErrNotFound for a store not made yet, which holds no page.
+func (s *Store) lockPage() (func(), error) {
+	unlock, err := s.lock(false)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, ErrNotFound
+	}
+	return unlock, err
+}
+
 // writeSource writes the copy of a stored page, the data file src, the page drawn from it and its images at
 // the paths it names them by under images/ (made when there are none, for a rebuild to read), to a new
 // directory under dir, and returns its name. One left by a write that fails goes.
@@ -730,10 +739,7 @@ func (s *Store) Remove(slug string) error {
 	if !ok {
 		return ErrNotFound
 	}
-	unlock, err := s.lock(false)
-	if errors.Is(err, fs.ErrNotExist) {
-		return ErrNotFound
-	}
+	unlock, err := s.lockPage()
 	if err != nil {
 		return err
 	}
@@ -813,10 +819,7 @@ func (s *Store) Edit(slug string, ed Edit) (Edited, error) {
 	if _, ok := s.dir(slug); !ok {
 		return Edited{}, ErrNotFound
 	}
-	unlock, err := s.lock(false)
-	if errors.Is(err, fs.ErrNotExist) {
-		return Edited{}, ErrNotFound
-	}
+	unlock, err := s.lockPage()
 	if err != nil {
 		return Edited{}, err
 	}
@@ -909,24 +912,24 @@ func setMarks(m *Meta, ed Edit) {
 		m.Archived = *ed.Archived
 	}
 	if ed.Tags != nil {
-		m.Tags = tagged(append(without(m.Tags, ed.Tags.Remove), ed.Tags.Add...))
+		m.Tags = keptNames(append(without(m.Tags, ed.Tags.Remove), ed.Tags.Add...))
 	}
 }
 
-// without returns tags but those named in names, each name as tagged keeps it.
+// without returns tags but those named in names, each name as keptNames keeps it.
 func without(tags, names []string) []string {
-	off := tagged(names)
+	off := keptNames(names)
 	return slices.DeleteFunc(slices.Clone(tags), func(tag string) bool { return slices.Contains(off, tag) })
 }
 
-// tagged is tags as a page keeps them: each trimmed, without the empty and a name the second time, in the
-// order given; nil for none.
-func tagged(tags []string) []string {
+// keptNames is names as a page keeps its tags and a task its categories: each trimmed, without the empty and a name
+// the second time, in the order given; nil for none.
+func keptNames(names []string) []string {
 	var kept []string
-	for _, tag := range tags {
-		tag = strings.TrimSpace(tag)
-		if tag != "" && !slices.Contains(kept, tag) {
-			kept = append(kept, tag)
+	for _, name := range names {
+		name = strings.TrimSpace(name)
+		if name != "" && !slices.Contains(kept, name) {
+			kept = append(kept, name)
 		}
 	}
 	return kept

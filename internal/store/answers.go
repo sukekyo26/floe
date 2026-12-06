@@ -206,14 +206,7 @@ func (s *Store) writeAnswers(slug string, got *answers) error {
 		}
 		return nil
 	}
-	b, err := json.MarshalIndent(got, "", "  ")
-	if err != nil {
-		return fmt.Errorf("encode %s: %w", answersName, err)
-	}
-	if err := files.WriteAtomic(file, append(b, '\n'), 0o600, nil); err != nil {
-		return usererr.CannotWrite(file, err) //nolint:wrapcheck // the system's words, at the file
-	}
-	return nil
+	return writeJSON(file, answersName, got)
 }
 
 // Answers returns the questions the page slug asks, of its last version, each with its answer: one of another page
@@ -544,10 +537,7 @@ func (s *Store) withAnswers(slug string, version int, change func(*Meta, *answer
 	if _, ok := s.dir(slug); !ok {
 		return ErrNotFound
 	}
-	unlock, err := s.lock(false)
-	if errors.Is(err, fs.ErrNotExist) {
-		return ErrNotFound
-	}
+	unlock, err := s.lockPage()
 	if err != nil {
 		return err
 	}

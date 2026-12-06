@@ -95,7 +95,7 @@ type Meta struct {
 	Folder bool `json:"folder,omitempty"`
 	// Archived keeps the page off the list (floe list and the management page), served and drawn as any.
 	Archived bool `json:"archived,omitempty"`
-	// Tags are the page's tags, as tagged keeps them.
+	// Tags are the page's tags, as keptNames keeps them.
 	Tags []string `json:"tags,omitempty"`
 	// Task is its place on the task list; its task's state is in tasks.json.
 	Task *PageTask `json:"task,omitempty"`
@@ -603,4 +603,16 @@ func Now() string {
 // Root returns the store directory.
 func (s *Store) Root() string {
 	return s.root
+}
+
+// writeJSON writes v to file as the JSON file name, indented, ending in a newline.
+func writeJSON(file, name string, v any) error {
+	b, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return fmt.Errorf("encode %s: %w", name, err)
+	}
+	if err := files.WriteAtomic(file, append(b, '\n'), 0o600, nil); err != nil {
+		return usererr.CannotWrite(file, err) //nolint:wrapcheck // the system's words, at the file
+	}
+	return nil
 }

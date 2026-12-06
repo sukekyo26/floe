@@ -3,10 +3,12 @@ package store_test
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -1054,5 +1056,30 @@ func TestFolderNames(t *testing.T) {
 		"handbook": "handbook", "specs": "Specs",
 	}; !maps.Equal(titles, want) {
 		t.Errorf("titles = %v, want %v", titles, want)
+	}
+}
+
+// A store not made yet holds no page: every write to one is ErrNotFound, and makes no store.
+func TestWritesOfNoStore(t *testing.T) {
+	t.Parallel()
+
+	root := filepath.Join(t.TempDir(), "S")
+	s := store.New(root)
+	if got, err := s.Edit("a", store.Edit{}); !errors.Is(err, store.ErrNotFound) || !reflect.DeepEqual(got, store.Edited{}) {
+		t.Errorf("Edit = %v, %v", got, err)
+	}
+	for what, err := range map[string]error{
+		"Remove":     s.Remove("a"),
+		"PickTheme":  s.PickTheme(t.Context(), floeDrawing(t), "a", "ink"),
+		"MarkUnread": s.MarkUnread(viewer, "a"),
+		"Unanswer":   s.Unanswer("a", "q", 1),
+		"ForgetTask": s.ForgetTask("p", "#1"),
+	} {
+		if !errors.Is(err, store.ErrNotFound) {
+			t.Errorf("%s = %v", what, err)
+		}
+	}
+	if _, err := os.Stat(root); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("a write made the store: %v", err)
 	}
 }
