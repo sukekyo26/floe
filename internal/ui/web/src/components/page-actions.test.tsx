@@ -21,6 +21,13 @@ const page: Page = {
 };
 const tagOf = (html: string, testid: string) =>
   String(new RegExp(`<[a-z]+[^>]*data-testid="${testid}"[^>]*>`).exec(html)?.[0]);
+const hrefOf = (html: string, testid: string) => /href="([^"]*)"/.exec(tagOf(html, testid))?.[1];
+// Where the bar's page is: the hrefs of its download and of its page alone
+const LINKS: readonly (readonly [PageAt, string, string])[] = [
+  [{ slug: 'a' }, '/api/pages/a/download', '/a/a/?raw'],
+  [{ slug: 'a', v: 2 }, '/api/pages/a/download?v=2', '/a/a/?raw&amp;v=2'],
+  [{ slug: 'a', file: 'docs/x y.html' }, '/api/pages/a/download', '/a/a/docs/x%20y.html'],
+];
 const bar = (place: 'list' | 'frame', at: PageAt, a: Partial<Page> = {}, diffing = false) => {
   testBoot();
   return renderToString(
@@ -62,5 +69,15 @@ describe(BarActions, () => {
       /href="\/a\/a\/".*data-testid="diff-open"|data-testid="diff-open".*href="\/a\/a\/"/,
     );
     expect(tagOf(bar('frame', { slug: 'a' }, {}, true), 'diff-open')).toContain('data-on="true"');
+  });
+
+  it('downloads the page and opens it alone at the version shown, or the file of a folder’s page', () => {
+    expect.assertions(1);
+    expect(
+      LINKS.map(([at]) => {
+        const html = bar('list', at);
+        return [hrefOf(html, 'download'), hrefOf(html, 'open')];
+      }),
+    ).toStrictEqual(LINKS.map(([, download, open]) => [download, open]));
   });
 });

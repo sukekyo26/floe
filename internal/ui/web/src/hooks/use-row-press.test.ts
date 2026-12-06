@@ -5,6 +5,7 @@ import type { Boot } from '@/config/boot';
 import { rowPresses } from '@/hooks/use-row-press';
 import { rowKeys } from '@/hooks/use-row-keys';
 import { createStore } from '@/lib/store';
+import { testLocation } from '@/lib/test-location';
 import { createMenus } from '@/stores/menus';
 import { createOpenPage } from '@/stores/open-page';
 import type { Order } from '@/stores/order';
@@ -21,7 +22,8 @@ const page = (slug: string, change: Partial<Page> = {}): Page => ({
   taskProject: '',
   ...change,
 });
-const made = (narrow = false) => {
+// tab: leave through this tab's window (testLocation), as the presses do by default
+const made = (narrow = false, tab = false) => {
   const openPage = createOpenPage({ boot: () => ({ screen: 'list', framed: '' }) as Boot, search: () => '' });
   const kept: [string[], string[]][] = [];
   const went: string[] = [];
@@ -33,7 +35,7 @@ const made = (narrow = false) => {
     order: { keepRows: (o: string[], s: string[]) => kept.push([o, s]) } as unknown as Order,
     menus,
     narrow: () => narrow,
-    assign: (url) => went.push(url),
+    ...(tab ? {} : { assign: (url: string) => went.push(url) }),
   });
   return { openPage, kept, went, menus, presses };
 };
@@ -94,9 +96,10 @@ describe(rowPresses, () => {
     expect(wide.went).toStrictEqual([]);
   });
 
-  it('opens whole on Enter, by the link of a row not open beside the list', () => {
+  it('opens whole on Enter, by the link of a row not open beside the list, kept in the history', () => {
     expect.assertions(2);
-    const { went, kept, presses } = made();
+    const calls = testLocation();
+    const { kept, presses } = made(false, true);
     const enter = {
       key: 'Enter',
       ctrlKey: false,
@@ -108,7 +111,7 @@ describe(rowPresses, () => {
     } as unknown as KeyboardEvent<HTMLAnchorElement>;
     presses.key({ slug: 'b', file: '' }, { ...enter, key: 'a' });
     presses.key({ slug: 'b', file: '' }, enter);
-    expect(went).toStrictEqual(['http://x/a/b/']);
+    expect(calls).toStrictEqual(['assign http://x/a/b/']);
     expect(kept).toHaveLength(1);
   });
 });

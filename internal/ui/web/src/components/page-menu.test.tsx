@@ -94,4 +94,15 @@ describe(PageMenu, () => {
       ),
     ).toStrictEqual([true, true, true, true]);
   });
+
+  it('leads to its task’s page, and to the page alone and its download', () => {
+    expect.assertions(1);
+    const html = draw({ task: { name: '#1' } });
+    const href = (testid: string) => /href="([^"]*)"/.exec(tagOf(html, testid))?.[1];
+    expect(['task-open', 'open', 'download'].map(href)).toStrictEqual([
+      '/tasks?project=floe&amp;task=%231',
+      '/a/a/?raw',
+      '/api/pages/a/download',
+    ]);
+  });
 });

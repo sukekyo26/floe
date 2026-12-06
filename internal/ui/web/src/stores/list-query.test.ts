@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { Boot } from '@/config/boot';
 import type { Kept } from '@/lib/storage';
+import { testLocation } from '@/lib/test-location';
 import { createListQuery } from '@/stores/list-query';
 
 const STATES = [
@@ -30,16 +31,20 @@ function memory(): Kept & { held: Map<string, string>; used: () => number } {
   };
 }
 
-function made(screen: Boot['screen'], search: string) {
+// tab: read and write the URL of this tab's window (testLocation), as the query does by default
+function made(screen: Boot['screen'], search: string, tab = false) {
   const storage = memory();
   const urls: string[] = [];
+  const own = {
+    search: () => search,
+    replace: (url: string) => urls.push(url),
+    href: () => `http://x/${screen === 'tasks' ? 'tasks' : ''}${search}`,
+  };
   const query = createListQuery({
     boot: () => ({ screen, states: STATES }) as unknown as Boot,
-    search: () => search,
     storage,
-    replace: (url) => urls.push(url),
-    href: () => `http://x/${screen === 'tasks' ? 'tasks' : ''}${search}`,
     folders: { takeOpen: () => undefined },
+    ...(tab ? {} : own),
   });
   return { query, storage, urls };
 }
@@ -62,6 +67,16 @@ describe(createListQuery, () => {
       q: '',
       project: 'p',
     });
+  });
+
+  it('reads the URL of the tab, and writes it there in place', () => {
+    expect.assertions(2);
+    const calls = testLocation('http://127.0.0.1:7325/?view=new&q=+a+&open=x#top');
+    const list = made('list', '', true);
+    const view = list.query.query.get().view;
+    list.query.sync();
+    expect(view).toBe('new');
+    expect(calls).toStrictEqual(['replaceState http://127.0.0.1:7325/?view=new&q=a#top']);
   });
 
   it('writes the URL with its defaults left out and keeps it for the tab under pages.list or pages.tasks', () => {
