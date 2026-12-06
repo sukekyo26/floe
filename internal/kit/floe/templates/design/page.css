@@ -29,9 +29,10 @@ main section > h2 { font-size: 1.3rem; }
    and no taller than 38rem, a phone's beside the side and a computer's over it, every screen's over its side under
    860px. The images align at their tops: the line that tells how to zoom, under a frame the keyboard is on, would
    move an image aligned at its foot */
-.spec { display: grid; grid-template-columns: auto minmax(22rem, 1fr); gap: 1.2rem 2.5rem; align-items: start; padding-top: 1.6rem; border-top: 1px solid var(--line); }
+.spec { display: grid; grid-template-columns: auto minmax(22rem, 1fr); gap: 1.2rem 2.5rem; align-items: start; }
 .spec.wide { grid-template-columns: minmax(0, 1fr); }
-.screen-head { grid-column: 1 / -1; display: grid; gap: 0.2rem; }
+/* The rule is the head's, not the section's: a framed section would hold its cards' shadows */
+.screen-head { grid-column: 1 / -1; display: grid; gap: 0.2rem; padding-top: 1.6rem; border-top: 1px solid var(--line); }
 .screen-head .no { font-family: var(--mono); font-size: 0.85rem; color: var(--bad); font-weight: 800; }
 .spec h2 { font-size: 1.6rem; }
 .canvas { display: flex; gap: 1.5rem; align-items: start; justify-self: start; max-width: 100%; min-width: 0; }
