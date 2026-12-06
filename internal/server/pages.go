@@ -105,12 +105,6 @@ func (s *Server) version(slug string, m *store.Meta, rest string, v int, diff di
 	return s.id + "." + files.Mark(file)
 }
 
-// content is what slug, whose meta.json is m, serves for rest ("" for the page itself): a stored page as it was
-// drawn (of its version v, which version told is there, when v is not 0), a linked file as it is, a linked data file
-// drawn now. A linked data file with mistakes (or a drawing
-// that cannot be read) is its mistakes, its body the page of them in the language of c, drawn with what drawing
-// returns. drawn tells a page floe drew, whose CSP cuts it off. errNoPage for none.
-// LIMIT: no Range support. Add it if videos need seeking.
 // versionContent is the stored page's version v, or with diff the later version v marked with what changed from diff's.
 func (s *Server) versionContent(c *i18n.Catalog, slug string, m *store.Meta, v int, diff diffOf) (served, error) {
 	none := served{body: nil, typ: "", drawn: false}
@@ -134,6 +128,12 @@ func (s *Server) versionContent(c *i18n.Catalog, slug string, m *store.Meta, v i
 	return served{body: io.NopCloser(bytes.NewReader(got.page)), typ: htmlType, drawn: true}, nil
 }
 
+// content is what slug, whose meta.json is m, serves for rest ("" for the page itself): a stored page as it was
+// drawn (of its version v, which version told is there, when v is not 0), a linked file as it is, a linked data file
+// drawn now. A linked data file with mistakes (or a drawing that cannot be read) is its mistakes, its body the page
+// of them in the language of c, drawn with what drawing returns. drawn tells a page floe drew, whose CSP cuts it
+// off. errNoPage for none.
+// LIMIT: no Range support. Add it if videos need seeking.
 func (s *Server) content(
 	ctx context.Context, c *i18n.Catalog, slug string, m *store.Meta, rest string, v int, diff diffOf,
 	drawing func() store.Drawing, cut bool,
@@ -230,14 +230,6 @@ func pageHeaders(w http.ResponseWriter, r *http.Request, drawn bool) {
 	h.Set("X-Content-Type-Options", "nosniff")
 }
 
-// servePage answers /a/{slug}/{rest...}. The page URL itself is the frame (the management page with the page's
-// header), whose iframe loads the page from ?raw; a missing page gets the frame with 404, which shows the way back.
-// A folder's page at file is framed at ?file=, its iframe loading file under the folder; a folder's URL itself
-// leads to the list with the folder open.
-// ?raw and the files under a link's directory are the page and its files, ?raw&v=<n> a stored page's version n. Its
-// version, and of a stored page the version it tells its frame it served, are taken from the meta.json
-// its content is served by, before the content: a change in between costs one extra reload, not a miss. A stored
-// page whose copy a publish removed after its meta.json was read is read once more.
 // look is a page served: its version and tab mark, its read mark, and what it is.
 type look struct {
 	version string
@@ -276,6 +268,14 @@ func (s *Server) lookAt(r *http.Request, slug, rest string, q url.Values) (look,
 	return l, err
 }
 
+// servePage answers /a/{slug}/{rest...}. The page URL itself is the frame (the management page with the page's
+// header), whose iframe loads the page from ?raw; a missing page gets the frame with 404, which shows the way back.
+// A folder's page at file is framed at ?file=, its iframe loading file under the folder; a folder's URL itself
+// leads to the list with the folder open.
+// ?raw and the files under a link's directory are the page and its files, ?raw&v=<n> a stored page's version n. Its
+// version, and of a stored page the version it tells its frame it served, are taken from the meta.json
+// its content is served by, before the content: a change in between costs one extra reload, not a miss. A stored
+// page whose copy a publish removed after its meta.json was read is read once more.
 func (s *Server) servePage(w http.ResponseWriter, r *http.Request) {
 	slug, rest := r.PathValue("slug"), r.PathValue("rest")
 	q := r.URL.Query()
