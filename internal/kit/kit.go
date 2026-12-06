@@ -373,32 +373,47 @@ func (k *Kit) Taken(name string) []string {
 // marks: says: "box", "items", "joined", or none.
 func (k *Kit) Marks(name string) string { return k.marksOf(name).name }
 
-func (k *Kit) looksOf(name string) []taken {
+// Looks returns the names of the looks the part or look name takes, in order; none for no part or look.
+func (k *Kit) Looks(name string) []string { return names(k.looksOf(name)) }
+
+// PartCSS returns the part.css of the part or look name, none for no part or look or one left out.
+func (k *Kit) PartCSS(name string) []byte {
+	if s, ok := k.shapeOf(name); ok {
+		return s.CSS()
+	}
+	return nil
+}
+
+// shapeOf returns the part or look of k or its base named so, as what the two have alike.
+func (k *Kit) shapeOf(name string) (*shape, bool) {
 	if p, ok := k.Part(name); ok {
-		return p.looks
+		return &p.shape, true
 	}
 	if l, ok := k.Look(name); ok {
-		return l.looks
+		return &l.shape, true
+	}
+	return nil, false
+}
+
+func (k *Kit) looksOf(name string) []taken {
+	if s, ok := k.shapeOf(name); ok {
+		return s.looks
 	}
 	return nil
 }
 
 func (k *Kit) marksOf(name string) taken {
-	if p, ok := k.Part(name); ok {
-		return p.marks
-	}
 	var none taken
-	if l, ok := k.Look(name); ok {
-		none = l.marks
+	if s, ok := k.shapeOf(name); ok {
+		return s.marks
 	}
 	return none
 }
 
 // isPartOrLook reports whether name is a part or a look of k or its base.
 func (k *Kit) isPartOrLook(name string) bool {
-	_, part := k.Part(name)
-	_, look := k.Look(name)
-	return part || look
+	_, ok := k.shapeOf(name)
+	return ok
 }
 
 // listed is what a directory holds: the names of its directories and of its files, each sorted.
