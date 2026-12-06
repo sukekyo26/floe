@@ -25,7 +25,7 @@ The user answers a page's questions in the Answers pane beside the page in the m
 ## The user tells you
 
 - After publishing, ask the user to answer the questions in the Answers pane and to tell you when they have.
-- When the user says they answered, run `floe answers <slug>`.
+- When the user says they answered, run `floe answers <slug>`. A question with `answer` `null` and neither `query` nor `decided` is not answered: decide nothing of it, and tell the user its number and question.
 - When the user says they asked back (the pane gives them the words `I asked back on the floe page <slug>; reply to me there`), run `floe answers <slug>` and reply as *Read the answers* says.
 
 ## Wait for answers
