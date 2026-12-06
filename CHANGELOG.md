@@ -15,7 +15,7 @@ entry that breaks says **BREAKING**.
 
 ### Changed
 
-- Change `floe answers guide`, while the user tells the agent they answered, to tell it that a question with `answer` `null` and no `query` is not answered: it decides nothing of it and tells the user the question's number and words.
+- Change `floe answers guide`, while the user tells the agent they answered, to tell it that a question with `answer` `null` and neither `query` nor `decided` is not answered: it decides nothing of it and tells the user the question's number and words.
 - Change what `floe answers` prints of a question with no options answered by OK: its `text` is `"OK"`, where it was `""`, beside `picked` empty as before, so it no longer reads as an answer with nothing in it. A stale answer is printed as it is kept.
 - Change what the management page says when changing a task's state, archiving or restoring it, taking a task off its parent, or undoing that, is refused because the task was changed or removed elsewhere since it was read: it now ends, as the modals' refusal does, with "the tasks are read again, so check and save again".
 - Change what the management page says when the server refuses to give the Answers pane's questions, what changed between versions, the list of versions or the icons searched in the help: it now starts with the status, as `HTTP 500: <the server's words>`, as other refusals do.
