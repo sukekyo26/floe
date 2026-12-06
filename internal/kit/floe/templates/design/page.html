@@ -34,14 +34,13 @@
 {{- end}}
 {{- range $i, $s := .Data.screens}}
 <section class="spec{{if $s.pc}} wide{{end}}" aria-labelledby="screen-{{$i}}">
-<div class="canvas">{{with $s.pc}}<img class="pc" src="{{.}}" alt="{{$s.name}} ({{word "pc"}})">{{end}}{{with $s.phone}}<img class="phone" src="{{.}}" alt="{{$s.name}} ({{word "phone"}})">{{end}}</div>
+<div class="screen-head"><p class="no">{{count $i}} / {{len $.Data.screens}}</p><h2 id="screen-{{$i}}">{{$s.name}}</h2></div>
+<div class="canvas">{{with $s.pc}}<div class="shot pc" data-floe-look="zoom"><div class="floe-zoom"><img src="{{.}}" alt="{{$s.name}} ({{word "pc"}})"></div></div>{{end}}{{with $s.phone}}<div class="shot phone" data-floe-look="zoom"><div class="floe-zoom"><img src="{{.}}" alt="{{$s.name}} ({{word "phone"}})"></div></div>{{end}}</div>
 <div class="side">
-<p class="no">{{count $i}} / {{len $.Data.screens}}</p>
-<h2 id="screen-{{$i}}">{{$s.name}}</h2>
 {{- with $s.text}}<p class="what">{{markdownLine .}}</p>{{end}}
 {{- with $s.notes}}<p class="label">{{word "notes"}}</p><ol data-floe-look="numbered" class="notes">{{range .}}<li data-floe-mark="solid" data-floe-tone="bad"><p>{{markdownLine .}}</p></li>{{end}}</ol>{{end}}
 {{- with $s.states}}
-<div class="states">{{range .}}<figure data-floe-look="panel">{{with .image}}<img src="{{.}}" alt="">{{end}}<figcaption><b>{{.name}}</b>{{with .text}}<span>{{markdownLine .}}</span>{{end}}</figcaption></figure>{{end}}</div>
+<div class="states">{{range .}}<figure data-floe-look="panel">{{with .image}}<div data-floe-look="zoom"><div class="floe-zoom"><img src="{{.}}" alt=""></div></div>{{end}}<figcaption><b>{{.name}}</b>{{with .text}}<span>{{markdownLine .}}</span>{{end}}</figcaption></figure>{{end}}</div>
 {{- end}}
 </div>
 </section>
@@ -67,6 +66,8 @@
 {{.}}{{end}}{{end}}{{end}}
 </section>
 {{- end}}
+{{- /* One script sets up every frame of the page: the screens' images and the states' */}}
+{{zoom}}
 </main>
 </body>
 </html>

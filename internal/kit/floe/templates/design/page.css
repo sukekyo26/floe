@@ -1,5 +1,5 @@
-/* A redline: each screen large on a canvas of its own beside its number, purpose, numbered notes in red and its
-   states; the flow as a chain of screens, and the design rules as tiles of colour and samples of type */
+/* A redline: each screen's number and name over its images, which zoom, beside or over its purpose, numbered notes in
+   red and its states; the flow as a chain of screens, and the design rules as tiles of colour and samples of type */
 body { line-height: 1.75; padding-block: 0 4rem; }
 /* The head without a fill: the kind, the title, the summary and the related documents, the fields at the right, a
    rule under it */
@@ -25,20 +25,34 @@ main section > h2 { font-size: 1.3rem; }
 .node { border: 2px solid var(--fg); border-radius: var(--radius-small); padding: 0.3rem 0.8rem; font-weight: 700; text-align: center; }
 .edge { position: relative; text-align: center; font-size: 0.85rem; color: var(--accent); border-bottom: 2px solid var(--accent); padding-bottom: 0.2rem; }
 .edge::after { content: "▶"; content: "▶" / ""; position: absolute; right: -0.3rem; bottom: -0.7rem; font-size: 0.8rem; }
-/* A screen: its images on a dotted canvas, each its own width and no taller than 38rem; a phone's beside the side,
-   a screen with a computer's image over the side, and every screen over its side under 860px */
-.spec { display: grid; grid-template-columns: auto minmax(22rem, 1fr); gap: 2.5rem; align-items: start; }
+/* A screen: its number and name over its images, a rule over it; each image in a box of the look zoom, its own width
+   and no taller than 38rem, a phone's beside the side and a computer's over it, every screen's over its side under
+   860px. The images align at their tops: the line that tells how to zoom, under a frame the keyboard is on, would
+   move an image aligned at its foot */
+.spec { display: grid; grid-template-columns: auto minmax(22rem, 1fr); gap: 1.2rem 2.5rem; align-items: start; padding-top: 1.6rem; border-top: 1px solid var(--line); }
 .spec.wide { grid-template-columns: minmax(0, 1fr); }
-.canvas { display: flex; gap: 1.5rem; align-items: end; justify-self: start; max-width: 100%; box-sizing: border-box; padding: 1.5rem; border-radius: var(--radius); background: var(--quiet) radial-gradient(var(--line) 1px, transparent 1px) 0 0 / 16px 16px; }
-.canvas img { display: block; min-width: 0; max-width: 100%; max-height: 38rem; width: auto; height: auto; }
+.screen-head { grid-column: 1 / -1; display: grid; gap: 0.2rem; }
+.screen-head .no { font-family: var(--mono); font-size: 0.85rem; color: var(--bad); font-weight: 800; }
+.spec h2 { font-size: 1.6rem; }
+.canvas { display: flex; gap: 1.5rem; align-items: start; justify-self: start; max-width: 100%; min-width: 0; }
+.canvas .shot { min-width: 0; }
 .canvas .pc { flex: 1 1 auto; }
 .canvas .phone { flex: 0 1 auto; }
+/* The line and the corners of an image part's; the look zoom lays the image out, its width as well */
+.canvas img { border: 1px solid var(--line); border-radius: var(--radius-small); max-height: 38rem; }
+.canvas .floe-zoom { border-radius: var(--radius-small); }
 .side { display: grid; gap: 0.8rem; align-content: start; }
-.side .no { font-family: var(--mono); font-size: 0.85rem; color: var(--bad); font-weight: 800; }
-.spec h2 { font-size: 1.6rem; }
-.states { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr)); gap: var(--floe-room); }
+/* States, each a card: those of no image as many a row as fit; at most two a row, in the order written, once a state
+   has an image (its box, not an image in its words), which lies in the middle of its card. Its toolbar and the line
+   that tells how to zoom take no width of their own, so that the box is as wide as the image.
+   LIMIT: an image drawn narrower than the toolbar (a tall one held to 22rem) wraps the toolbar over it in two lines.
+   Let the box take the toolbar's width if that comes to look broken */
+.states { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: var(--floe-room); }
+.states:has(> figure > [data-floe-look="zoom"]) { grid-template-columns: repeat(auto-fit, minmax(min(max(16rem, (100% - var(--floe-room)) / 2), 100%), 1fr)); align-items: start; }
 .states figure { margin: 0; padding: var(--floe-pad-block) var(--floe-pad-inline); display: grid; gap: 0.4rem; align-content: start; }
-.states img { width: 100%; height: auto; }
+.states figure > [data-floe-look="zoom"] { justify-self: center; width: fit-content; max-width: 100%; }
+.states figure > [data-floe-look="zoom"] > :is(.floe-zoom-tools, .floe-zoom-hint) { contain: inline-size; }
+.states .floe-zoom > img { border: 1px solid var(--line); border-radius: var(--radius-small); max-height: 22rem; }
 .states figcaption { display: grid; font-size: 0.85rem; }
 /* The design rules: a tile of each colour, a sample of each size of type */
 .palette { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 1rem; }

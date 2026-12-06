@@ -8,8 +8,13 @@ entry that breaks says **BREAKING**.
 
 ## [Unreleased]
 
+### Added
+
+- Add the function `zoom` to a template's `page.html`: an image there zooms as an image part's does, in a frame of `class="floe-zoom"` in an element that takes the look `zoom` (`floe template guide`).
+
 ### Fixed
 
+- Fix the screens of the template `design`, which were hard to read: each screen's number and name now come over its images, a rule between screens; its images and its states' zoom as an image part's do, in the same thin line in place of a dotted canvas; a state's image lies in the middle of its card, and states with images lie at most two a row, a lone one as wide as the row, where they were shrunk into small tiles.
 - Fix the help of `floe guide` (`floe guide --help`) calling the management page's setting Put pages on tasks by its old name, the task mode.
 
 ## [0.7.0] - 2026-12-05
