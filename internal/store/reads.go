@@ -120,6 +120,11 @@ func timeOf(s string) time.Time {
 	return t
 }
 
+// badTime says of the time at, kept in a file, that it is none of the times floe writes.
+func badTime(at string) string {
+	return fmt.Sprintf("the time %q, not one like 2026-01-02T15:04:05Z", at)
+}
+
 // hasVersion reports whether m has the version n, at, a number alone coming again after a removal.
 func (m *Meta) hasVersion(n int, at string) bool {
 	return slices.ContainsFunc(m.Versions, func(v Version) bool { return v.N == n && v.At == at })

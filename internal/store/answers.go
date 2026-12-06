@@ -170,17 +170,15 @@ func unwritable(a *ask.Kept) string {
 	case a.Picked == nil || a.Asked.Options == nil:
 		return "no list of options"
 	case timeOf(a.At).IsZero():
-		return fmt.Sprintf("the time %q, not one like 2026-01-02T15:04:05Z", a.At)
+		return badTime(a.At)
 	case a.Version < 1:
 		return fmt.Sprintf("the version %d", a.Version)
 	}
-	switch ask.Check(a.Asked, a.Picked, a.Text) {
+	switch f := ask.Check(a.Asked, a.Picked, a.Text); f {
 	case ask.Fits:
 		return ""
-	case ask.TooLong:
-		return fmt.Sprintf("words of more than %d characters", ask.TextMax)
-	case ask.Untrimmed:
-		return "words with blanks before or after them"
+	case ask.TooLong, ask.Untrimmed:
+		return wordsFault(f)
 	case ask.NotAnOption:
 		return "an option picked that its question has not"
 	case ask.Twice:
@@ -296,7 +294,8 @@ func answerOf(got *answers, m *Meta, q ask.Question) *ask.Answer {
 	if !ok {
 		return nil
 	}
-	return &ask.Answer{Picked: a.Picked, Text: a.Text, At: a.At, Version: a.Version, Stale: ask.Stale(a.Asked, q)}
+	answer := a.Answer(ask.Stale(a.Asked, q))
+	return &answer
 }
 
 // queryOf is what got holds the reader asked back on q of the page m, nil for nothing, or for q decided, which asks
@@ -321,15 +320,11 @@ func unaskable(q *ask.Query) string {
 	case q.Text == "":
 		return "no words"
 	case timeOf(q.At).IsZero():
-		return fmt.Sprintf("the time %q, not one like 2026-01-02T15:04:05Z", q.At)
+		return badTime(q.At)
 	}
 	for _, words := range []string{q.Text, q.Reply} {
-		switch ask.CheckText(words) {
-		case ask.TooLong:
-			return fmt.Sprintf("words of more than %d characters", ask.TextMax)
-		case ask.Untrimmed:
-			return "words with blanks before or after them"
-		default:
+		if f := ask.CheckText(words); f == ask.TooLong || f == ask.Untrimmed {
+			return wordsFault(f)
 		}
 	}
 	return ""
@@ -389,13 +384,9 @@ func (s *Store) Reply(slug, id, text string, version int) (ask.Query, error) {
 		return ask.Query{}, err
 	}
 	var kept ask.Query
-	err = s.withAnswers(slug, version, func(m *Meta, got *answers) error {
-		at := slices.IndexFunc(m.Questions, func(q ask.Question) bool { return q.ID == id })
-		if at < 0 {
-			return ErrNotFound
-		}
-		if m.Questions[at].Decided != "" {
-			return usererr.New("answer_decided", id)
+	if err := s.withAnswers(slug, version, func(m *Meta, got *answers) error {
+		if _, err := openQuestion(m, id); err != nil {
+			return err
 		}
 		asked := got.Queries[id]
 		if asked == nil {
@@ -404,8 +395,7 @@ func (s *Store) Reply(slug, id, text string, version int) (ask.Query, error) {
 		asked.Reply = text
 		kept = *asked
 		return nil
-	})
-	if err != nil {
+	}); err != nil {
 		return ask.Query{}, err
 	}
 	return kept, nil
@@ -448,7 +438,7 @@ func (s *Store) Answer(slug, id string, picked []int, text string, version int) 
 	if err != nil {
 		return ask.Answer{}, err
 	}
-	return ask.Answer{Picked: kept.Picked, Text: kept.Text, At: kept.At, Version: kept.Version, Stale: false}, nil
+	return kept.Answer(false), nil
 }
 
 // Confirm keeps that the reader confirmed the answers of the page slug on its version version, its last (else
@@ -517,13 +507,9 @@ func (s *Store) Unanswer(slug, id string, version int) error {
 // id, refused for a question decided, else as withAnswers.
 func (s *Store) changeAnswers(slug, id string, version int, change func(ask.Question, *answers) error) error {
 	return s.withAnswers(slug, version, func(m *Meta, got *answers) error {
-		at := slices.IndexFunc(m.Questions, func(q ask.Question) bool { return q.ID == id })
-		if at < 0 {
-			return ErrNotFound
-		}
-		q := m.Questions[at]
-		if q.Decided != "" {
-			return usererr.New("answer_decided", id)
+		q, err := openQuestion(m, id)
+		if err != nil {
+			return err
 		}
 		got.Confirmed = nil
 		return change(q, got)
@@ -580,4 +566,24 @@ func (s *Store) keepAnswers(slug string, m *Meta, was *answers) {
 	}
 	gone := &answers{Page: was.Page, Answers: nil, Queries: nil, Confirmed: nil, Read: nil}
 	_ = s.writeAnswers(slug, gone) //nolint:errcheck // shown nowhere
+}
+
+// openQuestion is the question id of m, one not decided: not found for none, refused for one decided.
+func openQuestion(m *Meta, id string) (ask.Question, error) {
+	at := slices.IndexFunc(m.Questions, func(q ask.Question) bool { return q.ID == id })
+	if at < 0 {
+		return ask.Question{}, ErrNotFound
+	}
+	if m.Questions[at].Decided != "" {
+		return ask.Question{}, usererr.New("answer_decided", id)
+	}
+	return m.Questions[at], nil
+}
+
+// wordsFault says what of words written f, TooLong or Untrimmed, finds, as a file no write may hold.
+func wordsFault(f ask.Fault) string {
+	if f == ask.TooLong {
+		return fmt.Sprintf("words of more than %d characters", ask.TextMax)
+	}
+	return "words with blanks before or after them"
 }

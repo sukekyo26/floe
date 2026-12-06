@@ -109,6 +109,11 @@ type Kept struct {
 	Asked   Words    `json:"asked"`
 }
 
+// Answer is k as an answer told, stale or not.
+func (k Kept) Answer(stale bool) Answer {
+	return Answer{Picked: k.Picked, Text: k.Text, At: k.At, Version: k.Version, Stale: stale}
+}
+
 // Stale reports whether q, as the page asks it now, is not what asked answered: its question, an option or many
 // written otherwise.
 func Stale(asked Words, q Question) bool {
