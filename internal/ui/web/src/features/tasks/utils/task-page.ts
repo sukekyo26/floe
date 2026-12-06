@@ -1,7 +1,7 @@
 import { taskOrder, unreadOf } from '@/features/tasks/utils/task-list';
 import type { Page } from '@/types/page';
 import type { TaskOf, TaskRow } from '@/types/task';
-import { TASKS_PATH } from '@/utils/page-urls';
+import { projectTasksHref } from '@/utils/page-urls';
 
 export interface PageTaskOf {
   // found is the task as read; rows, the project's rows as the store has them (a write's answer goes in while tasks.json
@@ -116,7 +116,5 @@ export const familySaid = (task: TaskOf, family: Family): string =>
 // taskListHref is the task list of a task's page: the project's, at the view the task is under now, where it is to be
 // found whatever way it was come to; with no task read, the project's first view
 export function taskListHref(project: string, state: string | undefined, first: string): string {
-  const to = new URLSearchParams({ project });
-  if (state !== undefined && state !== first) to.set('view', state);
-  return `${TASKS_PATH}?${to.toString()}`;
+  return projectTasksHref(project, state !== undefined && state !== first ? state : '');
 }

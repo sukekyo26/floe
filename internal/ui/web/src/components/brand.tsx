@@ -1,11 +1,12 @@
 import { t } from '@/lib/t';
 import { barPress } from '@/stores/columns';
+import { listHref } from '@/utils/page-urls';
 
 // Brand is the bar's logo and name, the way to the page list: to href, the list as this tab last had it in a page
 // whole. It is its mark alone at 24rem or less, where the links beside it take the word's room, and a page whole's at
 // 40rem or less; its word is still the link's own text, and so its name
 export function Brand({
-  href = '/',
+  href = listHref(),
   markAlone = false,
 }: {
   readonly href?: string | undefined;

@@ -8,7 +8,7 @@ import { TagPill } from '@/components/tag-pill';
 import { pageTitlePress, type RowPresses } from '@/hooks/use-row-press';
 import { t } from '@/lib/t';
 import type { Page } from '@/types/page';
-import { TASKS_PATH, taskHref } from '@/utils/page-urls';
+import { projectTasksHref, taskHref } from '@/utils/page-urls';
 
 export interface ListRowProps {
   readonly page: Page;
@@ -63,11 +63,7 @@ export const ListRow = memo(function ListRow({
         </a>
       ) : null}
       {a.task?.pin && !a.archived ? (
-        <a
-          data-testid="task-tag"
-          href={`${TASKS_PATH}?${new URLSearchParams({ project: a.taskProject }).toString()}`}
-          className={TASK_TAG}
-        >
+        <a data-testid="task-tag" href={projectTasksHref(a.taskProject)} className={TASK_TAG}>
           {t('ui_pin_badge')}
         </a>
       ) : null}

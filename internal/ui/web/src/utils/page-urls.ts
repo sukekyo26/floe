@@ -80,9 +80,22 @@ export function listQueryOf(search: string, boot: ListBoot): ListState & { open:
   };
 }
 
-// listSearchOf writes a list's query as listQueryOf reads it, its defaults (the first view, no pick, no search) left out
-export function listSearchOf(state: ListState, boot: ListBoot): string {
-  const written = { ...state, view: state.view === firstViewOf(boot) ? '' : state.view, q: state.q.trim() };
-  const search = new URLSearchParams(Object.entries(written).filter(([, value]) => value)).toString();
+// picksSearch writes the picks of a list that are not empty as a query, '' for none
+export function picksSearch(picks: Partial<ListState>): string {
+  const search = new URLSearchParams(Object.entries(picks).filter(([, value]) => value)).toString();
   return search ? `?${search}` : '';
 }
+
+// listSearchOf writes a list's query as listQueryOf reads it, its defaults (the first view, no pick, no search) left out
+export const listSearchOf = (state: ListState, boot: ListBoot): string =>
+  picksSearch({ ...state, view: state.view === firstViewOf(boot) ? '' : state.view, q: state.q.trim() });
+
+// listHref is the page list at search, a query as picksSearch writes it or as it was kept
+export const listHref = (search = ''): string => `/${search}`;
+
+// tasksHref is the task list at search, a query as it was kept or as projectTasksHref writes it
+export const tasksHref = (search = ''): string => `${TASKS_PATH}${search}`;
+
+// projectTasksHref is the task list of project at view, '' for its first
+export const projectTasksHref = (project: string, view = ''): string =>
+  tasksHref(`?${new URLSearchParams(view ? { project, view } : { project }).toString()}`);

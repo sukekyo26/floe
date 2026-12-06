@@ -3,6 +3,7 @@ import { EmptyState } from '@/components/empty-state';
 import { PlusIcon } from '@/components/icons';
 import { TextLink } from '@/components/text-link';
 import { t } from '@/lib/t';
+import { listHref, tasksHref } from '@/utils/page-urls';
 
 export interface TaskListEmptyProps {
   // nothing: no task nor pin anywhere; failed: the tasks unreadable; none: no task to show, its words those of none,
@@ -22,7 +23,7 @@ export function TaskListEmpty({ nothing, failed, none, other, onAdd }: TaskListE
       <EmptyState id="tasks-none" hidden={none === null}>
         <strong>{none ?? ''}</strong>
         <p>
-          <TextLink href="/tasks" id="tasks-other" hidden={!other}>
+          <TextLink href={tasksHref()} id="tasks-other" hidden={!other}>
             {t('ui_tasks_other')}
           </TextLink>
         </p>
@@ -30,14 +31,14 @@ export function TaskListEmpty({ nothing, failed, none, other, onAdd }: TaskListE
       <EmptyState id="tasks-failed" hidden={!failed}>
         <strong>{t('ui_tasks_unreadable')}</strong>
         <p>
-          <TextLink href="/">{t('ui_to_page_list')}</TextLink>
+          <TextLink href={listHref()}>{t('ui_to_page_list')}</TextLink>
         </p>
       </EmptyState>
       <EmptyState id="tasks-empty" hidden={!nothing}>
         <strong>{t('ui_tasks_empty')}</strong>
         <p>{t('ui_tasks_empty_hint')}</p>
         <p>
-          <TextLink href="/">{t('ui_to_page_list')}</TextLink>
+          <TextLink href={listHref()}>{t('ui_to_page_list')}</TextLink>
         </p>
         <p>
           <Button id="task-add-empty" adds onClick={onAdd}>
