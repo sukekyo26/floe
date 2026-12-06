@@ -1,5 +1,5 @@
 import { renderToString } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 
 import { PageReader } from '@/app/routes/reader';
 import type { Openers } from '@/components/page-menu';
@@ -33,13 +33,16 @@ describe(PageReader, () => {
   it('leads the answers of a page beside the list, at any version, to its page whole at the latest', () => {
     expect.assertions(1);
     testBoot();
-    pages.state.set({ ...pages.state.get(), read: true, entries: [page] });
+    const before = { pages: pages.state.get(), picked: openPage.picked.get(), beside: beside.state.get() };
+    onTestFinished(() => {
+      pages.state.set(before.pages);
+      openPage.picked.set(before.picked);
+      beside.state.set(before.beside);
+    });
+    pages.state.set({ ...before.pages, read: true, entries: [page] });
     openPage.picked.set({ slug: 'p', file: '', v: 2 });
-    const before = beside.state.get();
-    beside.state.set({ ...before, slug: 'p', page: { version: 1, confirmed: false, questions: [question] } });
+    beside.state.set({ ...before.beside, slug: 'p', page: { version: 1, confirmed: false, questions: [question] } });
     const html = renderToString(<PageReader openers={{} as Openers} keys={new Set()} onKey={() => undefined} />);
-    beside.state.set(before);
-    openPage.picked.set(null);
     expect(html).toMatch(/<a id="read-answers" href="\/a\/p\/"/);
   });
 });

@@ -23,6 +23,5 @@ describe(go, () => {
     goInstead('/tasks?project=p&task=T');
     reload();
     expect(calls).toStrictEqual(['assign /a/x/', 'replace /tasks?project=p&task=T', 'reload']);
-    vi.unstubAllGlobals();
   });
 });

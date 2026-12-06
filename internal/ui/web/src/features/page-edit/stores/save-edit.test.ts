@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { setBoot, type Boot } from '@/config/boot';
 import { createSaveEdit, type EditValues } from '@/features/page-edit/stores/save-edit';
@@ -90,7 +90,6 @@ describe(createSaveEdit, () => {
     const calls = testLocation();
     const { save, log } = made({ whole: { slug: 'a', file: '', v: 2 }, tab: true });
     const got = await save(values({ slug: 'b' }));
-    vi.unstubAllGlobals();
     expect(log).toStrictEqual(['patch a {"slug":"b"}', 'rename a b']);
     expect(calls).toStrictEqual(['replace /a/b/?v=2']);
     expect(got).toMatchObject({ slug: 'b', away: true });

@@ -1,8 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { backToRow, barMenuId, prepareArchive, rowMenuId } from '@/components/focus-places';
 import { testBoot } from '@/components/test-boot';
 import { getBoot, setBoot } from '@/config/boot';
+import { testLocation } from '@/lib/test-location';
 import type { ListQuery } from '@/stores/list-query';
 import type { Order } from '@/stores/order';
 
@@ -28,11 +29,15 @@ const TASK_SCREENS: readonly (readonly [string, string, boolean])[] = [
 ];
 
 function onTaskScreen(search: string): [string, boolean] {
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+    testBoot();
+  });
   testBoot();
   setBoot({ ...getBoot(), screen: 'tasks' });
   const sought: string[] = [];
   const li = (key: string) => ({ getAttribute: () => key, querySelector: () => ({}) });
-  vi.stubGlobal('window', { location: { search } });
+  testLocation(`http://x/${search}`);
   // Nothing is found, so nothing is an element to focus
   vi.stubGlobal('HTMLElement', Object);
   vi.stubGlobal('CSS', { escape: (s: string) => s });
@@ -54,7 +59,6 @@ function onTaskScreen(search: string): [string, boolean] {
     } as unknown as ListQuery,
     order: { takeCameFrom: () => null } as unknown as Order,
   });
-  vi.unstubAllGlobals();
   return [/data-key="([^"]+)"/.exec(sought[0] ?? '')?.[1] ?? '', from.taken];
 }
 

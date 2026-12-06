@@ -111,7 +111,6 @@ describe(rowPresses, () => {
     } as unknown as KeyboardEvent<HTMLAnchorElement>;
     presses.key({ slug: 'b', file: '' }, { ...enter, key: 'a' });
     presses.key({ slug: 'b', file: '' }, enter);
-    vi.unstubAllGlobals();
     expect(calls).toStrictEqual(['assign http://x/a/b/']);
     expect(kept).toHaveLength(1);
   });

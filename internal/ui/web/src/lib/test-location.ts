@@ -1,9 +1,14 @@
-import { vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 
 // testLocation stands in for this tab's window at href, as lib/url reads and leaves it, the rest of the window node's
 // own: each way it is left goes into the list returned (assign, replace, reload, replaceState), in order.
-// vi.unstubAllGlobals puts the window back
+// The window before it comes back when the test ends, failed or not
 export function testLocation(href = 'http://127.0.0.1:7325/'): string[] {
+  const was = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  onTestFinished(() => {
+    if (was) Object.defineProperty(globalThis, 'window', was);
+    else Reflect.deleteProperty(globalThis, 'window');
+  });
   const { host, origin, pathname, search, hash } = new URL(href);
   const calls: string[] = [];
   const location = {

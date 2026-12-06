@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { setBoot, type Boot } from '@/config/boot';
 import { createVersions } from '@/features/versions/stores/versions';
@@ -196,7 +196,6 @@ describe(createVersions, () => {
     const latest = made({ frame: true, version: '2', tab: true });
     latest.v.want(at('a', 2), page());
     await latest.answer(listOf(1, 3));
-    vi.unstubAllGlobals();
     expect(calls).toStrictEqual(['assign /a/a/?v=1', 'reload']);
   });
 

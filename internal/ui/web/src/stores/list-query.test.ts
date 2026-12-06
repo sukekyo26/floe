@@ -75,7 +75,6 @@ describe(createListQuery, () => {
     const list = made('list', '', true);
     const view = list.query.query.get().view;
     list.query.sync();
-    vi.unstubAllGlobals();
     expect(view).toBe('new');
     expect(calls).toStrictEqual(['replaceState http://127.0.0.1:7325/?view=new&q=a#top']);
   });

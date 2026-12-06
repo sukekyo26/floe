@@ -295,7 +295,6 @@ describe(createPages, () => {
     testLocation('http://x/a/f/?file=a/b.html');
     const { pages } = made('frame', { tab: true });
     await pages.load();
-    vi.stubGlobal('window', globalThis);
     expect(s.asked.filter((a) => a.url.includes('/files')).map((a) => a.url)).toStrictEqual([
       '/api/pages/f/files?dir=',
       '/api/pages/f/files?dir=a',

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import type { Boot } from '@/config/boot';
 import { createStore } from '@/lib/store';
@@ -71,7 +71,6 @@ describe(createFrameMoves, () => {
     expect.assertions(1);
     const calls = testLocation();
     moves(page('a'), keptRows(['a', 'b']), [], true).frame.moveFrame(1);
-    vi.unstubAllGlobals();
     expect(calls).toStrictEqual(['assign /a/b/']);
   });
 

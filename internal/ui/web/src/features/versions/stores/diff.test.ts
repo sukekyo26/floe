@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { setBoot, type Boot } from '@/config/boot';
 import { createDiff } from '@/features/versions/stores/diff';
@@ -118,7 +118,6 @@ describe(createDiff, () => {
     const m = made('', true);
     m.diff.open(page());
     await m.answer(LIST);
-    vi.unstubAllGlobals();
     expect(calls).toStrictEqual(['replaceState /a/a/?diff']);
   });
 

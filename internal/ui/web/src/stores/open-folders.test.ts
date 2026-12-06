@@ -158,7 +158,6 @@ describe(createFolders, () => {
     testLocation('http://x/?open=a&open=b:c');
     const folders = createFolders({ storage: memory() });
     folders.takeOpen();
-    vi.stubGlobal('window', globalThis);
     expect([...folders.list.get().opened]).toStrictEqual(['a', 'b:c']);
   });
 });

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import type { Boot } from '@/config/boot';
 import type { Kept } from '@/lib/storage';
@@ -27,7 +27,6 @@ describe(createOrder, () => {
     });
     testLocation('http://127.0.0.1:7325/?q=x#top');
     order.keepRows(['a', 'b'], ['a', 'b', 'd']);
-    vi.unstubAllGlobals();
     expect(storage.held.get('pages.order')).toBe('{"order":["a","b"],"shown":["a","b","d"],"back":"/?q=x"}');
     expect(order.keptBack()).toBe('/?q=x');
     order.forgetOrder();

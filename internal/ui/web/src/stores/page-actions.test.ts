@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { setBoot, type Boot } from '@/config/boot';
 import { createStore } from '@/lib/store';
@@ -290,7 +290,6 @@ describe(createPageActions, () => {
     const calls = testLocation();
     const { actions, log, toasts } = made({ framed: 'a', tab: true });
     await actions.removePage(page, () => log.push('removed'));
-    vi.unstubAllGlobals();
     expect(log).toStrictEqual(['delete a', 'removed']);
     expect(calls).toStrictEqual(['assign /back']);
     expect(toasts.shown.get()).toStrictEqual([]);

@@ -1,5 +1,5 @@
 import { renderToString } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { ErrorBar } from '@/components/error-bar';
 import { ServerState } from '@/components/server-state';
@@ -27,7 +27,6 @@ describe(ServerState, () => {
     testBoot();
     testLocation('http://127.0.0.1:7325/tasks');
     const html = renderToString(<ServerState client={createClient()} />);
-    vi.unstubAllGlobals();
     expect(html).toContain('title="ui_server_up:127.0.0.1:7325"');
   });
 });

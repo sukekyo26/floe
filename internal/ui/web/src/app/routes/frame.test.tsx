@@ -1,5 +1,5 @@
 import { renderToString } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { FrameRoute } from '@/app/routes/frame';
 import { testBoot } from '@/components/test-boot';
@@ -122,9 +122,11 @@ describe(FrameRoute, () => {
       answer: null,
     };
     const before = answers.state.get();
+    onTestFinished(() => {
+      answers.state.set(before);
+    });
     answers.state.set({ ...before, slug: 'p', page: { version: 1, confirmed: false, questions: [question] } });
     const html = draw('', [page], {}, '2');
-    answers.state.set(before);
     expect(html).toMatch(/<a id="answers-show" href="\/a\/p\/"/);
   });
 

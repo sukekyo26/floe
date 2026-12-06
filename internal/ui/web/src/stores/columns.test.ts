@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { setBoot, type Boot } from '@/config/boot';
 import type { Kept } from '@/lib/storage';
@@ -58,7 +58,6 @@ describe(createColumns, () => {
     const screenAt = (href: string) => {
       testLocation(href);
       const screen = createColumns({ storage: memory({}) }).screen();
-      vi.unstubAllGlobals();
       return screen;
     };
     expect(['http://x/tasks?project=p', 'http://x/tasks?project=p&task=T'].map(screenAt)).toStrictEqual([

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { startFrame } from '@/app/start';
 import type { Boot } from '@/config/boot';
@@ -44,7 +44,6 @@ describe(startFrame, () => {
     expect.assertions(1);
     const calls = testLocation('http://floe.test/a/p/?v=3#part');
     start('0', '?v=3', true);
-    vi.unstubAllGlobals();
     expect(calls).toStrictEqual(['replaceState http://floe.test/a/p/#part']);
   });
 
