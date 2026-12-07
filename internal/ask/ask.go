@@ -225,7 +225,8 @@ func Count(picked []string, text string) int {
 	return len(picked) + 1
 }
 
-// Spot is a place of a page a reader may comment on: an item floe drew in a box of its own (data-floe-at), by its
+// Spot is a place of a page a reader may comment on: an item floe drew in a box of its own, or a field page.html named
+// by place (data-floe-at), by its
 // JSON pointer in the data file, the mark of its value (Mark), its line in the data file drawn, and the head of its
 // first text, which the management page names it by.
 type Spot struct {

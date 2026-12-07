@@ -120,8 +120,9 @@ func firstText(d *doc.Data, at []string, v any) string {
 // shownText is the text drawn shows, out of script and style, on one line, cut at headMax characters as head cuts
 // it; "" for none.
 // LIMIT: a head is the text drawn, so it holds the words for screen readers and what a closed details holds too, and a
-// space at each tag (`A <em>b</em>.` heads "A b ."); a comment keeps the head of when it was written, which a theme
-// picked since may draw otherwise. Leave them out if readers come to be misled.
+// space at each tag (`A <em>b</em>.` heads "A b ."), and words a template draws before the value in its element (a
+// design's screen "1 / 4", a meeting's action done "Done"); a comment keeps the head of when it was written, which a
+// theme picked since may draw otherwise. Leave them out if readers come to be misled.
 func shownText(drawn template.HTML) string {
 	z := html.NewTokenizer(strings.NewReader(string(drawn)))
 	var b strings.Builder
@@ -193,13 +194,29 @@ func (s *items) spotsIn(tree *html.Node) []ask.Spot {
 	return found
 }
 
-// nodeText is the text of the element n as shownText reads it, "" for none.
+// nodeText is the text of the element n as shownText reads it (out of script and style, on one line, cut at headMax),
+// read no further than the head needs.
 func nodeText(n *html.Node) string {
 	var b strings.Builder
-	if html.Render(&b, n) != nil {
-		return ""
+	for c := range n.Descendants() {
+		if utf8.RuneCountInString(b.String()) > 2*headMax {
+			break
+		}
+		if c.Type == html.TextNode && !inside(c, n, "script", "style") {
+			b.WriteString(" " + c.Data)
+		}
 	}
-	return shownText(template.HTML(b.String())) //nolint:gosec // G203: read, not written
+	return head(b.String())
+}
+
+// inside reports whether c, a node under top, is inside an element of one of names below top.
+func inside(c, top *html.Node, names ...string) bool {
+	for p := c.Parent; p != nil && p != top; p = p.Parent {
+		if p.Type == html.ElementNode && slices.Contains(names, p.Data) {
+			return true
+		}
+	}
+	return false
 }
 
 // place is page.html's place for d: the attribute that names, in the start tag it is written in, the value at the
@@ -207,7 +224,8 @@ func nodeText(n *html.Node) string {
 // writes it too, for spotsIn to take out, so that place is refused alike and a place written out of a start tag
 // shows alike in both.
 // LIMIT: place is not refused out of a start tag (it shows as text), nor for a pointer two elements name (the frame
-// lights the first alone). Refuse them if authors come to write them.
+// lights the first alone); and a data-floe-at page.html writes by hand of a pointer place names is taken out too
+// when no table is kept. Refuse them, or mark place's own, if authors come to write them.
 func (s *items) place(d *doc.Data) func(path ...any) (template.HTMLAttr, error) {
 	return func(path ...any) (template.HTMLAttr, error) {
 		at := make([]string, len(path))
@@ -221,8 +239,11 @@ func (s *items) place(d *doc.Data) func(path ...any) (template.HTMLAttr, error) 
 				return "", usererr.New("draw_place_step", fmt.Sprintf("%T", step))
 			}
 		}
-		v, ok := valueAt(d.Values, at)
-		if len(path) == 0 || !ok {
+		if len(path) == 0 {
+			return "", usererr.New("draw_place_step", "nothing")
+		}
+		v, ok := d.ValueAt(at)
+		if !ok {
 			return "", usererr.New("draw_place_none", schema.Pointer(at))
 		}
 		pointer := schema.Pointer(at)
@@ -234,28 +255,4 @@ func (s *items) place(d *doc.Data) func(path ...any) (template.HTMLAttr, error) 
 		}
 		return template.HTMLAttr(spotAt + `="` + html.EscapeString(pointer) + `"`), nil //nolint:gosec // G203: escaped
 	}
-}
-
-// valueAt is the value at the path at of v, a value as YAML is read, the keys of maps and the indexes of lists; false
-// for none.
-func valueAt(v any, at []string) (any, bool) {
-	for _, step := range at {
-		switch t := v.(type) {
-		case map[string]any:
-			next, ok := t[step]
-			if !ok {
-				return nil, false
-			}
-			v = next
-		case []any:
-			i, err := strconv.Atoi(step)
-			if err != nil || i < 0 || i >= len(t) {
-				return nil, false
-			}
-			v = t[i]
-		default:
-			return nil, false
-		}
-	}
-	return v, true
 }

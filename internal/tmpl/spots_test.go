@@ -332,7 +332,8 @@ func TestPlace(t *testing.T) {
 	for _, c := range []struct{ body, want string }{
 		{`<p {{place "lists" 0}}>x</p>`, "templates/mine/page.html:4:6: place names #/lists/0, where the data file holds no value"},
 		{`<p {{place "list" 2}}>x</p>`, "place names #/list/2, where"},
-		{`<p {{place}}>x</p>`, "place names #, where"},
+		{`<p {{place}}>x</p>`, "place takes the keys and the indexes from the data file's root to a value, as {{place \"done\" $i}} does, not nothing"},
+		{`<p {{place "list" "01"}}>x</p>`, "place names #/list/01, where"},
 		{`<p {{place "list" 1.5}}>x</p>`, "place takes the keys and the indexes from the data file's root to a value, as {{place \"done\" $i}} does, not float64"},
 	} {
 		for _, spots := range []bool{true, false} {
