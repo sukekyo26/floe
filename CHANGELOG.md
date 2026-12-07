@@ -8,6 +8,10 @@ entry that breaks says **BREAKING**.
 
 ## [Unreleased]
 
+### Added
+
+- Add comments on the places of a page to the management page: Comments in the bar of a page whole (under 40rem, in its menu) lets the reader choose a box of the page, outlined, and write a comment on it in the pane's new Comments tab, which shows each comment with the agent's reply, whether its place changed or is gone, Show in page and Delete. A page with questions has a tab of each.
+
 ### Changed
 
 - Change a page drawn from a data file and stored (by `floe publish`, `floe rebuild` or a theme picked on the management page) to name, on the box of each part and of each Markdown it draws, where its value is in the data file, as a JSON pointer (`data-floe-at="#/sections/0/parts/1"`), and its download to hold them. A page `floe render` writes holds none, as before.

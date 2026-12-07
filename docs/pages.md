@@ -143,6 +143,12 @@ A `diagram` part, in a section or in `details`, `tabs`, `columns` and the `parts
 - An `html` part goes in as it is. It leaves no element open, nor closes one of the page around it (a `<b>` left open, a `</section>`), refused at the part: write each element whole. The page drawn holds no `<style>`, `<base>`, `<noscript>`, or `<meta>` but for its charset and viewport, whoever writes it, refused at the data file's `template:`: style the HTML with `style` attributes.
 - The scripts of a page drawn from a data file cannot send what it holds out: `fetch`, XHR, images from elsewhere and forms are blocked by its CSP. Libraries from cdnjs, jsDelivr and unpkg, and Google Fonts, load.
 
+## Comments
+
+- On the management page, a page published from a data file has Comments in the bar of the page whole (under 40rem, in its menu "…"). Pressed, it lets the reader choose a place of the page: the box under the pointer or with the focus is outlined, and a press or Enter on it opens a card on it in the pane's Comments tab, headed by the start of its text, where the reader writes and sends a comment; a link pressed meanwhile chooses the place it is in, and goes nowhere. Comments pressed again, or Escape in the page, stops choosing.
+- A sent comment's card shows its words, the version and time it was written on, Awaiting a reply or Replied with the agent's reply, and whether its place changed since or is gone from the latest version; Show in page brings its place into sight, and Delete takes it away. The agent reads the comments with `floe answers`. While Waiting for answers is You tell, a comment awaiting a reply puts what to tell the agent, in bold, over the cards.
+- A page with questions and comments has a tab of each in the pane. A page published before comments came, or saved before its places were kept, shows Comments dimmed, which says to publish it again or run `floe rebuild`; a page of too many places says it takes none. A linked page, an older version, a diff and a page opened alone take none.
+
 ## Reading mistakes
 
 `floe check` prints the mistakes one to a line, and the exit code is 1 when there is one. A data file is checked in stages ([templates.md](agents/templates.md#what-floe-template-check-refuses)): every mistake of a stage is told at once, and a stage runs only when the one before it has none. So the shape is checked first:
