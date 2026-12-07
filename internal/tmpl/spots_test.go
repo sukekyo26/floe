@@ -163,8 +163,8 @@ func TestSpotsTaken(t *testing.T) {
 		t.Fatalf("places %+v\n%s", spots, drawn)
 	}
 	want := []ask.Spot{
-		{Pointer: "#/text", Mark: spots[0].Mark, Line: 3, Head: "A *b*."},
-		{Pointer: "#/note", Mark: spots[1].Mark, Line: 4, Head: "N"},
+		{Pointer: "#/text", Mark: spots[0].Mark, Line: 3, Head: "A b ."},
+		{Pointer: "#/note", Mark: spots[1].Mark, Line: 4, Head: "Note: N"},
 	}
 	if !slices.Equal(spots, want) {
 		t.Errorf("places\n%+v\nwant\n%+v", spots, want)
@@ -202,19 +202,30 @@ func TestSpotMarks(t *testing.T) {
 	}
 }
 
-// A place's head is the first text of its value as written, the keys of a map in their order in the data file, on one
-// line, cut at 24 characters.
+// A place's head is the text its box shows, on one line, cut at 24 characters; for a box of no text (an image), the
+// first text of its value as written, the keys of a map in their order in the data file.
 func TestSpotHeads(t *testing.T) {
 	t.Parallel()
 
+	images := files.NewRoot("../corpus/testdata/every-part")
+	t.Cleanup(func() {
+		if closed := images.Close(); closed != nil {
+			t.Error(closed)
+		}
+	})
+	o := none
+	o.Images = images
 	_, spots := spotted(t, "template: report\nlang: en\ntitle: x\nsections:\n  - parts:\n"+
 		"      - details:\n          title: Zed first\n          parts: [{text: \"alpha  beta\\ngamma\"}]\n"+
-		"      - text: abcdefghijklmnopqrstuvwxyz\n", none)
+		"      - text: abcdefghijklmnopqrstuvwxyz\n      - image: {file: shots/moved.png, alt: Zed}\n", o)
 	got := make([]string, len(spots))
 	for i, s := range spots {
 		got[i] = s.Head
 	}
-	if want := []string{"Zed first", "alpha beta gamma", "alpha beta gamma", "abcdefghijklmnopqrstuvwx…"}; !slices.Equal(got, want) {
+	want := []string{
+		"Zed first alpha beta gam…", "alpha beta gamma", "alpha beta gamma", "abcdefghijklmnopqrstuvwx…", "shots/moved.png",
+	}
+	if !slices.Equal(got, want) {
 		t.Errorf("heads %q, want %q", got, want)
 	}
 }

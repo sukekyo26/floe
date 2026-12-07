@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"golang.org/x/net/html"
 
@@ -57,7 +58,7 @@ func (s *items) spotted(d *doc.Data, it schema.Item, drawn template.HTML) templa
 	if !box {
 		return drawn
 	}
-	spot, ok := spotOf(d, it)
+	spot, ok := spotOf(d, it, drawn)
 	if !ok {
 		return drawn
 	}
@@ -70,7 +71,7 @@ func (s *items) spotted(d *doc.Data, it schema.Item, drawn template.HTML) templa
 // value encoding/json refuses, which a data file cannot hold (.inf and .nan are refused as it is read).
 // LIMIT: -0 and 0 get other marks (encoding/json writes -0): a comment on one is told stale when the value is written
 // as the other. Write them alike if readers come to meet it.
-func spotOf(d *doc.Data, it schema.Item) (ask.Spot, bool) {
+func spotOf(d *doc.Data, it schema.Item, drawn template.HTML) (ask.Spot, bool) {
 	b, err := json.Marshal(it.Value)
 	if err != nil {
 		return ask.Spot{Pointer: "", Mark: "", Line: 0, Head: ""}, false
@@ -78,7 +79,7 @@ func spotOf(d *doc.Data, it schema.Item) (ask.Spot, bool) {
 	sum := sha256.Sum256(b)
 	return ask.Spot{
 		Pointer: schema.Pointer(it.At), Mark: hex.EncodeToString(sum[:]), Line: d.PosOf(it.At).Line,
-		Head: head(firstText(d, it.At, it.Value)),
+		Head: cmp.Or(shownText(drawn), head(firstText(d, it.At, it.Value))),
 	}, true
 }
 
@@ -111,6 +112,39 @@ func firstText(d *doc.Data, at []string, v any) string {
 		}
 	}
 	return ""
+}
+
+// shownText is the text drawn shows, out of script and style, on one line, cut at headMax characters as head cuts
+// it; "" for none.
+// LIMIT: a head is the text drawn, so it holds the words for screen readers and what a closed details holds too, and a
+// space at each tag (`A <em>b</em>.` heads "A b ."); a comment keeps the head of when it was written, which a theme
+// picked since may draw otherwise. Leave them out if readers come to be misled.
+func shownText(drawn template.HTML) string {
+	z := html.NewTokenizer(strings.NewReader(string(drawn)))
+	var b strings.Builder
+	hidden := 0
+	for {
+		switch z.Next() {
+		case html.ErrorToken:
+			return head(b.String())
+		case html.StartTagToken:
+			if name, _ := z.TagName(); string(name) == "script" || string(name) == "style" {
+				hidden++
+			}
+		case html.EndTagToken:
+			if name, _ := z.TagName(); (string(name) == "script" || string(name) == "style") && hidden > 0 {
+				hidden--
+			}
+		case html.TextToken:
+			if hidden == 0 {
+				b.WriteString(" " + html.UnescapeString(string(z.Text())))
+			}
+		default:
+		}
+		if utf8.RuneCountInString(b.String()) > 2*headMax && len(strings.Fields(b.String())) > 0 {
+			return head(b.String())
+		}
+	}
 }
 
 // head is text on one line, its white space each one space, cut at headMax characters, … marking the cut.
