@@ -232,8 +232,9 @@ const (
 // holdReads holds the page's reads (GET) of the paths (as /api/pages) where at says until the function it returns lets them go.
 // The answers are the server's, only later: no answer is made (.claude/rules/browsertest.md). window.heldReads counts those held.
 // It wraps the page's fetch of now, the stub's too.
-// LIMIT: a read held keeps the page's time limit (READ_MS, 10 s): let it go before, or the page says the read was slow. While a
-// read of the list is held no read mark goes either (they wait for it): wait for marks after letting go.
+// LIMIT: a read held keeps the page's time limit (readMs in internal/ui/web/src/stores/pages.ts, 10 s): let it go before, or the
+// page says the read was slow. While a read of the list is held no read mark goes either (they wait for it): wait for marks after
+// letting go.
 func (b *browser) holdReads(at heldAt, paths ...string) func() {
 	b.t.Helper()
 
