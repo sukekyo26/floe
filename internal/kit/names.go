@@ -63,10 +63,15 @@ func (k *Kit) NameMistakes(attr, value string) []*usererr.Error {
 // a page drawn with it would be refused for. What t's trees read as text (parse.TextNode) is drawn as written;
 // the rest of src (actions, comments, the spaces a trim mark takes) is turned into NULs, which x/net/html's
 // tokenizer reads in a value as U+FFFD, so that a value holding one is built by the template, and left to the
-// page drawn.
+// page drawn. A name is refused wherever it is written, drawn or not (in {{if false}}, in a {{define}} never called):
+// it cannot be used as it is.
 // LIMIT: a value built by the template is not looked at, nor one holding a U+FFFD written as it is, nor an
 // attribute an action touches with no space between (<p {{if .y}}data-floe-part="w"{{end}}>), whose name runs into
 // the action; a mistake is told at its tag's <, not at its attribute.
+// LIMIT: the tokenizer reads the file as one text in its order, not each template where it is called as the parser
+// reads the page drawn: a name in a template called in a <textarea>, <title> or <script>, or in an svg's CDATA
+// (read as a comment ending at its first >), is refused though it is drawn as text, and one in an svg's <title> is
+// not, and is refused by the page drawn. Read each template where it is called if a part comes to be written so.
 func (k *Kit) writtenNames(t *template.Template, src []byte, file string) usererr.List {
 	text := bytes.Repeat([]byte{0}, len(src))
 	for _, one := range t.Templates() {
