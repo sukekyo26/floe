@@ -102,7 +102,7 @@ func DrawLink(ctx context.Context, dw Drawing, slug string, m *Meta, file string
 	// Its warnings are the writer's, whom publish and check tell; one who opens the page cannot mend them.
 	got := drawproc.Draw(ctx, dw.Draw, drawproc.Job{
 		File: file, Source: src, Theme: drawTheme(m, "", writtenTheme(file, src)), Default: "", Untitled: slug, CutOff: cut,
-		ImagesRoot: filepath.Dir(file), Sent: nil, ImagesDir: "",
+		ImagesRoot: filepath.Dir(file), Sent: nil, ImagesDir: "", Spots: false,
 	})
 	return got.Page, got.Err
 }

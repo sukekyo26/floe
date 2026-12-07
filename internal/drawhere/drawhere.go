@@ -22,7 +22,7 @@ import (
 func One(k *kit.Kit, icons diagram.Icons, job drawproc.Job) drawproc.Result {
 	o := tmpl.Options{
 		Theme: job.Theme, Default: job.Default, Untitled: job.Untitled, Images: nil, ImagesDir: job.ImagesDir,
-		ImageAt: nil, Icons: icons, CutOff: job.CutOff, Asked: nil,
+		ImageAt: nil, Icons: icons, CutOff: job.CutOff, Asked: nil, Spots: nil,
 	}
 	var sent *recorder
 	switch {
@@ -40,8 +40,14 @@ func One(k *kit.Kit, icons diagram.Icons, job drawproc.Job) drawproc.Result {
 	}
 	var questions []ask.Question
 	o.Asked = func(qs []ask.Question) { questions = qs }
+	var spots []ask.Spot
+	if job.Spots {
+		o.Spots = func(s []ask.Spot) { spots = s }
+	}
 	page, warnings, err := tmpl.Draw(k, job.File, job.Source, o)
-	r := drawproc.Result{Page: page, Warnings: warnings, Err: err, Read: nil, Places: nil, Questions: questions}
+	r := drawproc.Result{
+		Page: page, Warnings: warnings, Err: err, Read: nil, Places: nil, Questions: questions, Spots: spots,
+	}
 	if sent != nil {
 		r.Read, r.Places = sent.names, sent.places
 	}
@@ -70,7 +76,7 @@ type hereSession struct {
 
 func (s *hereSession) Draw(job drawproc.Job) drawproc.Result {
 	if err := s.ctx.Err(); err != nil {
-		return drawproc.Result{Page: nil, Warnings: nil, Err: err, Read: nil, Places: nil, Questions: nil}
+		return drawproc.Result{Page: nil, Warnings: nil, Err: err, Read: nil, Places: nil, Questions: nil, Spots: nil}
 	}
 	return One(s.h.k, s.h.icons, job)
 }

@@ -163,7 +163,7 @@ func TestPublishCopy(t *testing.T) {
 	images := map[string][]byte{"a.png": png, "data.yaml/b.png": png, "unread.png": png, "../evil.png": png}
 	e := publish(t, s, dw, "d.yaml", src, images, store.Options{})
 	dir := copyOf(t, s, root, "d")
-	if got, want := files(t, dir), []string{"data.yaml", "images/a.png", "images/data.yaml/b.png", "page.html"}; !slices.Equal(got, want) {
+	if got, want := files(t, dir), []string{"data.yaml", "images/a.png", "images/data.yaml/b.png", "items.json", "page.html"}; !slices.Equal(got, want) {
 		t.Errorf("files %v, want %v", got, want)
 	}
 	if page := read(t, filepath.Join(dir, "page.html")); page != string(e.Page) || strings.Contains(page, "Content-Security-Policy") {
@@ -179,7 +179,7 @@ func TestPublishCopy(t *testing.T) {
 	if n := entries(t, filepath.Join(root, "d")); n != 3 {
 		t.Errorf("%d entries under d, want meta.json, one copy and versions/", n)
 	}
-	if got := files(t, copyOf(t, s, root, "d")); !slices.Equal(got, []string{"data.yaml", "page.html"}) {
+	if got := files(t, copyOf(t, s, root, "d")); !slices.Equal(got, []string{"data.yaml", "items.json", "page.html"}) {
 		t.Errorf("files %v, want no image", got)
 	}
 	// A copy without its page has none to serve.
@@ -241,7 +241,7 @@ func TestImagePartPublished(t *testing.T) {
 		t.Fatalf("PrepareData = %v, want NeedImages of img/a.png and img/b.png", err)
 	}
 	publish(t, s, dw, "d.yaml", src, map[string][]byte{"img/a.png": png, "img/b.png": png, "img/c.png": png}, store.Options{})
-	want := []string{"data.yaml", "images/img/a.png", "images/img/b.png", "page.html"}
+	want := []string{"data.yaml", "images/img/a.png", "images/img/b.png", "items.json", "page.html"}
 	if got := files(t, copyOf(t, s, root, "d")); !slices.Equal(got, want) {
 		t.Errorf("files %v, want %v", got, want)
 	}
