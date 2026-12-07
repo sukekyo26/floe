@@ -75,4 +75,7 @@ func TestPlacesKept(t *testing.T) {
 	if got, over := placesOf(t, s, root, "b"); len(got) != 0 || !over {
 		t.Errorf("5001 places: %d kept, over %v", len(got), over)
 	}
+	if page, err := s.Answers("b"); err != nil || page.Commentable != ask.CommentLarge {
+		t.Errorf("5001 places: commentable %q, %v", page.Commentable, err)
+	}
 }
