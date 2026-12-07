@@ -24,7 +24,7 @@ describe(readListing, () => {
 
 describe(sendPage, () => {
   it('tells the reason of a refusal, a 404 none when gone counts, and the answer when asked', async () => {
-    expect.assertions(3);
+    expect.assertions(4);
     setBoot({ messages: { ui_http_error: '%s (%d)' } } as unknown as Boot);
     const client = createClient();
     vi.stubGlobal('fetch', answering(new Response('no', { status: 404 })));
@@ -41,6 +41,12 @@ describe(sendPage, () => {
     await expect(sendPage(client, 'a', { method: 'PATCH' }, { answer: true })).resolves.toStrictEqual({
       reason: '',
       answer: { slug: 'a' },
+    });
+    // An answer written whose body holds no JSON, as a stubbed server gives, is written, of nothing told
+    vi.stubGlobal('fetch', answering(new Response('ok')));
+    await expect(sendPage(client, 'a', { method: 'PATCH' }, { answer: true })).resolves.toStrictEqual({
+      reason: '',
+      answer: null,
     });
   });
 });

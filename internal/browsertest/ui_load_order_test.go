@@ -369,7 +369,7 @@ func loadMistakes(t *testing.T, s *site, msg func(string, ...any) string) {
 	}
 	read := msg("ui_load_failed", "HTTP 500")
 	tasks := msg("ui_tasks_failed", "tasks broken")
-	failedStar := msg("ui_favorite_failed", msg("ui_http_error", "refused", 500))
+	failedStar := msg("ui_favorite_failed", "refused")
 	const star = "document.querySelector('#list li[data-slug=kept] [data-testid=actions] > [data-testid=star]').click()"
 	failStar := func() {
 		t.Helper()
@@ -437,7 +437,7 @@ func loadMistakes(t *testing.T, s *site, msg func(string, ...any) string) {
 		b.eval("document.getElementById('read-frame').contentWindow.postMessage({ mark: { n: 1, at: 'x' } }, '*')")
 		b.marksDone(n)
 	}
-	marked := msg("ui_read_failed", msg("ui_http_error", "marks broken", 500))
+	marked := msg("ui_read_failed", "marks broken")
 	// The mistakes said in turn since lo.errors was set
 	sayTurns := func(what string, want ...string) {
 		t.Helper()
