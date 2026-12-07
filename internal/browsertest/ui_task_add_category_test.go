@@ -19,18 +19,11 @@ func TestUITaskAddCategory(t *testing.T) { //nolint:paralleltest // the browser 
 	s := newSite(t)
 	b := s.b
 	st := store.New(s.Env["FLOE_DIR"])
-	publish := func(slug, task string, more ...string) {
-		t.Helper()
-		s.pageIn(t, "proj", slug)
-		if task != "" {
-			s.floe(t, append([]string{"task", "--slug", slug, "--task", task}, more...)...)
-		}
-	}
-	publish("own", "S300", "--new")
+	s.pageIn(t, "proj", "own", "--task", "S300", "--new")
 	for _, slug := range []string{"memo-a", "memo-b", "memo-c", "memo-d", "memo-e", "memo-f", "memo-g"} {
-		publish(slug, "")
+		s.pageIn(t, "proj", slug)
 	}
-	publish("other", "S301", "--new")
+	s.pageIn(t, "proj", "other", "--task", "S301", "--new")
 	s.task(t, "proj", "S300", "--title", "Title", "--categories", "設計", "--categories", "レビュー")
 	b.size(1280, 900, false)
 	defer b.unsize()
