@@ -1,10 +1,10 @@
 package browsertest_test
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	cdpbrowser "github.com/chromedp/cdproto/browser"
 	"github.com/chromedp/chromedp"
@@ -157,17 +157,8 @@ func TestUIRowMenuLinks(t *testing.T) { //nolint:paralleltest // the browser tes
 		b.click(r.X+r.Width/2, r.Y+r.Height/2)
 		b.until("the item gone", "!"+sel)
 	}
-	waitFor := func(what string, there func() bool) {
-		t.Helper()
-		for deadline := time.Now().Add(waitLimit); !there(); time.Sleep(50 * time.Millisecond) {
-			if time.Now().After(deadline) {
-				t.Fatalf("timed out waiting for %s", what)
-			}
-		}
-	}
-
 	press("open")
-	waitFor("the page alone in a new tab", func() bool {
+	b.untilGo("the page alone in a new tab", func() (bool, string) {
 		targets, err := chromedp.Targets(b.ctx)
 		if err != nil {
 			t.Fatal(err)
@@ -180,10 +171,10 @@ func TestUIRowMenuLinks(t *testing.T) { //nolint:paralleltest // the browser tes
 				if _, err := chromedp.Run(tab, chromedp.Evaluate[string]("self.origin")); err != nil {
 					t.Fatal(err)
 				}
-				return true
+				return true, ""
 			}
 		}
-		return false
+		return false, ""
 	})
 
 	dir := t.TempDir()
@@ -197,12 +188,12 @@ func TestUIRowMenuLinks(t *testing.T) { //nolint:paralleltest // the browser tes
 	behave(cdpbrowser.SetDownloadBehaviorParams{Behavior: cdpbrowser.SetDownloadBehaviorBehaviorAllow, BrowserContextID: own, DownloadPath: dir})
 	defer behave(cdpbrowser.SetDownloadBehaviorParams{Behavior: cdpbrowser.SetDownloadBehaviorBehaviorDefault, BrowserContextID: own})
 	press("download")
-	waitFor("the download", func() bool {
+	b.untilGo("the download", func() (bool, string) {
 		files, err := filepath.Glob(filepath.Join(dir, "*.html"))
 		if err != nil || len(files) != 1 {
-			return false
+			return false, fmt.Sprint(files, err)
 		}
 		info, err := os.Stat(files[0])
-		return err == nil && info.Size() > 0
+		return err == nil && info.Size() > 0, fmt.Sprint(files, err)
 	})
 }

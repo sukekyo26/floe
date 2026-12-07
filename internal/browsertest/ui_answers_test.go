@@ -97,13 +97,11 @@ func (b *browser) untilInFrame(what, expr string) string {
 	b.t.Helper()
 
 	var last string
-	for deadline := time.Now().Add(waitLimit); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
-		if last = b.inFrame(expr); truthy(last) {
-			return last
-		}
-	}
-	b.t.Fatalf("timed out waiting for %s in the frame: last %q", what, last)
-	return ""
+	b.untilGo(what+" in the frame", func() (bool, string) {
+		last = b.inFrame(expr)
+		return truthy(last), last
+	})
+	return last
 }
 
 // askAtTop is true in the page when the question id is at the top of its frame, under the room part asks keeps over it,
@@ -122,12 +120,9 @@ const askButtons = "[...document.querySelectorAll('[data-floe-ask-open]')].filte
 func (b *browser) untilFocus(what, id string) {
 	b.t.Helper()
 
-	for deadline := time.Now().Add(waitLimit); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
-		if b.eval("document.activeElement.id") == id {
-			return
-		}
-	}
-	b.t.Errorf("after %s the focus is on %s, want #%s", what, b.eval("document.activeElement.tagName + '#' + document.activeElement.id"), id)
+	b.untilGo("the focus on #"+id+" after "+what, func() (bool, string) {
+		return b.eval("document.activeElement.id") == id, b.eval("document.activeElement.tagName + '#' + document.activeElement.id")
+	})
 }
 
 // pressIn focuses the button of words in the element of id and presses it, as a keyboard does.

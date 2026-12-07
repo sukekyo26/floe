@@ -5,7 +5,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/chromedp/chromedp/kb"
 
@@ -327,17 +326,16 @@ func TestUIVersionURL(t *testing.T) { //nolint:paralleltest // the browser tests
 	// (two served, unreadHidden false and toastSeen false was S428: a quick second pageServed dropped the toast)
 	told := func(what, expr string) string {
 		t.Helper()
-		if got, err := b.try(expr); err == nil && truthy(got) {
-			return got
-		}
-		for deadline := time.Now().Add(waitLimit); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
-			if got, err := b.try(expr); err == nil && truthy(got) {
-				return got
+		var got string
+		b.untilGo(what, func() (bool, string) {
+			var err error
+			if got, err = b.try(expr); err == nil && truthy(got) {
+				return true, ""
 			}
-		}
-		t.Fatalf("timed out waiting for %s: %s", what, b.eval("JSON.stringify({ served: sessionStorage.getItem('served'), reads: sessionStorage.getItem('reads'), "+
-			"unreadHidden: "+unreadHidden+", toastSeen: window.pageToastSeen ?? false })"))
-		return ""
+			return false, b.eval("JSON.stringify({ served: sessionStorage.getItem('served'), reads: sessionStorage.getItem('reads'), " +
+				"unreadHidden: " + unreadHidden + ", toastSeen: window.pageToastSeen ?? false })")
+		})
+		return got
 	}
 	out = append(out, told("the page's toast", "window.pageToastSeen === true"), told("read as ever", unreadHidden+" === false"))
 	b.removeScript(toastSeen)

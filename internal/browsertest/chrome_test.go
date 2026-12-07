@@ -320,6 +320,21 @@ func (b *browser) untilWithin(limit time.Duration, what, expr string) string {
 	return ""
 }
 
+// untilGo calls ok every 50 ms, up to waitLimit, until it is done: for what Go reads (the tabs, a frame's URL, what
+// reached a server) and for what is done again on each try. last is what ok saw, told when the wait times out.
+func (b *browser) untilGo(what string, ok func() (done bool, last string)) {
+	b.t.Helper()
+
+	var last string
+	for deadline := time.Now().Add(waitLimit); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
+		var done bool
+		if done, last = ok(); done {
+			return
+		}
+	}
+	b.t.Fatalf("timed out waiting for %s: last %q", what, last)
+}
+
 // still waits until none of the page's transitions and animations runs: a style read while one runs is between two
 // states, as a slow machine reads it. It waits for the whole document's, as an inherited style (an icon's fill of
 // currentColor) moves with its ancestor's motion, not its own. One that ended and holds its last frame (fill: both, as a
@@ -501,20 +516,15 @@ func (b *browser) hover(x, y float64) {
 			b.t.Fatal(err)
 		}
 	}
-	var last string
-	var err error
-	for deadline := time.Now().Add(waitLimit); time.Now().Before(deadline); {
+	b.untilGo("the page in the frame to get the pointer", func() (bool, string) {
 		// The toast of a page just read lies over it, and takes the pointer: not what these tests are of. Hidden, not
 		// removed: the screen takes it away itself.
 		b.eval("for (const e of document.querySelectorAll('[data-testid=toast][data-page]')) e.style.display = 'none'")
 		move(0, 0) // off the frame first: pointerover fires only on entering
 		move(x, y)
-		if last, err = b.try("window.over"); err == nil && truthy(last) {
-			return
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
-	b.t.Fatalf("timed out waiting for the page in the frame to get the pointer: last %q, %v", last, err)
+		got, err := b.try("window.over")
+		return err == nil && truthy(got), fmt.Sprintf("%s, %v", got, err)
+	})
 }
 
 func js(s string) string {
