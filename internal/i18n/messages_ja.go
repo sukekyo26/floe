@@ -146,13 +146,15 @@ var messagesJA = map[string]string{
 	"tmpl_unknown":       "知らないテンプレート「%s」です。使えるのは %s です",
 	"tmpl_unknown_theme": "テーマ「%s」はありません（ページの theme:、--theme、ページのテーマ、管理ページの設定の新しいページのテーマのどれかから来ています）。使えるのは %s です",
 
+	// part names: part.html・page.html・描いたページの data-floe-part と data-floe-look
+	"part_unknown": "%[1]s の %[2]s は、どの名前にも当たりません。%[3]s のどれかを書いてください",
+	"part_several": `data-floe-part="%s" は 1 つの部品の名前ではありません。data-floe-part="<名前>" と名前をそのまま書き、ほかの部品の見た目は data-floe-look="<名前> …" で借りてください`,
+	"look_box":     `data-floe-part="%[1]s" の %[1]s は見た目で、箱がありません。data-floe-look="%[1]s" で借りてください`,
+
 	// draw: 描いたページ
 	"draw_select_text":   "このファイルを描いたページの <select> の中に <%s> があります。<select> の中には、中身を字として読む要素も svg・math も置けません。<select> の外へ出してください",
 	"draw_style":         "このファイルを描いたページに <style> があります。page.html、部品の part.html、format html の項目のどれかが書いています。CSS はテンプレートの page.css（floe がページに入れ、部品とテーマの下の層に置きます）か、部品の part.css に書いてください",
 	"draw_base":          "このファイルを描いたページに <base> があります。page.html、部品の part.html、format html の項目のどれかが書いていて、ページの CSP（base-uri 'none'）が無視します。リンクは完全な形で書いてください",
-	"draw_part_unknown":  "このファイルを描いたページの %[1]s にある %[2]s は、どの名前にも当たりません。%[3]s のどれかを書いてください",
-	"draw_part_several":  `ページの data-floe-part="%s" は 1 つの部品の名前ではありません。data-floe-part="<名前>" と名前をそのまま書き、ほかの部品の見た目は data-floe-look="<名前> …" で借りてください`,
-	"draw_look_box":      `ページに data-floe-part="%[1]s" がありますが、%[1]s は見た目で箱がありません。data-floe-look="%[1]s" で借りてください`,
 	"draw_zgotmplz":      "このファイルを描いたページの %s に ZgotmplZ があります。html/template が、そこに置けない値の代わりに書いたものです。値か、テンプレートが値を置く所を変えてください",
 	"draw_meta":          "このファイルを描いたページに %s があります。page.html、部品の part.html、format html の項目のどれかが書いています。floe が描くのは静的なページで、<meta> は charset と viewport のものだけを受けるので、書かないでください",
 	"draw_noscript":      "このファイルを描いたページに <noscript> があります。page.html、部品の part.html、format html の項目のどれかが書いています。floe はその中を確かめられず、スクリプトを切ると中が働くので、書かないでください",

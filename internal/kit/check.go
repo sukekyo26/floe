@@ -24,7 +24,7 @@ func check(k *Kit) error {
 	var found usererr.List
 	add := func(err error) error { return found.Add(err) }
 	for _, name := range slices.Sorted(maps.Keys(k.parts)) {
-		if err := add(checkPart(k.parts[name])); err != nil {
+		if err := add(k.checkPart(k.parts[name])); err != nil {
 			return err
 		}
 	}
@@ -50,7 +50,7 @@ func check(k *Kit) error {
 		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(k.templates)) {
-		if err := add(checkTemplate(k.templates[name])); err != nil {
+		if err := add(k.checkTemplate(k.templates[name])); err != nil {
 			return err
 		}
 	}
@@ -96,9 +96,10 @@ func ownCSS(k *Kit) usererr.List {
 	return found
 }
 
-// checkPart checks the files, the CSS, the schema, the checks' for and the escaping of p, and that its part.html
-// gives the functions bound to the part no argument (boundArgs).
-func checkPart(p *Part) error {
+// checkPart checks the files, the CSS, the schema, the checks' for and the escaping of p, that its part.html
+// gives the functions bound to the part no argument (boundArgs), and the names of parts and looks it writes as
+// drawn (writtenNames), of k.
+func (k *Kit) checkPart(p *Part) error {
 	var found usererr.List
 	if p.pages == nil || !p.hasCSS {
 		found = append(found, usererr.NewAt(p.dir, 0, 0, "kit_part_files"))
@@ -109,6 +110,7 @@ func checkPart(p *Part) error {
 	if p.pages != nil {
 		errs = append(errs, escapeMistake(p.pages[""], p.pageSrc, under(p.dir, "part.html")))
 		found = append(found, boundArgs(p.pages[""], p.pageSrc, p.dir)...)
+		found = append(found, k.writtenNames(p.pages[""], p.pageSrc, under(p.dir, "part.html"))...)
 	}
 	for _, err := range errs {
 		if failed := found.Add(err); failed != nil {
@@ -256,8 +258,9 @@ func checkTheme(t *Theme) error {
 }
 
 // checkTemplate checks that t holds page.html, schema.json and example.yaml, whose template: names t, and no
-// file it does not read, its page.css, and its page's escaping.
-func checkTemplate(t *Template) error {
+// file it does not read, its page.css, its page's escaping, and the names of parts and looks its page writes as
+// drawn (writtenNames), of k.
+func (k *Kit) checkTemplate(t *Template) error {
 	var found usererr.List
 	files := map[string]bool{
 		"page.html": t.pages != nil, "schema.json": t.hasSchema, "example.yaml": t.examples.has(i18n.English),
@@ -271,7 +274,8 @@ func checkTemplate(t *Template) error {
 		found.Err(), exampleNames(t), forMistakes(t.checks, t.schema).Err(), css.Check(under(t.dir, "page.css"), t.css),
 	}
 	if t.pages != nil {
-		errs = append(errs, escapeMistake(t.pages[""], t.pageSrc, under(t.dir, "page.html")))
+		file := under(t.dir, "page.html")
+		errs = append(errs, escapeMistake(t.pages[""], t.pageSrc, file), k.writtenNames(t.pages[""], t.pageSrc, file).Err())
 	}
 	errs = append(errs, unread(t.dir, t.unread, "kit_template_unread").Err())
 	return usererr.Collect(errs...)

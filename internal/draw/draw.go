@@ -148,15 +148,14 @@ func readPage(k *kit.Kit, d *doc.Data, s *items, src []byte) (*html.Node, named,
 	if cut && tokenized(marked(), end) {
 		return nil, named{}, yamlpos.New(d.File, d.Where["template"], "draw_page_cut")
 	}
-	ns := namesIn(k)
-	if err = s.check(k, ns, d, tree); err != nil {
+	if err = s.check(k, d, tree); err != nil {
 		return nil, named{}, err
 	}
 	if cut {
 		return nil, named{}, yamlpos.New(d.File, d.Where["template"], "draw_page_cut")
 	}
 	s.unmark(tree)
-	n, err := checkPage(k, ns, d, tree)
+	n, err := checkPage(k, d, tree)
 	return tree, n, err
 }
 
