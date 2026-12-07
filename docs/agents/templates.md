@@ -156,7 +156,7 @@ A data file of the template, to start one from: `floe template show <template> e
 - The page drawn MUST NOT hold a `<style>` (write the CSS in `page.css`), a `<base>`, a `<noscript>`, or a `<meta>` other than its charset and viewport, whoever writes it: `page.html`, a part's `part.html` or an item of the data. floe refuses it at the data file's `template:`, as the page is drawn.
 - Inside a `<select>`, the page drawn MUST NOT hold an element whose content HTML reads as text (`<script>`, `<textarea>`, `<title>`, `<iframe>` and the like), nor an `<svg>` or a `<math>`.
 - The page drawn MUST NOT hold a `<template>` that HTML reads as a `<template>` element inside an `<svg>` or a `<math>`, as in `<svg><foreignObject><template>x</template></foreignObject></svg>`: HTML's reader leaves out the rest of the page past it, and floe refuses the page (`<svg><template>x</template></svg>` is an svg element, and passes).
-- `data-floe-part` MUST name one part that exists (`data-floe-part="note"`): floe refuses the name of a part there is none of, a look's name (take a look with `data-floe-look`), and a value that is not one name as written (empty, or two or more names separated by spaces).
+- `data-floe-part` MUST name one part that exists (`data-floe-part="note"`): floe refuses the name of a part there is none of, a look's name (take a look with `data-floe-look`), and a value that is not one name as written (empty, or two or more names separated by spaces): `floe template check` where `page.html` writes the value as it is, a page drawn where the template builds it.
 
 `page.html` sees these, besides html/template's own functions (`printf`, `index`, `eq` and the rest):
 
