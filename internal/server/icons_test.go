@@ -11,8 +11,6 @@ import (
 	"floe/internal/i18n"
 	"floe/internal/icons"
 	"floe/internal/server"
-	"floe/internal/store"
-	"floe/internal/usererr"
 )
 
 // found reads an answer of GET /api/icons.
@@ -58,13 +56,7 @@ func TestAPIIconSearch(t *testing.T) {
 	want(t, e.do(t, http.MethodGet, "/api/icons?set=nope&q=a", ""), http.StatusBadRequest, "nope")
 	want(t, e.do(t, http.MethodGet, "/api/icons?set=aws&q=lambda", ""), http.StatusBadRequest, "floe icons fetch aws")
 
-	broken := server.New(server.Config{
-		Store: store.New(filepath.Join(t.TempDir(), "store")), Port: port, Build: "test", Templates: "", Parts: "",
-		Themes: "", Icons: "", Home: t.TempDir(), Drawing: func() (store.Drawing, error) {
-			return store.Drawing{Kit: nil, Icons: nil, Draw: nil, Err: usererr.NewWhole("cli_usage")}, nil
-		},
-	})
-	b := env{srv: broken, h: broken.Handler(), root: "", home: "", tpl: ""}
+	b := brokenEnv(t)
 	want(t, b.do(t, http.MethodGet, "/api/icons?set=lucide&q=arrow", ""), http.StatusBadRequest, "floe --help")
 }
 

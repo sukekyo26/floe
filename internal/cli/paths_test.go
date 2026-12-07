@@ -119,7 +119,7 @@ func TestFIFOsRefused(t *testing.T) {
 		{[]string{"check", "f.yaml"}, "f.yaml" + notFile},
 		{[]string{"icons", "fetch", "aws", "z.zip"}, "z.zip" + notFile},
 	} {
-		if code, stdout, stderr := runEnv(dir, env, tt.args...); code != 1 || stdout != "" || stderr != tt.want {
+		if code, stdout, stderr := runIn(dir, env, tt.args...); code != 1 || stdout != "" || stderr != tt.want {
 			t.Errorf("floe %v = %d, %q, %q; want 1, %q", tt.args, code, stdout, stderr, tt.want)
 		}
 	}

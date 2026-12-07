@@ -250,7 +250,7 @@ func TestSkillInstall(t *testing.T) {
 			if c.force {
 				args = append(args, "--force")
 			}
-			code, out, errs := runEnv(home, env, args...)
+			code, out, errs := runIn(home, env, args...)
 			said := out + errs
 			if code != c.want.code {
 				t.Errorf("exit %d, want %d: %q", code, c.want.code, said)
@@ -276,7 +276,7 @@ func TestSkillInstall(t *testing.T) {
 func installed(base string) func(t *testing.T, home string) map[string]string {
 	return func(t *testing.T, home string) map[string]string {
 		t.Helper()
-		code, _, errs := runEnv(home, cli.HomeVars(home), "skill", "install", map[string]string{".claude": "claude", ".agents": "codex"}[base])
+		code, _, errs := runIn(home, cli.HomeVars(home), "skill", "install", map[string]string{".claude": "claude", ".agents": "codex"}[base])
 		if code != 0 {
 			t.Fatal(errs)
 		}
@@ -387,7 +387,7 @@ func TestSkillInstallPermissions(t *testing.T) {
 		skills := filepath.Join(home, ".claude", "skills")
 		mustDo(t, os.MkdirAll(skills, 0o700), os.Chmod(skills, 0o500))
 		t.Cleanup(func() { mustDo(t, os.Chmod(skills, 0o700)) })
-		if code, out, errs := runEnv(home, env, "skill", "install", "claude"); code != 1 ||
+		if code, out, errs := runIn(home, env, "skill", "install", "claude"); code != 1 ||
 			!strings.Contains(errs, "/.claude/skills/floe: cannot be written (permission denied)") {
 			t.Errorf("unwritable skills: %d %q %q", code, out, errs)
 		}
@@ -396,7 +396,7 @@ func TestSkillInstallPermissions(t *testing.T) {
 		mustDo(t, os.MkdirAll(filepath.Dir(cfg), 0o500))
 		t.Cleanup(func() { mustDo(t, os.Chmod(filepath.Dir(cfg), 0o700)) })
 		env["CLAUDE_CONFIG_DIR"] = cfg
-		if code, out, errs := runEnv(home, env, "skill", "install", "claude"); code != 1 ||
+		if code, out, errs := runIn(home, env, "skill", "install", "claude"); code != 1 ||
 			!strings.Contains(errs, "floe: CLAUDE_CONFIG_DIR is "+cfg) || !strings.Contains(errs, "permission denied") {
 			t.Errorf("CLAUDE_CONFIG_DIR not to be made: %d %q %q", code, out, errs)
 		}
@@ -408,7 +408,7 @@ func TestSkillInstallPermissions(t *testing.T) {
 		env = cli.HomeVars(home)
 		skill := filepath.Join(home, ".claude", "skills", "floe", "SKILL.md")
 		mustDo(t, os.MkdirAll(filepath.Dir(skill), 0o700), os.WriteFile(skill, []byte("x"), 0o200))
-		if code, out, errs := runEnv(home, env, "skill", "install", "claude"); code != 1 ||
+		if code, out, errs := runIn(home, env, "skill", "install", "claude"); code != 1 ||
 			!strings.Contains(errs, "floe/SKILL.md: permission denied") {
 			t.Errorf("unreadable SKILL.md: %d %q %q", code, out, errs)
 		}
@@ -416,13 +416,13 @@ func TestSkillInstallPermissions(t *testing.T) {
 
 	home := evalTemp(t)
 	env := cli.HomeVars(home)
-	if code, _, errs := runEnv(home, env, "skill", "install", "claude"); code != 0 {
+	if code, _, errs := runIn(home, env, "skill", "install", "claude"); code != 0 {
 		t.Fatal(errs)
 	}
 	skill := filepath.Join(home, ".claude", "skills", "floe", "SKILL.md")
 	old := time.Unix(1_000_000_000, 0)
 	mustDo(t, os.Chtimes(skill, old, old))
-	if code, _, errs := runEnv(home, env, "skill", "install", "claude", "--force"); code != 0 {
+	if code, _, errs := runIn(home, env, "skill", "install", "claude", "--force"); code != 0 {
 		t.Fatal(errs)
 	}
 	if info, err := os.Stat(skill); err != nil || !info.ModTime().Equal(old) {
@@ -436,7 +436,7 @@ func TestSkillInstallNames(t *testing.T) {
 
 	home := evalTemp(t)
 	for _, args := range [][]string{{}, {"claude", "codex"}, {"claud"}} {
-		code, out, errs := runEnv(home, cli.HomeVars(home), append([]string{"skill", "install"}, args...)...)
+		code, out, errs := runIn(home, cli.HomeVars(home), append([]string{"skill", "install"}, args...)...)
 		if code != 2 || out != "" {
 			t.Errorf("%v: %d %q", args, code, out)
 		}
