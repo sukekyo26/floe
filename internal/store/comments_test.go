@@ -200,3 +200,26 @@ func TestCommentsStay(t *testing.T) {
 		t.Errorf("no table before: %+v", c)
 	}
 }
+
+// A comment on an item of a list a template draws itself (handoff's next) goes with the item to its new place.
+func TestCommentsOnFieldsMove(t *testing.T) {
+	t.Parallel()
+
+	s, root := newStore(t)
+	dw := floeDrawing(t)
+	page := func(next string) string {
+		return "lang: en\ntemplate: handoff\ntitle: T\ndate: 2026-12-08\nnext: [" + next + "]\n"
+	}
+	publish(t, s, dw, "h.yaml", page("alpha, beta"), nil, store.Options{Slug: new("h")})
+	if _, err := s.Comment("h", "#/next/1", "Why?", s.ReadMeta("h").LastNumber()); err != nil {
+		t.Fatal(told(err, root))
+	}
+	publish(t, s, dw, "h.yaml", page("beta, alpha"), nil, store.Options{Slug: new("h")})
+	got, err := s.Answers("h")
+	if err != nil {
+		t.Fatal(told(err, root))
+	}
+	if c := got.Comments[0]; c.Pointer != "#/next/0" || c.Stale || c.Lost || c.Head != "beta" {
+		t.Errorf("moved: %+v", c)
+	}
+}

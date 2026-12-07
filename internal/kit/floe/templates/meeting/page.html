@@ -10,7 +10,7 @@
 <p class="leaf"><span class="month">{{slice .Data.date 0 7}}</span><span class="day">{{slice .Data.date 8 10}}</span>{{with slice .Data.date 10}}<span class="hours">{{.}}</span>{{end}}</p>
 <div class="info">
 <p class="when"><span class="kind" data-floe-part="cell">{{word "kind"}}</span>{{with .Data.place}}<span>{{.}}</span>{{end}}</p>
-<h1>{{.Title}}</h1>
+<h1{{with index .Data "title"}} {{place "title"}}{{end}}>{{.Title}}</h1>
 <div class="people"><p><b>{{word "attendees"}}</b>{{range .Data.attendees}}<span class="who">{{.}}</span>{{end}}</p>{{with .Data.absent}}<p><b>{{word "absent"}}</b>{{range .}}<span class="who off">{{.}}</span>{{end}}</p>{{end}}</div>
 </div>
 </header>
@@ -19,7 +19,7 @@
 <div class="outcome">
 {{- with .Data.decided}}
 <section data-floe-look="panel"><h2 id="decided">{{word "decided"}} <span class="count">{{len .}}</span></h2>
-<ul data-floe-look="marked" class="decided">{{range .}}<li><span>{{markdownLine .}}</span></li>{{end}}</ul>
+<ul data-floe-look="marked" class="decided">{{range $i, $_ := .}}<li {{place "decided" $i}}><span>{{markdownLine .}}</span></li>{{end}}</ul>
 </section>
 {{- end}}
 {{- with .Data.actions}}
@@ -27,8 +27,8 @@
 <div data-floe-look="table"><table>
 <thead><tr><th scope="col">{{word "action"}}</th><th scope="col">{{word "owner"}}</th><th scope="col">{{word "due"}}</th></tr></thead>
 <tbody>
-{{- range .}}
-<tr{{if .done}} class="done"{{end}}><td>{{if .done}}<span data-floe-part="cell" data-floe-tone="good">{{word "done"}}</span> {{end}}{{markdownLine .what}}</td><td class="owner">{{.owner}}</td><td class="due">{{.due}}</td></tr>
+{{- range $i, $_ := .}}
+<tr {{place "actions" $i}}{{if .done}} class="done"{{end}}><td>{{if .done}}<span data-floe-part="cell" data-floe-tone="good">{{word "done"}}</span> {{end}}{{markdownLine .what}}</td><td class="owner">{{.owner}}</td><td class="due">{{.due}}</td></tr>
 {{- end}}
 </tbody>
 </table></div>
