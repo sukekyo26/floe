@@ -10,7 +10,7 @@ import { NoteBox } from '@/components/note-box';
 import { getBoot } from '@/config/boot';
 import { useSeenTask } from '@/features/tasks/hooks/use-seen-task';
 import { useTaskFields } from '@/features/tasks/hooks/use-task-fields';
-import { moveAsk as ask0, type MoveAsk } from '@/features/tasks/stores/move-ask';
+import { moveAsk as ask0, type MoveAsk } from '@/stores/move-ask';
 import { taskSetActs as acts0, type TaskSetActs, type TaskSetOpen } from '@/features/tasks/stores/task-set';
 import { taskNames, taskOffer } from '@/features/tasks/utils/task-names';
 import { useHold } from '@/hooks/use-hold';

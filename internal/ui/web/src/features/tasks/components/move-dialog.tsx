@@ -1,6 +1,6 @@
 import { AskDialog } from '@/components/ask-dialog';
 import { TaskSetIcon } from '@/components/icons';
-import { moveAsk as ask0, type MoveAsk } from '@/features/tasks/stores/move-ask';
+import { moveAsk as ask0, type MoveAsk } from '@/stores/move-ask';
 import { t } from '@/lib/t';
 
 // MoveDialog is the move's question, over the modal that asked it: No writes nothing

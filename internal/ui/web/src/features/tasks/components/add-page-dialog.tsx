@@ -11,7 +11,7 @@ import { KeyHint } from '@/components/key-hint';
 import { NoteBox } from '@/components/note-box';
 import { RowSub } from '@/components/row-sub';
 import { AddNameDialog, type AddNameOpen } from '@/features/tasks/components/add-name-dialog';
-import { moveAsk as ask0, type MoveAsk } from '@/features/tasks/stores/move-ask';
+import { moveAsk as ask0, type MoveAsk } from '@/stores/move-ask';
 import { addHits, addSaid, groupName, hereBadge, pageFrom, type AddTo } from '@/features/tasks/utils/add-page';
 import { categoryRefusal } from '@/features/tasks/utils/task-edit';
 import { useHold, type Hold } from '@/hooks/use-hold';
