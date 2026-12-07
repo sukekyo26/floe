@@ -85,7 +85,7 @@ func AnyWith(r Resource, parts []string) (Resource, error) {
 // at its byte; a file of nothing is told in floe's words.
 // What the library would read without a word is refused there, every one together with the byte order marks
 // past the start (bom.Refuse): a key an object has already, which the library would read over the first; a lone
-// surrogate or a byte that is no UTF-8 in a string, which it reads as U+FFFD; a value after the value. Then the
+// surrogate in a string, which it reads as U+FFFD; a value after the value. Then the
 // checks of $schema and $id after read do not run, as what they would look at is not what was written.
 func read(file string, src []byte) (any, error) {
 	src = bom.Trim(src)

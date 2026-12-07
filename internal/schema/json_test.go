@@ -113,6 +113,7 @@ func TestMisread(t *testing.T) {
 		{"keys of two", `{"properties": {"\ud800": {}, "\udc00": {}}}`, surrogate("1:18", `"\\ud800\": {},"`)},
 		{"a key twice, then one", `{"a": 1, "a": 2, "b": "\ud800"}`, lines("schema.json:1:10: the key \"a\" is in this object already: only the last would be read; keep one", surrogate("1:24", "`\\ud800\"}`"))},
 		{"no UTF-8", "{\"a\": \"a\xc3b\"}", "schema.json:1:9: " + i18n.EnglishCatalog().Msg("text_not_utf8")},
+		{"a mark in a key and a byte no UTF-8", "{\"properties\": {\"" + mark + "x\xc3\": {}}}", lines(bomAt("1:18"), "schema.json:1:20: "+i18n.EnglishCatalog().Msg("text_not_utf8"))},
 		{"UTF-16", "\xff\xfe{\x00}\x00", "schema.json:1:1: " + i18n.EnglishCatalog().Msg("text_not_utf8")},
 		{"a mark in a key", "{\"properties\": {\"" + mark + "title\": {}}}", bomAt("1:18")},
 		{"a mark in a value and a surrogate", "{\"a\": \"" + mark + "x\", \"b\": \"\\ud800\"}", lines(bomAt("1:8"), surrogate("1:19", "`\\ud800\"}`"))},

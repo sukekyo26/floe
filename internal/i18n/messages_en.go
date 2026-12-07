@@ -12,10 +12,12 @@ var messagesEN = map[string]string{
 	// LIMIT: a library's own words, English in every language; floe words only what it checks itself
 	"library": "%s",
 
+	// text: reading a YAML or JSON file
+	"text_not_utf8": "this byte is not UTF-8: save the file as UTF-8",
+	"text_bom":      "a byte order mark (U+FEFF) is here, which is read as a character: remove it, or write \\ufeff in a double-quoted string where the text needs one",
+
 	// yaml: reading a YAML file
 	"yaml_documents":            "a YAML file holds one document: write it as one, without --- between parts",
-	"text_not_utf8":             "this byte is not UTF-8: save the file as UTF-8",
-	"text_bom":                  "a byte order mark (U+FEFF) is here, which is read as a character: remove it, or write \\ufeff in a double-quoted string where the text needs one",
 	"yaml_line_separator":       "%s is here, which is read as a line break: remove it, or write %s in a double-quoted string where the text needs it",
 	"yaml_too_large":            "this YAML file is %d bytes, and floe reads up to %d bytes: make it smaller, a page's data by splitting it into several pages",
 	"yaml_no_anchors":           "anchors, aliases, merge keys (<<) and tags are not supported; write the value out",
