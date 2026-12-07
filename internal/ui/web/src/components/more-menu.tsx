@@ -37,6 +37,8 @@ export function MoreMenu({ id, label, size = 'row', opens = 'down', children }: 
   const open = useStore(menus.open) === id;
   const menu = useRef<HTMLDivElement>(null);
   // Up, its bottom is fixed: its room is from the window's top to there, 8px off
+  // LIMIT: measured as it opens and as the window is resized; the foot moved while it is open leaves it as measured.
+  // Watch the foot's place (ResizeObserver on the modal) if that shows
   useLayoutEffect(() => {
     const m = menu.current;
     if (!open || opens !== 'up' || !m) return;
