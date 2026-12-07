@@ -635,7 +635,8 @@ func (s *Store) keepAnswers(slug string, m *Meta, was *answers, before map[strin
 		return
 	}
 	gone := &answers{
-		Page: was.Page, Answers: nil, Queries: nil, Confirmed: nil, Read: nil, Comments: nil, LastComment: was.LastComment,
+		Page: was.Page, Answers: map[string]*ask.Kept{}, Queries: nil, Confirmed: nil, Read: nil, Comments: nil,
+		LastComment: was.LastComment,
 	}
 	_ = s.writeAnswers(slug, gone) //nolint:errcheck // shown nowhere
 }

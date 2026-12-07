@@ -71,6 +71,11 @@ const (
 	CommentNo     = "no"
 )
 
+// IsCommentID is whether id names a comment, not a question: a question's id holds no dot.
+func IsCommentID(id string) bool {
+	return strings.Contains(id, ".")
+}
+
 // Comment is a reader's comment on a place of the page, as floe answers prints it: its id (c.<n>), the place's
 // pointer, its line in the data file of the last version (0 when lost), the head of the value commented on, the
 // words, when (UTC), the version commented on, the agent's reply ("" until it replies), whether the value has changed

@@ -124,11 +124,6 @@ func commentNumber(id string) (int, bool) {
 	return n, ok && err == nil && n >= 1 && strconv.Itoa(n) == digits
 }
 
-// IsCommentID is whether id names a comment, not a question: a question's id holds no dot.
-func IsCommentID(id string) bool {
-	return strings.Contains(id, ".")
-}
-
 // Comment keeps text, trimmed, as the reader's comment on the place pointer of the page slug, on its version version,
 // its last, and answers it: refused for a place its table has not (a link, a page drawn before tables, an author's
 // own pointer), and past commentMax. A comment leaves the confirming as it is.
