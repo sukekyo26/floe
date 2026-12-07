@@ -60,6 +60,13 @@ type IconFound struct {
 	Colour   string `json:"colour,omitzero"`
 }
 
+// leftOut says why a search leaves out an icon it found and cannot read, a mistake of the user's (a set's file
+// missing or unreadable); false for a failure of floe's, which refuses the search: no file of the set mends it.
+func leftOut(c *i18n.Catalog, err error) (string, bool) {
+	report := usererr.Tell(c, err)
+	return report.Render(""), report.Failure == ""
+}
+
 // shownIcons is how many icons a search answers: enough to pick from, a few hundred KB at most.
 const shownIcons = 60
 
@@ -93,8 +100,13 @@ func (s *Server) searchIcons(w http.ResponseWriter, r *http.Request) {
 	for _, h := range hits[:min(len(hits), shownIcons)] {
 		icon, err := drawing.Icons.Lookup(h.Name)
 		if err != nil {
+			said, mine := leftOut(catalog(r), err)
+			if !mine {
+				refuse(w, r, err)
+				return
+			}
 			if out.Unread == 0 {
-				out.UnreadSaid = usererr.Tell(catalog(r), err).Render("")
+				out.UnreadSaid = said
 			}
 			out.Unread++
 			continue

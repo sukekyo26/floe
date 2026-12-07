@@ -1029,7 +1029,7 @@ var messagesJA = map[string]string{
 	"ui_help_larger_of":            "大きく見る：%s",
 	"ui_help_icons_more":           "%[1]d 個のうち %[2]d 個を出しています。言葉を足して絞ってください。",
 	"ui_help_icons_found":          "%d 個",
-	"ui_help_icons_unread_failed":  "外したうち %[1]d 個の読み込みに失敗しました：%[2]s",
+	"ui_help_icons_unread_failed":  "%[1]d 個を外しました。読み込みに失敗しました：%[2]s",
 	"ui_help_icons_hint":           "集を選び、言葉を入れて探します。",
 	"ui_help_icons_words":          "探す言葉",
 	"ui_help_icons_set":            "アイコン集",

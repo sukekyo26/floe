@@ -162,17 +162,20 @@ describe(HelpDialog, () => {
     setBoot({
       messages: { ui_help_icons_found: 'found %d', ui_help_icons_unread_failed: 'unread %[1]d: %[2]s' },
     } as unknown as Boot);
-    const shown = renderToString(
-      <IconsGot got={{ kind: 'found', found: { total: 3, icons: [icon], unread: 2, unreadSaid: said } }} />,
-    );
-    // All found are told: the ones not read are not of those left for more words to narrow
-    expect(shown).toContain('found 3');
-    expect(shown).toMatch(/data-testid="icons-unread"[^>]*>.*unread 2: cloud-sql\.svg: cannot be read/s);
-    expect(shown).toContain('data-name="gcp/cloud-run"');
-    expect(renderToString(<IconsGot got={{ kind: 'found', found: { total: 1, icons: [icon] } }} />)).not.toContain(
-      'icons-unread',
-    );
-    testBoot();
+    try {
+      const shown = renderToString(
+        <IconsGot got={{ kind: 'found', found: { total: 3, icons: [icon], unread: 2, unreadSaid: said } }} />,
+      );
+      // All found are told: the ones not read are not of those left for more words to narrow
+      expect(shown).toContain('found 3');
+      expect(shown).toMatch(/data-testid="icons-unread"[^>]*>.*unread 2: cloud-sql\.svg: cannot be read/s);
+      expect(shown).toContain('data-name="gcp/cloud-run"');
+      expect(renderToString(<IconsGot got={{ kind: 'found', found: { total: 1, icons: [icon] } }} />)).not.toContain(
+        'icons-unread',
+      );
+    } finally {
+      testBoot();
+    }
   });
 
   it('paints a logo with a colour in it, its SVG the mask, hidden as the picture is; one without stays a picture', () => {
