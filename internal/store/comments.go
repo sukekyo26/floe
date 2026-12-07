@@ -124,6 +124,24 @@ func commentNumber(id string) (int, bool) {
 	return n, ok && err == nil && n >= 1 && strconv.Itoa(n) == digits
 }
 
+// Place is the place pointer of the last version of the page slug: not found for no page, or a place its table has
+// not (a link, a page of no table, or of too many places).
+func (s *Store) Place(slug, pointer string) (ask.Place, error) {
+	m := s.ReadMeta(slug)
+	if m == nil {
+		return ask.Place{}, ErrNotFound
+	}
+	places, _, err := s.placesOf(slug, m)
+	if err != nil {
+		return ask.Place{}, err
+	}
+	spot, ok := places[pointer]
+	if !ok {
+		return ask.Place{}, ErrNotFound
+	}
+	return ask.Place{Head: spot.Head, Line: spot.Line}, nil
+}
+
 // Comment keeps text, trimmed, as the reader's comment on the place pointer of the page slug, on its version version,
 // its last, and answers it: refused for a place its table has not (a link, a page drawn before tables, an author's
 // own pointer), and past commentMax. A comment leaves the confirming as it is.

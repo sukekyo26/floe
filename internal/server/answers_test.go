@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -345,4 +346,31 @@ func TestAnswersKept(t *testing.T) {
 func unseen(body string) string {
 	body = regexp.MustCompile(`,"(confirmedAt|readAt)":"[^"]+"`).ReplaceAllString(body, `,"$1":"…"`)
 	return regexp.MustCompile(`,"seen":"[0-9a-f]{64}"`).ReplaceAllString(body, "")
+}
+
+// A comment goes on a place of the page's table, read first by GET place, and is answered with the answers; the
+// agent's reply goes to it, and the reader deletes it on the last version.
+func TestCommentsAPI(t *testing.T) {
+	t.Parallel()
+
+	e := newEnv(t)
+	e.publish(t, "c", report, nil)
+	const at = "#/sections/0/parts/0/text"
+	place := "/api/pages/c/place?pointer=" + url.QueryEscape(at)
+	want(t, e.do(t, http.MethodGet, place, ""), http.StatusOK, `{"head":"x","line":7}`)
+	want(t, e.do(t, http.MethodGet, "/api/pages/c/place?pointer=%23%2Fsections", ""), http.StatusNotFound, "not found")
+	want(t, e.do(t, http.MethodGet, "/api/pages/none/place?pointer=%23", ""), http.StatusNotFound, "not found")
+	want(t, e.write(t, http.MethodPost, "/api/pages/c/comments", server.Commented{Pointer: at, Text: "Why x?", Version: 1}),
+		http.StatusOK, `"id":"c.1","pointer":"#/sections/0/parts/0/text","line":7,"head":"x","text":"Why x?"`)
+	want(t, e.write(t, http.MethodPost, "/api/pages/c/comments", server.Commented{Pointer: "#/sections", Text: "a", Version: 1}),
+		http.StatusBadRequest, `page c has no place`)
+	want(t, e.write(t, http.MethodPost, "/api/pages/c/comments", server.Commented{Pointer: at, Text: "a", Version: 2}),
+		http.StatusConflict, "version 1 now")
+	want(t, e.write(t, http.MethodPut, "/api/pages/c/comments/c.1/reply", server.Said{Text: "Because.", Version: 1}),
+		http.StatusOK, `"reply":"Because."`)
+	want(t, e.write(t, http.MethodPut, "/api/pages/c/comments/c.2/reply", server.Said{Text: "a", Version: 1}),
+		http.StatusNotFound, "not found")
+	want(t, e.do(t, http.MethodGet, "/api/pages/c/answers", ""), http.StatusOK, `"comments":[{"id":"c.1"`)
+	want(t, e.do(t, http.MethodDelete, "/api/pages/c/comments/c.1?version=1", "", "Origin", origin), http.StatusNoContent, "")
+	want(t, e.do(t, http.MethodGet, "/api/pages/c/answers", ""), http.StatusOK, `"comments":[],"commentable":"yes"`)
 }

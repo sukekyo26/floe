@@ -276,6 +276,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/pages/{slug}/queries/{id}", s.query)
 	mux.HandleFunc("DELETE /api/pages/{slug}/queries/{id}", s.unquery)
 	mux.HandleFunc("PUT /api/pages/{slug}/queries/{id}/reply", s.reply)
+	mux.HandleFunc("GET /api/pages/{slug}/place", s.place)
 	mux.HandleFunc("POST /api/pages/{slug}/comments", s.comment)
 	mux.HandleFunc("DELETE /api/pages/{slug}/comments/{id}", s.uncomment)
 	mux.HandleFunc("PUT /api/pages/{slug}/comments/{id}/reply", s.replyComment)

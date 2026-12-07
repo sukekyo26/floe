@@ -220,3 +220,19 @@ func (s *Server) replyComment(w http.ResponseWriter, r *http.Request) {
 	}
 	sendJSON(w, http.StatusOK, got)
 }
+
+// place answers the place ?pointer= of the last version of the page slug, as the management page shows it before a
+// comment is sent: not found for a place its table has not.
+func (s *Server) place(w http.ResponseWriter, r *http.Request) {
+	slug := r.PathValue("slug")
+	if !store.ValidSlug(slug) {
+		notFound(w)
+		return
+	}
+	got, err := s.cfg.Store.Place(slug, r.URL.Query().Get("pointer"))
+	if err != nil {
+		refuse(w, r, err)
+		return
+	}
+	sendJSON(w, http.StatusOK, got)
+}

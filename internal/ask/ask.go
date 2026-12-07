@@ -71,6 +71,13 @@ const (
 	CommentNo     = "no"
 )
 
+// Place is a place of the page a reader may comment on, as the management page shows it before a comment is sent:
+// the head of its value and its line in the data file of the last version.
+type Place struct {
+	Head string `json:"head"`
+	Line int    `json:"line"`
+}
+
 // IsCommentID is whether id names a comment, not a question: a question's id holds no dot.
 func IsCommentID(id string) bool {
 	return strings.Contains(id, ".")
