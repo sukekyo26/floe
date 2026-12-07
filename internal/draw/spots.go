@@ -137,7 +137,7 @@ func shownText(drawn template.HTML) string {
 			}
 		case html.TextToken:
 			if hidden == 0 {
-				b.WriteString(" " + html.UnescapeString(string(z.Text())))
+				b.WriteString(" " + string(z.Text()))
 			}
 		default:
 		}

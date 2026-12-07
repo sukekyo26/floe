@@ -203,7 +203,8 @@ func TestSpotMarks(t *testing.T) {
 }
 
 // A place's head is the text its box shows, on one line, cut at 24 characters; for a box of no text (an image), the
-// first text of its value as written, the keys of a map in their order in the data file.
+// first text of its value as written, the keys of a map in their order in the data file. Its text is as the page shows
+// it, a character reference read once.
 func TestSpotHeads(t *testing.T) {
 	t.Parallel()
 
@@ -217,13 +218,15 @@ func TestSpotHeads(t *testing.T) {
 	o.Images = images
 	_, spots := spotted(t, "template: report\nlang: en\ntitle: x\nsections:\n  - parts:\n"+
 		"      - details:\n          title: Zed first\n          parts: [{text: \"alpha  beta\\ngamma\"}]\n"+
-		"      - text: abcdefghijklmnopqrstuvwxyz\n      - image: {file: shots/moved.png, alt: Zed}\n", o)
+		"      - text: abcdefghijklmnopqrstuvwxyz\n      - image: {file: shots/moved.png, alt: Zed}\n"+
+		"      - text: '&amp;lt;b&amp;gt; shown'\n", o)
 	got := make([]string, len(spots))
 	for i, s := range spots {
 		got[i] = s.Head
 	}
 	want := []string{
 		"Zed first alpha beta gam…", "alpha beta gamma", "alpha beta gamma", "abcdefghijklmnopqrstuvwx…", "shots/moved.png",
+		"&lt;b&gt; shown",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("heads %q, want %q", got, want)
