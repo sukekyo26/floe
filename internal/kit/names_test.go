@@ -8,9 +8,9 @@ import (
 	"floe/internal/kit"
 )
 
-// A name of a part or a look that part.html or page.html writes as it is drawn is refused at its tag's line and
-// column when it is none (kit.NameMistakes), with the other mistakes reading finds; one the template builds, or that an
-// action touches, is left to the page drawn. They are told with the other mistakes of the check, in order.
+// A name of a part or a look that part.html or page.html writes as it is (not built by the template) is refused at its
+// tag's line and column when it is none (kit.NameMistakes), with the other mistakes of the check, in order; one the
+// template builds, or that an action touches, is left to the page drawn.
 func TestWrittenNames(t *testing.T) {
 	t.Parallel()
 

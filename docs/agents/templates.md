@@ -515,7 +515,7 @@ For a template it refuses, by kind:
 
 - a name, a link, a file or a directory that breaks the rules of *Where templates are* and *Files*, a missing `page.html`, `schema.json` or `example.yaml`, and an `example.yaml` or `example.ja.yaml` that names another template;
 - a `page.html` that does not parse (a syntax mistake, an unknown function), and what html/template's escaping refuses (`ZgotmplZ` in the page drawn, where it did not take a value);
-- in a `page.html`, a `data-floe-part` written as it is drawn, drawn or not (in `{{if false}}`), that is not one part's name as written (*page.html*), and a `data-floe-look` that names no part or look;
+- in a `page.html`, a `data-floe-part` written as it is (not built by the template), drawn or not (in `{{if false}}`), that is not one part's name as written (*page.html*), and a `data-floe-look` that names no part or look;
 - a `schema.json` that breaks a rule of *schema.json*, and a mistake the JSON Schema library reports;
 - a `checks.yaml` that is not a list of checks of `expr` and `message` (and `for` and `field`), a check with an empty or missing part, and a `for` through a key the schema forbids (*checks.yaml*); a `computed.yaml` that breaks a rule of *computed.yaml*, `$env` in a `computed.yaml` expression, and an `expr` that does not parse (the expr library's words);
 - a `words.yaml` that is not language tags each with names and their text, a word that is not text, two language tags that are one, and a word the example's drawing reaches that its language lacks (*words.yaml*);

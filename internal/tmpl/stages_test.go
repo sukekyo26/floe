@@ -238,10 +238,10 @@ func TestDrawMistakes(t *testing.T) {
 	}
 }
 
-// The page drawn is read as a browser reads it, and refused, at the data's template:, for what floe puts into
-// it: a <style>, a <base>, a name the template builds that is no part or one look's box or not one part's. What is
-// not drawn is not refused here (a name page.html writes as it is drawn is refused, drawn or not, by the Kit's
-// check); a page without </head> gets its styles in the head the parser makes.
+// The page drawn is read as a browser reads it, and refused, at the data's template:, for what floe puts into it: a
+// <style>, a <base>, a name the template builds that is no part or one look's box or not one part's. What is not drawn
+// is not refused here (a name page.html writes as it is, not built by the template, is refused, drawn or not, by the
+// Kit's check); a page without </head> gets its styles in the head the parser makes.
 func TestDrawnPage(t *testing.T) {
 	t.Parallel()
 

@@ -58,13 +58,13 @@ func (k *Kit) NameMistakes(attr, value string) []*usererr.Error {
 	return found
 }
 
-// writtenNames refuses, at its tag's line and column in src, the page.html or part.html of file that t was parsed
-// from, each data-floe-part and data-floe-look whose value is written as it is drawn and NameMistakes refuses: one
-// a page drawn with it would be refused for. What t's trees read as text (parse.TextNode) is drawn as written;
-// the rest of src (actions, comments, the spaces a trim mark takes) is turned into NULs, which x/net/html's
-// tokenizer reads in a value as U+FFFD, so that a value holding one is built by the template, and left to the
-// page drawn. A name is refused wherever it is written, drawn or not (in {{if false}}, in a {{define}} never called):
-// it cannot be used as it is.
+// writtenNames refuses, at its tag's line and column in src, the page.html or part.html of file that t was parsed from,
+// each data-floe-part and data-floe-look whose value is written as it is (not built by the template) and NameMistakes
+// refuses: one a page drawn with it would be refused for. What t's trees read as text (parse.TextNode) is drawn as
+// written; the rest of src (actions, comments, the spaces a trim mark takes) is turned into NULs, which x/net/html's
+// tokenizer reads in a value as U+FFFD, so that a value holding one is built by the template, and left to the page
+// drawn. A name is refused wherever it is written, drawn or not (in {{if false}}, in a {{define}} never called): it
+// cannot be used as it is.
 // LIMIT: a value built by the template is not looked at, nor one holding a U+FFFD written as it is, nor an
 // attribute an action touches with no space between (<p {{if .y}}data-floe-part="w"{{end}}>), whose name runs into
 // the action; a mistake is told at its tag's <, not at its attribute.

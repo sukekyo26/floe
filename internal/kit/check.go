@@ -19,8 +19,8 @@ import (
 // schema.json, part.html and part.css, and a look part.css alone; their CSS and a theme's are what floe can
 // put in a layer (css); a part's schema is what a part may hold, and a shared schema is checked from its root
 // (schema.CheckPart); page.html and part.html escape (escapeMistake), and the names of parts and looks they write
-// as drawn are parts or looks (writtenNames); the looks they take are parts or looks, and none takes its own; a
-// template holds page.html and schema.json. Every mistake is told together, Sorted.
+// as they are (not built by the template) are parts or looks (writtenNames); the looks they take are parts or
+// looks, and none takes its own; a template holds page.html and schema.json. Every mistake is told together, Sorted.
 func check(k *Kit) error {
 	var found usererr.List
 	add := func(err error) error { return found.Add(err) }
@@ -99,7 +99,7 @@ func ownCSS(k *Kit) usererr.List {
 
 // checkPart checks the files, the CSS, the schema, the checks' for and the escaping of p, that its part.html
 // gives the functions bound to the part no argument (boundArgs), and the names of parts and looks it writes as
-// drawn (writtenNames), of k.
+// they are (writtenNames), of k.
 func (k *Kit) checkPart(p *Part) error {
 	var found usererr.List
 	if p.pages == nil || !p.hasCSS {
@@ -260,7 +260,7 @@ func checkTheme(t *Theme) error {
 
 // checkTemplate checks that t holds page.html, schema.json and example.yaml, whose template: names t, and no
 // file it does not read, its page.css, its page's escaping, and the names of parts and looks its page writes as
-// drawn (writtenNames), of k.
+// they are (writtenNames), of k.
 func (k *Kit) checkTemplate(t *Template) error {
 	var found usererr.List
 	files := map[string]bool{
