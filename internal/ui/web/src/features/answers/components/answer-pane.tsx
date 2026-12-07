@@ -7,7 +7,7 @@ import { AnswerIcon, CloseIcon, CommentIcon, PlusIcon } from '@/components/icons
 import { NoteBox } from '@/components/note-box';
 import { AnswerCard } from '@/features/answers/components/answer-card';
 import { AnswerConfirm } from '@/features/answers/components/answer-confirm';
-import { CommentCard, NewComment } from '@/features/answers/components/comment-card';
+import { CommentCard, inSight, NewComment } from '@/features/answers/components/comment-card';
 import { TellAgent } from '@/features/answers/components/tell-agent';
 import {
   askFirst,
@@ -188,7 +188,6 @@ export function AnswerPane({
   // A card gone by its own button (sent, cancelled, deleted) takes the focus with it: to the card sent, else the pane's
   // title, or to the bar as the pane goes with it (a page of no question and no comment left)
   const [gone, setGone] = useState({ n: 0, sent: false });
-  const still = useRef(false);
   const goneAt = useRef(0);
   useEffect(() => {
     if (gone.n === goneAt.current) return;
@@ -199,8 +198,6 @@ export function AnswerPane({
     }
     const sent = gone.sent ? [...document.querySelectorAll<HTMLElement>('#answers [data-comment]')].at(-1) : undefined;
     toFocus.current = sent?.id ?? 'answers-title';
-    // The card sent takes the focus where it is, the pane not scrolled: the cards above it stay in sight
-    still.current = sent !== undefined;
   }, [gone, beside, over, onClosed]);
   const goneBy = (sent: boolean) => {
     setGone((was) => ({ n: was.n + 1, sent }));
@@ -213,11 +210,13 @@ export function AnswerPane({
     if (!to || to.getClientRects().length === 0) return;
     toFocus.current = null;
     const card = to.dataset['ask'] !== undefined || to.dataset['comment'] !== undefined;
-    if (!still.current) {
+    // A comment's card, begun or sent, scrolls the pane the least that shows it, the cards above it staying in sight
+    const comment = to.closest<HTMLElement>('#comment-new, [data-comment]');
+    if (comment) inSight(comment);
+    else {
       if (card) roomUnder(to);
       to.scrollIntoView({ block: card ? 'start' : 'nearest' });
     }
-    still.current = false;
     to.focus({ preventScroll: true });
     if (!card) return;
     unlit.current?.();

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -334,32 +335,44 @@ func TestUICommentsAlone(t *testing.T) { //nolint:paralleltest // the browser te
 	b.until("the count", "document.getElementById('comments-show').textContent.includes('1') && "+expanded+" === 'true'")
 	b.until("the focus on the card sent", "document.activeElement?.dataset.comment !== undefined")
 
-	// A second comment sent leaves the pane's scroll as it was, the first card in sight, in a window low enough for the
-	// pane to scroll to the second
+	// In a window low enough for the pane to scroll, a card begun or sent comes whole in sight, its fields and buttons
+	// too, the pane scrolled the least for it: not at all where it is in sight, the cards above it staying
 	b.size(1280, 420, false)
-	b.eval("document.getElementById('comments-add').click()")
-	b.clickInFrame("the text", "document.querySelector('[data-floe-at$=\"/text\"]')")
-	b.untilFocus("a place chosen", "comment-new_text")
-	b.fill("#comment-new_text", "Second")
-	// Read once Send has the focus, which scrolls it in sight
-	b.eval("[...document.querySelectorAll('#comment-new button')].find((e) => e.textContent === 'Send').focus()")
-	at := b.eval("String(document.getElementById('answers-panel').scrollTop)")
-	b.pressIn("comment-new", "Send")
-	b.until("the second card", "document.querySelectorAll('#answers [data-comment]').length === 2 && document.activeElement?.dataset.comment !== undefined")
-	if got := b.eval("const p = document.getElementById('answers-panel'); String(p.scrollHeight > p.clientHeight)"); got != "true" {
-		t.Errorf("the pane has no scroll to keep: %s", got)
+	whole := func(card string) string {
+		return "(() => { const p = document.getElementById('answers-panel').getBoundingClientRect(), r = " + card + ".getBoundingClientRect(); return r.top >= p.top - 1 && r.bottom <= p.bottom + 1; })()"
 	}
-	// Not scrolled on to the card sent; held back only where the pane's end, shorter by the card than by the comment
-	// written, comes up
-	if got := b.eval("String(document.getElementById('answers-panel').scrollTop)"); b.eval(got+" > "+at+" || "+got+" < "+at+" - 2") == "true" {
-		t.Errorf("the pane scrolled from %s to %s as a comment was sent", at, got)
+	last := "[...document.querySelectorAll('#answers [data-comment]')].at(-1)"
+	scrollTop := "String(document.getElementById('answers-panel').scrollTop)"
+	for i, place := range []string{"/text", "/note", "/text"} {
+		before := b.eval(scrollTop)
+		b.eval("document.getElementById('comments-add').click()")
+		b.clickInFrame("a place", "document.querySelector('[data-floe-at$=\""+place+"\"]')")
+		b.untilFocus("a place chosen", "comment-new_text")
+		b.until("the place's head", "document.getElementById('comment-new_head').textContent !== ''")
+		b.until("the card begun whole in sight", whole("document.getElementById('comment-new')"))
+		// The least: not scrolled, or to the card's foot at the pane's
+		if got := b.eval("(() => { const p = document.getElementById('answers-panel'), r = document.getElementById('comment-new').getBoundingClientRect(); return String(p.scrollTop === " + before + " || Math.abs(r.bottom - p.getBoundingClientRect().bottom) <= 2); })()"); got != "true" {
+			t.Errorf("the card begun scrolled more than the least from %s: %s", before, b.eval(scrollTop))
+		}
+		b.fill("#comment-new_text", "More "+strconv.Itoa(i))
+		at := b.eval(scrollTop)
+		b.pressIn("comment-new", "Send")
+		b.until("the card sent", "document.querySelectorAll('#answers [data-comment]').length === "+strconv.Itoa(i+2)+" && document.activeElement === "+last)
+		b.until("the card sent whole in sight", whole(last))
+		// In sight as the card begun was, the pane not scrolled; held back only where the pane's end, shorter by the
+		// card than by the comment written, comes up
+		if got := b.eval(scrollTop); b.eval(got+" > "+at+" || "+got+" < "+at+" - 2") == "true" {
+			t.Errorf("the pane scrolled from %s to %s as a comment was sent", at, got)
+		}
+	}
+	if got := b.eval("const p = document.getElementById('answers-panel'); String(p.scrollTop > 0)"); got != "true" {
+		t.Errorf("the pane never scrolled to a card: %s", got)
 	}
 	// Add a comment is over the cards, in sight as they scroll
 	b.eval("const p = document.getElementById('answers-panel'); p.scrollTop = p.scrollHeight")
 	if got := b.eval("const a = document.getElementById('comments-add'), r = a.getBoundingClientRect(); String(a.closest('#answers-panel') === null && r.top >= 0 && r.bottom <= innerHeight && a.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)))"); got != "true" {
 		t.Errorf("Add a comment is out of sight as the cards scroll: %s", got)
 	}
-	b.untilFocus("the card sent", b.eval("document.querySelectorAll('#answers [data-comment]')[1].id"))
 	b.size(1280, 800, false)
 
 	// The last comment deleted leaves the pane the user opened, at Add a comment and the empty text, opened by Comments
@@ -367,8 +380,10 @@ func TestUICommentsAlone(t *testing.T) { //nolint:paralleltest // the browser te
 	deleteFirst := func() {
 		b.eval("(() => { const e = [...document.querySelectorAll('#answers [data-comment] button')].find((e) => e.textContent === 'Delete'); e.focus(); e.click(); })()")
 	}
-	deleteFirst()
-	b.until("one card", "document.querySelectorAll('#answers [data-comment]').length === 1")
+	for n := 3; n >= 1; n-- {
+		deleteFirst()
+		b.until("a card fewer", "document.querySelectorAll('#answers [data-comment]').length === "+strconv.Itoa(n))
+	}
 	b.navigate("/a/alone/")
 	b.until("the pane of the page loaded", pane+" && document.querySelectorAll('#answers [data-comment]').length === 1")
 	deleteFirst()

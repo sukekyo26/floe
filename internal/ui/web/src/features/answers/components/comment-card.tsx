@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
@@ -54,9 +54,21 @@ interface NewCommentProps {
 
 // NewComment is the card of a place chosen in the page, not commented on yet: its head, read from the server, the box
 // to write in, Send and Cancel. Its words stay while a newer version is read again, as it is kept by its place
+// inSight scrolls the pane the least that shows the whole card, its top at the pane's top where it is taller: not at
+// all where it is in sight
+export function inSight(card: HTMLElement): void {
+  const box = card.closest<HTMLElement>('#answers-panel');
+  card.scrollIntoView({ block: box && card.offsetHeight > box.clientHeight ? 'start' : 'nearest' });
+}
+
 export function NewComment({ pointer, place, held, onSend, onCancel, onShow, onWritten }: NewCommentProps) {
   const [head, setHead] = useState<Place | null | undefined>(undefined);
   const [failed, setFailed] = useState('');
+  // The place's head read grows the card, which comes in sight again while written in
+  const self = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (self.current?.contains(document.activeElement)) inSight(self.current);
+  }, [head, failed]);
   const [words, setWords] = useState('');
   useEffect(() => {
     let live = true;
@@ -88,6 +100,7 @@ export function NewComment({ pointer, place, held, onSend, onCancel, onShow, onW
   const gone = head === null;
   return (
     <section
+      ref={self}
       id="comment-new"
       data-comment-new={pointer}
       aria-labelledby="comment-new_head"
