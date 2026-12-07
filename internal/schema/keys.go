@@ -12,10 +12,6 @@ import (
 	"floe/internal/usererr"
 )
 
-// LIMIT: encoding/json/jsontext is in Go 1.27 by default, under goexperiment.jsonv2, outside the Go 1
-// compatibility promise. If a release drops or changes it, import github.com/go-json-experiment/json/jsontext,
-// the same package, here.
-
 // misread reads src, the JSON of file Trim has left, as jsontext does, the one reading of its syntax: the mistake
 // jsontext stops at, in its words at its byte (a syntax mistake, or what encoding/json reads without a word: a
 // lone surrogate or a byte that is no UTF-8 in a string), but one at a byte order mark, which bom.Refuse tells;

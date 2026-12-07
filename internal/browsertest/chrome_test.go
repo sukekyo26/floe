@@ -6,7 +6,8 @@
 // against a stubbed list only (TestUIExtras), not a real server. Check them against one if they come to break apart from the list.
 // LIMIT: a frame URL's #part is checked in a browser for a folder's page only (TestUIFolders: written by the frame, and
 // followed from the address bar), not kept on reload and Back. Check it on a stored page if that comes to break.
-// LIMIT: the diagram's zoom, pan and keys are not checked in a browser; port develop's TestUIZoom in a PR that changes zoom.js.
+// LIMIT: zoom.js's pan and keys are checked in a browser on an image only (TestRenderedImageZoom), not on a diagram's svg, whose
+// viewBox it rewrites instead. Check them on one in a PR that changes the svg's way in zoom.js.
 package browsertest_test
 
 import (
