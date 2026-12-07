@@ -9,6 +9,7 @@ import {
   keepOpen,
   PANE_MIN,
   takeOpen,
+  tellAgent,
   type AnswerPage,
   type AnswersState,
   type Question,
@@ -87,6 +88,41 @@ describe(answered, () => {
   });
 });
 
+describe(tellAgent, () => {
+  it('tells of a comment waiting for its reply while no agent waits', () => {
+    expect.assertions(1);
+    const comment = {
+      id: 'c.1',
+      pointer: '/a',
+      line: 1,
+      head: 'a',
+      text: 'w',
+      at: '',
+      version: 1,
+      reply: '',
+      stale: false,
+      lost: false,
+    };
+    const page = (waitAnswers: boolean, confirmed: boolean, questions: Question[], reply = ''): AnswerPage => ({
+      version: 1,
+      waitAnswers,
+      confirmed,
+      questions,
+      comments: [{ ...comment, reply }],
+    });
+    const decided = { ...asked, decided: 'A' };
+    expect([
+      tellAgent(page(true, false, [asked])),
+      tellAgent(page(true, true, [asked])),
+      tellAgent(page(true, false, [decided])),
+      tellAgent(page(true, false, [])),
+      tellAgent(page(false, false, [asked])),
+      tellAgent(page(false, false, [asked], 'Done')),
+      tellAgent(null),
+    ]).toStrictEqual([false, true, true, true, true, false, false]);
+  });
+});
+
 describe(clampPane, () => {
   it('keeps the pane from 280 px to half the window, up to 640 px, never under 280', () => {
     expect.assertions(4);
@@ -98,13 +134,13 @@ describe(clampPane, () => {
 });
 
 describe(takeOpen, () => {
-  it('opens the pane once for the page a link kept, and not for another', () => {
+  it('opens the pane once, at the tab kept, for the page a link kept, and not for another', () => {
     expect.assertions(1);
     const tab = keptIn(new Map());
-    keepOpen('asks', tab);
+    keepOpen('asks', 'comments', tab);
     const first = [takeOpen('asks', tab), takeOpen('asks', tab)];
-    keepOpen('asks', tab);
-    expect([...first, takeOpen('other', tab), takeOpen('asks', tab)]).toStrictEqual([true, false, false, false]);
+    keepOpen('asks', 'answers', tab);
+    expect([...first, takeOpen('other', tab), takeOpen('asks', tab)]).toStrictEqual(['comments', null, null, null]);
   });
 });
 
@@ -343,6 +379,106 @@ describe(createAnswers, () => {
     await vi.advanceTimersByTimeAsync(6000);
     tab.show();
     expect(n).toBe(4);
+    vi.useRealTimers();
+  });
+
+  it('comments on a place and takes the comment away, each of the version read, the confirming kept', async () => {
+    expect.assertions(3);
+    testBoot();
+    const sent: string[] = [];
+    const c = { id: 'c.1', pointer: '/more/0', line: 3, head: 'Head', text: 'Too long', at: 'now', version: 1 };
+    const comment = { ...c, reply: '', stale: false, lost: false };
+    const replies = [json(comment), () => Promise.resolve(new Response(null, { status: 204 }))];
+    const a = createAnswers({
+      kept,
+      client: server([json({ ...page(1), confirmed: true, commentable: 'yes', comments: [] })], (init, url) => {
+        sent.push([init.method, url, init.body as string | undefined].join(' '));
+        return (replies.shift() as () => Promise<Response>)();
+      }),
+    });
+    await a.load('s');
+    await a.comment('/more/0', 'Too long');
+    expect(a.state.get().page).toMatchObject({ confirmed: true, comments: [comment] });
+    await a.uncomment('c.1');
+    expect(a.state.get().page).toMatchObject({ confirmed: true, comments: [] });
+    expect(sent).toStrictEqual([
+      `POST ${PAGES_API}/s/comments {"pointer":"/more/0","text":"Too long","version":1}`,
+      `DELETE ${PAGES_API}/s/comments/c.1?version=1 `,
+    ]);
+  });
+
+  it('reads the newer version when a comment is refused as of an older one, and keeps the comments as they were', async () => {
+    expect.assertions(2);
+    testBoot();
+    const a = createAnswers({
+      kept,
+      client: server([json({ ...page(1), comments: [] }), json({ ...page(2), comments: [] })], json('old', 409)),
+    });
+    await a.load('s');
+    await expect(a.comment('/more/0', 'Too long')).resolves.toBe(false);
+    expect([a.state.get().newer?.version, a.state.get().page?.comments]).toStrictEqual([2, []]);
+  });
+
+  it('reads the head of a place by its pointer, null for one the latest version has not', async () => {
+    expect.assertions(2);
+    testBoot();
+    const urls: string[] = [];
+    // The page read, then the two places
+    const answersInTurn = [json(page(1)), json({ head: 'Head', line: 3 }), json('no', 404)];
+    const api = (url: string) => {
+      urls.push(url);
+      return (answersInTurn.shift() as () => Promise<Response>)();
+    };
+    const a = createAnswers({ kept, client: { api } as unknown as Client });
+    await a.load('s');
+    expect([await a.place('/a b/#'), await a.place('/x')]).toStrictEqual([{ head: 'Head', line: 3 }, null]);
+    expect(urls[1]).toBe(`${PAGES_API}/s/place?pointer=%2Fa%20b%2F%23`);
+  });
+
+  it('reads the answers again while a comment waits for its reply, and shows the reply once it comes', async () => {
+    expect.assertions(2);
+    testBoot();
+    vi.useFakeTimers();
+    const tab = testTab();
+    let n = 0;
+    const commented = (reply: string) => () => {
+      n++;
+      return json({
+        ...page(1),
+        questions: [],
+        comments: [
+          {
+            id: 'c.1',
+            pointer: '/a',
+            line: 1,
+            head: 'Head',
+            text: 'Hm',
+            at: 'now',
+            version: 1,
+            reply,
+            stale: false,
+            lost: false,
+          },
+        ],
+      })();
+    };
+    const a = createAnswers({
+      kept,
+      shown: () => tab.doc as unknown as Document,
+      pollMs: 3000,
+      client: server([commented(''), commented(''), commented('Done.')], json('', 500)),
+    });
+    await a.load('s');
+    const stop = a.watch();
+    await vi.advanceTimersByTimeAsync(6000);
+    expect([n, a.state.get().page?.comments?.[0]?.reply, a.state.get().said]).toStrictEqual([
+      3,
+      'Done.',
+      'ui_comment_reply_said:Head',
+    ]);
+    await vi.advanceTimersByTimeAsync(6000);
+    stop();
+    expect(n).toBe(3);
     vi.useRealTimers();
   });
 

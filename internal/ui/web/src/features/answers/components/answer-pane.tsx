@@ -1,20 +1,26 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/button';
 import { Grip } from '@/components/grip';
 import { IconButton } from '@/components/icon-button';
-import { AnswerIcon, CloseIcon } from '@/components/icons';
+import { AnswerIcon, CloseIcon, CommentIcon, PlusIcon } from '@/components/icons';
 import { NoteBox } from '@/components/note-box';
 import { AnswerCard } from '@/features/answers/components/answer-card';
 import { AnswerConfirm } from '@/features/answers/components/answer-confirm';
+import { CommentCard, inSight, NewComment } from '@/features/answers/components/comment-card';
+import { TellAgent } from '@/features/answers/components/tell-agent';
 import {
   askFirst,
   clampPane,
+  commentsOf,
   open,
   PANE_MIN,
   paneMax,
+  paneTab,
   unconfirmAsk,
+  tellAgent,
   type Answers,
+  type PaneTab,
 } from '@/features/answers/stores/answers';
 import { usePaneShown } from '@/features/answers/hooks/use-pane-shown';
 import { useStore } from '@/hooks/use-store';
@@ -24,7 +30,7 @@ import { t } from '@/lib/t';
 // roomUnder pads the foot of the card's scrolled box by what the card lacks under it to come to the box's top, which a
 // card near the end would not; the pad stays till the pane closes
 function roomUnder(card: HTMLElement): void {
-  const box = card.parentElement;
+  const box = card.closest<HTMLElement>('#answers-panel');
   const last = box?.lastElementChild;
   if (!box || !last) return;
   box.style.paddingBottom = '';
@@ -43,26 +49,73 @@ interface AnswerPaneProps {
   readonly asked: { id: string; n: number } | null;
   // pressed counts the presses of the bar's button (AnswerButton), each of which opens or closes the pane
   readonly pressed: number;
-  // arrived tells the frame was reached by a link that opens the pane (keepOpen): it opens once its questions are read
-  readonly arrived: boolean;
-  // onShow brings a question into sight in the page; onPane is told whether the pane is open
+  // arrived is what the pane opens at for a link that reached the frame (keepOpen), null for none: it opens there once
+  // the page is read
+  readonly arrived: PaneTab | null;
+  // draft is the place chosen in the page to comment on (commentOpen), its n new at each choosing; null for none
+  readonly draft: { pointer: string; n: number } | null;
+  // onDraftDone is told the draft is sent or given up; onDraftWritten whether words are written in it
+  readonly onDraftDone: () => void;
+  readonly onDraftWritten: (written: boolean) => void;
+  // seen counts the presses of Comments that open the pane at the comments or close it: of a page with a comment
+  // or one begun, or that takes none yet
+  readonly seen: number;
+  // onClosed is told the pane's own button closed it, showing what (tab), for the focus to go back to its bar's button
+  readonly onClosed: (tab: PaneTab) => void;
+  // choosing tells the reader is choosing a place in the page, which Add a comment (onAdd) starts and ends
+  readonly choosing: boolean;
+  readonly onAdd: () => void;
+  // onShow brings a question into sight in the page, onPlace a place; onPane is told whether the pane is open
   readonly onShow: (id: string) => void;
+  readonly onPlace: (pointer: string) => void;
   readonly onPane: (open: boolean) => void;
 }
 
-// AnswerPane is the pane of a page's questions on the frame's right, outside the page's iframe, which takes its width
-// (--ask), dragged by its edge; in a narrow window it is over the page under the bar. The bar's button (AnswerButton)
-// opens and closes it, and a question the page's button names opens it at its card, which takes the focus. It is shown
-// only for a page that asks something
-export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, onPane }: AnswerPaneProps) {
+// AnswerPane is the pane of a page's questions and comments on the frame's right, outside the page's iframe, which takes
+// its width (--ask), dragged by its edge; in a narrow window it is over the page under the bar. The bar's button
+// (AnswerButton) opens and closes it, and a question the page's button names opens it at its card, which takes the
+// focus; a place chosen in the page opens it at the comments, at a new card. It is shown only for a page that asks
+// something, or of comments (or that would take them, which it says) once there is one, or one is begun, or the
+// comments are asked for. It shows the questions or the comments (tab), titled by them: the bar's Answers and Comments
+// switch between them, a second press closing it
+export function AnswerPane({
+  answers,
+  answer,
+  asked,
+  pressed,
+  arrived,
+  draft,
+  onDraftDone,
+  onDraftWritten,
+  seen,
+  onClosed,
+  choosing,
+  onAdd,
+  onShow,
+  onPlace,
+  onPane,
+}: AnswerPaneProps) {
   const { slug, page, newer, said, error } = useStore(answers.state);
   const { side, up, narrow, shown, show } = usePaneShown(answers);
+  const chosenTab = useStore(answers.tab);
   const innerWidth = useWindowWidth();
   const questions = open(page);
+  const comments = commentsOf(page);
+  const able = page?.commentable;
+  const commentable = able === 'yes' || able === 'redraw' || able === 'large';
+  const tab = paneTab(page, chosenTab);
   const unconfirmFirst = (write: () => Promise<boolean>) => askFirst(answers, unconfirmAsk, write);
-  const there = answer && questions.length > 0;
+  // A page of comments alone shows the pane once there is one, or one is begun, or it is asked for (Comments, or a link
+  // from beside the list): not of itself while there is none. Once shown it stays for the page (kept), the last comment
+  // gone too, till its button or the bar closes it
+  const [kept, setKept] = useState<string | null>(null);
+  const there =
+    answer &&
+    (questions.length > 0 ||
+      (commentable && (comments.length > 0 || draft !== null || seen > 0 || arrived === 'comments' || kept === slug)));
   const beside = there && !narrow && side.open;
   const over = there && narrow && up;
+  if ((beside || over) && commentable && kept !== slug) setKept(slug);
   // Shown, the pane looks for the agent to read the answers confirmed
   useEffect(() => (beside || over ? answers.watch() : undefined), [answers, beside, over]);
   const width = clampPane(side.width, innerWidth);
@@ -91,23 +144,40 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
     }
     if (!questions.some((q) => q.id === asked.id)) return;
     done.current = asked.n;
+    answers.tab.set('answers');
     toFocus.current = `answer-${asked.id}`;
     if (!shown) show(true);
-  }, [asked, answer, questions, shown, show]);
+  }, [asked, answer, questions, shown, show, answers]);
+  // A place chosen opens the pane at the comments, the new card's box taking the focus
+  const drafted = useRef(0);
+  useEffect(() => {
+    if (!draft || draft.n === drafted.current || !there) return;
+    drafted.current = draft.n;
+    answers.tab.set('comments');
+    toFocus.current = 'comment-new_text';
+    if (!shown) show(true);
+  }, [draft, there, shown, show, answers]);
   const arriving = useRef(arrived);
   useEffect(() => {
-    if (!arriving.current || !there) return;
-    arriving.current = false;
+    if (arriving.current === null || !there) return;
+    answers.tab.set(arriving.current);
+    arriving.current = null;
     if (!shown) show(true);
-  }, [there, shown, show]);
-  // The bar's button opens the pane at its title, or closes it, the focus staying on the button
+  }, [there, shown, show, answers]);
+  // The bar's Answers opens the pane at its title, or closes it, the focus staying on the button; open at the comments,
+  // it shows the questions
   const presses = useRef(pressed);
   useEffect(() => {
     if (pressed === presses.current) return;
     presses.current = pressed;
+    if (shown && tab !== 'answers') {
+      answers.tab.set('answers');
+      return;
+    }
+    answers.tab.set('answers');
     if (!shown) toFocus.current = 'answers-title';
     show(!shown);
-  }, [pressed, shown, show]);
+  }, [pressed, shown, show, tab, answers]);
   // A write refused as of an older version holds the cards: the focus goes to the button that reads the newer one
   const held = newer !== null;
   const wasHeld = useRef(held);
@@ -115,15 +185,38 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
     if (held && !wasHeld.current) toFocus.current = 'answers-reread';
     wasHeld.current = held;
   }, [held]);
+  // A card gone by its own button (sent, cancelled, deleted) takes the focus with it: to the card sent, else the pane's
+  // title, or to the bar as the pane goes with it (a page of no question and no comment left)
+  const [gone, setGone] = useState({ n: 0, sent: false });
+  const goneAt = useRef(0);
+  useEffect(() => {
+    if (gone.n === goneAt.current) return;
+    goneAt.current = gone.n;
+    if (!beside && !over) {
+      onClosed('comments');
+      return;
+    }
+    const sent = gone.sent ? [...document.querySelectorAll<HTMLElement>('#answers [data-comment]')].at(-1) : undefined;
+    toFocus.current = sent?.id ?? 'answers-title';
+  }, [gone, beside, over, onClosed]);
+  const goneBy = (sent: boolean) => {
+    setGone((was) => ({ n: was.n + 1, sent }));
+  };
   // A question's card asked for comes to the pane's top, where it is lit a moment, to tell which one it is
   const unlit = useRef<(() => void) | null>(null);
   useEffect(() => {
     const to = toFocus.current === null ? null : document.getElementById(toFocus.current);
-    if (!to) return;
+    // Kept till drawn in sight: what it is in shows at the next draw
+    if (!to || to.getClientRects().length === 0) return;
     toFocus.current = null;
-    const card = to.dataset['ask'] !== undefined;
-    if (card) roomUnder(to);
-    to.scrollIntoView({ block: card ? 'start' : 'nearest' });
+    const card = to.dataset['ask'] !== undefined || to.dataset['comment'] !== undefined;
+    // A comment's card, begun or sent, scrolls the pane the least that shows it, the cards above it staying in sight
+    const comment = to.closest<HTMLElement>('#comment-new, [data-comment]');
+    if (comment) inSight(comment);
+    else {
+      if (card) roomUnder(to);
+      to.scrollIntoView({ block: card ? 'start' : 'nearest' });
+    }
     to.focus({ preventScroll: true });
     if (!card) return;
     unlit.current?.();
@@ -136,9 +229,27 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
       delete to.dataset['lit'];
     };
   });
+  // Comments opens the pane at the comments, or closes it, the focus staying on it; open at the questions, it shows the
+  // comments (seen at the draw before the press: the first press of a page of no comment draws the pane it opens)
+  const seenAt = useRef(seen);
+  const wasDrawn = useRef(false);
+  useEffect(() => {
+    if (seen === seenAt.current || !there) return;
+    seenAt.current = seen;
+    if (wasDrawn.current && tab === 'comments') {
+      show(false);
+      return;
+    }
+    answers.tab.set('comments');
+    toFocus.current = 'answers-title';
+    show(true);
+  }, [seen, there, show, tab, answers]);
+  useEffect(() => {
+    wasDrawn.current = beside || over;
+  });
   const close = () => {
-    toFocus.current = 'answers-show';
     show(false);
+    onClosed(tab);
   };
   if (!beside && !over) return null;
   return (
@@ -172,18 +283,26 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
             tabIndex={-1}
             className="m-0 flex flex-1 items-center gap-1.5 text-body font-bold text-fg focus-visible:outline-2 focus-visible:outline-new [&_svg]:size-4"
           >
-            <AnswerIcon />
-            {t('ui_answer_title')}
+            {tab === 'answers' ? <AnswerIcon /> : <CommentIcon />}
+            {t(tab === 'answers' ? 'ui_answer_title' : 'ui_comment_title')}
           </h2>
           <IconButton id="answers-hide" label={t('ui_answer_hide')} expanded controls="answers" onClick={close}>
             <CloseIcon />
           </IconButton>
         </div>
         {/* Over the cards, kept in sight as they scroll */}
-        {page ? (
+        {page && tab === 'answers' ? (
           <AnswerConfirm page={page} slug={slug} held={newer !== null} onConfirm={() => answers.confirm()} />
         ) : null}
-        <div className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto px-4 pt-2 pb-4">
+        {tab === 'comments' && able === 'yes' ? (
+          <div className="grid flex-none border-b border-line px-4 py-2">
+            <Button id="comments-add" kind="primary" adds pressed={choosing} onClick={onAdd}>
+              {choosing ? null : <PlusIcon />}
+              {t(choosing ? 'ui_comment_add_end' : 'ui_comment_add')}
+            </Button>
+          </div>
+        ) : null}
+        <div id="answers-panel" className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto px-4 pt-2 pb-4">
           {newer ? (
             <NoteBox
               id="answers-newer"
@@ -204,24 +323,88 @@ export function AnswerPane({ answers, answer, asked, pressed, arrived, onShow, o
               {t('ui_answer_newer', newer.version)}
             </NoteBox>
           ) : null}
-          {questions.map((q) => (
-            <AnswerCard
-              // A card is kept, with what is picked and written and not sent, while the words ask.Words holds stay:
-              // a newer version that changed them starts it empty. Keep the two alike
-              key={JSON.stringify([q.id, q.question, q.options, q.many])}
-              q={q}
-              held={newer !== null}
-              onPick={(picked, text) => unconfirmFirst(() => answers.pick(q.id, picked, text))}
-              onClear={() => unconfirmFirst(() => answers.clear(q.id))}
-              onQuery={(text) => unconfirmFirst(() => answers.query(q.id, text))}
-              onUnquery={() => unconfirmFirst(() => answers.unquery(q.id))}
-              onShow={() => {
-                // Over the page, the pane closes for the question to be seen
-                if (over) close();
-                onShow(q.id);
-              }}
-            />
-          ))}
+          {/* Both stay drawn, so that what is written and not sent stays as the other is shown */}
+          <div hidden={tab !== 'comments'} className="contents">
+            {able === 'redraw' || able === 'large' ? (
+              <NoteBox id="comments-cannot" tone="info" unmarked>
+                {t(able === 'redraw' ? 'ui_comment_redraw' : 'ui_comment_large')}
+              </NoteBox>
+            ) : null}
+            {tellAgent(page) ? (
+              <p id="comments-tell" className="m-0 text-small text-muted">
+                {t('ui_answer_state_tell')}
+                <br />
+                <TellAgent id="comments-say" slug={slug} comment />
+              </p>
+            ) : null}
+            {able === 'yes' && comments.length === 0 && !draft ? (
+              <p id="comments-none" className="m-0 text-small text-muted">
+                {t('ui_comment_none')}
+              </p>
+            ) : null}
+            {comments.map((c) => (
+              <CommentCard
+                key={c.id}
+                c={c}
+                held={newer !== null}
+                onDelete={async () => {
+                  const deleted = await answers.uncomment(c.id);
+                  if (deleted) goneBy(false);
+                  return deleted;
+                }}
+                onShow={() => {
+                  if (over) close();
+                  onPlace(c.pointer);
+                }}
+              />
+            ))}
+            {draft ? (
+              <NewComment
+                // Kept by its place, its words stay while a newer version is read again
+                key={draft.pointer}
+                pointer={draft.pointer}
+                place={answers.place}
+                held={newer !== null}
+                onSend={async (text) => {
+                  const sent = await answers.comment(draft.pointer, text);
+                  if (sent) {
+                    onDraftDone();
+                    goneBy(true);
+                  }
+                  return sent;
+                }}
+                onCancel={() => {
+                  onDraftDone();
+                  goneBy(false);
+                }}
+                onWritten={onDraftWritten}
+                onShow={() => {
+                  if (over) close();
+                  onPlace(draft.pointer);
+                }}
+              />
+            ) : null}
+          </div>
+          <div hidden={tab !== 'answers'} className="contents">
+            {questions.map((q) => (
+              <AnswerCard
+                // A card is kept, with what is picked and written and not sent, while the words ask.Words holds stay:
+                // a newer version that changed them starts it empty. Keep the two alike
+                key={JSON.stringify([q.id, q.question, q.options, q.many])}
+                q={q}
+                held={newer !== null}
+                onPick={(picked, text) => unconfirmFirst(() => answers.pick(q.id, picked, text))}
+                onClear={() => unconfirmFirst(() => answers.clear(q.id))}
+                onQuery={(text) => unconfirmFirst(() => answers.query(q.id, text))}
+                onUnquery={() => unconfirmFirst(() => answers.unquery(q.id))}
+                onShow={() => {
+                  // Over the page, the pane closes for the question to be seen
+                  if (over) close();
+                  onShow(q.id);
+                }}
+              />
+            ))}
+          </div>
           <NoteBox id="answers-error" tone="error" alert hidden={!error}>
             {error ? said : ''}
           </NoteBox>

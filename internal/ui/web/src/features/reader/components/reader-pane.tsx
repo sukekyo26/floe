@@ -77,9 +77,9 @@ export function ReaderPane({
       <div
         id="read-head"
         hidden={!a && what === null}
-        className={`flex h-lhead flex-none items-center gap-2.5 border-b border-line px-4 [&>#shelf-what]:max-w-[calc(100%-11rem)] ${a ? '' : 'narrow:hidden'}`}
+        className={`flex h-lhead flex-none items-center gap-2.5 border-b border-line px-4 [&>#shelf-what]:min-w-0 [&>#shelf-what]:shrink ${a ? '' : 'narrow:hidden'}`}
       >
-        {/* The filters' words leave room for the bar's buttons, however long */}
+        {/* The filters' words shrink to leave the bar's buttons their room, however long */}
         {what}
         <a
           id="read-title"
