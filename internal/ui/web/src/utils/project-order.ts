@@ -13,3 +13,16 @@ export function projectOrder(items: readonly Page[], names: Iterable<string> = [
     [...counts.keys()].sort((x, y) => count(y) - count(x) || x.localeCompare(y)).map((name, i) => [name, i]),
   );
 }
+
+// shelfProjects is the shelf's projects: those of ranks there is, in their order; picked though not there after them,
+// and no project last, there or picked
+export function shelfProjects(
+  ranks: ReadonlyMap<string, number>,
+  there: Pick<ReadonlySet<string>, 'has'>,
+  picked: string,
+): string[] {
+  const names = [...ranks.keys()].filter((name) => there.has(name));
+  if (picked && picked !== NONE && !names.includes(picked)) names.push(picked);
+  if (there.has(NONE) || picked === NONE) names.push(NONE);
+  return names;
+}

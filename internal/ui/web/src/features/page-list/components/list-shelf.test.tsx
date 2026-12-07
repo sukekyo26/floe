@@ -62,6 +62,17 @@ describe(ListShelf, () => {
       /data-project="p"[^>]*>.*?data-testid="n"[^>]*>1<.*data-project="q"[^>]*>.*?data-testid="n"[^>]*>0</,
     );
   });
+
+  it('keeps no project picked where no page is of no project, last at 0', () => {
+    expect.assertions(1);
+    testBoot();
+    const html = renderToString(
+      <ListShelf onAdd={none} {...stores([page('a', { project: 'p' })], { project: '/' })} />,
+    );
+    expect(
+      [...html.matchAll(/data-project="([^"]*)"[^>]*>.*?data-testid="n"[^>]*>(\d+)</g)].map((m) => `${m[1]}:${m[2]}`),
+    ).toStrictEqual(['p:1', '/:0']);
+  });
 });
 
 describe(News, () => {

@@ -25,7 +25,7 @@ import { listQuery, type ListQuery } from '@/stores/list-query';
 import { pages as pagePages, type Pages } from '@/stores/pages';
 import { arrange, inView, kindOf, NONE } from '@/utils/list-view';
 import { projectColor } from '@/utils/project-color';
-import { projectOrder } from '@/utils/project-order';
+import { projectOrder, shelfProjects } from '@/utils/project-order';
 import { tally } from '@/utils/shelf-counts';
 
 const MARK = 'mx-[calc((var(--spacing-shelf-mark)-8px)/2)] size-2 flex-none rounded-full wide:hidden';
@@ -69,10 +69,7 @@ export function ListShelf({
 
   const ranks = projectOrder(items);
   const projects = tally(list, (a) => [a.project ?? NONE], state.project, left('project'));
-  const names = [...ranks.keys()].filter((name) => projects.rows.has(name));
-  // A project dropped from every entry but still picked comes after those in the order
-  if (state.project && state.project !== NONE && !names.includes(state.project)) names.push(state.project);
-  if (projects.rows.has(NONE)) names.push(NONE);
+  const names = shelfProjects(ranks, projects.rows, state.project);
   const kinds = tally(list, (a) => [kindOf(a)], state.kind, left('kind'));
   const shownKinds = KINDS.filter(({ kind }) => kinds.rows.has(kind));
   const templates = tally(list, (a) => (a.template ? [a.template] : []), state.template, left('template'));
