@@ -78,7 +78,7 @@ func (k *Kit) readThemes(d Dir) error {
 			k.themes[name] = t
 		}
 	}
-	return found.Sorted().Err()
+	return l.told(found, nil)
 }
 
 // readTheme reads the theme of d named name, its directory.
@@ -93,7 +93,7 @@ func (k *Kit) readTheme(d Dir, name string) (*Theme, error) {
 		return nil, err
 	}
 	if t.about, err = readThemeYAML(d, name); err != nil {
-		return nil, err
+		return nil, l.told(nil, err)
 	}
 	read := []string{themeYAML}
 	for _, file := range l.files {
@@ -103,15 +103,18 @@ func (k *Kit) readTheme(d Dir, name string) (*Theme, error) {
 			continue
 		}
 		read = append(read, file)
-		src, _, failed := readCSS(d, name, file)
-		if failed != nil {
-			return nil, failed
+		src, _, err := readCSS(d, name, file)
+		if err != nil {
+			return nil, l.told(nil, err)
 		}
 		if own != nil {
 			*own = src
 		} else {
 			t.partsCSS[stem] = src
 		}
+	}
+	if mistakes := l.told(nil, nil); mistakes != nil {
+		return nil, mistakes
 	}
 	t.unread = l.unread(read...)
 	slices.SortStableFunc(read, func(a, b string) int { return themeRank(a) - themeRank(b) })
@@ -277,7 +280,7 @@ func (k *Kit) readTemplates(d Dir, partsRead bool) error {
 			return failed
 		}
 	}
-	return found.Sorted().Err()
+	return l.told(found, nil)
 }
 
 // templateFiles are the files a template reads, in the order floe template show prints them: what a data file
@@ -295,8 +298,11 @@ func (k *Kit) readTemplate(d Dir, name string, partsRead bool) error {
 		pageSrc: nil, schemaSrc: nil, examples: nil, hasSchema: false, unread: nil,
 		assets: assets{reads: nil, files: nil, dir: ""}, files: nil,
 	}
+	l, err := entries(d, name)
+	if err != nil {
+		return err
+	}
 	var found usererr.List
-	var err error
 	t.words, err = readWordsIn(d, name)
 	if failed := found.Add(err); failed != nil {
 		return failed
@@ -312,10 +318,10 @@ func (k *Kit) readTemplate(d Dir, name string, partsRead bool) error {
 		return failed
 	}
 	if t.css, _, err = readCSS(d, name, "page.css"); err != nil {
-		return err
+		return l.told(found, err)
 	}
 	if t.examples, err = readExamples(d, name, t.File); err != nil {
-		return err
+		return l.told(found, err)
 	}
 	t.checks, err = readChecks(d, name)
 	if failed := found.Add(err); failed != nil {
@@ -327,12 +333,10 @@ func (k *Kit) readTemplate(d Dir, name string, partsRead bool) error {
 			return failed
 		}
 	}
-	if found != nil {
-		return found.Sorted().Err()
+	if mistakes := l.told(found, nil); mistakes != nil {
+		return mistakes
 	}
-	if t.unread, err = unreadIn(d, name, templateFiles...); err != nil {
-		return err
-	}
+	t.unread = l.unread(templateFiles...)
 	t.files = inOrder(templateFiles, d)
 	k.templates[name] = t
 	return nil
@@ -440,6 +444,7 @@ func (a *assetsOf) walk(at string) error {
 	if failed := a.found.Add(err); failed != nil {
 		return failed
 	}
+	a.found = append(a.found, l.mistakes(nil)...)
 	for _, file := range l.files {
 		if failed := a.found.Add(a.check(path.Join(at, file))); failed != nil {
 			return failed

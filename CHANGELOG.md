@@ -17,6 +17,7 @@ entry that breaks says **BREAKING**.
 
 - Fix the description of the part `diagram` (`floe part show diagram schema.json`) reading as if what a diagram shows, for a reader who cannot see it, were a key of its own: it is what `title` says. So too in docs/pages.md, the `alt` of an image is what it shows.
 - Fix what `floe diagram guide` and the part `diagram`'s description say of a graph: what it draws starts less than 12 right of its `x` and below its `y` (its boxes keep to a grid of 12), where they said its top left is at `x` and `y`; a level edge at a group or out of the side of its first end's loops, an edge to or from a group that makes a cycle both ways or that stands neither above nor below it, an edge between a group and what it holds, and an edge at a lane are always refused, where some of them said may be; an edge from a box or icon into one that has `with` does not put it a rank below; and an edge drawn back is drawn to the left with `right`.
+- Fix a link to nothing (or to a directory) among your own parts, themes or templates hiding the other mistakes found as they are read: they are now told together. A theme's `theme.yaml` that links to a directory is told as a file that is a directory, as a part's `part.css` is, and the directory of a part or a template that cannot be opened is told at the directory, not at a file in it.
 
 ## [0.7.1] - 2026-12-07
 
