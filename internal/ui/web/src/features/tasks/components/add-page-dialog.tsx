@@ -143,10 +143,12 @@ function AddPageBody({
     category: '',
     rev: opened ? pages.readRev(opened.project, opened.name) : 0,
   }));
-  // The category added, the last offered and chosen, made as a page is put on it; a page put is one, so one is kept
-  // LIMIT: refused as stale, it is still said to be made, though another may have made it; the page goes on the right one
+  // The category added, the last offered and chosen, made as a page is put on it; a page put is one, so one is kept.
+  // Refused as stale, the task read again may have it already: then it is one of those there, not to be made
   const [fresh, setFresh] = useState('');
-  const categories = [...(opened?.categories ?? []), ...(fresh ? [fresh] : [])];
+  const [there, setThere] = useState(() => opened?.categories ?? []);
+  const made = fresh !== '' && !there.includes(fresh);
+  const categories = [...there, ...(made ? [fresh] : [])];
   const [words, setWords] = useState('');
   // The row reached, by its page: read again, the same page stays reached where it still is
   const [reached, setReached] = useState<string | null>(null);
@@ -175,7 +177,11 @@ function AddPageBody({
         const res = await writes.putPageOn(a, to.name, { new: false, rev: to.rev }, to.category);
         // Refused as stale, the rev is the one read again
         if (!res.ok) {
-          if (res.status === 409) setTo({ ...to, rev: pages.readRev(to.project, to.name) });
+          if (res.status === 409) {
+            setTo({ ...to, rev: pages.readRev(to.project, to.name) });
+            const read = writes.tasksOf().find((y) => y.project === to.project && y.name === to.name);
+            if (made && read?.categories?.includes(fresh)) setThere([...there, fresh]);
+          }
           setError(t('ui_save_failed', res.refusal));
           return;
         }
@@ -228,7 +234,7 @@ function AddPageBody({
       <InputBlock
         id="add-page-category"
         label={t('ui_task_category')}
-        note={fresh !== '' && to.category === fresh ? t('ui_category_fresh', fresh) : ''}
+        note={made && to.category === fresh ? t('ui_category_fresh', fresh) : ''}
       >
         {(f) => (
           <span className="flex flex-wrap items-center gap-2">

@@ -15,6 +15,7 @@ entry that breaks says **BREAKING**.
 
 ### Fixed
 
+- Fix Add a page of a task, after a category added there was refused as stale because another had made one of the same name meanwhile, still saying the category is created when you add a page: it is one of those there.
 - Fix the times in the head of the management page's Answers pane (when the agent read the answers, and when they were confirmed) staying without their date once the day changed while the pane was open: they get it within a minute.
 - Fix a quote within a quote in the theme `ink` melting into the quote around it, on the same black ground with no edge: it is framed by a white line as wide as the theme's frames. A quote alone is as it was.
 - Fix the icon search of the management page's help, which showed none of the icons found when one of their SVG files could not be read (a file missing from a fetched set): it shows the icons it can read, and tells how many it left out and why the first could not be read, with how to fetch the set again.
