@@ -7,56 +7,45 @@ import { t } from '@/lib/t';
 
 interface CommentButtonProps {
   readonly answers: Answers;
-  // choosing tells the reader is choosing a place in the page, shown pressed; onPress starts or ends it, or, for a page
-  // that takes no comments till it is drawn again, opens the pane at the comments' tab, which tells why
+  // opens tells the press opens or closes the pane at the comments (there are some, or one is begun), not chooses a
+  // place; choosing tells the reader is choosing one, shown pressed while the press chooses
+  readonly opens: boolean;
   readonly choosing: boolean;
-  // written tells a comment begun and not sent, which the press goes back to rather than choose another place
-  readonly written: boolean;
   readonly onPress: () => void;
-  // onOpen opens or closes the pane at the comments' tab (the count's button)
-  readonly onOpen: () => void;
 }
 
-// CommentButton is the bar's buttons of the comments, of a page whole that takes comments (commentable yes) or would
-// (redraw, large), dimmed then: Comments, which chooses a place, and beside it, once there is a comment, their count,
-// which opens the pane at them. Under 70rem Comments has its mark alone; under 40rem the page's menu holds both
-// (BarActions' comment)
-export function CommentButton({ answers, choosing, written, onPress, onOpen }: CommentButtonProps) {
+// CommentButton is the bar's button of the comments, of a page whole that takes comments (commentable yes) or would
+// (redraw, large), dimmed then. Of no comment yet, it chooses a place in the page; once there is one, or one is begun,
+// it opens the pane at them, where Add a comment chooses. Under 70rem it has its mark and count alone; under 40rem the
+// page's menu holds it (BarActions' comment)
+export function CommentButton({ answers, opens, choosing, onPress }: CommentButtonProps) {
   const { page } = useStore(answers.state);
   const chosenTab = useStore(answers.tab);
   const { shown } = usePaneShown(answers);
   const able = page?.commentable;
   if (able !== 'yes' && able !== 'redraw' && able !== 'large') return null;
   const count = commentsOf(page).length;
+  const chooses = able === 'yes' && !opens;
   const atComments = shown && (open(page).length === 0 || chosenTab === 'comments');
   return (
-    <>
-      <button
-        type="button"
-        id="comments-show"
-        aria-pressed={able === 'yes' ? choosing : undefined}
-        title={choosing ? t('ui_comment_choosing') : written ? t('ui_comment_written') : undefined}
-        onClick={onPress}
-        className={`${LOOK} narrow:hidden wide:min-w-icon-btn wide:justify-center wide:px-1 ${able === 'yes' ? '' : 'text-muted'}`}
-      >
-        <CommentIcon />
-        {/* Under 70rem the bar has the mark alone, the words read out: the page's title keeps its room */}
-        <span className="wide:sr-only">{t('ui_comment_title')}</span>
-      </button>
+    <button
+      type="button"
+      id="comments-show"
+      aria-pressed={chooses ? choosing : undefined}
+      aria-expanded={chooses ? undefined : atComments}
+      aria-controls={!chooses && atComments ? 'answers' : undefined}
+      title={chooses && choosing ? t('ui_comment_choosing') : undefined}
+      onClick={onPress}
+      className={`${LOOK} narrow:hidden wide:min-w-icon-btn wide:justify-center wide:px-1 ${able === 'yes' ? '' : 'text-muted'}`}
+    >
+      <CommentIcon />
+      {/* Under 70rem the bar has the mark and the count alone, the words read out: the page's title keeps its room */}
+      <span className="wide:sr-only">{count > 0 ? t('ui_comment_count', count) : t('ui_comment_title')}</span>
       {count > 0 ? (
-        <button
-          type="button"
-          id="comments-open"
-          aria-expanded={atComments}
-          aria-controls={atComments ? 'answers' : undefined}
-          aria-label={t('ui_comment_see', count)}
-          title={t('ui_comment_see', count)}
-          onClick={onOpen}
-          className={`${LOOK} min-w-icon-btn justify-center px-1 narrow:hidden`}
-        >
+        <span aria-hidden="true" className="hidden wide:inline">
           {count}
-        </button>
+        </span>
       ) : null}
-    </>
+    </button>
   );
 }

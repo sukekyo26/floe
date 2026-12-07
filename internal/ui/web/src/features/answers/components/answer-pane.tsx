@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '@/components/button';
 import { Grip } from '@/components/grip';
 import { IconButton } from '@/components/icon-button';
-import { AnswerIcon, CloseIcon, CommentIcon } from '@/components/icons';
+import { AnswerIcon, CloseIcon, CommentIcon, PlusIcon } from '@/components/icons';
 import { NoteBox } from '@/components/note-box';
 import { AnswerCard } from '@/features/answers/components/answer-card';
 import { AnswerConfirm } from '@/features/answers/components/answer-confirm';
@@ -61,6 +61,9 @@ interface AnswerPaneProps {
   readonly seen: number;
   // onClosed is told the pane's own button closed it, for the focus to go back to the bar
   readonly onClosed: () => void;
+  // choosing tells the reader is choosing a place in the page, which Add a comment (onAdd) starts and ends
+  readonly choosing: boolean;
+  readonly onAdd: () => void;
   // onShow brings a question into sight in the page, onPlace a place; onPane is told whether the pane is open
   readonly onShow: (id: string) => void;
   readonly onPlace: (pointer: string) => void;
@@ -134,6 +137,8 @@ export function AnswerPane({
   onDraftWritten,
   seen,
   onClosed,
+  choosing,
+  onAdd,
   onShow,
   onPlace,
   onPane,
@@ -368,6 +373,14 @@ export function AnswerPane({
               <NoteBox id="comments-cannot" tone="info" unmarked>
                 {t(able === 'redraw' ? 'ui_comment_redraw' : 'ui_comment_large')}
               </NoteBox>
+            ) : null}
+            {able === 'yes' ? (
+              <div className="flex">
+                <Button id="comments-add" adds pressed={choosing} onClick={onAdd}>
+                  <PlusIcon />
+                  {t('ui_comment_add')}
+                </Button>
+              </div>
             ) : null}
             {tellAgent(page) ? (
               <p id="comments-tell" className="m-0 text-small text-muted">

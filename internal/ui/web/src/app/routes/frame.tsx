@@ -144,11 +144,11 @@ export function FrameRoute() {
     link.pick(draft?.pointer ?? null);
   }, [link, draft]);
   // The focus goes back to what started it: the bar's button, or under 40rem the page's menu, which holds it
-  // written: words are written on the draft, which Comments goes back to rather than choose another place; seen counts
-  // the presses that open the pane at the comments
+  // written: words are written on the draft, which Add a comment goes back to rather than choose another place; seen
+  // counts the presses of Comments that open the pane at the comments
   const [written, setWritten] = useState(false);
   const [seen, setSeen] = useState(0);
-  // heldBack counts the presses of Comments that went back to the comment begun, each read out
+  // heldBack counts the presses of Add a comment that went back to the comment begun, each read out
   const [heldBack, setHeldBack] = useState(0);
   // The focus goes back to the first of ids shown in the bar, or to the page's menu, which holds them under 40rem
   const focusBar = (...ids: string[]) => {
@@ -160,7 +160,7 @@ export function FrameRoute() {
   };
   const endChoosing = () => {
     setChoosing(false);
-    focusBar('comments-show');
+    focusBar('comments-add', 'comments-show');
   };
   // The choosing ends as the page shown takes no comment: another page or an older version, or the latest drawn anew to
   // one of no places kept
@@ -198,30 +198,26 @@ export function FrameRoute() {
     endChoosing,
   };
   const commentCount = answered?.comments?.length ?? 0;
+  // Once there is a comment, or one is begun, Comments opens the pane at them, and Add a comment in it chooses
+  const opens = commentCount > 0 || draft !== null;
   const commentItem =
     able === 'yes' || able === 'redraw' || able === 'large'
       ? {
-          words: t('ui_comment_title'),
-          choosing: able === 'yes' ? choosing : undefined,
+          words: commentCount > 0 ? t('ui_comment_count', commentCount) : t('ui_comment_title'),
+          choosing: able === 'yes' && !opens ? choosing : undefined,
           onSelect: () => {
-            commentPress();
+            barPress();
           },
-          seeing:
-            commentCount > 0
-              ? {
-                  words: t('ui_comment_see', commentCount),
-                  onSelect: () => {
-                    setSeen((n) => n + 1);
-                  },
-                }
-              : undefined,
         }
       : undefined;
+  // The bar's Comments: on a page that takes none yet, the pane's comments' tab tells why
+  const barPress = () => {
+    if (opens || answers.state.get().page?.commentable !== 'yes') setSeen((n) => n + 1);
+    else commentPress();
+  };
+  // commentPress starts or ends the choosing of a place: Comments of a page of no comment, or the pane's Add a comment
   const commentPress = () => {
-    if (answers.state.get().page?.commentable !== 'yes') {
-      // The pane's comments' tab tells why the page takes none yet
-      setSeen((n) => n + 1);
-    } else if (choosing) setChoosing(false);
+    if (choosing) setChoosing(false);
     else if (written && draft) {
       // Back to the comment begun, which the pane shows at its words
       chosen.current++;
@@ -267,15 +263,7 @@ export function FrameRoute() {
                 />
               ) : null}
               {answerable ? (
-                <CommentButton
-                  answers={answers}
-                  choosing={choosing}
-                  written={written}
-                  onPress={commentPress}
-                  onOpen={() => {
-                    setSeen((n) => n + 1);
-                  }}
-                />
+                <CommentButton answers={answers} opens={opens} choosing={choosing} onPress={barPress} />
               ) : null}
               <BarActions
                 id="frame-actions"
@@ -330,8 +318,10 @@ export function FrameRoute() {
         }}
         onDraftWritten={setWritten}
         seen={seen}
+        choosing={choosing}
+        onAdd={commentPress}
         onClosed={() => {
-          focusBar('answers-show', 'comments-open', 'comments-show');
+          focusBar('answers-show', 'comments-show');
         }}
         onShow={link.show}
         onPlace={link.showPlace}

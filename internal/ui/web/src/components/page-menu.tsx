@@ -63,9 +63,8 @@ export interface PageMenuProps {
   // taskShown is the task whose page this is, whose own way to it the menu leaves out
   readonly taskShown?: { project: string; name: string } | null;
   readonly actions?: PageActions;
-  // comment is the frame's comments' buttons, folded into its menu under 40rem: Comments' words, whether the reader is
-  // choosing a place (undefined for a page that takes none yet), and its press; seeing, the words and press of the
-  // count's, once there is a comment
+  // comment is the frame's comments' button, folded into its menu under 40rem: its words, whether the reader is
+  // choosing a place (undefined where it opens the comments, or for a page that takes none yet), and its press
   readonly comment?: MenuComment | undefined;
 }
 
@@ -73,7 +72,6 @@ export interface MenuComment {
   readonly words: string;
   readonly choosing: boolean | undefined;
   readonly onSelect: () => void;
-  readonly seeing?: { readonly words: string; readonly onSelect: () => void } | undefined;
 }
 
 // useCopied shows a copy button's done mark for 1.5 s
@@ -135,11 +133,7 @@ export function PageMenu({
           {comment.words}
         </MenuItem>
       ) : null}
-      {comment?.seeing ? (
-        <MenuItem icon={<CommentIcon />} testid="comment-see-item" display="narrow" onSelect={comment.seeing.onSelect}>
-          {comment.seeing.words}
-        </MenuItem>
-      ) : null}
+
       <MenuItem
         icon={<StarIcon />}
         testid="fav-item"
