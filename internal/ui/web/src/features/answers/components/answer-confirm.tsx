@@ -2,6 +2,7 @@ import { Button } from '@/components/button';
 import { AnswerState } from '@/features/answers/components/answer-state';
 import { TellAgent } from '@/features/answers/components/tell-agent';
 import { awaiting, open, type AnswerPage } from '@/features/answers/stores/answers';
+import { useMinute } from '@/hooks/use-minute';
 import { clock } from '@/lib/time';
 import { t } from '@/lib/t';
 import { pressOnce } from '@/stores/press-once';
@@ -21,6 +22,8 @@ const time = (words: string) => <span className="text-label whitespace-nowrap te
 // answers are given, then waits for the agent to read them; while the user tells the agent, it says whether the agent
 // read them, and once they changed since, what to tell it
 export function AnswerConfirm({ page, slug, held, onConfirm }: AnswerConfirmProps) {
+  // Drawn anew every minute, a time of today gets its date once the day changes
+  useMinute();
   const questions = open(page);
   if (questions.length === 0) return null;
   const readAt = time(t('ui_answer_state_read_at', clock(page.readAt ?? '')));

@@ -3,10 +3,11 @@ import { notice as pageNotice, type Notice } from '@/stores/notice';
 import { pages as pagePages, type Pages } from '@/stores/pages';
 import { toasts as pageToasts, type Toasts } from '@/stores/toasts';
 
-// How a change is taken back: undo writes what was there before and answers { ok, text }, or undefined where the press
-// is dropped (pressOnce); done is where the focus goes once it is back, away where Escape on it leaves the focus
+// How a change is taken back: undo writes what was there before and answers { ok, text }, with what to say once back
+// (said, else Undone), or undefined where the press is dropped (pressOnce) or not made; done is where the focus goes
+// once it is back, away where Escape on it leaves the focus
 export interface Undo {
-  undo: () => Promise<{ ok: boolean; text: string } | undefined>;
+  undo: () => Promise<{ ok: boolean; text: string; said?: string | undefined } | undefined>;
   done: () => void;
   away: () => void;
 }
@@ -43,7 +44,7 @@ export function createUndoToast({ toasts = pageToasts, notice = pageNotice, page
             notice.say(t('ui_save_failed', res.text));
             return;
           }
-          toasts.toast(t('ui_undone'));
+          toasts.toast(res.said ?? t('ui_undone'));
           await pages.load();
           how.done();
         },

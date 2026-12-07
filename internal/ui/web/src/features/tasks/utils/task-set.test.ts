@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { testBoot } from '@/components/test-boot';
-import { movesFrom, setBody, setSaid } from '@/features/tasks/utils/task-set';
+import { setBody, setSaid } from '@/features/tasks/utils/task-set';
 import type { TaskOf } from '@/types/task';
 
 const task: TaskOf = {
@@ -39,14 +39,5 @@ describe(setSaid, () => {
       link: 'ui_task_put_moved:S9',
       href: '/tasks?project=p&task=S1',
     });
-  });
-});
-
-describe(movesFrom, () => {
-  it('is the task the page would leave, none when on none or on the one named', () => {
-    expect.assertions(3);
-    expect(movesFrom({}, 'S1')).toBe('');
-    expect(movesFrom({ task: { name: 'S1' } }, ' S1')).toBe('');
-    expect(movesFrom({ task: { name: 'S2' } }, 'S1')).toBe('S2');
   });
 });

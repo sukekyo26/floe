@@ -16,6 +16,7 @@ import type { ReadOutcome, Reads } from '@/stores/reads';
 import type { TaskWrites } from '@/stores/tasks';
 import { buttonOf, createToasts } from '@/stores/toasts';
 import { createUndoToast } from '@/stores/undo-toast';
+import { createMoveAsk } from '@/stores/move-ask';
 import type { Page } from '@/types/page';
 
 const page: Page = {
@@ -42,6 +43,8 @@ interface Options {
   slow?: boolean;
   // tab: leave through this tab's window (testLocation), as the actions do by default
   tab?: boolean;
+  // The list has the page on this task since it was taken off
+  movedTo?: string;
 }
 
 // made makes the actions over fakes that log, in order, what they were asked
@@ -56,6 +59,7 @@ function made({
   screen = 'list',
   slow = false,
   tab = false,
+  movedTo = '',
 }: Options = {}) {
   const messages = new Proxy({} as Boot['messages'], { get: (_, key) => `${String(key)}:%s` });
   const boot = { screen, framed, messages } as unknown as Boot;
@@ -74,13 +78,20 @@ function made({
       return Promise.resolve();
     },
     readRev: () => 7,
-    state: createStore({ tasks: { tasks: { floe: known ? { '#1': { rev: 7 } } : {} } } }),
+    state: createStore({ tasks: { tasks: { floe: known ? { '#1': { rev: 7, state: 'doing' } } : {} } } }),
   } as unknown as Pages;
   const answer = unreached
     ? { ok: false, status: 0, refusal: 'Failed to fetch', rev: null, pages: [], written: [] }
     : stale
       ? { ok: false, status: 409, refusal: 'stale', rev: null, pages: [], written: [] }
-      : { ok: true, status: 200, refusal: '', rev: 8, pages: [], written: [] };
+      : {
+          ok: true,
+          status: 200,
+          refusal: '',
+          rev: 8,
+          pages: movedTo ? [{ ...page, offTask: movedTo }] : [],
+          written: [],
+        };
   const writes = {
     patchPage: (slug: string, body: unknown) => {
       log.push(`patch ${slug} ${JSON.stringify(body)}`);
@@ -102,6 +113,7 @@ function made({
     },
   } as unknown as TaskWrites;
   const reads = { markUnread: () => (outcome ? Promise.resolve(outcome) : null) } as unknown as Reads;
+  const ask = createMoveAsk({ entries: () => (movedTo ? [{ ...page, task: { name: movedTo } }] : []) });
   const actions = createPageActions({
     writes,
     tasks,
@@ -115,10 +127,11 @@ function made({
     note: { clear: () => log.push('note cleared') } as unknown as PageNote,
     boot: () => boot,
     press: createPressOnce(),
+    ask,
     ...(tab ? {} : { go: (href: string) => log.push(`go ${href}`) }),
     write: (text) => (text ? Promise.resolve() : Promise.reject(new Error('denied'))),
   });
-  return { actions, log, toasts, notice, now };
+  return { actions, log, toasts, notice, now, ask };
 }
 
 const texts = (t: ReturnType<typeof createToasts>) => t.shown.get().map((x) => x.text);
@@ -244,6 +257,22 @@ describe(createPageActions, () => {
     expect(toasts.shown.get()[0]?.focus).toBe(true);
     await buttonOf(toasts.shown.get()[0])?.onPress();
     expect(log.slice(3)).toStrictEqual(['put #1 designs {"new":false,"rev":7}', 'load after 1 toasts', 'done']);
+  });
+
+  it('asks before a way back puts a page put on another task since back on its own, and says the task it left', async () => {
+    expect.assertions(4);
+    const { actions, log, toasts, ask } = made({ movedTo: '#2' });
+    await actions.takePageOff(page, { prepare: prepared(log) });
+    const no = buttonOf(toasts.shown.get()[0])?.onPress();
+    expect(ask.asking.get()).not.toBeNull();
+    ask.answer(false);
+    await no;
+    expect(log.filter((x) => x.startsWith('put'))).toStrictEqual([]);
+    const yes = buttonOf(toasts.shown.get()[0])?.onPress();
+    ask.answer(true);
+    await yes;
+    expect(log).toContain('put #1 designs {"new":false,"rev":7}');
+    expect(texts(toasts)).toStrictEqual(['ui_task_put_moved:#2']);
   });
 
   it('reads the tasks again in a page whole before the way back reads its task', async () => {

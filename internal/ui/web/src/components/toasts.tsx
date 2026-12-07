@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/button';
 import { AlertIcon, DoneIcon } from '@/components/icons';
@@ -20,8 +20,20 @@ import {
 // modal, where it is given as it opens
 function ToastAction({ button }: { readonly button: ToastButton }) {
   const [going, setGoing] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  const pressed = useRef(false);
+  // Done and still shown (a question over it answered No), the focus a modal could not give back to it, disabled as
+  // it was, is on nothing: it is given back to it
+  useEffect(() => {
+    if (going) {
+      pressed.current = true;
+      return;
+    }
+    if (pressed.current && document.activeElement === document.body) box.current?.querySelector('button')?.focus();
+    pressed.current = false;
+  }, [going]);
   return (
-    <span className="ml-2 flex">
+    <span ref={box} className="ml-2 flex">
       <Button
         onKeyDown={(e) => {
           if (e.key !== 'Escape' || !button.onEscape) return;

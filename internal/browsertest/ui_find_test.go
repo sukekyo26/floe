@@ -238,11 +238,13 @@ func TestUIFindActions(t *testing.T) { //nolint:paralleltest // the browser test
 	out = append(out, b.eval("document.activeElement.matches('#find-actions [data-testid=star]')"))
 	// The menu is whole, inside the window of any height it fits, and an answer does not close it.
 	typeFind(b, "beta") // one row: a window far shorter than the menu
-	for _, size := range [][2]int64{{1440, 900}, {400, 800}} {
+	// A window lower than the menu scrolls it: its last item is reached.
+	for _, size := range [][2]int64{{1440, 900}, {400, 800}, {1440, 260}} {
 		b.size(size[0], size[1], false)
 		b.eval("document.querySelector('" + menu + " summary').click()")
-		out = append(out, b.eval(`(() => { const r = document.querySelector('`+menu+` [data-testid=menu]').getBoundingClientRect();
-			return r.bottom <= innerHeight && r.right <= innerWidth && r.left >= 0 && document.querySelector('`+menu+` [data-testid=menu]').contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 8)); })()`))
+		out = append(out, b.eval(`(() => { const m = document.querySelector('`+menu+` [data-testid=menu]'); const r = m.getBoundingClientRect();
+			m.scrollTop = m.scrollHeight; const last = [...m.querySelectorAll('button, a')].at(-1).getBoundingClientRect(); m.scrollTop = 0;
+			return r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && r.left >= 0 && last.bottom <= r.bottom + 1 && m.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 8)); })()`))
 		b.eval("document.querySelector('" + menu + " summary').click()")
 	}
 	b.size(1440, 900, false)
@@ -342,7 +344,7 @@ func TestUIFindActions(t *testing.T) { //nolint:paralleltest // the browser test
 	b.moving("document.querySelector('" + menu + " [data-testid=delete]').click()")
 	b.until("the list", "location.pathname === '/'")
 	check(t, "actions", out, strings.Join([]string{
-		"true", "true", "true", "true", "false true true", "false", "true", "true", "false", "false", "true", "true none",
+		"true", "true", "true", "true", "true", "false true true", "false", "true", "true", "false", "false", "true", "true none",
 		"/a/c/ true find-q", "false true", "/a/c/ ",
 	}, "|"))
 }

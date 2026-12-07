@@ -1,26 +1,9 @@
-import { stateWord } from '@/features/tasks/utils/kin-forms';
-import { t } from '@/lib/t';
+import { stateWord, t } from '@/lib/t';
+import { movedSaid } from '@/lib/task-move';
 import type { TasksAnswer, TasksChange } from '@/lib/tasks';
 import type { Page } from '@/types/page';
 import type { TaskOf } from '@/types/task';
 import { taskHref } from '@/utils/page-urls';
-
-// leftPlace is where a page was, as said of it: its task, and the category on it when it had one
-export const leftPlace = (task: string, category: string | undefined): string =>
-  category ? t('ui_page_from_task_category', task, category) : task;
-
-// moveLead is what the move's question says of the page as the list has it now (listed), put on the task to
-export function moveLead(listed: Pick<Page, 'slug' | 'title' | 'task'>, to: string): string {
-  const from = listed.task?.name?.trim() ?? '';
-  return t('ui_task_move_lead', listed.title ?? listed.slug, leftPlace(from, listed.task?.category), to.trim(), from);
-}
-
-// movesFrom is the task a page is on, as the list has it, that putting it on to would take it off: '' when none, as on
-// none or on that one
-export function movesFrom(listed: Pick<Page, 'task'>, to: string): string {
-  const from = listed.task?.name?.trim() ?? '';
-  return from === to.trim() ? '' : from;
-}
 
 // setBody is what Set the task says of the task named, as the modal shows it (shown): one there by its rev, a new one
 // with its title
@@ -43,7 +26,7 @@ export function setSaid(
   const off = answer.pages[0];
   if (!off?.offTask && to === opened) return { text: t('ui_saved') };
   const link = off?.offTask
-    ? t('ui_task_put_moved', leftPlace(off.offTask, off.offCategory), to, stateWord(state))
+    ? movedSaid(off.offTask, off.offCategory, to, state)
     : t('ui_task_put', to, stateWord(state));
   return { link, href: taskHref({ project: page.taskProject, name: to }) };
 }
