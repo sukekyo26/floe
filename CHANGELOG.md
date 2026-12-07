@@ -16,6 +16,7 @@ entry that breaks says **BREAKING**.
 ### Fixed
 
 - Fix the description of the part `diagram` (`floe part show diagram schema.json`) reading as if what a diagram shows, for a reader who cannot see it, were a key of its own: it is what `title` says. So too in docs/pages.md, the `alt` of an image is what it shows.
+- Fix a link to nothing (or to a directory) among your own parts, themes or templates hiding the other mistakes found as they are read: they are now told together. A theme's `theme.yaml` that links to a directory is told as a file that is a directory, as a part's `part.css` is.
 
 ## [0.7.1] - 2026-12-07
 

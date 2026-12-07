@@ -125,7 +125,7 @@ func (k *Kit) readParts(d Dir) error {
 			shared = append(shared, name)
 		}
 	}
-	found := k.clashes(d, l.dirs, shared)
+	found := append(k.clashes(d, l.dirs, shared), l.mistakes()...)
 	for _, name := range l.dirs {
 		if !refused(found, d, name) {
 			if failed := found.Add(k.readPart(d, name)); failed != nil {
@@ -291,32 +291,37 @@ var (
 func (k *Kit) readPart(d Dir, name string) error {
 	d = d.recording()
 	dir := d.path(name)
-	schemaSrc, isPart, err := readFile(d, name, "schema.json")
+	l, err := entries(d, name)
 	if err != nil {
 		return err
+	}
+	schemaSrc, isPart, err := readFile(d, name, "schema.json")
+	// A look reads schema.json too, to find it has none.
+	found := l.mistakes(append([]string{"schema.json"}, lookFiles...)...)
+	if isPart {
+		found = l.mistakes(partFiles...)
+	}
+	if err != nil {
+		return stop(found, err)
 	}
 	css, hasCSS, err := readCSS(d, name, "part.css")
 	if err != nil {
-		return err
+		return stop(found, err)
 	}
-	looks, about, marks, yamlErr := readPartYAML(d, name, !isPart)
-	if !isPart {
-		if yamlErr == nil {
-			unread, failed := unreadIn(d, name, lookFiles...)
-			if failed != nil {
-				return failed
-			}
-			k.looks[name] = &Look{
-				name: name, dir: dir, looks: looks, marks: marks, css: css, hasCSS: hasCSS, unread: unread,
-				files: inOrder(lookFiles, d),
-				about: about,
-			}
-		}
-		return yamlErr
-	}
-	var found usererr.List
-	if failed := found.Add(yamlErr); failed != nil {
+	looks, about, marks, err := readPartYAML(d, name, !isPart)
+	if failed := found.Add(err); failed != nil {
 		return failed
+	}
+	if !isPart {
+		if found != nil {
+			return found.Sorted().Err()
+		}
+		k.looks[name] = &Look{
+			name: name, dir: dir, looks: looks, marks: marks, css: css, hasCSS: hasCSS, unread: l.unread(lookFiles...),
+			files: inOrder(lookFiles, d),
+			about: about,
+		}
+		return nil
 	}
 	r, err := schema.NewResource(partURL(name), under(dir, "schema.json"), schemaSrc, schema.Part)
 	if failed := found.Add(err); failed != nil {
@@ -336,7 +341,7 @@ func (k *Kit) readPart(d Dir, name string) error {
 	}
 	read, err := readExamples(d, name, func(file string) string { return under(dir, file) })
 	if err != nil {
-		return err
+		return stop(found, err)
 	}
 	a, err := readAssets(d, name)
 	if failed := found.Add(err); failed != nil {
@@ -346,25 +351,12 @@ func (k *Kit) readPart(d Dir, name string) error {
 		return found.Sorted().Err()
 	}
 	k.resources[r.URL] = r
-	unread, err := unreadIn(d, name, partFiles...)
-	if err != nil {
-		return err
-	}
 	k.parts[name] = &Part{
-		name: name, dir: dir, looks: looks, marks: marks, css: css, hasCSS: hasCSS, unread: unread,
+		name: name, dir: dir, looks: looks, marks: marks, css: css, hasCSS: hasCSS, unread: l.unread(partFiles...),
 		files:  inOrder(partFiles, d),
 		checks: checks, words: w, pages: ps, pageSrc: pageSrc, schema: nil, examples: read, assets: a,
 	}
 	return nil
-}
-
-// unreadIn returns the files and directories (with a / after) of the directory dir of d but read, sorted.
-func unreadIn(d Dir, dir string, read ...string) ([]string, error) {
-	l, err := entries(d, dir)
-	if err != nil {
-		return nil, err
-	}
-	return l.unread(read...), nil
 }
 
 // baseDir returns the file of the part, look or shared schema of the base of k named so, and false for none.

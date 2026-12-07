@@ -417,7 +417,30 @@ func (k *Kit) isPartOrLook(name string) bool {
 }
 
 // listed is what a directory holds: the names of its directories and of its files, each sorted.
-type listed struct{ dirs, files []string }
+type listed struct {
+	dirs, files []string
+	bad         []badName
+}
+
+// badName is a name of a directory that could not be listed: a link to a directory, or one that cannot be read.
+type badName struct {
+	name    string
+	dirLink bool
+	found   usererr.List
+}
+
+// mistakes returns the mistakes of the names l could not list, but those of the links to a directory among read:
+// the reader of such a file tells it is a directory. A link that leads nowhere is kept, as a reader takes it for no
+// file at all.
+func (l listed) mistakes(read ...string) usererr.List {
+	var found usererr.List
+	for _, b := range l.bad {
+		if !b.dirLink || !slices.Contains(read, b.name) {
+			found = append(found, b.found...)
+		}
+	}
+	return found
+}
 
 // unread returns the files and directories (with a / after) of l but read, sorted.
 func (l listed) unread(read ...string) []string {
@@ -431,9 +454,10 @@ func (l listed) unread(read ...string) []string {
 }
 
 // entries returns what the directory dir of d ("." for d itself) holds, listed once, the names starting with a dot
-// left out; nothing without an FS. With mistakes it returns the names without one too. A symlink to a file is that
-// file, as the system follows it (dotfiles link files into a directory of their own); one to a directory is
-// refused, as floe reads the directories it holds as they are; one that leads nowhere cannot be read.
+// left out; nothing without an FS. The mistakes of its names are kept in what it returns (listed.mistakes), beside
+// the names without one: it returns an error only when dir cannot be listed, or for floe's failure. A symlink to a
+// file is that file, as the system follows it (dotfiles link files into a directory of their own); one to a
+// directory is refused, as floe reads the directories it holds as they are; one that leads nowhere cannot be read.
 // LIMIT: a directory to list that is a FIFO or the like is told by kit_not_file, whose "put a regular file here"
 // does not fit where a directory belongs: as it is, only a template's assets/; made so since it was looked at, any
 // directory listed. Pass CannotRead the kind of what belongs there if a message asking for a directory is needed.
@@ -446,7 +470,6 @@ func entries(d Dir, dir string) (listed, error) {
 	if err != nil {
 		return l, usererr.CannotRead(d.path(dir), err)
 	}
-	var found usererr.List
 	for _, e := range all {
 		if files.Hidden(e.Name()) {
 			continue
@@ -456,12 +479,15 @@ func entries(d Dir, dir string) (listed, error) {
 			fi, err := fs.Stat(d.FS, path.Join(dir, e.Name()))
 			switch {
 			case err != nil:
+				var found usererr.List
 				if failed := found.Add(usererr.CannotRead(at, err)); failed != nil {
 					return listed{}, failed
 				}
+				l.bad = append(l.bad, badName{name: e.Name(), dirLink: false, found: found})
 				continue
 			case fi.IsDir():
-				found = append(found, usererr.NewAt(at, 0, 0, "kit_dir_link"))
+				link := usererr.List{usererr.NewAt(at, 0, 0, "kit_dir_link")}
+				l.bad = append(l.bad, badName{name: e.Name(), dirLink: true, found: link})
 				continue
 			}
 		}
@@ -471,7 +497,16 @@ func entries(d Dir, dir string) (listed, error) {
 			l.files = append(l.files, e.Name())
 		}
 	}
-	return l, found.Err()
+	return l, nil
+}
+
+// stop returns err with the mistakes found before it, when reading can go no further; err as it is when it is
+// floe's failure.
+func stop(found usererr.List, err error) error {
+	if failed := found.Add(err); failed != nil {
+		return failed
+	}
+	return found.Sorted().Err()
 }
 
 // readFile returns the file name of the directory dir of d as it is, and false when there is none: the byte
