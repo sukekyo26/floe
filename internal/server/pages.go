@@ -529,44 +529,107 @@ const askIcon = "M20 15a2 2 0 0 1-2 2H8l-4 3.5V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z
 // It tells the frame the page is left (askLeft), not when the frame is kept with it (bfcache), which the frame does
 // not tell the page again. LIMIT: the page's own script can stop askLeft and move the frame to another site, which is
 // then told askMarks and askShow: the ids of the page's own questions alone.
+// It also lets the reader choose a place to comment on while the frame says so (commentMarks): each box floe put a
+// place on (data-floe-at) takes the focus, the one pointed at or focused wears an outline, and a press or Enter on it
+// tells the frame its pointer (commentOpen) in place of what the press would do (a link, a part's tab); a press
+// elsewhere does nothing. Escape tells the frame as one of its keys (pageKey), which ends the choosing. The place the
+// pane writes on keeps a thicker outline (commentPicked), and the frame brings a place into sight as askShow does
+// (commentShow), found by its attribute's value, never put into a selector. The outlines are of one blue whatever the
+// theme, by a style the script adds at the frame's first word of comments, so that no other output has it.
+// LIMIT: a part's own script that listens on window in the capture phase, before this one, still sees a press while
+// choosing; none of floe's does. Mend it if a part's press comes to act while a place is chosen.
 func showAsk(drawn bool) string {
 	if !drawn {
 		return ""
 	}
 	return "{const here = location.protocol + '//' + location.host; let lit = null, unlit = 0;" +
+		"const d = window.document;" +
+		// show brings el into sight, opening each details around it and picking each tab it is in, and lights it by mark
+		"const show = (el, mark) => { for (let e = el.parentElement; e; e = e.parentElement) {" +
+		"if (e.localName === 'details') e.open = true;" +
+		"const tab = e.previousElementSibling;" +
+		"if (e.parentElement?.getAttribute('data-floe-part') === 'tabs' && tab?.localName === 'label') " +
+		"for (const r of tab.querySelectorAll('input[type=radio]')) r.checked = true; }" +
+		"el.scrollIntoView({ block: 'start' });" +
+		"lit?.removeAttribute('" + askLit + "'); lit?.removeAttribute('" + commentLit + "'); window.clearTimeout(unlit);" +
+		"lit = el; el.setAttribute(mark, '');" +
+		"unlit = window.setTimeout(() => el.removeAttribute(mark), " + strconv.Itoa(askLitMS) + "); };" +
+		"const places = () => d.querySelectorAll('[" + placeAt + "]');" +
+		"const place = (p) => typeof p === 'string' ? " +
+		"[...places()].find((e) => e.getAttribute('" + placeAt + "') === p) ?? null : null;" +
+		"const style = d.createElement('style'); style.textContent = " + commentStyle + ";" +
+		"let choosing = false, pointed = null, picked = null;" +
+		"const point = (el) => { pointed?.removeAttribute('" + commentPointed + "'); pointed = el;" +
+		"el?.setAttribute('" + commentPointed + "', ''); };" +
+		"const boxOf = (t) => t?.closest?.('[" + placeAt + "]') ?? null;" +
+		"const choose = (on) => { if (on === choosing) return; choosing = on; if (!on) point(null);" +
+		"d.documentElement.toggleAttribute('" + commentChoosing + "', on);" +
+		"for (const b of places()) {" +
+		"if (on && !b.hasAttribute('tabindex')) { b.tabIndex = 0; b.setAttribute('" + commentTab + "', ''); }" +
+		"else if (!on && b.hasAttribute('" + commentTab + "')) { b.removeAttribute('tabindex');" +
+		"b.removeAttribute('" + commentTab + "'); } } };" +
+		"const stop = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };" +
+		"const opened = (e, b) => { stop(e);" +
+		"window.parent.postMessage({ commentOpen: b.getAttribute('" + placeAt + "'), pagePath: location.pathname }, here); };" +
+		"window.addEventListener('click', (e) => { if (!choosing) return; const b = boxOf(e.target);" +
+		"if (b) opened(e, b); else stop(e); }, true);" +
+		"window.addEventListener('keydown', (e) => { if (!choosing || e.isComposing) return;" +
+		"if (e.key === 'Escape') { stop(e); window.parent.postMessage({ pageKey: 'Escape' }, here); }" +
+		"else if (e.key === 'Enter' && e.target.hasAttribute?.('" + placeAt + "')) opened(e, e.target); }, true);" +
+		"window.addEventListener('pointerover', (e) => { if (choosing) point(boxOf(e.target)); });" +
+		"window.addEventListener('focusin', (e) => { if (choosing) point(boxOf(e.target)); });" +
 		"window.addEventListener('message', (e) => {" +
 		"if (window.parent === window || e.source !== window.parent || e.origin !== here) return;" +
 		"const marks = e.data?.askMarks;" +
-		"if (window.Array.isArray(marks)) for (const at of window.document.querySelectorAll('[data-floe-ask-open]')) {" +
+		"if (window.Array.isArray(marks)) for (const at of d.querySelectorAll('[data-floe-ask-open]')) {" +
 		"const id = at.getAttribute('data-floe-ask-open');" +
 		"if (!marks.includes(id) || at.firstChild) continue;" +
-		"const b = window.document.createElement('button'); b.type = 'button';" +
-		"const svg = window.document.createElementNS('http://www.w3.org/2000/svg', 'svg');" +
+		"const b = d.createElement('button'); b.type = 'button';" +
+		"const svg = d.createElementNS('http://www.w3.org/2000/svg', 'svg');" +
 		"for (const [k, v] of [['viewBox', '0 0 24 24'], ['width', '1.1em'], ['height', '1.1em'], ['fill', 'none'], " +
 		"['stroke', 'currentColor'], ['stroke-width', '1.8'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round'], " +
 		"['aria-hidden', 'true']]) svg.setAttribute(k, v);" +
-		"const path = window.document.createElementNS('http://www.w3.org/2000/svg', 'path');" +
+		"const path = d.createElementNS('http://www.w3.org/2000/svg', 'path');" +
 		"path.setAttribute('d', '" + askIcon + "'); svg.append(path);" +
 		"b.append(svg, at.getAttribute('data-floe-ask-label'));" +
 		"b.addEventListener('click', () => window.parent.postMessage({ askOpen: id, pagePath: location.pathname }, here));" +
 		"at.append(b); }" +
 		"const pane = e.data?.askPane;" +
-		"if (typeof pane === 'boolean') for (const b of window.document.querySelectorAll('[data-floe-ask-open] > button')) " +
+		"if (typeof pane === 'boolean') for (const b of d.querySelectorAll('[data-floe-ask-open] > button')) " +
 		"b.toggleAttribute('data-floe-pane-open', pane);" +
-		"const show = e.data?.askShow;" +
-		"const q = typeof show === 'string' ? window.document.getElementById('ask:' + show) : null;" +
-		"if (q) { for (let e = q.parentElement; e; e = e.parentElement) {" +
-		"if (e.localName === 'details') e.open = true;" +
-		"const tab = e.previousElementSibling;" +
-		"if (e.parentElement?.getAttribute('data-floe-part') === 'tabs' && tab?.localName === 'label') " +
-		"for (const r of tab.querySelectorAll('input[type=radio]')) r.checked = true; }" +
-		"q.scrollIntoView({ block: 'start' });" +
-		"lit?.removeAttribute('" + askLit + "'); window.clearTimeout(unlit); lit = q; q.setAttribute('" + askLit + "', '');" +
-		"unlit = window.setTimeout(() => q.removeAttribute('" + askLit + "'), " + strconv.Itoa(askLitMS) + "); }" +
+		"const q = typeof e.data?.askShow === 'string' ? d.getElementById('ask:' + e.data.askShow) : null;" +
+		"if (q) show(q, '" + askLit + "');" +
+		"const c = e.data ?? {};" +
+		"if (!('commentMarks' in c || 'commentPicked' in c || 'commentShow' in c)) return;" +
+		"if (!style.isConnected) (d.head ?? d.documentElement).append(style);" +
+		"if (typeof c.commentMarks === 'boolean') choose(c.commentMarks);" +
+		"if ('commentPicked' in c) { picked?.removeAttribute('" + commentPicked + "'); picked = place(c.commentPicked);" +
+		"picked?.setAttribute('" + commentPicked + "', ''); }" +
+		"const at = place(c.commentShow); if (at) show(at, '" + commentLit + "');" +
 		"});" +
 		"if (window.parent !== window) window.addEventListener('pagehide', (e) => { if (!e.persisted) " +
 		"window.parent.postMessage({ askLeft: true, pagePath: location.pathname }, here); });}"
 }
+
+// placeAt is the attribute of a place of the page, the pointer of its value in the data file (draw's spotAt).
+const placeAt = "data-floe-at"
+
+// The marks showAsk puts while comments are written: on the page's root while a place is chosen, on the box pointed
+// at, on each box it gave the focus to, on the place the pane writes on, and on the place shown a moment.
+const (
+	commentChoosing = "data-floe-choosing"
+	commentPointed  = "data-floe-at-pointed"
+	commentTab      = "data-floe-at-tab"
+	commentPicked   = "data-floe-at-picked"
+	commentLit      = "data-floe-at-lit"
+)
+
+// commentStyle is the style of commentChoosing and the boxes' marks, as a script's string: one blue (the outline of
+// the place) on any theme, outlines alone so that no part's ground or shadow changes, and !important over a theme's
+// own outline of a focused box.
+const commentStyle = "'[" + commentChoosing + "] [" + placeAt + "] { cursor: pointer; }" +
+	" [" + commentPointed + "], [" + commentLit + "] { outline: 2px solid #3a78f0 !important; outline-offset: 2px !important; }" +
+	" [" + commentPicked + "] { outline: 3px solid #3a78f0 !important; outline-offset: 2px !important; }'"
 
 // askEvery is how often a page shown asks whether it changed: about as often as the drawing is watched, and set
 // apart from it so that the page's asking does not follow a test's shorter watching.
