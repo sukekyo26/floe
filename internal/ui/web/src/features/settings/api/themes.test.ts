@@ -6,7 +6,6 @@ import { putPageTheme, putSettings } from '@/features/settings/api/themes';
 
 const BOOT = {
   messages: {
-    ui_http_error: '%s (%d)',
     ui_http_status: 'HTTP %d',
     ui_server_down: 'down',
     ui_theme_page_changed: 'changed',

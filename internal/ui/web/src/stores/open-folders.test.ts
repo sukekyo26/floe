@@ -33,7 +33,7 @@ function memory(start: Record<string, string> = {}): Kept & { held: Map<string, 
 
 // A server of directories: those named in gone are not there (404)
 function made(gone: string[] = [], options: { search?: string; storage?: Kept } = {}) {
-  setBoot({ messages: { ui_load_failed: 'failed: %s', ui_http_error: '%s (%d)' } } as unknown as Boot);
+  setBoot({ messages: { ui_load_failed: 'failed: %s', ui_http_status: 'HTTP %d' } } as unknown as Boot);
   const asked: string[] = [];
   vi.stubGlobal('fetch', (url: string) => {
     asked.push(url);

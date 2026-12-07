@@ -7,7 +7,7 @@ import type { Client } from '@/lib/api-client';
 const answering = (api: Client['api']): Client => ({ api }) as Client;
 
 describe(searchIcons, () => {
-  it('tells a search with no answer as a failure, and the server’s refusal in its words with its status', async () => {
+  it('tells a search with no answer as a failure, and the server’s refusal in its words alone', async () => {
     expect.assertions(2);
     testBoot();
     await expect(
@@ -23,6 +23,6 @@ describe(searchIcons, () => {
         'aws',
         'x',
       ),
-    ).rejects.toThrow(/^ui_http_error:run floe icons fetch aws$/);
+    ).rejects.toThrow(/^run floe icons fetch aws$/);
   });
 });

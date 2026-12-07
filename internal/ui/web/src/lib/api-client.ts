@@ -71,8 +71,13 @@ export const jsonRequest = (method: string, body: unknown): RequestInit => ({
 // client is the page's one
 export const client = createClient();
 
-// refusal says a refused answer: the server's words with the status
-export const refusal = async (res: Response): Promise<string> => t('ui_http_error', await res.text(), res.status);
+// refusalWords says a refused answer, of every request of the page: the server's words alone, or its status when it
+// said nothing
+export const refusalWords = (status: number, text: string): string =>
+  text.trim() === '' ? t('ui_http_status', status) : text;
+
+// refusal says a refused answer, reading its body
+export const refusal = async (res: Response): Promise<string> => refusalWords(res.status, await res.text());
 
 // Sent is what a write came to: status 0 when the server was not reached, text the answer's body, and words '' for a
 // 2xx, else what to say, never '': the browser's words when not reached, else the server's, or its status when it
@@ -89,7 +94,7 @@ export async function send(client: Client, url: string, init: RequestInit): Prom
     const res = await client.api(url, init);
     const text = await res.text();
     if (res.ok) return { status: res.status, text, words: '' };
-    return { status: res.status, text, words: text.trim() === '' ? t('ui_http_status', res.status) : text };
+    return { status: res.status, text, words: refusalWords(res.status, text) };
   } catch (err) {
     return { status: 0, text: '', words: messageOf(err) || t('ui_server_down') };
   }

@@ -9,7 +9,7 @@ const answering = (status: number): Client =>
   ({ api: () => Promise.resolve(new Response(status === 204 ? null : 'refused', { status })) }) as unknown as Client;
 
 function made(status: number) {
-  setBoot({ messages: { ui_http_error: '%s (%d)' } } as unknown as Boot);
+  setBoot({ messages: { ui_http_status: 'HTTP %d' } } as unknown as Boot);
   const notice = createNotice();
   notice.say('before');
   return { notice, writes: createPageWrites({ client: answering(status), notice }) };
