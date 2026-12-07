@@ -14,7 +14,7 @@ func TestNewUmask(t *testing.T) { //nolint:paralleltest // sets the umask of the
 	for _, tt := range []struct{ umask, dir, file os.FileMode }{{0o022, 0o755, 0o644}, {0o077, 0o700, 0o600}} {
 		old := syscall.Umask(int(tt.umask))
 		home := t.TempDir()
-		code, _, stderr := runEnv(home, map[string]string{"HOME": home}, "part", "new", "mine")
+		code, _, stderr := runIn(home, map[string]string{"HOME": home}, "part", "new", "mine")
 		syscall.Umask(old)
 		if code != 0 {
 			t.Fatalf("floe part new mine = %d, %q", code, stderr)

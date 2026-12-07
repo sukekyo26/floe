@@ -167,13 +167,7 @@ func TestAPIHelp(t *testing.T) {
 func TestAPIHelpBroken(t *testing.T) {
 	t.Parallel()
 
-	srv := server.New(server.Config{
-		Store: store.New(filepath.Join(t.TempDir(), "store")), Port: port, Build: "test", Templates: "", Parts: "",
-		Themes: "", Icons: "", Home: t.TempDir(), Drawing: func() (store.Drawing, error) {
-			return store.Drawing{Kit: nil, Icons: nil, Draw: nil, Err: usererr.NewWhole("cli_usage")}, nil
-		},
-	})
-	e := env{srv: srv, h: srv.Handler(), root: "", home: "", tpl: ""}
+	e := brokenEnv(t)
 	got := helpOf(t, e, "en")
 	if got.Drawing == nil || len(got.Drawing.Mistakes) == 0 || len(got.Templates)+len(got.Parts)+len(got.Themes)+len(got.Icons) != 0 {
 		t.Errorf("a drawing that cannot be read: %+v", got)

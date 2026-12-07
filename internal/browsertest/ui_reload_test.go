@@ -7,7 +7,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/page"
@@ -131,21 +130,14 @@ func leave(t *testing.T, s *site, publish func(name, slug, title, body string)) 
 		return nil
 	}
 	for _, url := range []string{other.URL + "/blank", other.URL + "/plain"} {
-		for deadline := time.Now().Add(waitLimit); tab(url) == nil; {
-			if time.Now().After(deadline) {
-				t.Fatalf("timed out waiting for the tab of %s", url)
-			}
-			time.Sleep(50 * time.Millisecond)
-		}
+		b.untilGo("the tab of "+url, func() (bool, string) { return tab(url) != nil, b.tabURLs() })
 	}
 	// The inner link moves the page in the frame, and opens no tab.
 	inner := s.Base + "/a/leave/inner.html"
-	for deadline := time.Now().Add(waitLimit); frameURL(t, b) != inner; {
-		if time.Now().After(deadline) {
-			t.Fatalf("timed out waiting for the frame to move to %s: at %s", inner, frameURL(t, b))
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
+	b.untilGo("the frame to move to "+inner, func() (bool, string) {
+		at := frameURL(t, b)
+		return at == inner, at
+	})
 	var origins []string
 	for _, url := range []string{other.URL + "/blank", other.URL + "/plain", inner} {
 		info := tab(url)

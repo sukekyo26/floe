@@ -24,7 +24,7 @@ func TestThemeDefaultCommand(t *testing.T) {
 	tmp := dirs.Shown(got) // as a user writes it
 	store := filepath.Join(tmp, "store")
 	env := cli.HomeEnv(tmp, map[string]string{"FLOE_DIR": store, "FLOE_PORT": "1"})
-	if code, out, errs := runEnv(tmp, env, "theme", "default"); code != 0 || out != "" || errs != "" {
+	if code, out, errs := runIn(tmp, env, "theme", "default"); code != 0 || out != "" || errs != "" {
 		t.Errorf("none chosen: %d %q %q", code, out, errs)
 	}
 	if err := os.MkdirAll(store, 0o700); err != nil {
@@ -34,7 +34,7 @@ func TestThemeDefaultCommand(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(store, "settings.json"), []byte(written), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		if code, out, errs := runEnv(tmp, env, "theme", "default"); code != 0 || out != want || errs != "" {
+		if code, out, errs := runIn(tmp, env, "theme", "default"); code != 0 || out != want || errs != "" {
 			t.Errorf("%s: %d %q %q", written, code, out, errs)
 		}
 	}
@@ -48,7 +48,7 @@ func TestThemeDefaultCommand(t *testing.T) {
 	}))
 	// v2's words at the file, then how to mend it
 	want := filepath.Join(store, "settings.json") + ": " + v2.Error() + ": "
-	if code, out, errs := runEnv(tmp, env, "theme", "default"); code != 1 || out != "" || !strings.HasPrefix(errs, want) || !strings.Contains(errs, "management page's settings") {
+	if code, out, errs := runIn(tmp, env, "theme", "default"); code != 1 || out != "" || !strings.HasPrefix(errs, want) || !strings.Contains(errs, "management page's settings") {
 		t.Errorf("broken: %d %q %q", code, out, errs)
 	}
 }

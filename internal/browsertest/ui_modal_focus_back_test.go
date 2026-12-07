@@ -4,8 +4,6 @@ import (
 	"testing"
 
 	"github.com/chromedp/chromedp/kb"
-
-	"floe/internal/store"
 )
 
 // stealer is a page that takes the focus when told, as a page may while the user's activation lasts.
@@ -18,9 +16,7 @@ func TestUIModalFocusBack(t *testing.T) { //nolint:paralleltest // the browser t
 	b := s.b
 	s.floe(t, "publish", s.page(t, "own.yaml", "own", stealer), "--slug", "own")
 	project := "proj"
-	if _, err := store.New(s.Env["FLOE_DIR"]).Edit("own", store.Edit{Project: &project}); err != nil {
-		t.Fatal(err)
-	}
+	s.toProject(t, project, "own")
 	s.floe(t, "task", "--slug", "own", "--task", "S300", "--new")
 	b.size(1280, 900, false)
 	defer b.unsize()

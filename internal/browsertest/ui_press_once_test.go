@@ -17,16 +17,9 @@ func TestUIPressOnce(t *testing.T) { //nolint:paralleltest // the browser tests 
 	b := s.b
 	st := store.New(s.Env["FLOE_DIR"])
 	project := "proj"
-	s.floe(t, "publish", s.page(t, "p1.yaml", "T p1", ""), "--slug", "p1")
-	if _, err := st.Edit("p1", store.Edit{Project: &project}); err != nil {
-		t.Fatal(err)
-	}
-	s.floe(t, "task", "--slug", "p1", "--task", "#1", "--title", "kid", "--new")
+	s.pageIn(t, project, "p1", "--task", "#1", "--title", "kid", "--new")
 	for _, slug := range []string{"p2", "p3", "p4"} {
-		s.floe(t, "publish", s.page(t, slug+".yaml", "T "+slug, ""), "--slug", slug)
-		if _, err := st.Edit(slug, store.Edit{Project: &project}); err != nil {
-			t.Fatal(err)
-		}
+		s.pageIn(t, project, slug)
 	}
 	s.floe(t, "task", "--slug", "p2", "--task", "#1")
 	for _, args := range [][]string{{"--task", "#3", "--title", "up", "--new"}, {"--task", "#1", "--parent", "#3"}, {"--task", "#9", "--state", "done", "--new"}} {

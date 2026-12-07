@@ -9,8 +9,6 @@ import (
 	"testing"
 
 	"github.com/chromedp/chromedp/kb"
-
-	"floe/internal/store"
 )
 
 // A task from the task list: its button where the add button of the page list is and not where a task made would not show, the dialog's words
@@ -18,7 +16,6 @@ import (
 func TestUITaskAdd(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
 	b := s.b
-	st := store.New(s.Env["FLOE_DIR"])
 	tasksFile := filepath.Join(s.Env["FLOE_DIR"], "tasks.json")
 	rows := func() map[string]map[string]json.RawMessage {
 		t.Helper()
@@ -115,10 +112,7 @@ func TestUITaskAdd(t *testing.T) { //nolint:paralleltest // the browser tests sh
 
 	// With no task but pages, their projects are offered, the one with the most first; chosen, the list goes to it from the one in the URL.
 	for slug, project := range map[string]string{"a1": "alpha", "b1": "beta", "b2": "beta", "n1": ""} {
-		s.floe(t, "publish", s.page(t, slug+".yaml", "T "+slug, ""), "--slug", slug)
-		if _, err := st.Edit(slug, store.Edit{Project: &project}); err != nil {
-			t.Fatal(err)
-		}
+		s.pageIn(t, project, slug)
 	}
 	b.navigate("/tasks?project=alpha")
 	b.until("the words", "!document.getElementById('tasks-empty').hidden")
@@ -205,7 +199,7 @@ func TestUITaskAdd(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	closeKin(b)
 
 	// The same ID in another project is another task: the store's rows say so.
-	s.floe(t, "task", "--project", "alpha", "--task", "#7", "--state", "todo", "--new")
+	s.task(t, "alpha", "#7", "--state", "todo", "--new")
 	b.navigate("/tasks?project=alpha")
 	open("add-task")
 	name("#1", "alpha's one")
@@ -219,7 +213,7 @@ func TestUITaskAdd(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	// A screen gone stale: made meanwhile, refused, read again, and the dialog stays with what is there now.
 	open("add-task")
 	name("#9", "mine")
-	s.floe(t, "task", "--project", "alpha", "--task", "#9", "--title", "theirs", "--new")
+	s.task(t, "alpha", "#9", "--title", "theirs", "--new")
 	b.eval("document.getElementById('kin-submit').click()")
 	b.until("refused", "!document.getElementById('kin-error').hidden")
 	got := b.eval(said)
@@ -232,7 +226,7 @@ func TestUITaskAdd(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	closeKin(b)
 
 	// Drawn once, with the new task: never the words of a list with none, from the tasks before.
-	s.floe(t, "task", "--project", "gamma", "--task", "#40", "--state", "done", "--new")
+	s.task(t, "gamma", "#40", "--state", "done", "--new")
 	b.navigate("/tasks?project=gamma&view=done")
 	open("add-task")
 	b.eval("window.noneShown = false; new MutationObserver(() => { window.noneShown ||= !document.getElementById('tasks-none').hidden; }).observe(document.getElementById('tasks-none'), { attributes: true })")
@@ -243,7 +237,7 @@ func TestUITaskAdd(t *testing.T) { //nolint:paralleltest // the browser tests sh
 
 	// A poll asked while the write's answer is on its way waits for it: drawn after, the list still goes to the new row.
 	const holdWrite = "window.realFetch ??= window.fetch; window.fetch = (u, o) => (o?.method === 'PATCH' ? window.realFetch(u, o).then((r) => new Promise((go) => { window.letWrite = () => go(r); })) : window.realFetch(u, o))"
-	s.floe(t, "task", "--project", "delta", "--task", "#50", "--state", "done", "--new")
+	s.task(t, "delta", "#50", "--state", "done", "--new")
 	b.navigate("/tasks?project=delta&view=done")
 	open("add-task")
 	b.eval(holdWrite)
@@ -259,7 +253,7 @@ func TestUITaskAdd(t *testing.T) { //nolint:paralleltest // the browser tests sh
 
 	// A poll asked before the write and answered after it is of the tasks before: it draws neither the words of a list with none nor over the row.
 	// The save's load waits for it, so it is let go once the write is answered.
-	s.floe(t, "task", "--project", "epsilon", "--task", "#60", "--state", "done", "--new")
+	s.task(t, "epsilon", "#60", "--state", "done", "--new")
 	b.navigate("/tasks?project=epsilon&view=done")
 	open("add-task")
 	b.eval("window.noneShown = false; new MutationObserver(() => { window.noneShown ||= !document.getElementById('tasks-none').hidden; }).observe(document.getElementById('tasks-none'), { attributes: true })")
@@ -279,11 +273,7 @@ func TestUITaskAdd(t *testing.T) { //nolint:paralleltest // the browser tests sh
 
 	// A project that is on the list by a pin alone has its button; one not on the list has none: the name may be a mistake.
 	project := "pinned"
-	s.floe(t, "publish", s.page(t, "p1.yaml", "T p1", ""), "--slug", "p1")
-	if _, err := st.Edit("p1", store.Edit{Project: &project}); err != nil {
-		t.Fatal(err)
-	}
-	s.floe(t, "task", "--slug", "p1", "--pin")
+	s.pageIn(t, project, "p1", "--pin")
 	b.navigate("/tasks?project=pinned")
 	b.until("the words", "!document.getElementById('tasks-none').hidden")
 	want("a project of a pin alone", shown("add-task"), "true")

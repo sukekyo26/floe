@@ -8,7 +8,6 @@ import (
 
 	"floe/internal/i18n"
 	"floe/internal/servetest"
-	"floe/internal/store"
 )
 
 // wordsSite is a site in lang with page a on task #1 of project proj, and the three screens to open: the list, the task's page and
@@ -18,12 +17,7 @@ func wordsSite(t *testing.T, lang i18n.Lang) (*site, []string) {
 
 	srv := servetest.Start(t, nil)
 	s := &site{Site: srv, b: newBrowser(t, srv.Base, lang)}
-	s.floe(t, "publish", s.page(t, "a.yaml", "T a", ""), "--slug", "a")
-	project := "proj"
-	if _, err := store.New(s.Env["FLOE_DIR"]).Edit("a", store.Edit{Project: &project}); err != nil {
-		t.Fatal(err)
-	}
-	s.floe(t, "task", "--slug", "a", "--task", "#1", "--title", "one", "--state", "doing", "--new")
+	s.pageIn(t, "proj", "a", "--task", "#1", "--title", "one", "--state", "doing", "--new")
 	return s, []string{"/", "/tasks?project=proj&task=%231", "/a/a/"}
 }
 

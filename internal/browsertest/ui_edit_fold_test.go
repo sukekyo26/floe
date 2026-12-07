@@ -6,8 +6,6 @@ import (
 	"testing"
 
 	"github.com/chromedp/chromedp/kb"
-
-	"floe/internal/store"
 )
 
 // TestUIEditFold: a page's "Edit" folds its slug and project under a row that says what they are, as typed, and opens closed. A field
@@ -16,13 +14,10 @@ import (
 func TestUIEditFold(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
 	b := s.b
-	st := store.New(s.Env["FLOE_DIR"])
 	project := "proj"
 	for _, slug := range []string{"a", "b"} {
 		s.floe(t, "publish", s.page(t, "fold/"+slug+".yaml", "T "+slug, ""), "--slug", slug)
-		if _, err := st.Edit(slug, store.Edit{Project: &project}); err != nil {
-			t.Fatal(err)
-		}
+		s.toProject(t, project, slug)
 	}
 	b.size(1400, 800, false)
 	defer b.unsize()
