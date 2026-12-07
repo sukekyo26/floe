@@ -19,6 +19,7 @@ import (
 	"golang.org/x/text/message"
 
 	"floe/internal/bom"
+	"floe/internal/textpos"
 	"floe/internal/usererr"
 )
 
@@ -78,17 +79,21 @@ func AnyWith(r Resource, parts []string) (Resource, error) {
 }
 
 // read reads src, the JSON of file, as RFC 8259 does, past a byte order mark at its start, and as jsonschema
-// reads it (numbers as json.Number): the only place a schema's bytes are read. Its syntax is read once, by
-// jsontext (misread), whose mistake is told in its words at its byte; a file of nothing is told in floe's words.
+// reads it (numbers as json.Number): the only place a schema's bytes are read. A file that is no UTF-8 (UTF-16,
+// Shift_JIS) is refused at its first such byte, as a YAML file is, before jsontext reads it, whose words would
+// not say to save it as UTF-8. Its syntax is read once, by jsontext (misread), whose mistake is told in its words
+// at its byte; a file of nothing is told in floe's words.
 // What the library would read without a word is refused there, every one together with the byte order marks
 // past the start (bom.Refuse): a key an object has already, which the library would read over the first; a lone
 // surrogate or a byte that is no UTF-8 in a string, which it reads as U+FFFD; a value after the value. Then the
 // checks of $schema and $id after read do not run, as what they would look at is not what was written.
-// LIMIT: a file that is no UTF-8 (UTF-16, Shift_JIS) is told in jsontext's words (invalid UTF-8, an invalid
-// character), which do not say to save it as UTF-8 as a YAML file's do; tell it so if one comes to be written.
 func read(file string, src []byte) (any, error) {
 	src = bom.Trim(src)
-	if err := usererr.Collect(bom.Refuse(file, src).Err(), misread(file, src)); err != nil {
+	syntax := textpos.NotUTF8(file, src)
+	if syntax == nil {
+		syntax = misread(file, src)
+	}
+	if err := usererr.Collect(bom.Refuse(file, src).Err(), syntax); err != nil {
 		return nil, err //nolint:wrapcheck // the mistakes of src, or floe's failure to read it
 	}
 	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(src))

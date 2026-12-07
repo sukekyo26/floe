@@ -94,8 +94,8 @@ func TestKeysTwice(t *testing.T) {
 }
 
 // What encoding/json would read without a word, as U+FFFD or as a character of a name, is refused where it is
-// written: a lone surrogate and a byte that is no UTF-8 in jsontext's words, a byte order mark past the start in
-// floe's, the one and the other together; one jsontext stops at too is told once, as a mark.
+// written: a lone surrogate in jsontext's words, a byte that is no UTF-8 (a file of UTF-16 too) and a byte order mark
+// past the start in floe's, the one and the other together; one jsontext stops at too is told once, as a mark.
 func TestMisread(t *testing.T) {
 	t.Parallel()
 
@@ -112,7 +112,8 @@ func TestMisread(t *testing.T) {
 		{"after an escaped backslash", `{"a": "\\ufffd \ud800"}`, surrogate("1:16", "`\\ud800\"}`")},
 		{"keys of two", `{"properties": {"\ud800": {}, "\udc00": {}}}`, surrogate("1:18", `"\\ud800\": {},"`)},
 		{"a key twice, then one", `{"a": 1, "a": 2, "b": "\ud800"}`, lines("schema.json:1:10: the key \"a\" is in this object already: only the last would be read; keep one", surrogate("1:24", "`\\ud800\"}`"))},
-		{"no UTF-8", "{\"a\": \"a\xc3b\"}", "schema.json:1:9: invalid UTF-8"},
+		{"no UTF-8", "{\"a\": \"a\xc3b\"}", "schema.json:1:9: " + i18n.EnglishCatalog().Msg("text_not_utf8")},
+		{"UTF-16", "\xff\xfe{\x00}\x00", "schema.json:1:1: " + i18n.EnglishCatalog().Msg("text_not_utf8")},
 		{"a mark in a key", "{\"properties\": {\"" + mark + "title\": {}}}", bomAt("1:18")},
 		{"a mark in a value and a surrogate", "{\"a\": \"" + mark + "x\", \"b\": \"\\ud800\"}", lines(bomAt("1:8"), surrogate("1:19", "`\\ud800\"}`"))},
 		{"a mark between tokens", "{\"a\": 1," + mark + " \"b\": 2}", bomAt("1:9")},

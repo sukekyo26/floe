@@ -1,5 +1,5 @@
 // Package textpos turns a place in a file into its line and column, as an editor counts them: a byte of it, or
-// where text/template's words say it failed.
+// where text/template's words say it failed; and refuses a file's first byte that is no UTF-8 at its place.
 package textpos
 
 import (
@@ -7,7 +7,26 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"floe/internal/usererr"
 )
+
+// NotUTF8 refuses src, file, at its first byte that is no UTF-8: once, as the one way to mend it is to save the
+// file as UTF-8 (a file of Shift_JIS has hundreds). A U+FFFD written in UTF-8 is a character.
+func NotUTF8(file string, src []byte) error {
+	if utf8.Valid(src) {
+		return nil
+	}
+	for at := 0; at < len(src); {
+		r, size := utf8.DecodeRune(src[at:])
+		if r == utf8.RuneError && size == 1 {
+			line, column := Of(src, at)
+			return usererr.NewAt(file, line, column, "text_not_utf8")
+		}
+		at += size
+	}
+	return nil
+}
 
 // Of returns the line and the column of the byte at of src, both from 1: a LF, a CRLF and a CR each end a
 // line, and the column counts the runes before it in its line, a byte that is no UTF-8 as one.
