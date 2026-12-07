@@ -551,10 +551,6 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) (err error) {
 		// Not ctx: the requests Shutdown waits for go on once it is done (a link's git).
 		BaseContext: func(net.Listener) context.Context { return context.WithoutCancel(ctx) },
 	}
-	// Before any answer, which would draw a page not moved yet in default.
-	if err := s.cfg.Store.MoveThemes(); err != nil {
-		s.log.Error("moving the themes of the pages", slog.Any("error", err))
-	}
 	// The first read is behind the answers: what starts the server waits for /api/health alone, and the read (the
 	// kit's, with Windows' checks of every name) can take seconds.
 	// LIMIT: a read that panics is floe's bug and is not recovered, as the watch's is not: it ends the process after
