@@ -334,8 +334,9 @@ export function FrameRoute() {
         seen={seen}
         choosing={choosing}
         onAdd={commentPress}
-        onClosed={() => {
-          focusBar('answers-show', 'comments-show');
+        onClosed={(tab) => {
+          if (tab === 'answers') focusBar('answers-show');
+          else focusBar('comments-show');
         }}
         onShow={link.show}
         onPlace={link.showPlace}

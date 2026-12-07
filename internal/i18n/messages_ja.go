@@ -1084,7 +1084,6 @@ var messagesJA = map[string]string{
 	"ui_comment_lost":              "最新の版に、この所はありません。",
 	"ui_comment_reply_said":        "%s へのコメントにエージェントの返事が届きました。",
 	"ui_comment_say":               "「floe ページ %s にコメントしました。そこで返事をください」",
-	"ui_answer_tabs":               "回答とコメント",
 	"ui_answer_title":              "回答",
 	"ui_answer_answered":           "回答 %d / %d",
 	"ui_answer_count":              "回答 %[1]d / %[2]d（回答済 %[1]d）",

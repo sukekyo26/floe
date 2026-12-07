@@ -53,7 +53,6 @@ export type MessageKey =
   | 'ui_answer_state_todo_about'
   | 'ui_answer_state_unread'
   | 'ui_answer_state_waiting'
-  | 'ui_answer_tabs'
   | 'ui_answer_text_over'
   | 'ui_answer_title'
   | 'ui_answer_unconfirm_no'

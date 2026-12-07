@@ -79,7 +79,7 @@ func TestUIComments(t *testing.T) { //nolint:paralleltest // the browser tests s
 	b.navigate("/a/comments/")
 	expanded := "document.getElementById('comments-show')?.getAttribute('aria-expanded')"
 	choosing := "document.documentElement.hasAttribute('data-floe-choosing')"
-	b.until("the pane at the answers", "document.getElementById('answers-tab-answers')?.getAttribute('aria-selected') === 'true' && "+expanded+" === 'false'")
+	b.until("the pane at the answers", "document.getElementById('answers-title')?.textContent === 'Answers' && "+expanded+" === 'false'")
 	b.eval("document.getElementById('comments-show').click()")
 	b.until("the pane at the comments", "document.getElementById('comments-add') !== null && document.getElementById('comments-none') !== null && "+expanded+" === 'true'")
 	never(t, "Comments chose", func() bool { return b.inFrame("String("+choosing+")") == "true" })
@@ -104,7 +104,7 @@ func TestUIComments(t *testing.T) { //nolint:paralleltest // the browser tests s
 	b.clickInFrame("the note", noteBox)
 	b.until("the new card", "document.getElementById('comment-new') !== null && "+expanded+" === 'true'")
 	b.untilFocus("a place chosen", "comment-new_text")
-	b.until("the tab of comments", "document.getElementById('answers-tab-comments')?.getAttribute('aria-selected') === 'true' && document.getElementById('answers-title').textContent === 'Comments'")
+	b.until("the pane at the comments", "document.getElementById('answers-title').textContent === 'Comments'")
 	pointer := b.inFrame(noteBox + ".getAttribute('data-floe-at')")
 	if got := b.eval("document.getElementById('comment-new').dataset.commentNew"); got != pointer {
 		t.Errorf("the card is of %q, the note is %q", got, pointer)
@@ -170,10 +170,22 @@ func TestUIComments(t *testing.T) { //nolint:paralleltest // the browser tests s
 	b.eval("document.getElementById('comments-show').click()")
 	b.until("the pane", "document.getElementById('comments-add') !== null")
 
-	// Comments of a page with a comment opens and closes the pane at the comments, choosing nothing
-	b.eval("document.getElementById('answers-tab-answers').click()")
+	ans := "document.getElementById('answers-show')?.getAttribute('aria-expanded')"
+	// The pane has no tabs: the bar's Answers and Comments switch it between the questions and the comments, the one it
+	// shows closing it, the focus then back on it after the close button
+	if got := b.eval("String(document.querySelector('#answers [role=tab]'))"); got != "null" {
+		t.Errorf("the pane has a tab: %s", got)
+	}
+	b.eval("document.getElementById('answers-show').click()")
+	b.until("the pane switched to the answers", "document.getElementById('answers-title')?.textContent === 'Answers' && "+ans+" === 'true' && "+expanded+" === 'false'")
+	b.eval("document.getElementById('answers-hide').click()")
+	b.untilFocus("the close of the answers", "answers-show")
 	b.eval("document.getElementById('comments-show').click()")
-	b.until("the comments' tab by Comments", "document.getElementById('answers-tab-comments')?.getAttribute('aria-selected') === 'true' && document.getElementById('comments-show').getAttribute('aria-expanded') === 'true'")
+	b.until("the pane at the comments", "document.getElementById('answers-title')?.textContent === 'Comments' && "+expanded+" === 'true'")
+	b.eval("document.getElementById('answers-show').click()")
+	b.until("the pane switched to the answers", "document.getElementById('answers-title')?.textContent === 'Answers'")
+	b.eval("document.getElementById('comments-show').click()")
+	b.until("the pane switched to the comments", "document.getElementById('answers-title')?.textContent === 'Comments' && "+ans+" === 'false'")
 	b.eval("document.getElementById('comments-show').click()")
 	b.until("the pane closed by Comments", "document.getElementById('answers') === null")
 	if got := b.inFrame("String(document.documentElement.hasAttribute('data-floe-choosing'))"); got != "false" {

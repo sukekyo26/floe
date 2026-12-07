@@ -52,7 +52,7 @@ export function AnswerButton({ answers, id = 'answers-show', to, onPress }: Answ
     <button
       type="button"
       id={id}
-      // Open at the comments' tab, the pane is the comments' button's
+      // Open at the comments, the pane is the comments' button's
       aria-expanded={shown && tab === 'answers'}
       // The pane is in the DOM only while open
       aria-controls={shown ? 'answers' : undefined}

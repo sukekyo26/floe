@@ -25,7 +25,6 @@ import { usePaneShown } from '@/features/answers/hooks/use-pane-shown';
 import { useStore } from '@/hooks/use-store';
 import { useWindowWidth } from '@/hooks/use-window-width';
 import { t } from '@/lib/t';
-import { nextTab } from '@/utils/tabs';
 
 // roomUnder pads the foot of the card's scrolled box by what the card lacks under it to come to the box's top, which a
 // card near the end would not; the pad stays till the pane closes
@@ -57,11 +56,11 @@ interface AnswerPaneProps {
   // onDraftDone is told the draft is sent or given up; onDraftWritten whether words are written in it
   readonly onDraftDone: () => void;
   readonly onDraftWritten: (written: boolean) => void;
-  // seen counts the presses of Comments that open the pane at the comments' tab or close it: of a page with a comment
+  // seen counts the presses of Comments that open the pane at the comments or close it: of a page with a comment
   // or one begun, or that takes none yet
   readonly seen: number;
-  // onClosed is told the pane's own button closed it, for the focus to go back to the bar
-  readonly onClosed: () => void;
+  // onClosed is told the pane's own button closed it, showing what (tab), for the focus to go back to its bar's button
+  readonly onClosed: (tab: PaneTab) => void;
   // choosing tells the reader is choosing a place in the page, which Add a comment (onAdd) starts and ends
   readonly choosing: boolean;
   readonly onAdd: () => void;
@@ -71,62 +70,13 @@ interface AnswerPaneProps {
   readonly onPane: (open: boolean) => void;
 }
 
-// PaneTabs is the pane's two tabs, the questions' and the comments', of a page that has both: the arrows move between
-// them, as a tab list's do
-function PaneTabs({
-  tab,
-  onTab,
-  comments,
-}: {
-  readonly tab: PaneTab;
-  readonly onTab: (to: PaneTab) => void;
-  readonly comments: number;
-}) {
-  const tabs: { to: PaneTab; name: string }[] = [
-    { to: 'answers', name: t('ui_answer_title') },
-    { to: 'comments', name: comments > 0 ? t('ui_comment_count', comments) : t('ui_comment_title') },
-  ];
-  return (
-    <div
-      role="tablist"
-      aria-label={t('ui_answer_tabs')}
-      className="mx-4 mt-2 flex flex-none gap-0.5 self-start rounded-full bg-line p-1"
-    >
-      {tabs.map(({ to, name }) => (
-        <button
-          key={to}
-          type="button"
-          role="tab"
-          id={`answers-tab-${to}`}
-          aria-selected={tab === to}
-          aria-controls="answers-panel"
-          tabIndex={tab === to ? 0 : -1}
-          onClick={() => {
-            onTab(to);
-          }}
-          onKeyDown={(e) => {
-            const at = tabs.findIndex((x) => x.to === tab);
-            const next = tabs[nextTab(at, tabs.length, e.key)]?.to;
-            if (next === undefined || next === tab) return;
-            e.preventDefault();
-            onTab(next);
-            document.getElementById(`answers-tab-${next}`)?.focus();
-          }}
-          className={`inline-flex h-6.5 cursor-pointer items-center rounded-full border-0 px-3 text-small font-semibold whitespace-nowrap ${tab === to ? 'bg-frame-bg text-fg shadow-sm' : 'bg-transparent text-muted hover:text-fg'}`}
-        >
-          {name}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 // AnswerPane is the pane of a page's questions and comments on the frame's right, outside the page's iframe, which takes
 // its width (--ask), dragged by its edge; in a narrow window it is over the page under the bar. The bar's button
 // (AnswerButton) opens and closes it, and a question the page's button names opens it at its card, which takes the
-// focus; a place chosen in the page opens it at the comments' tab, at a new card. It is shown only for a page that asks
-// something, or of comments (or that would take them, which its tab says) once there is one, or one is begun, or the
-// comments are asked for; a page of both has a tab of each, titled by the one shown
+// focus; a place chosen in the page opens it at the comments, at a new card. It is shown only for a page that asks
+// something, or of comments (or that would take them, which it says) once there is one, or one is begun, or the
+// comments are asked for. It shows the questions or the comments (tab), titled by them: the bar's Answers and Comments
+// switch between them, a second press closing it
 export function AnswerPane({
   answers,
   answer,
@@ -152,8 +102,7 @@ export function AnswerPane({
   const comments = commentsOf(page);
   const able = page?.commentable;
   const commentable = able === 'yes' || able === 'redraw' || able === 'large';
-  const tabbed = questions.length > 0 && commentable;
-  const tab: PaneTab = tabbed ? chosenTab : questions.length > 0 ? 'answers' : 'comments';
+  const tab: PaneTab = questions.length > 0 && commentable ? chosenTab : questions.length > 0 ? 'answers' : 'comments';
   const unconfirmFirst = (write: () => Promise<boolean>) => askFirst(answers, unconfirmAsk, write);
   // A page of comments alone shows the pane once there is one, or one is begun, or it is asked for (Comments, or a link
   // from beside the list): not of itself while there is none
@@ -195,7 +144,7 @@ export function AnswerPane({
     toFocus.current = `answer-${asked.id}`;
     if (!shown) show(true);
   }, [asked, answer, questions, shown, show, answers]);
-  // A place chosen opens the pane at the comments' tab, the new card's box taking the focus
+  // A place chosen opens the pane at the comments, the new card's box taking the focus
   const drafted = useRef(0);
   useEffect(() => {
     if (!draft || draft.n === drafted.current || !there) return;
@@ -211,8 +160,8 @@ export function AnswerPane({
     arriving.current = null;
     if (!shown) show(true);
   }, [there, shown, show, answers]);
-  // The bar's button opens the pane at its title, or closes it, the focus staying on the button; open at the comments'
-  // tab, it shows the questions'
+  // The bar's Answers opens the pane at its title, or closes it, the focus staying on the button; open at the comments,
+  // it shows the questions
   const presses = useRef(pressed);
   useEffect(() => {
     if (pressed === presses.current) return;
@@ -241,7 +190,7 @@ export function AnswerPane({
     if (gone.n === goneAt.current) return;
     goneAt.current = gone.n;
     if (!beside && !over) {
-      onClosed();
+      onClosed('comments');
       return;
     }
     const sent = gone.sent ? [...document.querySelectorAll<HTMLElement>('#answers [data-comment]')].at(-1) : undefined;
@@ -277,8 +226,8 @@ export function AnswerPane({
       delete to.dataset['lit'];
     };
   });
-  // Comments, once there is a comment or one is begun, opens the pane at the comments' tab, or closes it, the focus
-  // staying on it (seen at the draw before the press: the first press of a page of no comment draws the pane it opens)
+  // Comments opens the pane at the comments, or closes it, the focus staying on it; open at the questions, it shows the
+  // comments (seen at the draw before the press: the first press of a page of no comment draws the pane it opens)
   const seenAt = useRef(seen);
   const wasDrawn = useRef(false);
   useEffect(() => {
@@ -297,7 +246,7 @@ export function AnswerPane({
   });
   const close = () => {
     show(false);
-    onClosed();
+    onClosed(tab);
   };
   if (!beside && !over) return null;
   return (
@@ -338,25 +287,11 @@ export function AnswerPane({
             <CloseIcon />
           </IconButton>
         </div>
-        {tabbed ? (
-          <PaneTabs
-            tab={tab}
-            comments={comments.length}
-            onTab={(to) => {
-              answers.tab.set(to);
-            }}
-          />
-        ) : null}
         {/* Over the cards, kept in sight as they scroll */}
         {page && tab === 'answers' ? (
           <AnswerConfirm page={page} slug={slug} held={newer !== null} onConfirm={() => answers.confirm()} />
         ) : null}
-        <div
-          id="answers-panel"
-          role={tabbed ? 'tabpanel' : undefined}
-          aria-labelledby={tabbed ? `answers-tab-${tab}` : undefined}
-          className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto px-4 pt-2 pb-4"
-        >
+        <div id="answers-panel" className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto px-4 pt-2 pb-4">
           {newer ? (
             <NoteBox
               id="answers-newer"

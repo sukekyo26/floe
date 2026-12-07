@@ -1097,7 +1097,6 @@ var messagesEN = map[string]string{
 	"ui_comment_lost":              "The latest version has this place no more.",
 	"ui_comment_reply_said":        "The agent replied to the comments on %s.",
 	"ui_comment_say":               "“I commented on the floe page %s; reply to me there”",
-	"ui_answer_tabs":               "Answers and comments",
 	"ui_answer_title":              "Answers",
 	"ui_answer_answered":           "Answers %d / %d",
 	"ui_answer_count":              "Answers %[1]d / %[2]d, %[1]d answered",

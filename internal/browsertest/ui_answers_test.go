@@ -548,9 +548,9 @@ func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser t
 
 	b.navigate("/a/asks/")
 	b.until("the head", "document.getElementById('answers-confirm') !== null")
-	// Over the cards, out of what scrolls: right under the pane's tabs, under its title
-	if got := b.eval("const c = document.getElementById('answers-confirm'), tabs = c.previousElementSibling; [String(" + button + " === null), c.parentElement.id, tabs.getAttribute('role'), tabs.previousElementSibling.contains(document.getElementById('answers-title'))].join(' ')"); got != "true answers tablist true" {
-		t.Errorf("before an answer, the button is none, the head is in, under the tabs under the title: %q, want true answers tablist true", got)
+	// Over the cards, out of what scrolls: right under the pane's title
+	if got := b.eval("const c = document.getElementById('answers-confirm'); [String(" + button + " === null), c.parentElement.id, c.previousElementSibling.contains(document.getElementById('answers-title'))].join(' ')"); got != "true answers true" {
+		t.Errorf("before an answer, the button is none, the head is in, under the title: %q, want true answers true", got)
 	}
 	send := func(id string) {
 		b.pressIn("answer-"+id, "Send")
