@@ -1,15 +1,11 @@
 package store
 
 import (
-	"errors"
 	"fmt"
-	"io/fs"
-	"path/filepath"
 	"strconv"
 	"strings"
 
 	"floe/internal/ask"
-	"floe/internal/files"
 	"floe/internal/usererr"
 )
 
@@ -31,41 +27,23 @@ type comment struct {
 }
 
 // placesOf is the table of places of the last version of the page m of slug, by pointer, and what it says of the
-// page's taking comments (ask.Commentable's values): nil but for CommentYes.
-func (s *Store) placesOf(slug string, m *Meta) (map[string]ask.Spot, string, error) {
+// page's taking comments (ask.Commentable's values): nil but for CommentYes, and nil with whole false, which reads
+// no more of the table than tells its state (tableOf).
+func (s *Store) placesOf(slug string, m *Meta, whole bool) (map[string]ask.Spot, string, error) {
 	dir, ok := s.copyDir(slug, m)
 	if !ok || m.Template == "" {
 		return nil, ask.CommentNo, nil
 	}
-	file := filepath.Join(dir, spotsName)
-	b, _, err := files.Read(file)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, ask.CommentRedraw, nil
-	}
-	if err != nil {
-		return nil, "", usererr.CannotRead(file, err) //nolint:wrapcheck // the system's words, at the file
-	}
-	var got spotsFile
-	if err = readStrict(b, &got); err != nil {
-		return nil, "", usererr.NewAt(file, 0, 0, "store_answers_broken", err.Error())
-	}
-	if got.Over {
-		return nil, ask.CommentLarge, nil
-	}
-	places := make(map[string]ask.Spot, len(got.Spots))
-	for _, spot := range got.Spots {
-		places[spot.Pointer] = spot
-	}
-	return places, ask.CommentYes, nil
+	return tableOf(dir, whole)
 }
 
-// placesBefore is the table of places of the page m of slug before a save, by pointer: nil for none (no page, or a
-// table not kept).
-func (s *Store) placesBefore(slug string, m *Meta) (map[string]ask.Spot, error) {
-	if m == nil {
-		return nil, nil //nolint:nilnil // no page before, no table
+// placesBefore is the table of places of the page m of slug before a save, by pointer, when was, its answers, hold
+// comments to move: nil for none (no page, no comment, or a table not kept).
+func (s *Store) placesBefore(slug string, m *Meta, was *answers) (map[string]ask.Spot, error) {
+	if m == nil || was == nil || was.Page != m.ID || len(was.Comments) == 0 {
+		return nil, nil //nolint:nilnil // nothing to move
 	}
-	places, _, err := s.placesOf(slug, m)
+	places, _, err := s.placesOf(slug, m, true)
 	return places, err
 }
 
@@ -131,7 +109,7 @@ func (s *Store) Place(slug, pointer string) (ask.Place, error) {
 	if m == nil {
 		return ask.Place{}, ErrNotFound
 	}
-	places, _, err := s.placesOf(slug, m)
+	places, _, err := s.placesOf(slug, m, true)
 	if err != nil {
 		return ask.Place{}, err
 	}
@@ -142,6 +120,8 @@ func (s *Store) Place(slug, pointer string) (ask.Place, error) {
 	return ask.Place{Head: spot.Head, Line: spot.Line}, nil
 }
 
+// LIMIT: a page removed (floe rm) takes its answers.json with it, so one made again at its slug gives c.1 again, and a
+// reply sent late to the page removed goes to the new one's comment. Keep the number apart if that comes to mislead.
 // Comment keeps text, trimmed, as the reader's comment on the place pointer of the page slug, on its version version,
 // its last, and answers it: refused for a place its table has not (a link, a page drawn before tables, an author's
 // own pointer), and past commentMax. A comment leaves the confirming as it is.
@@ -151,8 +131,8 @@ func (s *Store) Comment(slug, pointer, text string, version int) (ask.Comment, e
 		return ask.Comment{}, err
 	}
 	var kept ask.Comment
-	err = s.withAnswers(slug, version, func(m *Meta, got *answers) error {
-		places, _, unread := s.placesOf(slug, m)
+	err = s.withComments(slug, version, func(m *Meta, got *answers) error {
+		places, _, unread := s.placesOf(slug, m, true)
 		if unread != nil {
 			return unread
 		}
@@ -180,7 +160,7 @@ func (s *Store) Comment(slug, pointer, text string, version int) (ask.Comment, e
 
 // Uncomment removes the comment id of the page slug, on its version version, its last: none is nothing to remove.
 func (s *Store) Uncomment(slug, id string, version int) error {
-	return s.withAnswers(slug, version, func(_ *Meta, got *answers) error {
+	return s.withComments(slug, version, func(_ *Meta, got *answers) error {
 		for i, c := range got.Comments {
 			if c.ID == id {
 				got.Comments = append(got.Comments[:i], got.Comments[i+1:]...)
@@ -199,13 +179,13 @@ func (s *Store) ReplyComment(slug, id, text string, version int) (ask.Comment, e
 		return ask.Comment{}, err
 	}
 	var kept ask.Comment
-	err = s.withAnswers(slug, version, func(m *Meta, got *answers) error {
+	err = s.withComments(slug, version, func(m *Meta, got *answers) error {
 		for i, c := range got.Comments {
 			if c.ID != id {
 				continue
 			}
 			c.Reply = text
-			places, _, unread := s.placesOf(slug, m)
+			places, _, unread := s.placesOf(slug, m, true)
 			if unread != nil {
 				return unread
 			}
@@ -228,11 +208,14 @@ func (s *Store) ReplyComment(slug, id, text string, version int) (ask.Comment, e
 // LIMIT: a value written twice on a page (two notes of the same text) moved by an item put before both matches two
 // places, so its comment stays where it was, told stale on another part. Match by more than the value if readers come
 // to meet it.
+// LIMIT: an item taken out of a list brings the one after it to its pointer, where its comment stays, told stale on
+// the other item's value. Match by more than the value if readers come to meet it.
 func moveComments(got *answers, before map[string]ask.Spot, now []ask.Spot) {
-	if before == nil || now == nil {
+	if now == nil || len(now) > maxSpots {
 		return
 	}
 	for _, c := range got.Comments {
+		// A table not kept before (nil) holds no place, so its comments stay
 		if was, ok := before[c.Pointer]; !ok || was.Mark != c.Mark {
 			continue
 		}

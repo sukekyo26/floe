@@ -141,3 +141,62 @@ func TestCommentsBounded(t *testing.T) {
 		t.Errorf("an id past lastComment: %v", err)
 	}
 }
+
+// A comment moves to a value's one other place alone: one whose value is at two places, or whose table before is not
+// kept, stays, told stale. A table that does not read is no table: the page takes no comment and publishes, and a
+// rebuild writes it again.
+func TestCommentsStay(t *testing.T) {
+	t.Parallel()
+
+	s, root := newStore(t)
+	dw := floeDrawing(t)
+	const first = "#/sections/0/parts/0/text"
+	shown := func(slug string) (string, ask.Comment) {
+		t.Helper()
+		page, err := s.Answers(slug)
+		if err != nil {
+			t.Fatal(told(err, root))
+		}
+		return page.Commentable, page.Comments[0]
+	}
+	comment := func(slug, pointer string) {
+		t.Helper()
+		if _, err := s.Comment(slug, pointer, "Why?", s.ReadMeta(slug).LastNumber()); err != nil {
+			t.Fatal(told(err, root))
+		}
+	}
+
+	publish(t, s, dw, "two.yaml", textsPage("x", "y"), nil, store.Options{Slug: new("two")})
+	comment("two", first)
+	publish(t, s, dw, "two.yaml", textsPage("new", "x", "x"), nil, store.Options{Slug: new("two")})
+	if _, c := shown("two"); c.Pointer != first || !c.Stale {
+		t.Errorf("a value at two places: %+v", c)
+	}
+
+	publish(t, s, dw, "none.yaml", textsPage("x"), nil, store.Options{Slug: new("none")})
+	comment("none", first)
+	table := filepath.Join(root, "none", s.ReadMeta("none").Source, "items.json")
+	if err := os.WriteFile(table, []byte("{bad"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if commentable, c := shown("none"); commentable != ask.CommentRedraw || !c.Lost {
+		t.Errorf("a table that does not read: %s %+v", commentable, c)
+	}
+	if _, err := s.Comment("none", first, "Again?", 1); err == nil {
+		t.Error("a comment kept on a table that does not read")
+	}
+	if _, err := s.Rebuild(t.Context(), dw); err != nil {
+		t.Fatal(told(err, root))
+	}
+	if commentable, c := shown("none"); commentable != ask.CommentYes || c.Lost {
+		t.Errorf("rebuilt: %s %+v", commentable, c)
+	}
+	table = filepath.Join(root, "none", s.ReadMeta("none").Source, "items.json")
+	if err := os.Remove(table); err != nil {
+		t.Fatal(err)
+	}
+	publish(t, s, dw, "none.yaml", textsPage("new", "x"), nil, store.Options{Slug: new("none")})
+	if _, c := shown("none"); c.Pointer != first || !c.Stale {
+		t.Errorf("no table before: %+v", c)
+	}
+}
