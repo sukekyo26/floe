@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { Bar } from '@/app/bar';
 import { frameUp } from '@/app/frame-up';
@@ -143,7 +143,6 @@ export function FrameRoute() {
   useEffect(() => {
     link.pick(draft?.pointer ?? null);
   }, [link, draft]);
-  // The focus goes back to what started it: the bar's button, or under 40rem the page's menu, which holds it
   // written: words are written on the draft, which Add a comment goes back to rather than choose another place; seen
   // counts the presses of Comments that open the pane at the comments
   const [written, setWritten] = useState(false);
@@ -158,10 +157,27 @@ export function FrameRoute() {
     if (button) button.focus();
     else menuBack(barMenuId('frame-actions'))();
   };
+  // from is the button the choosing started by, which the focus goes back to as it ends (Escape)
+  const from = useRef('comments-show');
   const endChoosing = () => {
     setChoosing(false);
-    focusBar('comments-add', 'comments-show');
+    focusBar(from.current, 'comments-show');
   };
+  // paneOpen: the pane is drawn. In a wide window the pane closing ends the choosing Add a comment started in it, which
+  // nothing would show else; in a narrow one the pane is closed to choose, the menu's item showing it
+  const [paneOpen, setPaneOpen] = useState(false);
+  const [wasOpen, setWasOpen] = useState(false);
+  if (paneOpen !== wasOpen) {
+    setWasOpen(paneOpen);
+    if (!paneOpen && choosing && !narrow) setChoosing(false);
+  }
+  const onPane = useCallback(
+    (open: boolean) => {
+      link.pane(open);
+      setPaneOpen(open);
+    },
+    [link],
+  );
   // The choosing ends as the page shown takes no comment: another page or an older version, or the latest drawn anew to
   // one of no places kept
   const { slug: answeredSlug, page: answered } = useStore(answers.state);
@@ -204,19 +220,22 @@ export function FrameRoute() {
     able === 'yes' || able === 'redraw' || able === 'large'
       ? {
           words: commentCount > 0 ? t('ui_comment_count', commentCount) : t('ui_comment_title'),
-          choosing: able === 'yes' && !opens ? choosing : undefined,
+          // Shown pressed while choosing, however it started: pressed then, it ends the choosing (the pane closed to choose)
+          choosing: able === 'yes' && (!opens || choosing) ? choosing : undefined,
           onSelect: () => {
-            barPress();
+            if (choosing) setChoosing(false);
+            else barPress();
           },
         }
       : undefined;
   // The bar's Comments: on a page that takes none yet, the pane's comments' tab tells why
   const barPress = () => {
     if (opens || answers.state.get().page?.commentable !== 'yes') setSeen((n) => n + 1);
-    else commentPress();
+    else commentPress('comments-show');
   };
   // commentPress starts or ends the choosing of a place: Comments of a page of no comment, or the pane's Add a comment
-  const commentPress = () => {
+  const commentPress = (by: string) => {
+    from.current = by;
     if (choosing) setChoosing(false);
     else if (written && draft) {
       // Back to the comment begun, which the pane shows at its words
@@ -263,7 +282,13 @@ export function FrameRoute() {
                 />
               ) : null}
               {answerable ? (
-                <CommentButton answers={answers} opens={opens} choosing={choosing} onPress={barPress} />
+                <CommentButton
+                  answers={answers}
+                  opens={opens}
+                  choosing={choosing}
+                  paneOpen={paneOpen}
+                  onPress={barPress}
+                />
               ) : null}
               <BarActions
                 id="frame-actions"
@@ -319,13 +344,15 @@ export function FrameRoute() {
         onDraftWritten={setWritten}
         seen={seen}
         choosing={choosing}
-        onAdd={commentPress}
+        onAdd={() => {
+          commentPress('comments-add');
+        }}
         onClosed={() => {
           focusBar('answers-show', 'comments-show');
         }}
         onShow={link.show}
         onPlace={link.showPlace}
-        onPane={link.pane}
+        onPane={onPane}
       />
       <DiffView page={diffOf} hidden={!found || !diff} keys={keyNames} onKey={onKey} />
       <NotFound page={a} slug={framed} back={list} hidden={!seeking} />

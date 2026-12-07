@@ -79,8 +79,17 @@ func TestUIComments(t *testing.T) { //nolint:paralleltest // the browser tests s
 	b.navigate("/a/comments/")
 	pressed := "document.getElementById('comments-show')?.getAttribute('aria-pressed')"
 	b.until("the bar's Comments", pressed+" === 'false'")
+	// Started by the bar's Comments, Escape gives the focus back to it, Add a comment in sight in the pane or not
+	b.eval("document.getElementById('answers-tab-comments').click()")
+	b.until("Add a comment", "document.getElementById('comments-add') !== null")
 	b.eval("document.getElementById('comments-show').click()")
 	b.until("choosing", pressed+" === 'true'")
+	b.untilInFrame("the page choosing", "document.documentElement.hasAttribute('data-floe-choosing')")
+	b.eval("document.getElementById('frame').focus()")
+	b.inFrame(noteBox + ".focus()")
+	b.pressKey(kb.Escape)
+	b.untilFocus("Escape of a choosing the bar started", "comments-show")
+	b.eval("document.getElementById('comments-show').click()")
 	b.untilInFrame("the page choosing", "document.documentElement.hasAttribute('data-floe-choosing')")
 
 	b.clickInFrame("the link", "document.querySelector('a[href=\"/\"]')")
@@ -151,6 +160,21 @@ func TestUIComments(t *testing.T) { //nolint:paralleltest // the browser tests s
 	b.eval("document.getElementById('comments-add').click()")
 	b.untilInFrame("the choosing ended by a second press", "!document.documentElement.hasAttribute('data-floe-choosing')")
 
+	// In a wide window the pane closing, by Comments or its close button, ends the choosing Add a comment started
+	choosing := "document.documentElement.hasAttribute('data-floe-choosing')"
+	b.eval("document.getElementById('comments-add').click()")
+	b.untilInFrame("the page choosing", choosing)
+	b.eval("document.getElementById('comments-show').click()")
+	b.until("the pane closed by Comments", "document.getElementById('answers') === null")
+	b.untilInFrame("the choosing ended with the pane", "!"+choosing)
+	b.eval("document.getElementById('comments-show').click()")
+	b.eval("document.getElementById('comments-add').click()")
+	b.untilInFrame("the page choosing", choosing)
+	b.eval("document.getElementById('answers-hide').click()")
+	b.untilInFrame("the choosing ended with the pane closed", "!"+choosing)
+	b.eval("document.getElementById('comments-show').click()")
+	b.until("the pane", "document.getElementById('comments-add') !== null")
+
 	// Comments of a page with a comment opens and closes the pane at the comments, choosing nothing
 	b.eval("document.getElementById('answers-tab-answers').click()")
 	b.eval("document.getElementById('comments-show').click()")
@@ -220,7 +244,7 @@ func TestUICommentsNone(t *testing.T) { //nolint:paralleltest // the browser tes
 	if err != nil || len(kept) != 1 {
 		t.Fatalf("items.json of old: %v %v", kept, err)
 	}
-	if err := os.Remove(kept[0]); err != nil {
+	if err = os.Remove(kept[0]); err != nil {
 		t.Fatal(err)
 	}
 	b.navigate("/a/old/")
@@ -230,6 +254,22 @@ func TestUICommentsNone(t *testing.T) { //nolint:paralleltest // the browser tes
 	never(t, "choosing on a page of no places kept", func() bool {
 		return b.inFrame("document.documentElement.hasAttribute('data-floe-choosing')") == "true"
 	})
+
+	s.floe(t, "publish", s.write(t, "old-alone.yaml", strings.Replace(commentsPage, "      - asks:\n          - {id: layout, question: Which layout?, options: [One, Two]}\n", "", 1)), "--slug", "old-alone")
+	kept, err = filepath.Glob(filepath.Join(s.Dir, "store", "old-alone", "*", "items.json"))
+	if err != nil || len(kept) != 1 {
+		t.Fatalf("items.json of old-alone: %v %v", kept, err)
+	}
+	if err = os.Remove(kept[0]); err != nil {
+		t.Fatal(err)
+	}
+	b.navigate("/a/old-alone/")
+	b.until("the dimmed Comments", "document.getElementById('comments-show')?.getAttribute('aria-pressed') === null")
+	if got := b.eval("[document.getElementById('comments-show').getAttribute('aria-expanded'), document.getElementById('comments-show').getAttribute('aria-controls'), document.getElementById('answers')].join(' ')"); got != "false  " {
+		t.Errorf("Comments of a page of no pane: expanded, controls and pane %q", got)
+	}
+	b.eval("document.getElementById('comments-show').click()")
+	b.until("why in the pane, Comments expanded", "document.getElementById('comments-cannot') !== null && document.getElementById('comments-show').getAttribute('aria-expanded') === 'true'")
 
 	b.navigate("/a/comments/?raw")
 	b.until("the page alone", "document.readyState === 'complete'")
@@ -268,9 +308,10 @@ func TestUICommentsAlone(t *testing.T) { //nolint:paralleltest // the browser te
 	b.eval("document.getElementById('comment-new_text').blur()")
 	b.eval("document.getElementById('comments-add').click()")
 	b.untilFocus("back to the comment begun", "comment-new_text")
-	if got := b.inFrame("String(document.documentElement.hasAttribute('data-floe-choosing'))"); got != "false" {
-		t.Errorf("choosing with a comment begun: %s", got)
-	}
+	b.until("the comment begun read out", "document.getElementById('comments-choosing').textContent.includes('begun')")
+	never(t, "choosing with a comment begun", func() bool {
+		return b.inFrame("String(document.documentElement.hasAttribute('data-floe-choosing'))") == "true"
+	})
 	b.pressIn("comment-new", "Send")
 	b.until("the count", "document.getElementById('comments-show').textContent.includes('1') && "+expanded+" === 'true' && "+pressed+" === null")
 	b.until("the focus on the card sent", "document.activeElement?.dataset.comment !== undefined")
@@ -347,4 +388,26 @@ func TestUICommentsNarrow(t *testing.T) { //nolint:paralleltest // the browser t
 	b.eval("document.getElementById('comments-add').click()")
 	b.until("the pane closed to choose", "document.getElementById('answers') === null")
 	b.untilInFrame("the page choosing", choosing)
+	// The menu's Comments shows the choosing pressed, and ends it, opening nothing
+	b.eval(menu + ".click()")
+	b.until("Comments pressed in the menu", item+"?.getAttribute('aria-pressed') === 'true'")
+	b.eval(item + ".click()")
+	b.untilInFrame("the choosing ended by the menu", "!"+choosing)
+	never(t, "the pane opened by ending the choosing", func() bool {
+		return b.eval("String(document.getElementById('answers') !== null)") == "true"
+	})
+
+	// Narrowed while choosing in a wide window, the choosing stays, shown in the menu
+	b.size(1280, 800, false)
+	b.until("wide", "innerWidth === 1280")
+	// The pane beside keeps its own open or closed, which a narrow window does not touch
+	b.eval("document.getElementById('comments-add') ?? document.getElementById('comments-show').click()")
+	b.until("the pane beside", "document.getElementById('comments-add') !== null")
+	b.eval("document.getElementById('comments-add').click()")
+	b.untilInFrame("the page choosing", choosing)
+	b.size(390, 800, false)
+	b.eval(menu + ".click()")
+	b.until("Comments pressed in the menu", item+"?.getAttribute('aria-pressed') === 'true'")
+	b.eval(item + ".click()")
+	b.untilInFrame("the choosing ended by the menu", "!"+choosing)
 }

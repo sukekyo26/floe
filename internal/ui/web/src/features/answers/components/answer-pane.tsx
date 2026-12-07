@@ -56,8 +56,8 @@ interface AnswerPaneProps {
   // onDraftDone is told the draft is sent or given up; onDraftWritten whether words are written in it
   readonly onDraftDone: () => void;
   readonly onDraftWritten: (written: boolean) => void;
-  // seen counts the presses of the comments' count (or of Comments on a page that takes none yet), each of which opens
-  // the pane at the comments' tab or closes it
+  // seen counts the presses of Comments that open the pane at the comments' tab or close it: of a page with a comment
+  // or one begun, or that takes none yet
   readonly seen: number;
   // onClosed is told the pane's own button closed it, for the focus to go back to the bar
   readonly onClosed: () => void;
@@ -231,6 +231,7 @@ export function AnswerPane({
   // A card gone by its own button (sent, cancelled, deleted) takes the focus with it: to the card sent, else the pane's
   // title, or to the bar as the pane goes with it (a page of no question and no comment left)
   const [gone, setGone] = useState({ n: 0, sent: false });
+  const nearest = useRef(false);
   const goneAt = useRef(0);
   useEffect(() => {
     if (gone.n === goneAt.current) return;
@@ -241,6 +242,8 @@ export function AnswerPane({
     }
     const sent = gone.sent ? [...document.querySelectorAll<HTMLElement>('#answers [data-comment]')].at(-1) : undefined;
     toFocus.current = sent?.id ?? 'answers-title';
+    // The card sent comes into sight as little as it must: Add a comment and what to tell the agent stay over it
+    nearest.current = sent !== undefined;
   }, [gone, beside, over, onClosed]);
   const goneBy = (sent: boolean) => {
     setGone((was) => ({ n: was.n + 1, sent }));
@@ -253,8 +256,10 @@ export function AnswerPane({
     if (!to || to.getClientRects().length === 0) return;
     toFocus.current = null;
     const card = to.dataset['ask'] !== undefined || to.dataset['comment'] !== undefined;
-    if (card) roomUnder(to);
-    to.scrollIntoView({ block: card ? 'start' : 'nearest' });
+    const top = card && !nearest.current;
+    nearest.current = false;
+    if (top) roomUnder(to);
+    to.scrollIntoView({ block: top ? 'start' : 'nearest' });
     to.focus({ preventScroll: true });
     if (!card) return;
     unlit.current?.();
@@ -267,8 +272,8 @@ export function AnswerPane({
       delete to.dataset['lit'];
     };
   });
-  // The count's button opens the pane at the comments' tab, or closes it, the focus staying on the button
-  // (seen at the draw before the press: the first press of a page of no comment draws the pane it opens)
+  // Comments, once there is a comment or one is begun, opens the pane at the comments' tab, or closes it, the focus
+  // staying on it (seen at the draw before the press: the first press of a page of no comment draws the pane it opens)
   const seenAt = useRef(seen);
   const wasDrawn = useRef(false);
   useEffect(() => {

@@ -1,6 +1,5 @@
 import { CommentIcon } from '@/components/icons';
 import { LOOK } from '@/features/answers/components/answer-button';
-import { usePaneShown } from '@/features/answers/hooks/use-pane-shown';
 import { commentsOf, open, type Answers } from '@/features/answers/stores/answers';
 import { useStore } from '@/hooks/use-store';
 import { t } from '@/lib/t';
@@ -11,6 +10,8 @@ interface CommentButtonProps {
   // place; choosing tells the reader is choosing one, shown pressed while the press chooses
   readonly opens: boolean;
   readonly choosing: boolean;
+  // paneOpen: the pane is drawn, which the press closes while it shows the comments
+  readonly paneOpen: boolean;
   readonly onPress: () => void;
 }
 
@@ -18,15 +19,14 @@ interface CommentButtonProps {
 // (redraw, large), dimmed then. Of no comment yet, it chooses a place in the page; once there is one, or one is begun,
 // it opens the pane at them, where Add a comment chooses. Under 70rem it has its mark and count alone; under 40rem the
 // page's menu holds it (BarActions' comment)
-export function CommentButton({ answers, opens, choosing, onPress }: CommentButtonProps) {
+export function CommentButton({ answers, opens, choosing, paneOpen, onPress }: CommentButtonProps) {
   const { page } = useStore(answers.state);
   const chosenTab = useStore(answers.tab);
-  const { shown } = usePaneShown(answers);
   const able = page?.commentable;
   if (able !== 'yes' && able !== 'redraw' && able !== 'large') return null;
   const count = commentsOf(page).length;
   const chooses = able === 'yes' && !opens;
-  const atComments = shown && (open(page).length === 0 || chosenTab === 'comments');
+  const atComments = paneOpen && (open(page).length === 0 || chosenTab === 'comments');
   return (
     <button
       type="button"
