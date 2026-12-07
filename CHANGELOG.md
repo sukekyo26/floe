@@ -11,7 +11,7 @@ entry that breaks says **BREAKING**.
 ### Added
 
 - Add comments on the places of a stored page drawn from a data file, which the reader writes through the server's API: `floe answers` prints them under `comments`, each with the JSON pointer and line of the value commented on and whether it has changed (`stale`) or gone (`lost`) since, and `commentable`, whether the page takes them. `floe answers --reply c.1` replies to one, and `floe answers --wait` ends with exit code 5 on one with no reply, on a page confirmed or of no question too. A publish moves a comment whose value went to one other place.
-- Add comments on the places of a page to the management page: Comments in the bar of a page whole (under 40rem, in its menu) lets the reader choose a box of the page, outlined, and write a comment on it in the pane's new Comments tab, which shows each comment with the agent's reply, whether its place changed or is gone, Show in page and Delete. A page with questions has a tab of each.
+- Add comments on the places of a page to the management page: Comments in the bar of a page whole (under 40rem, in its menu) lets the reader choose a box of the page, outlined, and write a comment on it in the pane's new Comments tab, which shows each comment with the agent's reply, whether its place changed or is gone, Show in page and Delete. The count beside Comments opens and closes the pane at the comments; a page with questions has a tab of each.
 
 ### Changed
 
