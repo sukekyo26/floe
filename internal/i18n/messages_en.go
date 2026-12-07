@@ -1041,6 +1041,7 @@ var messagesEN = map[string]string{
 	"ui_help_larger_of":            "Open larger: %s",
 	"ui_help_icons_more":           "Showing %[2]d of %[1]d icons. Add words to narrow them.",
 	"ui_help_icons_found":          "%d icons",
+	"ui_help_icons_unread_failed":  "Failed to read %[1]d of them, left out: %[2]s",
 	"ui_help_icons_hint":           "Choose a set and enter words to search for.",
 	"ui_help_icons_words":          "Search terms",
 	"ui_help_icons_set":            "Icon set",

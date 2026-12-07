@@ -46,6 +46,9 @@ type IconsFound struct {
 	Total int         `json:"total"`
 	Icons []IconFound `json:"icons"`
 	None  string      `json:"none,omitzero"`
+	// Unread is how many of the first icons could not be read, left out, and UnreadSaid why the first could not
+	Unread     int    `json:"unread,omitzero"`
+	UnreadSaid string `json:"unreadSaid,omitzero"`
 }
 
 // IconFound is an icon found, its SVG as a data URI for an img or a mask, which runs nothing in it, and the colour
@@ -55,6 +58,13 @@ type IconFound struct {
 	Category string `json:"category"`
 	SVG      string `json:"svg"`
 	Colour   string `json:"colour,omitzero"`
+}
+
+// leftOut says why a search leaves out an icon it found and cannot read, a mistake of the user's (a set's file
+// missing or unreadable); false for a failure of floe's, which refuses the search: no file of the set mends it.
+func leftOut(c *i18n.Catalog, err error) (string, bool) {
+	report := usererr.Tell(c, err)
+	return report.Render(""), report.Failure == ""
 }
 
 // shownIcons is how many icons a search answers: enough to pick from, a few hundred KB at most.
@@ -75,19 +85,31 @@ func (s *Server) searchIcons(w http.ResponseWriter, r *http.Request) {
 	}
 	hits, err := drawing.Icons.Search(set, strings.Fields(q))
 	if icons.NoMatch(err) {
-		sendJSON(w, http.StatusOK, IconsFound{Total: 0, Icons: []IconFound{}, None: usererr.Tell(catalog(r), err).Render("")})
+		sendJSON(w, http.StatusOK, IconsFound{
+			Total: 0, Icons: []IconFound{}, None: usererr.Tell(catalog(r), err).Render(""), Unread: 0, UnreadSaid: "",
+		})
 		return
 	}
 	if err != nil {
 		refuse(w, r, err)
 		return
 	}
-	out := IconsFound{Total: len(hits), Icons: make([]IconFound, 0, min(len(hits), shownIcons)), None: ""}
+	out := IconsFound{
+		Total: len(hits), Icons: make([]IconFound, 0, min(len(hits), shownIcons)), None: "", Unread: 0, UnreadSaid: "",
+	}
 	for _, h := range hits[:min(len(hits), shownIcons)] {
 		icon, err := drawing.Icons.Lookup(h.Name)
 		if err != nil {
-			refuse(w, r, err)
-			return
+			said, mine := leftOut(catalog(r), err)
+			if !mine {
+				refuse(w, r, err)
+				return
+			}
+			if out.Unread == 0 {
+				out.UnreadSaid = said
+			}
+			out.Unread++
+			continue
 		}
 		// A set of its own colours draws its icons as they are, as a diagram does, whatever its index says.
 		if !icons.Mono(h.Name) {
