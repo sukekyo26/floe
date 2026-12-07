@@ -11,6 +11,7 @@ entry that breaks says **BREAKING**.
 ### Changed
 
 - Change the management page to say a refused write or read in the server's words alone, as it says a refused task write, the delete of a task and an answer: a page's edit, delete, archive and tags, a read mark, a pin and the taking of a page off its task, a setting, a page's theme and an added link, and the reads of what changed, a folder, the answers, the themes, the help's lists and the icon search, said the HTTP status before them (`Failed to save: HTTP 409: slug "b" is already in use: …` is now `Failed to save: slug "b" is already in use: …`). A refused read of the page list says the server's words in place of its status alone. A refusal with no words says its status alone (`HTTP 500`), a refused read of the tasks too, which said nothing.
+- Change the help of `floe theme default` (`floe theme default --help`, and its line in `floe theme --help`) to name the management page's setting it prints, Theme for new pages, where it said the default theme chosen in the settings.
 
 ## [0.7.1] - 2026-12-07
 

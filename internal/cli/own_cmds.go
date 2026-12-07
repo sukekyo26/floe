@@ -244,11 +244,13 @@ part, so parts and themes are checked together. floe part check --help tells wha
 // themeDefaultCmd is floe theme default, which reads the store: none of a repository's.
 func (a *app) themeDefaultCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:   "default",
-		Short: "Print the default theme chosen in the management page's settings, or nothing when none is",
-		Long: `Print the name of the default theme chosen in the management page's settings, which a page takes when
-it is first stored and names no theme, or nothing when none is chosen (floe's default then). It reads the store
-the other commands send to (FLOE_DIR) without starting the server.`,
+		Use: "default",
+		Short: "Print the theme chosen as " + english.Msg("ui_settings_theme") +
+			" in the management page's settings, or nothing when none is",
+		Long: `Print the name of the theme chosen as ` + english.Msg("ui_settings_theme") +
+			` in the management page's settings, which a
+page takes when it is first stored and names no theme, or nothing when none is chosen (floe's default then).
+It reads the store the other commands send to (FLOE_DIR) without starting the server.`,
 		RunE: func(_ *cobra.Command, _ []string) error {
 			set, err := a.settings()
 			if err != nil {
