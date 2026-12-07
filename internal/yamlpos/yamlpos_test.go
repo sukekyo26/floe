@@ -244,7 +244,7 @@ func TestParseMarksAndUTF8(t *testing.T) {
 	t.Parallel()
 
 	mark := i18n.EnglishCatalog().Msg("text_bom")
-	utf8 := i18n.EnglishCatalog().Msg("yaml_not_utf8")
+	utf8 := i18n.EnglishCatalog().Msg("text_not_utf8")
 	for _, tt := range []struct{ name, src, want string }{
 		{"a second mark", bom + bom + "title: t\n", "a.yaml:1:1: " + mark},
 		{"at a line's start", "title: t\n" + bom + "note: x\n", "a.yaml:2:1: " + mark},
@@ -307,7 +307,7 @@ func TestParseLineSeparators(t *testing.T) {
 		{"after the first mark", bom + "note: a" + ls + "\n", "a.yaml:1:8: " + sep("U+2028", `\u2028`)},
 		{"with a mark inside", "a: " + bom + "x\nb: " + ls + "\n", "a.yaml:1:4: " + mark + "\na.yaml:2:4: " + sep("U+2028", `\u2028`)},
 		{"before a mark inside", "a: " + ls + "\nb: " + bom + "x\n", "a.yaml:1:4: " + sep("U+2028", `\u2028`) + "\na.yaml:2:4: " + mark},
-		{"in a file not UTF-8", "a: \xc3\nb: " + ls + "\n", "a.yaml:1:4: " + i18n.EnglishCatalog().Msg("yaml_not_utf8")},
+		{"in a file not UTF-8", "a: \xc3\nb: " + ls + "\n", "a.yaml:1:4: " + i18n.EnglishCatalog().Msg("text_not_utf8")},
 		{"escapes", "note: \"\\u0085 \\u2028 \\u2029 \\N \\L \\P\"\n", ""},
 	} {
 		_, err := yamlpos.Parse("a.yaml", []byte(tt.src))
@@ -760,7 +760,7 @@ func TestDecode(t *testing.T) {
 }
 
 // A control character is go.yaml.in/yaml/v4's mistake, at its byte, a byte order mark before it or not; UTF-16 with
-// a mark, or of letters beyond ASCII, is no UTF-8 (yaml_not_utf8), and of ASCII alone without a mark it is UTF-8
+// a mark, or of letters beyond ASCII, is no UTF-8 (text_not_utf8), and of ASCII alone without a mark it is UTF-8
 // with NUL bytes, refused at the first.
 func TestParseControlAndUTF16(t *testing.T) {
 	t.Parallel()
@@ -772,11 +772,11 @@ func TestParseControlAndUTF16(t *testing.T) {
 		"heading: x\x1by\n":                  "1:11 library",
 		"heading: x\xef\xbf\xbey\n":          "1:11 library",
 		"heading: x\xef\xbf\xbfy\n":          "1:11 library",
-		"\xff\xfea\x00:\x00 \x001\x00\n\x00": "1:1 yaml_not_utf8",
-		"\xfe\xff\x00a\x00:\x00 \x001\x00\n": "1:1 yaml_not_utf8",
+		"\xff\xfea\x00:\x00 \x001\x00\n\x00": "1:1 text_not_utf8",
+		"\xfe\xff\x00a\x00:\x00 \x001\x00\n": "1:1 text_not_utf8",
 		"a\x00:\x00 \x001\x00\n\x00":         "1:2 library",
 		"\x00a\x00:\x00 \x001\x00\n":         "1:1 library",
-		"a\x00:\x00 \x00\xe5\x65\n\x00":      "1:7 yaml_not_utf8",
+		"a\x00:\x00 \x00\xe5\x65\n\x00":      "1:7 text_not_utf8",
 	} {
 		_, err := yamlpos.Parse("a.yaml", []byte(src))
 		if got := placed(err); got != want {

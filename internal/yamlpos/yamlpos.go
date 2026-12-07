@@ -213,23 +213,6 @@ func document(file string, src []byte) (*yaml.Node, error) {
 	return body, nil
 }
 
-// notUTF8 refuses src, file, at its first byte that is no UTF-8: once, as the one way to mend it is to save the
-// file as UTF-8 (a file of Shift_JIS has hundreds). A U+FFFD written in UTF-8 is a character.
-func notUTF8(file string, src []byte) error {
-	if utf8.Valid(src) {
-		return nil
-	}
-	for at := 0; at < len(src); {
-		r, size := utf8.DecodeRune(src[at:])
-		if r == utf8.RuneError && size == 1 {
-			line, column := textpos.Of(src, at)
-			return usererr.NewAt(file, line, column, "yaml_not_utf8")
-		}
-		at += size
-	}
-	return nil
-}
-
 // maxSize is the size of a YAML file floe reads, as the bytes of the file.
 // LIMIT: 1 MiB, past the largest page's data seen (326 KB), and the file is read whole before it is refused:
 // the memory goes as the file's size. Refuse it where it is read if reading a very large file comes to matter.
@@ -249,7 +232,7 @@ func bytesOf(file string, src []byte) ([]byte, error) {
 		return nil, New(file, Pos{Line: 0, Column: 0}, "yaml_too_large", len(src), maxSize)
 	}
 	src = bom.Trim(src)
-	read := notUTF8(file, src)
+	read := textpos.NotUTF8(file, src)
 	if read == nil {
 		read = lineSeparators(file, src).Err()
 	}

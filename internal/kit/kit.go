@@ -469,9 +469,9 @@ func (l listed) unread(read ...string) []string {
 // the names without one: it returns an error only when dir cannot be listed, or for floe's failure. A symlink to a
 // file is that file, as the system follows it (dotfiles link files into a directory of their own); one to a
 // directory is refused, as floe reads the directories it holds as they are; one that leads nowhere cannot be read.
-// LIMIT: a directory to list that is a FIFO or the like is told by kit_not_file, whose "put a regular file here"
-// does not fit where a directory belongs: as it is, only a template's assets/; made so since it was looked at, any
-// directory listed. Pass CannotRead the kind of what belongs there if a message asking for a directory is needed.
+// LIMIT: a directory to list that is a FIFO or the like is told by kit_not_file, which asks for a regular file where a
+// directory belongs. It is met at a template's assets/, or at a directory made a FIFO after it was listed. Pass
+// CannotRead the kind of what belongs there if a message asking for a directory is needed.
 func entries(d Dir, dir string) (listed, error) {
 	var l listed
 	if d.FS == nil {
