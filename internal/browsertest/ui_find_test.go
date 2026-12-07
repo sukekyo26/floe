@@ -243,7 +243,7 @@ func TestUIFindActions(t *testing.T) { //nolint:paralleltest // the browser test
 		b.size(size[0], size[1], false)
 		b.eval("document.querySelector('" + menu + " summary').click()")
 		out = append(out, b.eval(`(() => { const m = document.querySelector('`+menu+` [data-testid=menu]'); const r = m.getBoundingClientRect();
-			m.scrollTop = m.scrollHeight; const last = m.lastElementChild.getBoundingClientRect(); m.scrollTop = 0;
+			m.scrollTop = m.scrollHeight; const last = [...m.querySelectorAll('button, a')].at(-1).getBoundingClientRect(); m.scrollTop = 0;
 			return r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && r.left >= 0 && last.bottom <= r.bottom + 1 && m.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 8)); })()`))
 		b.eval("document.querySelector('" + menu + " summary').click()")
 	}
