@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -141,7 +142,7 @@ func TestRunLimited(t *testing.T) {
 // $FAKE_ASSETS/<tag>/<name> for downloads, uname prints $FAKE_OS and $FAKE_ARCH. Neither reads
 // stdin, which holds install.sh. curl takes no call without the limits on a silence, of $FAKE_TIMEOUT seconds (120
 // when unset); a URL that holds $FAKE_STALL ends as a real curl does at those limits; each URL asked for is written
-// to $FAKE_LOG.
+// to $FAKE_LOG; with $FAKE_HOLD, a FIFO, it then waits until the FIFO is opened and closed.
 const (
 	fakeCurl = `#!/bin/sh
 out= url= connect= limit= time=
@@ -156,6 +157,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 [ -z "$FAKE_LOG" ] || echo "$url" >> "$FAKE_LOG"
+[ -z "$FAKE_HOLD" ] || read -r _ < "$FAKE_HOLD"
 want=${FAKE_TIMEOUT:-120}
 if [ "$connect" != "$want" ] || [ "$limit" != 1 ] || [ "$time" != "$want" ]; then
   echo "fake curl: $url: --connect-timeout '$connect' --speed-limit '$limit' --speed-time '$time', want $want, 1 and $want" >&2
@@ -343,6 +345,59 @@ func TestInstall(t *testing.T) {
 				t.Errorf("installed floe is not executable: %v %v", fi.Mode(), err)
 			}
 		})
+	}
+}
+
+// TestInstallSignal ends install.sh with SIGTERM while curl waits: it removes its directory in TMPDIR, as dash does
+// not when a signal it does not trap ends it, and exits 128+15.
+func TestInstallSignal(t *testing.T) {
+	t.Parallel()
+	testfs.UnixOnly(t, "install.sh installs floe on Unix")
+
+	script, err := os.ReadFile("../../install.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := t.TempDir()
+	hold, asked, tmp := filepath.Join(root, "hold"), filepath.Join(root, "asked"), t.TempDir()
+	if err = testfs.MakeFIFO(hold); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.CommandContext(t.Context(), "sh")
+	cmd.Stdin = bytes.NewReader(script)
+	cmd.Env = []string{
+		"PATH=" + tools(t, filepath.Join(root, "bin"), "sha256sum"), "HOME=" + t.TempDir(), "TMPDIR=" + tmp,
+		"FLOE_INSTALL_DIR=" + filepath.Join(root, "inst"), "FAKE_OS=Linux", "FAKE_ARCH=x86_64", "FAKE_LOG=" + asked, "FAKE_HOLD=" + hold,
+	}
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	if err = cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	for start := time.Now(); ; time.Sleep(10 * time.Millisecond) {
+		if _, err = os.Stat(asked); err == nil {
+			break
+		}
+		if time.Since(start) > 30*time.Second {
+			t.Fatalf("curl was not asked for a URL:\n%s", stderr.String())
+		}
+	}
+	if err = cmd.Process.Signal(syscall.SIGTERM); err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.OpenFile(hold, os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	var exit *exec.ExitError
+	if err = cmd.Wait(); !errors.As(err, &exit) || exit.ExitCode() != 143 {
+		t.Errorf("install.sh ended with %v, want exit status 143:\n%s", err, stderr.String())
+	}
+	if left, err := os.ReadDir(tmp); err != nil || len(left) != 0 {
+		t.Errorf("TMPDIR holds %v (%v), want nothing", left, err)
 	}
 }
 
