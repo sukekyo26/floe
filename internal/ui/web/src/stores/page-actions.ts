@@ -1,7 +1,8 @@
 import { getBoot, type Boot } from '@/config/boot';
 import { t } from '@/lib/t';
-import { leftPlace } from '@/lib/task-move';
+import { movedSaid } from '@/lib/task-move';
 import { go as leave } from '@/lib/url';
+import { moveAsk, type MoveAsk } from '@/stores/move-ask';
 import { notice as pageNotice, type Notice } from '@/stores/notice';
 import { order as pageOrder, type Order } from '@/stores/order';
 import { pageWrites as pageWriteStore, type PageWrites } from '@/stores/page-writes';
@@ -9,13 +10,13 @@ import { pages as pagePages, type Pages } from '@/stores/pages';
 import { pressOnce, type PressOnce } from '@/stores/press-once';
 import { reads as pageReads, type Reads } from '@/stores/reads';
 import { taskWrites as pageTaskWrites, type TaskWrites } from '@/stores/tasks';
-import { moveAsk, type MoveAsk } from '@/stores/move-ask';
 import { buttonOf, toasts as pageToasts, type Toasts } from '@/stores/toasts';
 import { undoToast as pageUndoToast, type UndoToast } from '@/stores/undo-toast';
 import { openPage as pageOpen, type OpenPage } from '@/stores/open-page';
 import { pageNote as pagePageNote, type PageNote } from '@/stores/page-note';
 import type { Page } from '@/types/page';
 import { removal } from '@/utils/list-view';
+import { stateMarked } from '@/utils/tasks-of';
 import { messageOf } from '@/utils/errors';
 
 // Where the focus goes after an archive, taken before the list is read: Escape on its way back
@@ -179,13 +180,10 @@ export function createPageActions({
           const res = await press(taskKey(a), `${name}\n${category}`, async () =>
             (await ask.ask(a, name)) ? tasks.putPageOn(a, name, seen, category) : undefined,
           );
-          const off = res?.pages[0]?.offTask ? res.pages[0] : undefined;
-          const from = off ? leftPlace(off.offTask ?? '', off.offCategory) : '';
-          const said = !from
-            ? undefined
-            : category
-              ? t('ui_page_moved', titleOf(a), from, category)
-              : t('ui_page_moved_no_category', titleOf(a), from);
+          const off = res?.pages[0];
+          const state = (): string =>
+            pages.state.get().tasks.tasks[a.taskProject]?.[name]?.state ?? stateMarked(boot().states, 'new');
+          const said = off?.offTask ? movedSaid(off.offTask, off.offCategory, name, state()) : undefined;
           return res && { ok: res.ok, text: res.refusal, said };
         },
         done: where.done,

@@ -78,7 +78,7 @@ function made({
       return Promise.resolve();
     },
     readRev: () => 7,
-    state: createStore({ tasks: { tasks: { floe: known ? { '#1': { rev: 7 } } : {} } } }),
+    state: createStore({ tasks: { tasks: { floe: known ? { '#1': { rev: 7, state: 'doing' } } : {} } } }),
   } as unknown as Pages;
   const answer = unreached
     ? { ok: false, status: 0, refusal: 'Failed to fetch', rev: null, pages: [], written: [] }
@@ -272,7 +272,7 @@ describe(createPageActions, () => {
     ask.answer(true);
     await yes;
     expect(log).toContain('put #1 designs {"new":false,"rev":7}');
-    expect(texts(toasts)).toStrictEqual(['ui_page_moved:A']);
+    expect(texts(toasts)).toStrictEqual(['ui_task_put_moved:#2']);
   });
 
   it('reads the tasks again in a page whole before the way back reads its task', async () => {

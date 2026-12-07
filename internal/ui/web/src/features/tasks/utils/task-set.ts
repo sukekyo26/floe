@@ -1,9 +1,9 @@
 import { stateWord, t } from '@/lib/t';
+import { movedSaid } from '@/lib/task-move';
 import type { TasksAnswer, TasksChange } from '@/lib/tasks';
 import type { Page } from '@/types/page';
 import type { TaskOf } from '@/types/task';
 import { taskHref } from '@/utils/page-urls';
-import { leftPlace } from '@/lib/task-move';
 
 // setBody is what Set the task says of the task named, as the modal shows it (shown): one there by its rev, a new one
 // with its title
@@ -26,7 +26,7 @@ export function setSaid(
   const off = answer.pages[0];
   if (!off?.offTask && to === opened) return { text: t('ui_saved') };
   const link = off?.offTask
-    ? t('ui_task_put_moved', leftPlace(off.offTask, off.offCategory), to, stateWord(state))
+    ? movedSaid(off.offTask, off.offCategory, to, state)
     : t('ui_task_put', to, stateWord(state));
   return { link, href: taskHref({ project: page.taskProject, name: to }) };
 }
