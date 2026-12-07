@@ -16,6 +16,10 @@ entry that breaks says **BREAKING**.
 
 ### Fixed
 
+- Fix Undo after Take off the task on the management page putting the page back on its task unasked, though it had been put on another task meanwhile, and saying only Undone: it asks first, as Set the task does, and says, as Set the task does, the task the page left and the one it is back on.
+- Fix the page's menu (…) at the foot of the management page's search running off the top of a window lower than it, its first items out of reach: it is as high as the window has room for and scrolls.
+- Fix Add a page of a task, after a category added there was refused as stale because another had made one of the same name meanwhile, still saying the category is created when you add a page: it is one of those there.
+- Fix the times in the head of the management page's Answers pane (when the agent read the answers, and when they were confirmed) staying without their date once the day changed while the pane was open: they get it within a minute.
 - Fix a quote within a quote in the theme `ink` melting into the quote around it, on the same black ground with no edge: it is framed by a white line as wide as the theme's frames. A quote alone is as it was.
 - Fix the icon search of the management page's help, which showed none of the icons found when one of their SVG files could not be read (a file missing from a fetched set): it shows the icons it can read, and tells how many it left out and why the first could not be read, with how to fetch the set again.
 - Fix the description of the part `diagram` (`floe part show diagram schema.json`) reading as if what a diagram shows, for a reader who cannot see it, were a key of its own: it is what `title` says. So too in docs/pages.md, the `alt` of an image is what it shows.

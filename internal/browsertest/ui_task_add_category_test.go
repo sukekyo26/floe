@@ -195,6 +195,8 @@ func TestUITaskAddCategory(t *testing.T) { //nolint:paralleltest // the browser 
 	b.pressKey(kb.ArrowDown)
 	b.pressKey(kb.Enter)
 	b.until("refused", "!document.getElementById('add-page-error').hidden")
+	// Read again, it is there: not said to be made
+	say("made by another", "document.getElementById('add-page-category-note').textContent")
 	b.pressKey(kb.Enter)
 	until("add-page-dialog", false)
 	out = append(out, "written once: "+strings.SplitN(row(), " ", 2)[1])
@@ -289,6 +291,7 @@ func TestUITaskAddCategory(t *testing.T) { //nolint:paralleltest // the browser 
 		"held on: add-page-dialog / sent 1",
 		"then: 2",
 		"written: 設計,レビュー,デザイン,速い,後",
+		"made by another: ",
 		"written once: 設計,レビュー,デザイン,速い,後,同じ",
 		"plus double: add-category-dialog over add-page-dialog / add-category-new / sent 0",
 		"cancel double: add-page-dialog / add-category-plus / sent 0",

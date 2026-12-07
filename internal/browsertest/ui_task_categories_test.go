@@ -248,6 +248,19 @@ func TestUITaskCategories(t *testing.T) { //nolint:paralleltest // the browser t
 	b.until("back", "document.querySelector('#list li[data-slug=review-a]')")
 	say("back", "sent.join(' ; ')")
 	out = append(out, "back, written: "+row("S300")+" / "+pageTask("review-a"))
+	// The way back after the page was put on another task meanwhile: asked first; No writes nothing, the focus back on
+	// the way back pressed.
+	menu("review-a", "task-out", false)
+	b.until("off, then moved", "!document.querySelector('#list li[data-slug=review-a]')")
+	s.floe(t, "task", "--slug", "review-a", "--task", "S301", "--category", "設計")
+	b.untilRead(b.reread(), "the page on S301", "true")
+	b.eval("sent.length = 0; (() => { const u = [...document.querySelectorAll('#toasts [data-testid=undo]')].at(-1); u.focus(); u.click(); })()")
+	b.until("asked", "document.getElementById('move-dialog').open")
+	b.eval("document.getElementById('move-no').click()")
+	b.until("no", "!document.getElementById('move-dialog').open && !document.querySelector('#toasts [data-testid=undo]:disabled')")
+	say("back, moved since, no", "sent.length + ' ' + document.activeElement.dataset.testid")
+	s.floe(t, "task", "--slug", "review-a", "--task", "S300", "--category", "レビュー")
+	open("S300")
 	// The way back after another wrote the task meanwhile: refused as stale and said, the page left off.
 	menu("review-a", "task-out", false)
 	b.until("off again", "!document.querySelector('#list li[data-slug=review-a]')")
@@ -367,6 +380,7 @@ func TestUITaskCategories(t *testing.T) { //nolint:paralleltest // the browser t
 		"off, groups: [案] plan-a note-a other-a old-a [実装 none] [リリース] build-a memo-a check-a [レビュー none]",
 		`back: /api/tasks {"slugs":["review-a"],"task":"S300","category":"レビュー","new":false,"rev":12}`,
 		"back, written: 13 / S300/レビュー",
+		"back, moved since, no: 0 undo",
 		"back, stale: Failed to save: task S300 has changed since it was read; the tasks are read again, so check and save again",
 		"back, stale, written: none",
 		"off, not reached: Failed to save: Failed to fetch / true 0",
@@ -375,7 +389,7 @@ func TestUITaskCategories(t *testing.T) { //nolint:paralleltest // the browser t
 		"keys, escape: note-a 0",
 		`back as it was: /api/tasks {"slugs":["g-a"],"task":"","category":""} ; /api/tasks {"slugs":["g-a"],"task":"G2","category":"x","new":true}`,
 		"back as it was, written: 1 / G2/x",
-		`whole, back: /api/tasks {"slugs":["review-a"],"task":"S300","category":"レビュー","new":false,"rev":15} true`,
+		`whole, back: /api/tasks {"slugs":["review-a"],"task":"S300","category":"レビュー","new":false,"rev":16} true`,
 		"whole, back, written: S300/レビュー",
 		"item: true false Take T build-a off its task",
 		"dialog, focus: undo",

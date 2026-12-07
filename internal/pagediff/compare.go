@@ -512,8 +512,7 @@ func library() *diffmatchpatch.DiffMatchPatch {
 // words compares two lines by their characters, as Japanese has no spaces to cut at: nil when they are not alike, or
 // past the work left.
 // LIMIT: alike is the same characters making half of the longer line at least, a rule of thumb: below it the pieces in
-// common only
-// make two lines hard to read.
+// common only make two lines hard to read.
 func (w *work) words(from, to string) []Span {
 	d := w.library(utf8.RuneCountInString(from), utf8.RuneCountInString(to))
 	if d == nil {

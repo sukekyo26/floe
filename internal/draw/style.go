@@ -146,8 +146,8 @@ const boxes = "@layer floe.parts.boxes { :is(ul, ol, menu)[data-floe-part] { " +
 // by css.Check. A template writes no max-width, margin-inline or padding-inline of its column and no font size of its
 // page in page.css, and makes no look of the column.
 // LIMIT: --column-width is the template's to set; a theme that sets it in its palette widens the column of a template
-// that sets none (report, tech-spec, prd, design, handoff, meeting, postmortem) alone, as adr's and runbook's page.css
-// win over it. Nothing checks it; set it in a template's page.css alone.
+// that sets none (report with no contents beside it, tech-spec, prd, design, handoff, meeting, postmortem) alone,
+// as adr's and runbook's page.css win over it. Nothing checks it; set it in a template's page.css alone.
 // LIMIT: with no font-size on the body, a browser sizes text in monospace alone from 13px, as no ancestor sets a size:
 // a theme whose --mono is monospace alone draws a line's code about 11px. Name a face before monospace.
 var pageDefaults = pageScoped([]byte("body { margin: 0; }\n" +
