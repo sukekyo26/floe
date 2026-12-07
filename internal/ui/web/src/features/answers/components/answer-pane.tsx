@@ -320,12 +320,18 @@ export function AnswerPane({
               </NoteBox>
             ) : null}
             {able === 'yes' ? (
-              <div className="flex">
-                <Button id="comments-add" adds pressed={choosing} onClick={onAdd}>
-                  <PlusIcon />
-                  {t('ui_comment_add')}
-                </Button>
-              </div>
+              // An empty card at the head of the cards, as wide as they are, where the new one comes: drawn whole while
+              // choosing
+              <button
+                type="button"
+                id="comments-add"
+                aria-pressed={choosing}
+                onClick={onAdd}
+                className="flex cursor-pointer items-center justify-center gap-1.5 rounded-menu border border-dashed border-line bg-panel p-3 text-small text-muted hover:border-faint hover:text-fg focus-visible:outline-2 focus-visible:outline-new aria-pressed:border-solid aria-pressed:border-ink aria-pressed:bg-sel aria-pressed:text-fg [&_svg]:size-3.5"
+              >
+                <PlusIcon />
+                {t('ui_comment_add')}
+              </button>
             ) : null}
             {tellAgent(page) ? (
               <p id="comments-tell" className="m-0 text-small text-muted">

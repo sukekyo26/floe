@@ -1073,7 +1073,7 @@ var messagesJA = map[string]string{
 	"ui_comment_written":           "書きかけのコメントがあります。送るか、キャンセルしてから足してください。",
 	"ui_comment_redraw":            "publish し直すか floe rebuild をすると、このページにコメントできます。",
 	"ui_comment_large":             "場所が多すぎて、このページにはコメントできません。",
-	"ui_comment_none":              "コメントはまだありません。バーの「コメント」を押して、ページの場所を選んでください。",
+	"ui_comment_none":              "コメントはまだありません。「コメントを足す」を押して、ページの場所を選んでください。",
 	"ui_comment_gone":              "ページの最新の版では、この所にコメントできません。",
 	"ui_comment_place_failed":      "場所の読み込みに失敗しました：%s",
 	"ui_comment_write":             "コメント",
