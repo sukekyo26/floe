@@ -299,7 +299,7 @@
     },
     "graph": {
       "type": "object",
-      "description": "Boxes and the edges between them, which floe lays out in ranks, the top left of all of it at x and y; the edges of one graph may cross one another",
+      "description": "Boxes and the edges between them, which floe lays out in ranks from x and y, what it draws starting less than 12 right of x and below y as its boxes keep to a grid of 12; the edges of one graph may cross one another",
       "required": ["x", "y"],
       "$comment": "LIMIT: neither nodes nor lanes is told only as missing nodes, both (or lanes: true with nodes) only as an additional property nodes, naming no lanes: the library tells one rule's words, and oneOf or anyOf tell none of theirs",
       "if": { "required": ["lanes"] },

@@ -416,8 +416,42 @@ func (k *Kit) isPartOrLook(name string) bool {
 	return ok
 }
 
-// listed is what a directory holds: the names of its directories and of its files, each sorted.
-type listed struct{ dirs, files []string }
+// listed is what a directory holds: the names of its directories and of its files, each sorted, and those it
+// holds that cannot be used, with their mistakes.
+type listed struct {
+	dirs, files []string
+	bad         []badName
+}
+
+// badName is a name in a directory that cannot be used: a link to a directory, or one that cannot be followed.
+type badName struct {
+	name    string
+	dirLink bool
+	found   usererr.List
+}
+
+// mistakes returns the mistakes of the names l cannot use, but those of the links to a directory whose file found
+// already tells: one read by name is told by its reader as a directory. A link that cannot be followed is kept
+// whatever found holds: a reader takes one that leads nowhere for no file, and tells another (a loop, no
+// permission) in the same words at the same place, which Tell says once.
+func (l listed) mistakes(found usererr.List) usererr.List {
+	var more usererr.List
+	for _, b := range l.bad {
+		if !b.dirLink || !slices.ContainsFunc(found, func(e *usererr.Error) bool { return e.File() == b.found[0].File() }) {
+			more = append(more, b.found...)
+		}
+	}
+	return more
+}
+
+// told returns found, err and the mistakes of l's names (mistakes) together, nil for none; err as it is when it
+// is floe's failure.
+func (l listed) told(found usererr.List, err error) error {
+	if failed := found.Add(err); failed != nil {
+		return failed
+	}
+	return append(found, l.mistakes(found)...).Sorted().Err()
+}
 
 // unread returns the files and directories (with a / after) of l but read, sorted.
 func (l listed) unread(read ...string) []string {
@@ -431,9 +465,10 @@ func (l listed) unread(read ...string) []string {
 }
 
 // entries returns what the directory dir of d ("." for d itself) holds, listed once, the names starting with a dot
-// left out; nothing without an FS. With mistakes it returns the names without one too. A symlink to a file is that
-// file, as the system follows it (dotfiles link files into a directory of their own); one to a directory is
-// refused, as floe reads the directories it holds as they are; one that leads nowhere cannot be read.
+// left out; nothing without an FS. The mistakes of its names are kept in what it returns (listed.mistakes), beside
+// the names without one: it returns an error only when dir cannot be listed, or for floe's failure. A symlink to a
+// file is that file, as the system follows it (dotfiles link files into a directory of their own); one to a
+// directory is refused, as floe reads the directories it holds as they are; one that leads nowhere cannot be read.
 // LIMIT: a directory to list that is a FIFO or the like is told by kit_not_file, whose "put a regular file here"
 // does not fit where a directory belongs: as it is, only a template's assets/; made so since it was looked at, any
 // directory listed. Pass CannotRead the kind of what belongs there if a message asking for a directory is needed.
@@ -446,7 +481,6 @@ func entries(d Dir, dir string) (listed, error) {
 	if err != nil {
 		return l, usererr.CannotRead(d.path(dir), err)
 	}
-	var found usererr.List
 	for _, e := range all {
 		if files.Hidden(e.Name()) {
 			continue
@@ -456,12 +490,15 @@ func entries(d Dir, dir string) (listed, error) {
 			fi, err := fs.Stat(d.FS, path.Join(dir, e.Name()))
 			switch {
 			case err != nil:
+				var found usererr.List
 				if failed := found.Add(usererr.CannotRead(at, err)); failed != nil {
 					return listed{}, failed
 				}
+				l.bad = append(l.bad, badName{name: e.Name(), dirLink: false, found: found})
 				continue
 			case fi.IsDir():
-				found = append(found, usererr.NewAt(at, 0, 0, "kit_dir_link"))
+				link := usererr.List{usererr.NewAt(at, 0, 0, "kit_dir_link")}
+				l.bad = append(l.bad, badName{name: e.Name(), dirLink: true, found: link})
 				continue
 			}
 		}
@@ -471,7 +508,7 @@ func entries(d Dir, dir string) (listed, error) {
 			l.files = append(l.files, e.Name())
 		}
 	}
-	return l, found.Err()
+	return l, nil
 }
 
 // readFile returns the file name of the directory dir of d as it is, and false when there is none: the byte
