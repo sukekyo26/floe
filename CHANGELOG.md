@@ -16,6 +16,7 @@ entry that breaks says **BREAKING**.
 ### Fixed
 
 - Fix the description of the part `diagram` (`floe part show diagram schema.json`) reading as if what a diagram shows, for a reader who cannot see it, were a key of its own: it is what `title` says. So too in docs/pages.md, the `alt` of an image is what it shows.
+- Fix what `floe diagram guide` and the part `diagram`'s description say of a graph: what it draws starts less than 12 right of its `x` and below its `y` (its boxes keep to a grid of 12), where they said its top left is at `x` and `y`; a level edge at a group or out of the side of its first end's loops, an edge to or from a group that makes a cycle both ways or that stands neither above nor below it, an edge between a group and what it holds, and an edge at a lane are always refused, where some of them said may be; an edge from a box or icon into one that has `with` does not put it a rank below; and an edge drawn back is drawn to the left with `right`.
 
 ## [0.7.1] - 2026-12-07
 
