@@ -296,7 +296,7 @@ export function AnswerPane({
           <AnswerConfirm page={page} slug={slug} held={newer !== null} onConfirm={() => answers.confirm()} />
         ) : null}
         {tab === 'comments' && able === 'yes' ? (
-          <div className="grid flex-none px-4 pt-2">
+          <div className="grid flex-none border-b border-line px-4 py-2">
             <Button id="comments-add" kind="primary" adds pressed={choosing} onClick={onAdd}>
               {choosing ? null : <PlusIcon />}
               {t(choosing ? 'ui_comment_add_end' : 'ui_comment_add')}
