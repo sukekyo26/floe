@@ -1,8 +1,8 @@
 import { t } from '@/lib/t';
+import { leftPlace } from '@/lib/task-move';
 import type { PageWritten } from '@/lib/tasks';
 import type { Page } from '@/types/page';
 import { searched } from '@/utils/search';
-import { leftPlace } from '@/lib/task-move';
 
 // The task and category Add a page puts a page on, and the rev it was opened at, or read again at
 export interface AddTo {

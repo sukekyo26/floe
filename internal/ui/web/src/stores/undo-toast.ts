@@ -4,7 +4,8 @@ import { pages as pagePages, type Pages } from '@/stores/pages';
 import { toasts as pageToasts, type Toasts } from '@/stores/toasts';
 
 // How a change is taken back: undo writes what was there before and answers { ok, text }, with what to say once back
-// (said, else Undone), or undefined where the press is dropped (pressOnce) or not made; done is where the focus goes once it is back, away where Escape on it leaves the focus
+// (said, else Undone), or undefined where the press is dropped (pressOnce) or not made; done is where the focus goes
+// once it is back, away where Escape on it leaves the focus
 export interface Undo {
   undo: () => Promise<{ ok: boolean; text: string; said?: string | undefined } | undefined>;
   done: () => void;
