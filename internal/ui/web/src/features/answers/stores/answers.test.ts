@@ -134,13 +134,13 @@ describe(clampPane, () => {
 });
 
 describe(takeOpen, () => {
-  it('opens the pane once for the page a link kept, and not for another', () => {
+  it('opens the pane once, at the tab kept, for the page a link kept, and not for another', () => {
     expect.assertions(1);
     const tab = keptIn(new Map());
-    keepOpen('asks', tab);
+    keepOpen('asks', 'comments', tab);
     const first = [takeOpen('asks', tab), takeOpen('asks', tab)];
-    keepOpen('asks', tab);
-    expect([...first, takeOpen('other', tab), takeOpen('asks', tab)]).toStrictEqual([true, false, false, false]);
+    keepOpen('asks', 'answers', tab);
+    expect([...first, takeOpen('other', tab), takeOpen('asks', tab)]).toStrictEqual(['comments', null, null, null]);
   });
 });
 

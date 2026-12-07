@@ -41,7 +41,7 @@ export function AnswerButton({ answers, id = 'answers-show', to, onPress }: Answ
         onClick={(e) => {
           // Followed in this tab, the pane opens there; one opened in another tab is left as kept
           if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey)
-            keepOpen(answers.state.get().slug);
+            keepOpen(answers.state.get().slug, 'answers');
         }}
         className={LOOK}
       >

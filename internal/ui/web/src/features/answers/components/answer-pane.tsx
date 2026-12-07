@@ -49,8 +49,9 @@ interface AnswerPaneProps {
   readonly asked: { id: string; n: number } | null;
   // pressed counts the presses of the bar's button (AnswerButton), each of which opens or closes the pane
   readonly pressed: number;
-  // arrived tells the frame was reached by a link that opens the pane (keepOpen): it opens once its questions are read
-  readonly arrived: boolean;
+  // arrived is the tab of the pane a link that reached the frame opens (keepOpen), null for none: it opens there once
+  // the page is read
+  readonly arrived: PaneTab | null;
   // draft is the place chosen in the page to comment on (commentOpen), its n new at each choosing; null for none
   readonly draft: { pointer: string; n: number } | null;
   // onDraftDone is told the draft is sent or given up; onDraftWritten whether words are written in it
@@ -154,10 +155,12 @@ export function AnswerPane({
   const tabbed = questions.length > 0 && commentable;
   const tab: PaneTab = tabbed ? chosenTab : questions.length > 0 ? 'answers' : 'comments';
   const unconfirmFirst = (write: () => Promise<boolean>) => askFirst(answers, unconfirmAsk, write);
-  // A page that takes none yet shows the pane as it is asked for, to say why
+  // A page of comments alone shows the pane once there is one, or one is begun, or it is asked for (Comments, or a link
+  // from beside the list): not of itself while there is none
   const there =
     answer &&
-    (questions.length > 0 || (commentable && (comments.length > 0 || draft !== null || (able !== 'yes' && seen > 0))));
+    (questions.length > 0 ||
+      (commentable && (comments.length > 0 || draft !== null || seen > 0 || arrived === 'comments')));
   const beside = there && !narrow && side.open;
   const over = there && narrow && up;
   // Shown, the pane looks for the agent to read the answers confirmed
@@ -203,10 +206,11 @@ export function AnswerPane({
   }, [draft, there, shown, show, answers]);
   const arriving = useRef(arrived);
   useEffect(() => {
-    if (!arriving.current || !there) return;
-    arriving.current = false;
+    if (arriving.current === null || !there) return;
+    answers.tab.set(arriving.current);
+    arriving.current = null;
     if (!shown) show(true);
-  }, [there, shown, show]);
+  }, [there, shown, show, answers]);
   // The bar's button opens the pane at its title, or closes it, the focus staying on the button; open at the comments'
   // tab, it shows the questions'
   const presses = useRef(pressed);
@@ -231,7 +235,7 @@ export function AnswerPane({
   // A card gone by its own button (sent, cancelled, deleted) takes the focus with it: to the card sent, else the pane's
   // title, or to the bar as the pane goes with it (a page of no question and no comment left)
   const [gone, setGone] = useState({ n: 0, sent: false });
-  const nearest = useRef(false);
+  const still = useRef(false);
   const goneAt = useRef(0);
   useEffect(() => {
     if (gone.n === goneAt.current) return;
@@ -242,8 +246,8 @@ export function AnswerPane({
     }
     const sent = gone.sent ? [...document.querySelectorAll<HTMLElement>('#answers [data-comment]')].at(-1) : undefined;
     toFocus.current = sent?.id ?? 'answers-title';
-    // The card sent comes into sight as little as it must: Add a comment and what to tell the agent stay over it
-    nearest.current = sent !== undefined;
+    // The card sent takes the focus where it is, the pane not scrolled: the cards above it stay in sight
+    still.current = sent !== undefined;
   }, [gone, beside, over, onClosed]);
   const goneBy = (sent: boolean) => {
     setGone((was) => ({ n: was.n + 1, sent }));
@@ -256,10 +260,11 @@ export function AnswerPane({
     if (!to || to.getClientRects().length === 0) return;
     toFocus.current = null;
     const card = to.dataset['ask'] !== undefined || to.dataset['comment'] !== undefined;
-    const top = card && !nearest.current;
-    nearest.current = false;
-    if (top) roomUnder(to);
-    to.scrollIntoView({ block: top ? 'start' : 'nearest' });
+    if (!still.current) {
+      if (card) roomUnder(to);
+      to.scrollIntoView({ block: card ? 'start' : 'nearest' });
+    }
+    still.current = false;
     to.focus({ preventScroll: true });
     if (!card) return;
     unlit.current?.();

@@ -146,16 +146,18 @@ export const paneMax = (innerWidth: number): number => Math.max(PANE_MIN, Math.m
 export const clampPane = (width: number, innerWidth: number): number =>
   Math.min(Math.max(Math.round(width), PANE_MIN), paneMax(innerWidth));
 
-// A link to the page whole where the pane answers (AnswerButton's) asks it open there: the tab keeps the page's slug,
-// taken once as the frame starts, so that a reload or a way back opens nothing
+// A link to the page whole where the pane answers (AnswerButton's, CommentButton's) asks it open there, at its tab: the
+// browser's tab keeps the pane's tab and the page's slug, taken once as the frame starts, so that a reload or a way back
+// opens nothing
 const OPEN_ON_ARRIVAL = 'answers.open';
-export const keepOpen = (slug: string, storage: Kept = session): void => {
-  storage.write(OPEN_ON_ARRIVAL, slug);
+export const keepOpen = (slug: string, tab: PaneTab, storage: Kept = session): void => {
+  storage.write(OPEN_ON_ARRIVAL, `${tab} ${slug}`);
 };
-export const takeOpen = (slug: string, storage: Kept = session): boolean => {
+export const takeOpen = (slug: string, storage: Kept = session): PaneTab | null => {
   const kept = storage.read(OPEN_ON_ARRIVAL);
   storage.remove(OPEN_ON_ARRIVAL);
-  return kept === slug;
+  for (const tab of ['answers', 'comments'] as const) if (kept === `${tab} ${slug}`) return tab;
+  return null;
 };
 
 // open is the questions to answer: those not decided

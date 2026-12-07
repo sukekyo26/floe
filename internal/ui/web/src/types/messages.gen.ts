@@ -112,6 +112,7 @@ export type MessageKey =
   | 'ui_comment_say'
   | 'ui_comment_stale'
   | 'ui_comment_title'
+  | 'ui_comment_whole'
   | 'ui_comment_write'
   | 'ui_comment_written'
   | 'ui_copied'

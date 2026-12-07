@@ -157,11 +157,11 @@ export function FrameRoute() {
     if (button) button.focus();
     else menuBack(barMenuId('frame-actions'))();
   };
-  // from is the button the choosing started by, which the focus goes back to as it ends (Escape)
-  const from = useRef('comments-show');
+  // The choosing starts by the pane's Add a comment, which the focus goes back to as it ends (Escape): the bar's
+  // Comments or the menu where the pane is closed
   const endChoosing = () => {
     setChoosing(false);
-    focusBar(from.current, 'comments-show');
+    focusBar('comments-add', 'comments-show');
   };
   // paneOpen: the pane is drawn. In a wide window the pane closing ends the choosing Add a comment started in it, which
   // nothing would show else; in a narrow one the pane is closed to choose, the menu's item showing it
@@ -214,28 +214,25 @@ export function FrameRoute() {
     endChoosing,
   };
   const commentCount = answered?.comments?.length ?? 0;
-  // Once there is a comment, or one is begun, Comments opens the pane at them, and Add a comment in it chooses
-  const opens = commentCount > 0 || draft !== null;
+  // Comments opens and closes the pane at the comments, and the pane's Add a comment chooses a place
   const commentItem =
     able === 'yes' || able === 'redraw' || able === 'large'
       ? {
           words: commentCount > 0 ? t('ui_comment_count', commentCount) : t('ui_comment_title'),
-          // Shown pressed while choosing, however it started: pressed then, it ends the choosing (the pane closed to choose)
-          choosing: able === 'yes' && (!opens || choosing) ? choosing : undefined,
+          // Shown pressed while choosing (the pane closed to choose): pressed then, it ends the choosing
+          choosing: able === 'yes' && choosing ? true : undefined,
           onSelect: () => {
             if (choosing) setChoosing(false);
             else barPress();
           },
         }
       : undefined;
-  // The bar's Comments: on a page that takes none yet, the pane's comments' tab tells why
+  // The bar's Comments opens or closes the pane at the comments: of a page that takes none yet, its tab tells why
   const barPress = () => {
-    if (opens || answers.state.get().page?.commentable !== 'yes') setSeen((n) => n + 1);
-    else commentPress('comments-show');
+    setSeen((n) => n + 1);
   };
-  // commentPress starts or ends the choosing of a place: Comments of a page of no comment, or the pane's Add a comment
-  const commentPress = (by: string) => {
-    from.current = by;
+  // commentPress starts or ends the choosing of a place, by the pane's Add a comment
+  const commentPress = () => {
     if (choosing) setChoosing(false);
     else if (written && draft) {
       // Back to the comment begun, which the pane shows at its words
@@ -281,15 +278,7 @@ export function FrameRoute() {
                   }}
                 />
               ) : null}
-              {answerable ? (
-                <CommentButton
-                  answers={answers}
-                  opens={opens}
-                  choosing={choosing}
-                  paneOpen={paneOpen}
-                  onPress={barPress}
-                />
-              ) : null}
+              {answerable ? <CommentButton answers={answers} paneOpen={paneOpen} onPress={barPress} /> : null}
               <BarActions
                 id="frame-actions"
                 place="frame"
@@ -344,9 +333,7 @@ export function FrameRoute() {
         onDraftWritten={setWritten}
         seen={seen}
         choosing={choosing}
-        onAdd={() => {
-          commentPress('comments-add');
-        }}
+        onAdd={commentPress}
         onClosed={() => {
           focusBar('answers-show', 'comments-show');
         }}
