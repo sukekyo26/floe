@@ -180,7 +180,8 @@ func (s *Store) keepDrawn(slug string, now *Meta, got *drawn, err error, changed
 	return err
 }
 
-// redraw draws slug, whose meta.json is m, from its copy dir: a nil page when the page drawn is the one it has. With a
+// redraw draws slug, whose meta.json is m, from its copy dir: a nil page when the page drawn is the one it has, and
+// its table of places too. With a
 // mistake, what it could read of the copy, or nil when it could not read the data file.
 func redraw(session drawproc.Session, slug string, m *Meta, dir string) (*drawn, error) {
 	data := filepath.Join(dir, dataName)
@@ -219,7 +220,8 @@ func redraw(session drawproc.Session, slug string, m *Meta, dir string) (*drawn,
 		got.refused = true
 		return got, err
 	}
-	if bytes.Equal(page, old) {
+	// A copy kept before tables were (no items.json) is written again with its table, though its page is the same.
+	if _, kept := files.Lstat(filepath.Join(dir, spotsName)); bytes.Equal(page, old) && kept == nil {
 		return got, nil
 	}
 	kept, err := everyImage(images, imagesDir)

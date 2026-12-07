@@ -289,11 +289,7 @@ func drawItem(k *kit.Kit, d *doc.Data, it schema.Item, ready any, s *items) (any
 				s.warnings = append(s.warnings, yamlpos.New(d.File, d.PosOf(it.At), "draw_text_fence", line))
 			}
 		}
-		drawn, err := drawPart(k, d, it, ready, s)
-		if err != nil {
-			return nil, err
-		}
-		return s.spotted(d, it, drawn), nil
+		return drawPart(k, d, it, ready, s)
 	}
 	text, ok := it.Value.(string)
 	if !ok {
@@ -328,7 +324,7 @@ func drawItem(k *kit.Kit, d *doc.Data, it schema.Item, ready any, s *items) (any
 }
 
 // drawPart draws it, an item of d of a part, ready as Walk made it, by the part's part.html in d's language, its
-// function diagram drawing the part's value as written.
+// function diagram drawing the part's value as written, its place on its box (spotted).
 func drawPart(k *kit.Kit, d *doc.Data, it schema.Item, ready any, s *items) (template.HTML, error) {
 	p, ok := k.Part(it.Part)
 	if !ok {
@@ -364,7 +360,7 @@ func drawPart(k *kit.Kit, d *doc.Data, it schema.Item, ready any, s *items) (tem
 		// part.html it is; a function's mistakes at a JSON pointer are at one from the root of the part's value.
 		return "", d.PlaceItem(it.At, mistakes) //nolint:wrapcheck // mistakes placed
 	}
-	return template.HTML(strings.TrimSpace(b.String())), nil //nolint:gosec // G203: drawn by html/template
+	return s.spotted(d, it, template.HTML(strings.TrimSpace(b.String()))), nil //nolint:gosec // G203: by html/template
 }
 
 // executed returns the mistakes err of executing the template name, the file file whose text is src (nil when
