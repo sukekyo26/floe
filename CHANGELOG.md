@@ -24,7 +24,7 @@ entry that breaks says **BREAKING**.
 
 ### Removed
 
-- **BREAKING**: Remove the move of a store written by floe 0.4.x or earlier, which the server made when it started: a page stored then loses the theme it was drawn in, the one picked on the management page or the default when it was stored, and is drawn in its data's `theme:`, else the default of now. To keep it, before installing this release, install 0.7.1 (`curl -fsSL https://raw.githubusercontent.com/sukekyo26/floe/v0.7.1/install.sh | FLOE_VERSION=0.7.1 sh`, or `FLOE_VERSION=0.7.1` for `install.ps1`) and run `floe list` once, which starts the server and moves the store.
+- **BREAKING**: Remove the move of a store written by floe 0.4.x or earlier, which the server made when it started: a page stored then loses the theme it was drawn in, the one picked on the management page or the default when it was stored, and is drawn in its data's `theme:`, else the default of now. To keep it, before installing this release, install 0.7.1 (`curl -fsSL https://raw.githubusercontent.com/sukekyo26/floe/v0.7.1/install.sh | FLOE_VERSION=0.7.1 sh`, on Windows `$env:FLOE_VERSION='0.7.1'; irm https://raw.githubusercontent.com/sukekyo26/floe/v0.7.1/install.ps1 | iex`, then `Remove-Item Env:FLOE_VERSION` so that the next install is not pinned) and run `floe list` once, which starts the server and moves the store.
 
 ## [0.7.1] - 2026-12-07
 

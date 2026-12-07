@@ -23,7 +23,7 @@ floe の主要な変更を記録します。フォーマットは
 
 ### 削除
 
-- **BREAKING**: 削除：floe 0.4.x 以前が書いた保存先を、サーバーが起きるときに移すのをやめた。その頃に保存したページは、描いていたテーマ（管理ページで選んだもの、または保存したときの既定）を失い、データの `theme:`、無ければ今の既定のテーマで描く。そのテーマを残すには、このリリースを入れる前に 0.7.1 を入れ（`curl -fsSL https://raw.githubusercontent.com/sukekyo26/floe/v0.7.1/install.sh | FLOE_VERSION=0.7.1 sh`、`install.ps1` なら `FLOE_VERSION=0.7.1`）、`floe list` を 1 度動かす。サーバーが起きて保存先を移す。
+- **BREAKING**: 削除：floe 0.4.x 以前が書いた保存先を、サーバーが起きるときに移すのをやめた。その頃に保存したページは、描いていたテーマ（管理ページで選んだもの、または保存したときの既定）を失い、データの `theme:`、無ければ今の既定のテーマで描く。そのテーマを残すには、このリリースを入れる前に 0.7.1 を入れ（`curl -fsSL https://raw.githubusercontent.com/sukekyo26/floe/v0.7.1/install.sh | FLOE_VERSION=0.7.1 sh`、Windows なら `$env:FLOE_VERSION='0.7.1'; irm https://raw.githubusercontent.com/sukekyo26/floe/v0.7.1/install.ps1 | iex` の後、次のインストールが版を固定しないよう `Remove-Item Env:FLOE_VERSION`）、`floe list` を 1 度動かす。サーバーが起きて保存先を移す。
 
 ## [0.7.1] - 2026-12-07
 
