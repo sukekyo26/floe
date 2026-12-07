@@ -416,30 +416,41 @@ func (k *Kit) isPartOrLook(name string) bool {
 	return ok
 }
 
-// listed is what a directory holds: the names of its directories and of its files, each sorted.
+// listed is what a directory holds: the names of its directories and of its files, each sorted, and those it
+// holds that cannot be used, with their mistakes.
 type listed struct {
 	dirs, files []string
 	bad         []badName
 }
 
-// badName is a name of a directory that could not be listed: a link to a directory, or one that cannot be read.
+// badName is a name in a directory that cannot be used: a link to a directory, or one that cannot be followed.
 type badName struct {
 	name    string
 	dirLink bool
 	found   usererr.List
 }
 
-// mistakes returns the mistakes of the names l could not list, but those of the links to a directory among read:
-// the reader of such a file tells it is a directory. A link that leads nowhere is kept, as a reader takes it for no
-// file at all.
-func (l listed) mistakes(read ...string) usererr.List {
-	var found usererr.List
+// mistakes returns the mistakes of the names l cannot use, but those of the links to a directory whose file found
+// already tells: one read by name is told by its reader as a directory. A link that cannot be followed is kept
+// whatever found holds: a reader takes one that leads nowhere for no file, and tells another (a loop, no
+// permission) in the same words at the same place, which Tell says once.
+func (l listed) mistakes(found usererr.List) usererr.List {
+	var more usererr.List
 	for _, b := range l.bad {
-		if !b.dirLink || !slices.Contains(read, b.name) {
-			found = append(found, b.found...)
+		if !b.dirLink || !slices.ContainsFunc(found, func(e *usererr.Error) bool { return e.File() == b.found[0].File() }) {
+			more = append(more, b.found...)
 		}
 	}
-	return found
+	return more
+}
+
+// told returns found, err and the mistakes of l's names (mistakes) together, nil for none; err as it is when it
+// is floe's failure.
+func (l listed) told(found usererr.List, err error) error {
+	if failed := found.Add(err); failed != nil {
+		return failed
+	}
+	return append(found, l.mistakes(found)...).Sorted().Err()
 }
 
 // unread returns the files and directories (with a / after) of l but read, sorted.
@@ -498,15 +509,6 @@ func entries(d Dir, dir string) (listed, error) {
 		}
 	}
 	return l, nil
-}
-
-// stop returns err with the mistakes found before it, when reading can go no further; err as it is when it is
-// floe's failure.
-func stop(found usererr.List, err error) error {
-	if failed := found.Add(err); failed != nil {
-		return failed
-	}
-	return found.Sorted().Err()
 }
 
 // readFile returns the file name of the directory dir of d as it is, and false when there is none: the byte

@@ -121,36 +121,49 @@ func TestLinkKeepsOthers(t *testing.T) {
 	part := map[string]string{"mine/schema.json": ownSchema, "mine/part.html": ownPage, "mine/part.css": ""}
 	for _, tt := range []struct {
 		name, setting, kind string
-		files               map[string]string
+		files, parts        map[string]string
 		link, to            string
 		others              bool
+		says                string
 	}{
 		{
 			"by the parts", partsDir, "part",
 			map[string]string{"box/schema.json": badJSON, "box/part.html": ownPage, "box/part.css": ""},
-			"dangling.json", nowhere, true,
+			nil, "dangling.json", nowhere, true, "",
 		},
 		{
 			"in a part", partsDir, "part",
 			map[string]string{"mine/schema.json": badJSON, "mine/part.html": ownPage, "mine/part.css": ""},
-			"mine/notes.txt", nowhere, true,
+			nil, "mine/notes.txt", nowhere, true, "",
 		},
-		{"in a look", partsDir, "part", map[string]string{"look/part.css": "", "look/part.yaml": lookYAML}, "look/x.css", nowhere, true},
-		{"by the themes", themesDir, "theme", map[string]string{"mine/theme.yaml": badYAML}, "gone", nowhere, true},
-		{"in a theme", themesDir, "theme", map[string]string{"mine/theme.yaml": badYAML}, "mine/base.css", nowhere, true},
+		{"in a look", partsDir, "part", map[string]string{"look/part.css": "", "look/part.yaml": lookYAML}, nil, "look/x.css", nowhere, true, ""},
+		{"by the themes", themesDir, "theme", map[string]string{"mine/theme.yaml": badYAML}, nil, "gone", nowhere, true, ""},
+		{"in a theme", themesDir, "theme", map[string]string{"mine/theme.yaml": badYAML}, nil, "mine/base.css", nowhere, true, ""},
 		{
 			"by the templates", tplsDir, "template",
 			map[string]string{"memo/schema.json": badJSON, "memo/page.html": tplPage},
-			"gone", nowhere, true,
+			nil, "gone", nowhere, true, "",
 		},
-		{"part.css a directory", partsDir, "part", part, "mine/part.css", toDir, false},
-		{"theme.yaml a directory", themesDir, "theme", map[string]string{"mine/base.css": ""}, "mine/theme.yaml", toDir, false},
-		{"theme.yaml nowhere", themesDir, "theme", map[string]string{"mine/base.css": ""}, "mine/theme.yaml", nowhere, false},
+		{"part.css a directory", partsDir, "part", part, nil, "mine/part.css", toDir, false, ""},
+		{"theme.yaml a directory", themesDir, "theme", map[string]string{"mine/base.css": ""}, nil, "mine/theme.yaml", toDir, false, ""},
+		{"theme.yaml nowhere", themesDir, "theme", map[string]string{"mine/base.css": ""}, nil, "mine/theme.yaml", nowhere, false, ""},
+		// computed.yaml and schema.json are read only when the parts are and the schema compiles: then a link of
+		// them to a directory is told as a link.
+		{"computed.yaml a directory, no schema", tplsDir, "template", map[string]string{"memo/page.html": tplPage}, nil, "memo/computed.yaml", toDir, false, dirLink},
+		{
+			"schema.json a directory, a part broken", tplsDir, "template",
+			map[string]string{"memo/page.html": tplPage},
+			map[string]string{"box/schema.json": badJSON, "box/part.html": ownPage, "box/part.css": ""},
+			"memo/schema.json", toDir, true, dirLink,
+		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			dir := write(t, tt.files)
 			env := map[string]string{tt.setting: dir}
+			if tt.parts != nil {
+				env["FLOE_PARTS_DIR"] = write(t, tt.parts)
+			}
 			told := func() []string {
 				t.Helper()
 				_, _, stderr := runIn(dir, env, tt.kind, "check")
@@ -158,8 +171,11 @@ func TestLinkKeepsOthers(t *testing.T) {
 				return slices.DeleteFunc(lines, func(l string) bool { return l == "" })
 			}
 			before := told()
-			if tt.others != (len(before) > 0) {
-				t.Fatalf("without the link, floe %s check tells %q", tt.kind, before)
+			if tt.others && len(before) == 0 {
+				t.Fatalf("without the link, floe %s check tells nothing", tt.kind)
+			}
+			if !tt.others {
+				before = nil // the mistakes of the check after reading, which a mistake as they are read stops
 			}
 			at := filepath.Join(dir, tt.link)
 			_ = os.Remove(at)
@@ -168,8 +184,12 @@ func TestLinkKeepsOthers(t *testing.T) {
 				to = t.TempDir()
 			}
 			link(t, to, at)
-			_, _, err := files.Read(at)
-			want := slices.Concat(before, []string{at + ": " + testfs.Words(t, err)})
+			says := tt.says
+			if says == "" {
+				_, _, err := files.Read(at)
+				says = testfs.Words(t, err)
+			}
+			want := slices.Concat(before, []string{at + ": " + says})
 			if got := told(); !slices.Equal(slices.Sorted(slices.Values(got)), slices.Sorted(slices.Values(want))) {
 				t.Errorf("floe %s check tells %q, want %q", tt.kind, got, want)
 			}

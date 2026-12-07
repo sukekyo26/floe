@@ -125,7 +125,7 @@ func (k *Kit) readParts(d Dir) error {
 			shared = append(shared, name)
 		}
 	}
-	found := append(k.clashes(d, l.dirs, shared), l.mistakes()...)
+	found := k.clashes(d, l.dirs, shared)
 	for _, name := range l.dirs {
 		if !refused(found, d, name) {
 			if failed := found.Add(k.readPart(d, name)); failed != nil {
@@ -140,7 +140,7 @@ func (k *Kit) readParts(d Dir) error {
 			}
 		}
 	}
-	return found.Sorted().Err()
+	return l.told(found, nil)
 }
 
 // compileParts compiles each part and shared schema of k's own, all read without a mistake (a $ref to one not read
@@ -296,25 +296,21 @@ func (k *Kit) readPart(d Dir, name string) error {
 		return err
 	}
 	schemaSrc, isPart, err := readFile(d, name, "schema.json")
-	// A look reads schema.json too, to find it has none.
-	found := l.mistakes(append([]string{"schema.json"}, lookFiles...)...)
-	if isPart {
-		found = l.mistakes(partFiles...)
-	}
 	if err != nil {
-		return stop(found, err)
+		return l.told(nil, err)
 	}
 	css, hasCSS, err := readCSS(d, name, "part.css")
 	if err != nil {
-		return stop(found, err)
+		return l.told(nil, err)
 	}
+	var found usererr.List
 	looks, about, marks, err := readPartYAML(d, name, !isPart)
 	if failed := found.Add(err); failed != nil {
 		return failed
 	}
 	if !isPart {
-		if found != nil {
-			return found.Sorted().Err()
+		if mistakes := l.told(found, nil); mistakes != nil {
+			return mistakes
 		}
 		k.looks[name] = &Look{
 			name: name, dir: dir, looks: looks, marks: marks, css: css, hasCSS: hasCSS, unread: l.unread(lookFiles...),
@@ -341,14 +337,14 @@ func (k *Kit) readPart(d Dir, name string) error {
 	}
 	read, err := readExamples(d, name, func(file string) string { return under(dir, file) })
 	if err != nil {
-		return stop(found, err)
+		return l.told(found, err)
 	}
 	a, err := readAssets(d, name)
 	if failed := found.Add(err); failed != nil {
 		return failed
 	}
-	if found != nil {
-		return found.Sorted().Err()
+	if mistakes := l.told(found, nil); mistakes != nil {
+		return mistakes
 	}
 	k.resources[r.URL] = r
 	k.parts[name] = &Part{
