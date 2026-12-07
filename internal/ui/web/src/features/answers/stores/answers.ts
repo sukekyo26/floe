@@ -1,4 +1,4 @@
-import { client as pageClient, getJSON, jsonRequest, send, type Client } from '@/lib/api-client';
+import { client as pageClient, getJSON, jsonRequest, refusal, send, type Client } from '@/lib/api-client';
 import { local, session, type Kept } from '@/lib/storage';
 import { createStore, type Store } from '@/lib/store';
 import { t } from '@/lib/t';
@@ -41,6 +41,32 @@ export interface Question {
   query?: Query | undefined;
 }
 
+// A reader's comment on a place of the page (ask.Comment): the place's pointer, its line and head as the server names
+// it, the words, the version commented on, the agent's reply ('' till it replies), whether the value changed since
+// (stale) and whether the latest version has the place no more (lost)
+export interface Comment {
+  id: string;
+  pointer: string;
+  line: number;
+  head: string;
+  text: string;
+  at: string;
+  version: number;
+  reply: string;
+  stale: boolean;
+  lost: boolean;
+}
+
+// Whether the page takes comments (ask.Page's Commentable): it does; it would once published again or rebuilt; it has
+// too many places; it takes none
+export type Commentable = 'yes' | 'redraw' | 'large' | 'no';
+
+// A place of the page not commented on yet, as GET /api/pages/{slug}/place names it
+export interface Place {
+  head: string;
+  line: number;
+}
+
 // The questions of a version, whether the reader confirmed their answers on it, and whether agents wait for answers,
 // which shows the button to confirm by
 export interface AnswerPage {
@@ -56,7 +82,13 @@ export interface AnswerPage {
   confirmedAt?: string | undefined;
   readAt?: string | undefined;
   questions: Question[];
+  // comments are the reader's comments, oldest first; commentable whether the page takes them. Left out, none and no
+  comments?: Comment[];
+  commentable?: Commentable;
 }
+
+// Which of the pane's tabs is shown: the questions or the comments
+export type PaneTab = 'answers' | 'comments';
 
 export interface AnswersState {
   // slug is the page read, '' for none
@@ -86,6 +118,14 @@ export interface Answers {
   unquery: (id: string) => Promise<boolean>;
   // confirm tells the agent the answers are given, on the version read, as pick and clear are
   confirm: () => Promise<boolean>;
+  // comment keeps words on the place of pointer, uncomment takes comment id away: both of the version read, as pick
+  // is, and neither takes the confirming away
+  comment: (pointer: string, text: string) => Promise<boolean>;
+  uncomment: (id: string) => Promise<boolean>;
+  // place reads the head and line of the place of pointer on the page read, null for one the latest version has not
+  place: (pointer: string) => Promise<Place | null>;
+  // tab is the pane's tab shown, kept nowhere
+  tab: Store<PaneTab>;
   // watch reads the answers again every pollMs, and as the tab shows again, while they are confirmed and not read by
   // the agent, the tab shows and no newer version waits: to see the agent read them. It returns what stops that
   watch: () => () => void;
@@ -124,6 +164,15 @@ export const open = (page: AnswerPage | null): Question[] => page?.questions.fil
 // awaiting tells whether a question to answer was asked back on and waits for the agent's reply
 export const awaiting = (questions: readonly Question[]): boolean => questions.some((q) => q.query?.reply === '');
 
+// commentsOf is the page's comments, none for none
+export const commentsOf = (page: AnswerPage | null): Comment[] => page?.comments ?? [];
+
+// unreplied tells whether a comment waits for the agent's reply
+export const unreplied = (comments: readonly Comment[]): boolean => comments.some((c) => c.reply === '');
+
+// PLACE is the path, under a page's, that names a place not commented on yet
+const PLACE = 'place';
+
 // answered is the questions to answer that have an answer to the question as it is (none stale)
 export const answered = (questions: readonly Question[]): number =>
   questions.filter((q) => q.answer && !q.answer.stale).length;
@@ -143,6 +192,7 @@ export function createAnswers({
   const state = createStore<AnswersState>(empty);
   const pane = createKeptSide('floe.answersPane', PANE_WIDTH, { storage: kept });
   const up = createStore(false);
+  const tab = createStore<PaneTab>('answers');
   let turn = 0;
   // looks counts the reads of what the server alone tells (answered, confirmed, read), and the writes, which change
   // it: a read is taken only when nothing was asked since
@@ -156,6 +206,7 @@ export function createAnswers({
     if (state.get().slug !== slug) {
       state.set({ ...empty, slug });
       up.set(false);
+      tab.set('answers');
     }
     if (slug === '') return;
     try {
@@ -225,10 +276,19 @@ export function createAnswers({
           if (q.query.reply === '' && there.reply !== '') replied.push(q.number);
           return { ...q, query: there };
         });
+        // The comments are the server's: a reply to one shown waiting is said once
+        const comments = commentsOf(now);
+        const repliedTo = comments.filter(
+          (c) => c.reply !== '' && commentsOf(at.page).some((was) => was.id === c.id && was.reply === ''),
+        );
         state.set({
           ...at,
           said:
-            replied.length > 0 ? t('ui_answer_reply_said', replied.map((n) => `Q${String(n)}`).join(', ')) : at.said,
+            replied.length > 0
+              ? t('ui_answer_reply_said', replied.map((n) => `Q${String(n)}`).join(', '))
+              : repliedTo.length > 0
+                ? t('ui_comment_reply_said', repliedTo.map((c) => c.head).join(', '))
+                : at.said,
           page: {
             ...at.page,
             answered: now.answered === true,
@@ -238,6 +298,7 @@ export function createAnswers({
             read: now.read ?? '',
             readAt: now.readAt,
             questions,
+            comments,
           },
         });
       }
@@ -331,9 +392,37 @@ export function createAnswers({
         }),
       );
     },
+    comment: async (pointer, text) => {
+      const version = state.get().page?.version ?? 0;
+      return write('comments', jsonRequest('POST', { pointer, text, version }), 'ui_comment_failed', (page, body) => ({
+        page: { ...page, comments: [...commentsOf(page), JSON.parse(body) as Comment] },
+        done: t('ui_answer_saved'),
+      }));
+    },
+    uncomment: async (id) => {
+      const version = state.get().page?.version ?? 0;
+      return write(
+        `comments/${encodeURIComponent(id)}?version=${String(version)}`,
+        { method: 'DELETE' },
+        'ui_comment_failed',
+        (page) => ({
+          page: { ...page, comments: commentsOf(page).filter((c) => c.id !== id) },
+          done: t('ui_comment_deleted'),
+        }),
+      );
+    },
+    place: async (pointer) => {
+      const { slug } = state.get();
+      const path = `${PAGES_API}/${encodeURIComponent(slug)}/${PLACE}?pointer=${encodeURIComponent(pointer)}`;
+      const res = await client.api(path);
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(await refusal(res));
+      return (await res.json()) as Place;
+    },
+    tab,
     watch: () => {
       // poll reads the answers again while the agent is to read them: some answered, not read as they are, and, while
-      // it waits for them, confirmed; and while a question asked back waits for its reply
+      // it waits for them, confirmed; and while a question asked back or a comment waits for its reply
       // LIMIT: a pane left open while the user tells the agent nothing reads on every pollMs till it is closed
       // A tab shown again reads once whatever it waits for: the setting may have changed in another tab meanwhile
       const poll = (always: boolean) => {
@@ -342,6 +431,7 @@ export function createAnswers({
           page !== null &&
           (always ||
             awaiting(open(page)) ||
+            unreplied(commentsOf(page)) ||
             (page.read !== 'read' &&
               (page.waitAnswers === true ? page.confirmed : page.questions.some((q) => q.answer !== null))));
         if (!shown().hidden && toRead && newer === null) void look();

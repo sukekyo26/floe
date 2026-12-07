@@ -180,6 +180,12 @@ export const AnswerIcon = () => (
     <path d="M20 15a2 2 0 0 1-2 2H8l-4 3.5V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z" />
   </Line>
 );
+// The mark of the comments: a round bubble, apart from the answers' square one
+export const CommentIcon = () => (
+  <Line>
+    <path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 20.5l1.5-5A8.5 8.5 0 1 1 21 11.5z" />
+  </Line>
+);
 export const CloseIcon = () => (
   <Line width={2}>
     <path d="M6 6l12 12M18 6 6 18" />

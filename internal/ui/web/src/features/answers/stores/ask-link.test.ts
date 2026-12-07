@@ -15,14 +15,15 @@ const question = (id: string, decided?: string) => ({
   shown: { question: id, options: ['A', 'B'] },
   answer: null,
 });
-const page = (version: number): AnswerPage => ({
+const page = (version: number, commentable: AnswerPage['commentable'] = 'no'): AnswerPage => ({
   version,
   confirmed: false,
   questions: [question('a'), question('b', 'B'), question('c')],
+  commentable,
 });
 
-// Answers whose reads wait until done is called, each reading the page at version then
-function slowAnswers(version: () => number) {
+// Answers whose reads wait until done is called, each reading the page at version then, taking comments as able says
+function slowAnswers(version: () => number, able: () => AnswerPage['commentable'] = () => 'no') {
   const state = createStore<AnswersState>({ slug: '', page: null, newer: null, said: '', error: false });
   const waiting: (() => void)[] = [];
   return {
@@ -30,7 +31,7 @@ function slowAnswers(version: () => number) {
     load: (slug: string) =>
       new Promise<void>((done) => {
         waiting.push(() => {
-          state.set({ ...state.get(), slug, page: page(version()) });
+          state.set({ ...state.get(), slug, page: page(version(), able()) });
           done();
         });
       }),
@@ -86,5 +87,43 @@ describe(createAskLink, () => {
     link.left();
     link.show('a');
     expect(latest).toStrictEqual([{ askMarks: ['a', 'c'], askPane: false }]);
+  });
+
+  it('tells the choosing and the places to a page served that takes comments alone', async () => {
+    expect.assertions(3);
+    let able: AnswerPage['commentable'] = 'yes';
+    const answers = slowAnswers(
+      () => 2,
+      () => able,
+    );
+    const link = createAskLink(answers);
+    const sent: object[] = [];
+    link.choose(true);
+    link.served('s', { n: 2, at: '' }, (d) => sent.push(d), true);
+    await answers.done();
+    link.pick('/a');
+    link.showPlace('/a');
+    link.choose(false);
+    expect(sent.slice(1)).toStrictEqual([
+      { commentMarks: true, commentPicked: null },
+      { commentPicked: '/a' },
+      { commentShow: '/a' },
+      { commentMarks: false },
+    ]);
+    // Left, and a page served that takes none: nothing more of comments
+    link.left();
+    link.showPlace('/a');
+    able = 'redraw';
+    answers.state.set({ ...answers.state.get(), slug: '' });
+    link.served('s', { n: 2, at: '' }, (d) => sent.push(d), true);
+    await answers.done();
+    link.choose(true);
+    link.showPlace('/a');
+    expect(sent.slice(5)).toStrictEqual([{ askMarks: ['a', 'c'], askPane: false }]);
+    // Served at an older version than the one read: nothing at all
+    link.served('s', { n: 1, at: '' }, (d) => sent.push(d), true);
+    await answers.done();
+    link.showPlace('/a');
+    expect(sent).toHaveLength(6);
   });
 });

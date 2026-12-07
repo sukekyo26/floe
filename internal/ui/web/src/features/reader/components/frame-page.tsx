@@ -26,6 +26,10 @@ interface FramePageProps {
 export interface FrameAsk {
   served: (mark: ReadMark, post: (data: object) => void) => void;
   open: (id: string) => void;
+  // choosing tells the reader chooses a place to comment on, which the page names (commentOpen) or ends (Escape)
+  choosing: () => boolean;
+  comment: (pointer: string) => void;
+  endChoosing: () => void;
   // left is told the page in the iframe is left, for a link's page or another version
   left: () => void;
 }
@@ -60,6 +64,13 @@ export function FramePage({ at, found, diff, name, keys, onKey, reads = sharedRe
     },
     onAskLeft: () => {
       ask?.left();
+    },
+    choosing: () => ask?.choosing() ?? false,
+    onCommentOpen: (pointer) => {
+      ask?.comment(pointer);
+    },
+    onCommentEnd: () => {
+      ask?.endChoosing();
     },
   });
   // A fragment written above fires no hashchange, so the two do not echo. No fragment is the empty one, which moves to

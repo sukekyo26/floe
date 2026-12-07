@@ -10,6 +10,7 @@ import {
 } from '@/components/focus-places';
 import {
   ArchiveIcon,
+  CommentIcon,
   CopyIcon,
   DeleteIcon,
   DoneIcon,
@@ -62,6 +63,15 @@ export interface PageMenuProps {
   // taskShown is the task whose page this is, whose own way to it the menu leaves out
   readonly taskShown?: { project: string; name: string } | null;
   readonly actions?: PageActions;
+  // comment is the frame's comments' button, folded into its menu under 40rem: its words, whether the reader is
+  // choosing a place (undefined for a page that takes none yet), and its press
+  readonly comment?: MenuComment | undefined;
+}
+
+export interface MenuComment {
+  readonly words: string;
+  readonly choosing: boolean | undefined;
+  readonly onSelect: () => void;
 }
 
 // useCopied shows a copy button's done mark for 1.5 s
@@ -96,6 +106,7 @@ export function PageMenu({
   onRemoved = () => undefined,
   taskShown = null,
   actions = pageActionStore,
+  comment,
 }: PageMenuProps) {
   const [copied, setCopied] = useCopied();
   const title = a.title ?? a.slug;
@@ -111,6 +122,17 @@ export function PageMenu({
       size={place === 'row' ? 'row' : 'bar'}
       opens={place === 'frame' ? 'folds' : place === 'find' ? 'up' : 'down'}
     >
+      {comment ? (
+        <MenuItem
+          icon={<CommentIcon />}
+          testid="comment-item"
+          display="narrow"
+          pressed={comment.choosing}
+          onSelect={comment.onSelect}
+        >
+          {comment.words}
+        </MenuItem>
+      ) : null}
       <MenuItem
         icon={<StarIcon />}
         testid="fav-item"

@@ -10,7 +10,7 @@ import {
   OpenIcon,
   StarIcon,
 } from '@/components/icons';
-import { PageMenu, useCopied, type Openers } from '@/components/page-menu';
+import { PageMenu, useCopied, type MenuComment, type Openers } from '@/components/page-menu';
 import { t } from '@/lib/t';
 import { pageActions as pageActionStore, type PageActions } from '@/stores/page-actions';
 import type { Page } from '@/types/page';
@@ -98,6 +98,8 @@ export interface BarActionsProps {
   readonly onRemoved?: () => void;
   readonly taskShown?: { project: string; name: string } | null;
   readonly actions?: PageActions;
+  // comment is the frame's comments' button, which its menu holds under 40rem
+  readonly comment?: MenuComment | undefined;
 }
 
 // BarActions is the bar over a page: its diff, a folder's page's path, download, open, archive, star and menu. A
@@ -114,6 +116,7 @@ export function BarActions({
   onRemoved,
   taskShown = null,
   actions = pageActionStore,
+  comment,
 }: BarActionsProps) {
   const [copied, setCopied] = useCopied();
   const file = at.file ?? '';
@@ -203,6 +206,7 @@ export function BarActions({
             {...(onRemoved ? { onRemoved } : {})}
             taskShown={taskShown}
             actions={actions}
+            comment={comment}
           />
         )}
       </span>

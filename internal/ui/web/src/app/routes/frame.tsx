@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Bar } from '@/app/bar';
 import { frameUp } from '@/app/frame-up';
 import { appKeys, frameRows, pressDiff, pressStar, pressUp } from '@/app/keys';
 import { useScreenModals } from '@/app/modals';
 import { BackLink } from '@/components/back-link';
-import { focusOn } from '@/components/focus-places';
+import { barMenuId, focusOn, menuBack } from '@/components/focus-places';
 import { AnswerButton } from '@/features/answers/components/answer-button';
 import { AnswerPane } from '@/features/answers/components/answer-pane';
+import { CommentButton } from '@/features/answers/components/comment-button';
+import { usePaneShown } from '@/features/answers/hooks/use-pane-shown';
 import { answers, takeOpen } from '@/features/answers/stores/answers';
 import { createAskLink } from '@/features/answers/stores/ask-link';
 import { backWords } from '@/components/back-words';
@@ -125,6 +127,26 @@ export function FrameRoute() {
   const [asked, setAsked] = useState<{ id: string; n: number } | null>(null);
   const [pressed, setPressed] = useState(0);
   const [arrived] = useState(() => takeOpen(at.slug));
+  // The reader chooses a place in the page to comment on while choosing, which a place chosen, Escape in the page or the
+  // bar's button ends; draft is the place chosen, written on in the pane till sent or given up
+  const [choosing, setChoosing] = useState(false);
+  const [draft, setDraft] = useState<{ pointer: string; n: number } | null>(null);
+  // Each place chosen is new to the pane, the one given up before too
+  const chosen = useRef(0);
+  const { narrow, show } = usePaneShown(answers);
+  useEffect(() => {
+    link.choose(choosing);
+  }, [link, choosing]);
+  useEffect(() => {
+    link.pick(draft?.pointer ?? null);
+  }, [link, draft]);
+  // The focus goes back to what started it: the bar's button, or under 40rem the page's menu, which holds it
+  const endChoosing = () => {
+    setChoosing(false);
+    const button = document.getElementById('comments-show');
+    if (button && button.getClientRects().length > 0) button.focus();
+    else menuBack(barMenuId('frame-actions'))();
+  };
   const ask: FrameAsk = {
     served: (mark, to) => {
       link.served(at.slug, mark, to, answerable);
@@ -133,6 +155,38 @@ export function FrameRoute() {
       setAsked((was) => ({ id, n: (was?.n ?? 0) + 1 }));
     },
     left: link.left,
+    choosing: () => choosing,
+    comment: (pointer) => {
+      setChoosing(false);
+      chosen.current++;
+      setDraft({ pointer, n: chosen.current });
+    },
+    endChoosing,
+  };
+  const { page: answered } = useStore(answers.state);
+  const able = answered?.commentable;
+  const commentCount = answered?.comments?.length ?? 0;
+  const commentItem =
+    able === 'yes' || able === 'redraw' || able === 'large'
+      ? {
+          words: commentCount > 0 ? t('ui_comment_count', commentCount) : t('ui_comment_title'),
+          choosing: able === 'yes' ? choosing : undefined,
+          onSelect: () => {
+            commentPress();
+          },
+        }
+      : undefined;
+  const commentPress = () => {
+    if (answers.state.get().page?.commentable !== 'yes') {
+      // The pane's comments' tab tells why the page takes none yet
+      answers.tab.set('comments');
+      show(true);
+    } else if (choosing) setChoosing(false);
+    else {
+      // Over the page in a narrow window, the pane is out of the way of the places
+      if (narrow) show(false);
+      setChoosing(true);
+    }
   };
 
   const name = (at.file || a?.title) ?? framed;
@@ -167,7 +221,16 @@ export function FrameRoute() {
                   }}
                 />
               ) : null}
-              <BarActions id="frame-actions" place="frame" page={page} at={at} diffing={diff} openers={openers} />
+              {answerable ? <CommentButton answers={answers} choosing={choosing} onPress={commentPress} /> : null}
+              <BarActions
+                id="frame-actions"
+                place="frame"
+                page={page}
+                at={at}
+                diffing={diff}
+                openers={openers}
+                comment={answerable ? commentItem : undefined}
+              />
             </>
           ) : null
         }
@@ -195,13 +258,22 @@ export function FrameRoute() {
         </div>
       ) : null}
       <FramePage at={at} found={found} diff={diff} name={name} keys={keyNames} onKey={onKey} ask={ask} />
+      {/* What to do while choosing, read out as it starts */}
+      <p id="comments-choosing" aria-live="polite" className="sr-only">
+        {choosing ? t('ui_comment_choosing') : ''}
+      </p>
       <AnswerPane
         answers={answers}
         answer={answerable}
         pressed={pressed}
         arrived={arrived}
         asked={asked}
+        draft={draft}
+        onDraftDone={() => {
+          setDraft(null);
+        }}
         onShow={link.show}
+        onPlace={link.showPlace}
         onPane={link.pane}
       />
       <DiffView page={diffOf} hidden={!found || !diff} keys={keyNames} onKey={onKey} />
