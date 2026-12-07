@@ -161,10 +161,14 @@ case "$arch" in
   *) die "unsupported architecture: $arch (floe supports amd64 and arm64)" ;;
 esac
 
-# LIMIT: only EXIT is trapped, which dash does not run when a signal ends it: Ctrl+C while a request waits leaves
-# the directory in TMPDIR (bash removes it). Trap INT and TERM too if that comes to matter, keeping the exit code.
 tmp=$(mktemp -d)
+# dash does not run the EXIT trap when a signal ends it: INT and TERM remove the directory and end the shell by the
+# same signal again, so that what runs it (a loop) sees the signal.
+# LIMIT: a signal sent to the shell alone (kill, timeout) waits for the curl running, up to FLOE_INSTALL_TIMEOUT
+# seconds; Ctrl+C reaches curl too. Run curl in the background and wait for it if that wait comes to matter.
 trap 'rm -rf "$tmp"' EXIT
+trap 'rm -rf "$tmp"; trap - INT; kill -INT $$' INT
+trap 'rm -rf "$tmp"; trap - TERM; kill -TERM $$' TERM
 
 if [ "$VERSION" = "latest" ]; then
   # To a file first: POSIX sh has no pipefail, so a failed curl would be masked by the pipeline.

@@ -31,7 +31,7 @@ var shellWord = regexp.MustCompile(`"[^"]*"|\S+`)
 // double quotes, up to a word that starts with # (a comment) or to &&, each word's double quotes taken off. The comment is cut
 // before the quotes come off, so that --task "#130" keeps its value.
 // LIMIT: double quotes, # and && alone are read: single quotes, --flag="a b" and a line ending in \ are split otherwise
-// than a shell does, and a command after a pipe is not read (the docs write find | while, which is no floe command).
+// than a shell does, and a command after a pipe is not read.
 // Read them if a doc comes to.
 func shellWords(line string) []string {
 	var words []string

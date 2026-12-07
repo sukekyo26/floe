@@ -21,6 +21,11 @@ entry that breaks says **BREAKING**.
 - Fix the description of the part `diagram` (`floe part show diagram schema.json`) reading as if what a diagram shows, for a reader who cannot see it, were a key of its own: it is what `title` says. So too in docs/pages.md, the `alt` of an image is what it shows.
 - Fix what `floe diagram guide` and the part `diagram`'s description say of a graph: what it draws starts less than 12 right of its `x` and below its `y` (its boxes keep to a grid of 12), where they said its top left is at `x` and `y`; a level edge at a group or out of the side of its first end's loops, an edge to or from a group that makes a cycle both ways or that stands neither above nor below it, an edge between a group and what it holds, and an edge at a lane are always refused, where some of them said may be; an edge from a box or icon into one that has `with` does not put it a rank below; and an edge drawn back is drawn to the left with `right`.
 - Fix a link to nothing (or to a directory) among your own parts, themes or templates hiding the other mistakes found as they are read: they are now told together. A theme's `theme.yaml` that links to a directory is told as a file that is a directory, as a part's `part.css` is, and the directory of a part or a template that cannot be opened is told at the directory, not at a file in it.
+- Fix `install.sh` run by `sh` where it is dash (Debian, Ubuntu) leaving its temporary directory in `TMPDIR` when Ctrl+C or SIGTERM ends it: it removes the directory, as bash already did, and is still ended by that signal.
+
+### Removed
+
+- **BREAKING**: Remove the move of a store written by floe 0.4.x or earlier, which the server made when it started: a page stored then loses the theme it was drawn in, the one picked on the management page or the default when it was stored, and is drawn in its data's `theme:`, else the default of now. To keep it, before installing this release, install 0.7.1 (`curl -fsSL https://raw.githubusercontent.com/sukekyo26/floe/v0.7.1/install.sh | FLOE_VERSION=0.7.1 sh`, on Windows `$env:FLOE_VERSION='0.7.1'; irm https://raw.githubusercontent.com/sukekyo26/floe/v0.7.1/install.ps1 | iex`, then `Remove-Item Env:FLOE_VERSION` so that the next install is not pinned) and run `floe list` once, which starts the server and moves the store.
 
 ## [0.7.1] - 2026-12-07
 
