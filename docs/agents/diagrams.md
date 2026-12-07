@@ -451,7 +451,7 @@ A `graph` specifies only how its boxes, icons and groups are joined, and floe pl
 
 ### Ranks
 
-- Each box or icon goes a rank below the boxes and icons its edges come from, but for the edges from a box or icon into one that has `with` (below), and an edge that closes a cycle is drawn back against the ranks (upward with `down`, to the left with `right`), as written. Two things stand a box or icon in the rank of another: the two ends of an edge written `level` (*Level edges*), and `with` (below).
+- Each box or icon goes a rank below the boxes and icons its edges come from, but for the edges from a box or icon into one that has `with` (below; such an edge whose two ends stand in one rank is refused unless written `level`), and an edge that closes a cycle is drawn back against the ranks (upward with `down`, to the left with `right`), as written. Two things stand a box or icon in the rank of another: the two ends of an edge written `level` (*Level edges*), and `with` (below).
 - A group has no rank of its own: its frame spans the ranks of what it holds. An edge to or from a group puts the end it enters at least a rank below the end it leaves, and a group counts as its whole span: `x → group` puts the group below `x`, and `group → y` puts `y` below the whole group.
 - Where an edge to or from a group would make a cycle, floe draws the edge back against the ranks: the end the edge leaves then stands at least a rank below the end it enters. Where that makes a cycle too, floe refuses the edge (*Groups and lanes*).
 - floe orders the boxes and icons of a rank so that fewer edges cross, and keeps the order written where none cross. The same spec is always laid out the same way.
@@ -475,7 +475,7 @@ A `graph` specifies only how its boxes, icons and groups are joined, and floe pl
   ```
 
 - `with` MUST name a box or icon of the same graph.
-- `with` takes only one kind of edge out of the ranks: an edge from a box or an icon into the one that has `with`, which runs up or down as the ranks fall.
+- `with` takes only one kind of edge out of the ranks: an edge from a box or an icon into the one that has `with`, which runs up or down as the ranks fall. Where the two ends of it stand in one rank, it is refused unless written `level` (below).
 - An edge not written `level` MUST NOT join two boxes or icons that stand in one rank as laid out, which `with` and level edges bring about: `c → b`, with `with: a` on `b`, is refused when `a` and `c` stand in one rank (as when no edge enters either). Write `level: true` on the edge (*Level edges*), drop `with`, or write the edge by hand beside the graph (*With parts written by hand*).
 - Other edges still decide ranks, and move the box or icon `with` names too: an edge from a group, an edge into the other end of a `level` edge, and an edge out of the one that has `with`.
 - When such edges make a cycle, one edge of it is drawn back against the ranks (up with `down`, to the left with `right`), the way it is written. The order the boxes and icons are written in decides which, so write them in another order for another.
