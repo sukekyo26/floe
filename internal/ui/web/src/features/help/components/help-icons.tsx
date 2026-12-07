@@ -145,7 +145,7 @@ export function IconsGot({ got }: { readonly got: Search }) {
         </NoteBox>
       );
     case 'found': {
-      const { total, icons, none } = got.found;
+      const { total, icons, none, unread, unreadSaid } = got.found;
       if (total === 0)
         return (
           <p data-testid="icons-none" className="m-0 text-small wrap-anywhere whitespace-pre-wrap text-muted">
@@ -155,8 +155,15 @@ export function IconsGot({ got }: { readonly got: Search }) {
       return (
         <>
           <p data-testid="icons-total" className="m-0 text-small text-muted">
-            {total > icons.length ? t('ui_help_icons_more', total, icons.length) : t('ui_help_icons_found', total)}
+            {total > icons.length + (unread ?? 0)
+              ? t('ui_help_icons_more', total, icons.length)
+              : t('ui_help_icons_found', total)}
           </p>
+          {unread ? (
+            <NoteBox testid="icons-unread" tone="warning">
+              {t('ui_help_icons_unread_failed', unread, unreadSaid ?? '')}
+            </NoteBox>
+          ) : null}
           <ul
             data-testid="icons-found"
             className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2 p-0"

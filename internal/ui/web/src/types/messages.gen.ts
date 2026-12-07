@@ -225,6 +225,7 @@ export type MessageKey =
   | 'ui_help_icons_set'
   | 'ui_help_icons_sets'
   | 'ui_help_icons_text'
+  | 'ui_help_icons_unread_failed'
   | 'ui_help_icons_words'
   | 'ui_help_keys_any'
   | 'ui_help_keys_back'

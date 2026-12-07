@@ -95,6 +95,30 @@ func TestAPIIconSearchColour(t *testing.T) {
 	}
 }
 
+// A search answers the icons it can read, leaving out one whose SVG cannot be read, counted, with why the first
+// cannot be and how to mend it: a file missing from a set is no reason to show none of it.
+func TestAPIIconSearchUnread(t *testing.T) {
+	t.Parallel()
+
+	e := newEnv(t)
+	svg := `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M0 0h24v24H0z"/></svg>`
+	writeFiles(t, filepath.Join(filepath.Dir(e.root), "icons"), map[string]string{
+		"gcp/index.json": `{"version": "1", "sources": [], "icons": {"cloud-run": {"category": "a"}, "cloud-sql": {"category": "a"},` +
+			` "cloud-storage": {"category": "a"}}}`,
+		"gcp/cloud-run.svg": svg,
+	})
+	got := found(t, e, "set=gcp&q=cloud")
+	if got.Total != 3 || len(got.Icons) != 1 || got.Icons[0].Name != "gcp/cloud-run" || got.Unread != 2 {
+		t.Fatalf("total %d, icons %+v, unread %d", got.Total, got.Icons, got.Unread)
+	}
+	if !strings.Contains(got.UnreadSaid, "cloud-sql.svg") || !strings.Contains(got.UnreadSaid, "floe icons fetch gcp --force") {
+		t.Errorf("unread said %q", got.UnreadSaid)
+	}
+	if all := found(t, e, "set=gcp&q=run"); all.Unread != 0 || all.UnreadSaid != "" || len(all.Icons) != 1 {
+		t.Errorf("all read: %+v", all)
+	}
+}
+
 // Each icon set floe knows is described for the help in each language.
 func TestIconAbouts(t *testing.T) {
 	t.Parallel()
