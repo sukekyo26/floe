@@ -12,7 +12,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 
@@ -348,8 +347,8 @@ func TestInstall(t *testing.T) {
 	}
 }
 
-// TestInstallSignal ends install.sh with SIGTERM while curl waits: it removes its directory in TMPDIR, as dash does
-// not when a signal it does not trap ends it, and exits 128+15.
+// TestInstallSignal interrupts install.sh while curl waits: it removes its directory in TMPDIR, as dash does not when a
+// signal it does not trap ends it, and ends by the signal.
 func TestInstallSignal(t *testing.T) {
 	t.Parallel()
 	testfs.UnixOnly(t, "install.sh installs floe on Unix")
@@ -382,7 +381,7 @@ func TestInstallSignal(t *testing.T) {
 			t.Fatalf("curl was not asked for a URL:\n%s", stderr.String())
 		}
 	}
-	if err = cmd.Process.Signal(syscall.SIGTERM); err != nil {
+	if err = cmd.Process.Signal(os.Interrupt); err != nil {
 		t.Fatal(err)
 	}
 	f, err := os.OpenFile(hold, os.O_WRONLY, 0)
@@ -393,8 +392,8 @@ func TestInstallSignal(t *testing.T) {
 		t.Fatal(err)
 	}
 	var exit *exec.ExitError
-	if err = cmd.Wait(); !errors.As(err, &exit) || exit.ExitCode() != 143 {
-		t.Errorf("install.sh ended with %v, want exit status 143:\n%s", err, stderr.String())
+	if err = cmd.Wait(); !errors.As(err, &exit) || exit.ExitCode() != -1 {
+		t.Errorf("install.sh ended with %v, want it ended by a signal:\n%s", err, stderr.String())
 	}
 	if left, err := os.ReadDir(tmp); err != nil || len(left) != 0 {
 		t.Errorf("TMPDIR holds %v (%v), want nothing", left, err)

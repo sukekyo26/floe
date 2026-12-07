@@ -162,11 +162,13 @@ case "$arch" in
 esac
 
 tmp=$(mktemp -d)
-# dash does not run the EXIT trap when a signal ends it: INT and TERM exit with the code the signal would give (128+n),
-# which runs it.
+# dash does not run the EXIT trap when a signal ends it: INT and TERM remove the directory and end the shell by the
+# same signal again, so that what runs it (a loop) sees the signal.
+# LIMIT: a signal sent to the shell alone (kill, timeout) waits for the curl running, up to FLOE_INSTALL_TIMEOUT
+# seconds; Ctrl+C reaches curl too. Run curl in the background and wait for it if that wait comes to matter.
 trap 'rm -rf "$tmp"' EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
+trap 'rm -rf "$tmp"; trap - INT; kill -INT $$' INT
+trap 'rm -rf "$tmp"; trap - TERM; kill -TERM $$' TERM
 
 if [ "$VERSION" = "latest" ]; then
   # To a file first: POSIX sh has no pipefail, so a failed curl would be masked by the pipeline.
