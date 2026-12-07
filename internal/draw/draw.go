@@ -163,7 +163,8 @@ func readPage(k *kit.Kit, d *doc.Data, s *items, src []byte) (*html.Node, named,
 // cutEnd takes end, the text of the comment put after the page drawn, out of tree, and reports whether it was
 // there: as the comment, or in a text the page ended in (one of an element html/template does not follow, as
 // xmp or plaintext, or svg's CDATA).
-// x/net/html v0.61.0 leaves out the rest of a page past a <template> in an <svg> or a <math> (parse.go:672).
+// x/net/html leaves out the rest of a page past a <template> in an <svg> or a <math> (ignoreTheRemainingTokens in
+// parse.go).
 // LIMIT: tells neither where the page was cut nor what wrote it; drop when x/net/html reads such a page whole.
 func cutEnd(tree *html.Node, end string) bool {
 	for n := range tree.Descendants() {
