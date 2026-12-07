@@ -1,12 +1,11 @@
 import { jsonOr, jsonRequest, refusal, send, type Client, type Sent } from '@/lib/api-client';
-import { t } from '@/lib/t';
 import type { Listing, Page, ReadMark } from '@/types/page';
 import { PAGES_API } from '@/utils/page-urls';
 
 // readPages is one read of the list: its text as answered, to tell a change, and its entries
 export async function readPages(client: Client, signal: AbortSignal): Promise<{ text: string; entries: Page[] }> {
   const res = await client.api(PAGES_API, { signal });
-  if (!res.ok) throw new Error(t('ui_http_status', res.status));
+  if (!res.ok) throw new Error(await refusal(res));
   const text = await res.text();
   return { text, entries: JSON.parse(text) as Page[] };
 }

@@ -89,19 +89,20 @@ describe(createClient, () => {
 });
 
 describe(getJSON, () => {
-  it('reads the JSON of an answer that is ok, and throws the refusal of one that is not', async () => {
-    expect.assertions(2);
-    setBoot({ messages: { ui_http_error: '%s (%d)' } } as unknown as Boot);
+  it('reads the JSON of an answer that is ok, and throws the refusal of one that is not in the server’s words alone', async () => {
+    expect.assertions(3);
+    setBoot({ messages: { ui_http_status: 'HTTP %d' } } as unknown as Boot);
     const answering = (res: Response) => ({ api: () => Promise.resolve(res) }) as unknown as Client;
     await expect(getJSON(answering(new Response('{"a":1}')), '/x')).resolves.toStrictEqual({ a: 1 });
-    await expect(getJSON(answering(new Response('locked', { status: 500 })), '/x')).rejects.toThrow(/^locked \(500\)$/);
+    await expect(getJSON(answering(new Response('locked', { status: 500 })), '/x')).rejects.toThrow(/^locked$/);
+    await expect(getJSON(answering(new Response(' ', { status: 502 })), '/x')).rejects.toThrow(/^HTTP 502$/);
   });
 });
 
 describe(send, () => {
   it('says a refusal in the server’s words alone, its status when they are none, and nothing of a write taken', async () => {
     expect.assertions(4);
-    setBoot({ messages: { ui_http_error: '%s (%d)', ui_http_status: 'HTTP %d' } } as unknown as Boot);
+    setBoot({ messages: { ui_http_status: 'HTTP %d' } } as unknown as Boot);
     const answering = (res: Response) => ({ api: () => Promise.resolve(res) }) as unknown as Client;
     const put = { method: 'PUT' };
     await expect(send(answering(new Response('bad', { status: 400 })), '/x', put)).resolves.toStrictEqual({

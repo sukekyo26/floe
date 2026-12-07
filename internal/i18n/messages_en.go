@@ -645,7 +645,6 @@ var messagesEN = map[string]string{
 	"ui_theme_page_changed":    "the page changed meanwhile. Choose again",
 	"ui_theme_page_undrawn":    "it was not drawn, and the page keeps its look",
 	"ui_save_failed":           "Failed to save: %s",
-	"ui_http_error":            "HTTP %[2]d: %[1]s",
 	"ui_http_status":           "HTTP %d",
 	"ui_just_now":              "just now",
 	"ui_created_at":            "Created %s",

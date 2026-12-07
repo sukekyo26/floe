@@ -15,7 +15,6 @@ const boot = (screen: Boot['screen']) =>
     messages: {
       ui_task_no_rev: 'no rev',
       ui_task_stale: 'stale: %s',
-      ui_http_error: '%s (%d)',
       ui_http_status: 'HTTP %d',
     },
   }) as unknown as Boot;
