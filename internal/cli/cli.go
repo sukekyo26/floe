@@ -146,6 +146,8 @@ func usage(validate cobra.PositionalArgs) cobra.PositionalArgs {
 }
 
 // english is the language of the command line, whatever the environment's: an agent reads it.
+// LIMIT: the help's Long texts are wrapped by hand around names taken from it; a name made longer or shorter moves its
+// line's end. Wrap the paragraph again when a line comes to read badly.
 var english = i18n.EnglishCatalog()
 
 // named is floe's name before each mistake the command line tells.

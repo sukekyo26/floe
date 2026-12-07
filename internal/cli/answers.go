@@ -35,6 +35,9 @@ var (
 const defaultAnswersWait = 10 * time.Minute
 
 func (a *app) answersCmd() *cobra.Command {
+	answersPane := english.Msg("ui_answer_title") + " pane"
+	waiting, agentsWait := english.Msg("ui_wait_answers"), english.Msg("ui_wait_answers_wait")
+	youTell := english.Msg("ui_wait_answers_tell")
 	var wait bool
 	var timeout time.Duration
 	var replyTo string
@@ -43,7 +46,7 @@ func (a *app) answersCmd() *cobra.Command {
 		Short: "Print the questions a page asks and what the reader answered, as JSON",
 		Long: `Print, as JSON, the questions of the page slug names, those of its last version, with what the
 reader answered each on the management page, writing nothing but that it read the answers it printed,
-which the Answers pane shows. A question is an item of the part
+which the ` + answersPane + ` shows. A question is an item of the part
 asks that has an id; question and options are as the data file writes them. answer is null for a
 question not answered yet; picked holds the options picked, as written; text holds what the reader
 wrote under Other, in their own words, "" for none: the answer in place of the options, or of OK, and
@@ -53,21 +56,21 @@ there when the reader asked back on the question in place of answering it: text 
 at when, and reply your reply, "" until you reply.
 
 With --reply <id>, it keeps the words given after the slug, in quotes as one argument, as your
-reply to what the reader asked back on the question id, which the Answers pane shows under it, then
+reply to what the reader asked back on the question id, which the ` + answersPane + ` shows under it, then
 prints the answers. Words that start with - go after --:
 floe answers <slug> --reply <id> -- "- the first point".
 
 confirmed is whether the reader confirmed the answers on the page's last version, with the button
-the management page shows once every question not decided is answered, only while Waiting for
-answers is Agents wait in its settings: false otherwise.
+the management page shows once every question not decided is answered, only while
+` + waiting + ` is ` + agentsWait + ` in its settings: false otherwise.
 
 With --wait, it reads the answers again each second until the reader confirms them, then prints
 them; a page with no question but those decided is printed at once. It waits only while
-Waiting for answers is Agents wait in the management page's settings, and for --timeout at most (10m by
+` + waiting + ` is ` + agentsWait + ` in the management page's settings, and for --timeout at most (10m by
 default, 0 for no limit). It ends too once the reader asked back on a question, with no reply yet.
 
 Exit codes: 0 printed, confirmed with --wait; 1 failed; 2 usage error; 3 --timeout passed before the
-answers were confirmed, the answers so far printed; 4 Waiting for answers is You tell, so the
+answers were confirmed, the answers so far printed; 4 ` + waiting + ` is ` + youTell + `, so the
 user tells you when they answered, the answers so far printed; 5 the reader wrote to you on the page
 and waits for your reply (a query with no reply), the answers so far printed. They are told in
 that order: 0, then 4, then 5, then 3.
