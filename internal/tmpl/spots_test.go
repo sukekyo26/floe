@@ -1,6 +1,7 @@
 package tmpl_test
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -80,24 +81,21 @@ func TestSpotsOnEveryPart(t *testing.T) {
 	}
 	tree := parsed(t, page)
 	var pointers []string
-	marked, boxes := map[string]bool{}, map[string]bool{}
+	unmarked := map[string]int{}
 	nested, text := false, false
 	for n := range tree.Descendants() {
 		if n.Type != html.ElementNode {
 			continue
 		}
-		if name := attr(n, "data-floe-part"); name != "" {
-			boxes[name] = true
-		}
 		at := attr(n, "data-floe-at")
+		if name := attr(n, "data-floe-part"); name != "" && at == "" {
+			unmarked[name]++
+		}
 		if at == "" {
 			continue
 		}
 		if !slices.Contains(pointers, at) {
 			pointers = append(pointers, at)
-		}
-		if name := attr(n, "data-floe-part"); name != "" {
-			marked[name] = true
 		}
 		text = text || hasAttr(n, "data-floe-text")
 		for p := n.Parent; p != nil; p = p.Parent {
@@ -130,12 +128,10 @@ func TestSpotsOnEveryPart(t *testing.T) {
 	if !slices.Equal(got, pointers) {
 		t.Errorf("places\n%v\nthe page's pointers\n%v", got, pointers)
 	}
-	for name := range boxes {
-		// A cell's box is a pill's alone; the table of a part's Markdown, chart's details and table are boxes inside
-		// a part's own.
-		if !marked[name] && !slices.Contains([]string{"cell", "details", "table"}, name) {
-			t.Errorf("no box of %s holds its place", name)
-		}
+	// The boxes of no item: a cell's is a pill's inside a table's; the table of a part's Markdown, chart's details and
+	// table are drawn by a part.html inside its own box.
+	if names := slices.Sorted(maps.Keys(unmarked)); !slices.Equal(names, []string{"cell", "details", "table"}) {
+		t.Errorf("boxes of no place by part: %v", unmarked)
 	}
 	if !nested || !text {
 		t.Errorf("a place in another's: %v; a part's Markdown placed: %v", nested, text)
@@ -198,5 +194,27 @@ func TestSpotMarks(t *testing.T) {
 		"      - bars: [{label: a, value: 2}]\n")
 	if len(got) != 3 || got[0] != got[1] || got[0] == got[2] {
 		t.Errorf("marks %v: want the first two alike, the third not", got)
+	}
+	// Two values fmt writes alike
+	if got = marks("      - keys: [{keys: [\"a b\"], text: k}]\n      - keys: [{keys: [a, b], text: k}]\n"); len(got) < 2 ||
+		got[0] == got[len(got)/2] {
+		t.Errorf("marks %v: want the two keys apart", got)
+	}
+}
+
+// A place's head is the first text of its value as written, the keys of a map in their order in the data file, on one
+// line, cut at 24 characters.
+func TestSpotHeads(t *testing.T) {
+	t.Parallel()
+
+	_, spots := spotted(t, "template: report\nlang: en\ntitle: x\nsections:\n  - parts:\n"+
+		"      - details:\n          title: Zed first\n          parts: [{text: \"alpha  beta\\ngamma\"}]\n"+
+		"      - text: abcdefghijklmnopqrstuvwxyz\n", none)
+	got := make([]string, len(spots))
+	for i, s := range spots {
+		got[i] = s.Head
+	}
+	if want := []string{"Zed first", "alpha beta gamma", "alpha beta gamma", "abcdefghijklmnopqrstuvwx…"}; !slices.Equal(got, want) {
+		t.Errorf("heads %q, want %q", got, want)
 	}
 }
