@@ -1,4 +1,4 @@
-import { client as pageClient, getJSON, jsonRequest, type Client } from '@/lib/api-client';
+import { client as pageClient, getJSON, jsonRequest, send, type Client } from '@/lib/api-client';
 import { local, session, type Kept } from '@/lib/storage';
 import { createStore, type Store } from '@/lib/store';
 import { t } from '@/lib/t';
@@ -179,15 +179,9 @@ export function createAnswers({
     const asked = turn;
     // A read under way when the write is sent may answer as of before it: it is dropped
     looks++;
-    let res: Response;
-    try {
-      res = await client.api(`${PAGES_API}/${encodeURIComponent(slug)}/${path}`, init);
-    } catch (err) {
-      if (asked === turn) state.set({ ...state.get(), said: t(failed, messageOf(err)), error: true });
-      return false;
-    }
+    const sent = await send(client, `${PAGES_API}/${encodeURIComponent(slug)}/${path}`, init);
     if (asked !== turn) return false;
-    if (res.status === 409) {
+    if (sent.status === 409) {
       try {
         const newer = await read(slug);
         if (asked === turn) state.set({ ...state.get(), newer, said: '', error: false });
@@ -197,12 +191,11 @@ export function createAnswers({
       }
       return false;
     }
-    if (!res.ok) {
-      const words = await res.text();
-      if (asked === turn) state.set({ ...state.get(), said: t(failed, words), error: true });
+    if (sent.words) {
+      state.set({ ...state.get(), said: t(failed, sent.words), error: true });
       return false;
     }
-    const body = await res.text();
+    const body = sent.text;
     const now = state.get();
     if (!now.page || asked !== turn) return false;
     looks++;

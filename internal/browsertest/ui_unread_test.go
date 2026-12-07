@@ -151,7 +151,7 @@ func TestUIReadRefused(t *testing.T) { //nolint:paralleltest // the browser test
 	b.eval("window.plan.POST = [500]")
 	openRowOf(b, "p1")
 	b.until("refused", "document.getElementById('error').textContent !== ''")
-	check(t, "refused", []string{b.eval("document.getElementById('error').textContent")}, "Failed to mark as read: HTTP 500: no")
+	check(t, "refused", []string{b.eval("document.getElementById('error').textContent")}, "Failed to mark as read: no")
 }
 
 // TestUIUnreadKept keeps a page marked unread as it draws itself anew, whatever else goes on, until another page is opened; and a
@@ -208,7 +208,7 @@ func TestUIUnreadKept(t *testing.T) { //nolint:paralleltest // the browser tests
 	b.eval("window.plan.DELETE = [500]")
 	pressMenuItem(b, "#list li[data-slug=p3]", "mark-unread")
 	b.marksDone(6)
-	out = append(out, b.eval("document.getElementById('error').textContent === 'Failed to mark as unread: HTTP 500: no'"))
+	out = append(out, b.eval("document.getElementById('error').textContent === 'Failed to mark as unread: no'"))
 	anew(6)
 	out = append(out, posts("p1"))
 	untilUnseen(b, "p1", true)

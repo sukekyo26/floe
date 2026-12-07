@@ -12,7 +12,12 @@ vi.stubGlobal('window', globalThis);
 const boot = (screen: Boot['screen']) =>
   ({
     screen,
-    messages: { ui_task_no_rev: 'no rev', ui_task_stale: 'stale: %s', ui_http_error: '%s (%d)' },
+    messages: {
+      ui_task_no_rev: 'no rev',
+      ui_task_stale: 'stale: %s',
+      ui_http_error: '%s (%d)',
+      ui_http_status: 'HTTP %d',
+    },
   }) as unknown as Boot;
 
 // The list's store as the writes reach it: what they call, in order
@@ -66,12 +71,17 @@ describe(createTaskWrites, () => {
   });
 
   it('says a refusal as the server words it, a stale one with the list read again and what to do next', async () => {
-    expect.assertions(3);
+    expect.assertions(5);
     const refusal = async (answer: Response) =>
       (await made('tasks', answer).writes.writeTask('p', 'x', { new: false, rev: 1 })).refusal;
     await expect(refusal(new Response('changed', { status: 409 }))).resolves.toBe('stale: changed');
     await expect(refusal(new Response('no', { status: 400 }))).resolves.toBe('no');
     await expect(refusal(Response.json({ tasks: [], pages: [] }))).resolves.toBe('');
+    await expect(refusal(new Response('', { status: 500 }))).resolves.toBe('HTTP 500');
+    // A page's task is told so too, not with the status put before
+    await expect(
+      made('tasks', new Response('no', { status: 404 })).writes.changePageTask('a', { pin: true }),
+    ).resolves.toBe('no');
   });
 
   it('puts in the tasks a write answers with, and tells the rev of the first', async () => {

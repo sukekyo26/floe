@@ -22,13 +22,13 @@ describe(createPageWrites, () => {
     await expect(ok.writes.patchPage('a', { favorite: true })).resolves.toBe('');
     expect(ok.notice.said.get().message).toBe('');
     const refused = made(500);
-    await expect(refused.writes.patchPage('a', { favorite: true })).resolves.toBe('refused (500)');
+    await expect(refused.writes.patchPage('a', { favorite: true })).resolves.toBe('refused');
     expect(refused.notice.said.get().message).toBe('before');
   });
 
   it('counts a page gone as deleted, and as nothing else', async () => {
     expect.assertions(2);
     await expect(made(404).writes.deletePage('a')).resolves.toBe('');
-    await expect(made(404).writes.patchPage('a', {})).resolves.toBe('refused (404)');
+    await expect(made(404).writes.patchPage('a', {})).resolves.toBe('refused');
   });
 });

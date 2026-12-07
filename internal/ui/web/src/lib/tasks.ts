@@ -1,4 +1,4 @@
-import { jsonRequest, type Client } from '@/lib/api-client';
+import { jsonOr, jsonRequest, send, type Client, type Sent } from '@/lib/api-client';
 import { t } from '@/lib/t';
 import type { Page } from '@/types/page';
 import type { Tasks, TaskWritten } from '@/types/task';
@@ -62,29 +62,18 @@ export async function changeTasks(client: Client, body: TasksChange): Promise<Ta
   if (body.new === false && !Number.isInteger(body.rev)) {
     return { ok: false, status: 0, refusal: t('ui_task_no_rev'), rev: null, pages: [], written: [] };
   }
-  let res: Response;
-  let text: string;
-  try {
-    res = await client.api(TASKS_API, jsonRequest('PATCH', body));
-    text = res.ok ? '' : await res.text();
-  } catch (err) {
-    const message = messageOf(err);
-    return { ok: false, status: 0, refusal: message, rev: null, pages: [], written: [] };
-  }
-  let written: TaskWritten[] = [];
-  let pages: PageWritten[] = [];
-  if (res.ok) {
-    const answer = (await res.json().catch(() => null)) as { tasks: TaskWritten[]; pages: PageWritten[] } | null;
-    written = answer?.tasks ?? [];
-    pages = answer?.pages ?? [];
-  }
+  const sent = await send(client, TASKS_API, jsonRequest('PATCH', body));
+  const ok = sent.words === '';
+  const answer = ok ? (jsonOr(sent.text) as { tasks: TaskWritten[]; pages: PageWritten[] } | null) : null;
+  const written = answer?.tasks ?? [];
+  const pages = answer?.pages ?? [];
   const rev = written[0]?.row.rev ?? null;
-  const refusal = res.status === 409 ? t('ui_task_stale', text) : text;
-  return { ok: res.ok, status: res.status, refusal, rev, pages, written };
+  const refusal = sent.status === 409 ? t('ui_task_stale', sent.text) : sent.words;
+  return { ok, status: sent.status, refusal, rev, pages, written };
 }
 
 // deleteTask sends the delete of the task name of project
-export const deleteTask = (client: Client, project: string, name: string): Promise<Response> =>
-  client.api(`${TASKS_API}?${new URLSearchParams({ taskProject: project, task: name }).toString()}`, {
+export const deleteTask = (client: Client, project: string, name: string): Promise<Sent> =>
+  send(client, `${TASKS_API}?${new URLSearchParams({ taskProject: project, task: name }).toString()}`, {
     method: 'DELETE',
   });

@@ -1,6 +1,5 @@
 import { getBoot, type Boot } from '@/config/boot';
 import { client as pageClient, type Client } from '@/lib/api-client';
-import { t } from '@/lib/t';
 import { changeTasks, type TasksAnswer, type TasksChange } from '@/lib/tasks';
 import { pages as pagePages, type Pages } from '@/stores/pages';
 import type { Page } from '@/types/page';
@@ -51,9 +50,7 @@ export function createTaskWrites({ client = pageClient, pages = pagePages, boot 
     putPageOn: (page, task, body, category) => writeTasks({ slugs: [page.slug], task, category, ...body }),
     changePageTask: async (slug, body) => {
       const answer = await writeTasks({ slugs: [slug], ...body });
-      if (answer.ok) return '';
-      // Not reached, it has no status to tell: the browser's words alone, as sendPage
-      return answer.status === 0 ? answer.refusal : t('ui_http_error', answer.refusal, answer.status);
+      return answer.refusal;
     },
     tasksOf,
   };

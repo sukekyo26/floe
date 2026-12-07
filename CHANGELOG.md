@@ -8,6 +8,10 @@ entry that breaks says **BREAKING**.
 
 ## [Unreleased]
 
+### Changed
+
+- Change the management page to say a refused write in the server's words alone, as it says a refused task write, the delete of a task and an answer: a page's edit, delete, archive and tags, a read mark, a pin and the taking of a page off its task, a setting, a page's theme and an added link said the HTTP status before them (`Failed to save: HTTP 409: slug "b" is already in use: …` is now `Failed to save: slug "b" is already in use: …`). A refusal with no words says its status alone (`HTTP 500`).
+
 ## [0.7.1] - 2026-12-07
 
 ### Added

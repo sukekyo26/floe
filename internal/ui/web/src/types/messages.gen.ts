@@ -289,6 +289,7 @@ export type MessageKey =
   | 'ui_help_whole'
   | 'ui_help_whole_text'
   | 'ui_http_error'
+  | 'ui_http_status'
   | 'ui_just_now'
   | 'ui_keys'
   | 'ui_keys_close'

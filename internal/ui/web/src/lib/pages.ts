@@ -1,12 +1,12 @@
-import { jsonRequest, refusal, type Client } from '@/lib/api-client';
+import { jsonOr, jsonRequest, refusal, send, type Client, type Sent } from '@/lib/api-client';
+import { t } from '@/lib/t';
 import type { Listing, Page, ReadMark } from '@/types/page';
 import { PAGES_API } from '@/utils/page-urls';
-import { messageOf } from '@/utils/errors';
 
 // readPages is one read of the list: its text as answered, to tell a change, and its entries
 export async function readPages(client: Client, signal: AbortSignal): Promise<{ text: string; entries: Page[] }> {
   const res = await client.api(PAGES_API, { signal });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) throw new Error(t('ui_http_status', res.status));
   const text = await res.text();
   return { text, entries: JSON.parse(text) as Page[] };
 }
@@ -36,21 +36,16 @@ export async function sendPage(
   init: RequestInit,
   { gone = false, answer = false } = {},
 ): Promise<{ reason: string; answer: unknown }> {
-  try {
-    const res = await client.api(`${PAGES_API}/${slug}`, init);
-    if (!res.ok && !(gone && res.status === 404)) {
-      return { reason: await refusal(res), answer: null };
-    }
-    // An answer of no JSON, as a stubbed server gives, tells nothing more
-    return { reason: '', answer: answer ? await res.json().catch(() => null) : null };
-  } catch (err) {
-    return { reason: messageOf(err), answer: null };
-  }
+  const sent = await send(client, `${PAGES_API}/${slug}`, init);
+  if (gone && sent.status === 404) return { reason: '', answer: null };
+  if (sent.words) return { reason: sent.words, answer: null };
+  // An answer of no JSON, as a stubbed server gives, tells nothing more
+  return { reason: '', answer: answer ? jsonOr(sent.text) : null };
 }
 
 // sendRead tells the server the version read of slug, or, for null, marks it unread; cut off at 5 seconds
-export const sendRead = (client: Client, slug: string, read: ReadMark | null): Promise<Response> => {
+export const sendRead = (client: Client, slug: string, read: ReadMark | null): Promise<Sent> => {
   const url = `${PAGES_API}/${encodeURIComponent(slug)}/read`;
   const signal = AbortSignal.timeout(5000);
-  return client.api(url, read ? { ...jsonRequest('POST', read), signal } : { method: 'DELETE', signal });
+  return send(client, url, read ? { ...jsonRequest('POST', read), signal } : { method: 'DELETE', signal });
 };

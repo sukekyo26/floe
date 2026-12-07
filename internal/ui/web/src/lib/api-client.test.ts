@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { setBoot, type Boot } from '@/config/boot';
-import { createClient, getJSON, type Client } from '@/lib/api-client';
+import { createClient, getJSON, send, type Client } from '@/lib/api-client';
 
 // The page's window is the global one, as in a browser, so that window.fetch is the fetch a test stubs
 vi.stubGlobal('window', globalThis);
@@ -95,5 +95,51 @@ describe(getJSON, () => {
     const answering = (res: Response) => ({ api: () => Promise.resolve(res) }) as unknown as Client;
     await expect(getJSON(answering(new Response('{"a":1}')), '/x')).resolves.toStrictEqual({ a: 1 });
     await expect(getJSON(answering(new Response('locked', { status: 500 })), '/x')).rejects.toThrow(/^locked \(500\)$/);
+  });
+});
+
+describe(send, () => {
+  it('says a refusal in the server’s words alone, its status when they are none, and nothing of a write taken', async () => {
+    expect.assertions(4);
+    setBoot({ messages: { ui_http_error: '%s (%d)', ui_http_status: 'HTTP %d' } } as unknown as Boot);
+    const answering = (res: Response) => ({ api: () => Promise.resolve(res) }) as unknown as Client;
+    const put = { method: 'PUT' };
+    await expect(send(answering(new Response('bad', { status: 400 })), '/x', put)).resolves.toStrictEqual({
+      status: 400,
+      text: 'bad',
+      words: 'bad',
+    });
+    await expect(send(answering(new Response('', { status: 500 })), '/x', put)).resolves.toMatchObject({
+      words: 'HTTP 500',
+    });
+    await expect(send(answering(new Response(' \n', { status: 502 })), '/x', put)).resolves.toMatchObject({
+      words: 'HTTP 502',
+    });
+    await expect(send(answering(new Response('{"a":1}', { status: 201 })), '/x', put)).resolves.toStrictEqual({
+      status: 201,
+      text: '{"a":1}',
+      words: '',
+    });
+  });
+
+  it('never throws: a server not reached is status 0 and the browser’s words, words of its own when the throw has none', async () => {
+    expect.assertions(4);
+    setBoot({ messages: { ui_server_down: 'down' } } as unknown as Boot);
+    const throwing = (err: Error) => ({ api: () => Promise.reject(err) }) as unknown as Client;
+    const put = { method: 'PUT' };
+    await expect(send(throwing(new TypeError('Failed to fetch')), '/x', put)).resolves.toStrictEqual({
+      status: 0,
+      text: '',
+      words: 'Failed to fetch',
+    });
+    await expect(send(throwing(new DOMException('cut', 'AbortError')), '/x', put)).resolves.toMatchObject({
+      words: 'cut',
+    });
+    await expect(send(throwing(new Error('')), '/x', put)).resolves.toMatchObject({ status: 0, words: 'down' });
+    // A fetch called off by abort('') throws its reason, the string
+    await expect(send(throwing('' as unknown as Error), '/x', put)).resolves.toMatchObject({
+      status: 0,
+      words: 'down',
+    });
   });
 });
