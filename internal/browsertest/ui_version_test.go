@@ -332,8 +332,12 @@ func TestUIVersionURL(t *testing.T) { //nolint:paralleltest // the browser tests
 			if got, err = b.try(expr); err == nil && truthy(got) {
 				return true, ""
 			}
-			return false, b.eval("JSON.stringify({ served: sessionStorage.getItem('served'), reads: sessionStorage.getItem('reads'), " +
+			seen, err := b.try("JSON.stringify({ served: sessionStorage.getItem('served'), reads: sessionStorage.getItem('reads'), " +
 				"unreadHidden: " + unreadHidden + ", toastSeen: window.pageToastSeen ?? false })")
+			if err != nil {
+				return false, err.Error()
+			}
+			return false, seen
 		})
 		return got
 	}

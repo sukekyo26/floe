@@ -221,6 +221,21 @@ func (b *browser) eval(expr string) string {
 	return s
 }
 
+// tabURLs is the URLs of Chrome's tabs, told when a wait for one times out.
+func (b *browser) tabURLs() string {
+	targets, err := chromedp.Targets(b.ctx)
+	if err != nil {
+		return err.Error()
+	}
+	var urls []string
+	for _, info := range targets {
+		if info.Type == "page" {
+			urls = append(urls, info.URL)
+		}
+	}
+	return strings.Join(urls, " ")
+}
+
 func truthy(s string) bool {
 	switch s {
 	case "", "false", "0", "null", "undefined", "NaN":

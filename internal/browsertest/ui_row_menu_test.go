@@ -174,7 +174,7 @@ func TestUIRowMenuLinks(t *testing.T) { //nolint:paralleltest // the browser tes
 				return true, ""
 			}
 		}
-		return false, ""
+		return false, b.tabURLs()
 	})
 
 	dir := t.TempDir()

@@ -130,7 +130,7 @@ func leave(t *testing.T, s *site, publish func(name, slug, title, body string)) 
 		return nil
 	}
 	for _, url := range []string{other.URL + "/blank", other.URL + "/plain"} {
-		b.untilGo("the tab of "+url, func() (bool, string) { return tab(url) != nil, "" })
+		b.untilGo("the tab of "+url, func() (bool, string) { return tab(url) != nil, b.tabURLs() })
 	}
 	// The inner link moves the page in the frame, and opens no tab.
 	inner := s.Base + "/a/leave/inner.html"
