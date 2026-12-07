@@ -344,7 +344,7 @@ Boxes, icons and groups that floe lays out in ranks (*Graph*).
 
 | Key | Takes | Default | What it does |
 |---|---|---|---|
-| `x` `y` | numbers, required | — | The top left of all of it |
+| `x` `y` | numbers, required | — | Where it is laid out from: what it draws starts less than 12 right of `x` and below `y`, as its boxes keep to a grid of 12. `floe diagram inspect` prints where it starts |
 | `nodes` | a list of nodes | — | The boxes, icons and groups. Required unless `lanes` is written; it MUST NOT be written with `lanes` |
 | `lanes` | a list of groups | — | In place of `nodes`: lanes (*Groups and lanes*) |
 | `edges` | a list of edges | none | The edges between the nodes |
@@ -451,9 +451,9 @@ A `graph` specifies only how its boxes, icons and groups are joined, and floe pl
 
 ### Ranks
 
-- Each box or icon goes a rank below the boxes and icons its edges come from, and an edge that closes a cycle is drawn back against the ranks (upward with `down`, to the left with `right`), as written. Two things stand a box or icon in the rank of another: the two ends of an edge written `level` (*Level edges*), and `with` (below).
+- Each box or icon goes a rank below the boxes and icons its edges come from, but for the edges into one that has `with` (below), and an edge that closes a cycle is drawn back against the ranks (upward with `down`, to the left with `right`), as written. Two things stand a box or icon in the rank of another: the two ends of an edge written `level` (*Level edges*), and `with` (below).
 - A group has no rank of its own: its frame spans the ranks of what it holds. An edge to or from a group puts the end it enters at least a rank below the end it leaves, and a group counts as its whole span: `x → group` puts the group below `x`, and `group → y` puts `y` below the whole group.
-- Where an edge to or from a group would make a cycle, floe draws the edge back against the ranks: the end the edge leaves then stands at least a rank below the end it enters. Where that makes a cycle too, floe may refuse the edge (*Groups and lanes*).
+- Where an edge to or from a group would make a cycle, floe draws the edge back against the ranks: the end the edge leaves then stands at least a rank below the end it enters. Where that makes a cycle too, floe refuses the edge (*Groups and lanes*).
 - floe orders the boxes and icons of a rank so that fewer edges cross, and keeps the order written where none cross. The same spec is always laid out the same way.
 - `with: <name>` on a box or an icon stands it in the rank of the box or icon named, without drawing an edge; the two may be in different groups.
 - Write `with` for a box or icon that should not go below what reaches it (a gateway that servers use, say), or that should not start a group's frame in the first rank. Edges keep the way they mean: `api → nat`, with `with: alb` on `nat`, runs up from `api`.
@@ -478,7 +478,7 @@ A `graph` specifies only how its boxes, icons and groups are joined, and floe pl
 - `with` takes only one kind of edge out of the ranks: an edge from a box or an icon into the one that has `with`, which runs up or down as the ranks fall.
 - An edge not written `level` MUST NOT join two boxes or icons that stand in one rank as laid out, which `with` and level edges bring about: `c → b`, with `with: a` on `b`, is refused when `a` and `c` stand in one rank (as when no edge enters either). Write `level: true` on the edge (*Level edges*), drop `with`, or write the edge by hand beside the graph (*With parts written by hand*).
 - Other edges still decide ranks, and move the box or icon `with` names too: an edge from a group, an edge into the other end of a `level` edge, and an edge out of the one that has `with`.
-- When such edges make a cycle, one edge of it is drawn back up, the way it is written. The order the boxes and icons are written in decides which, so write them in another order for another.
+- When such edges make a cycle, one edge of it is drawn back against the ranks (up with `down`, to the left with `right`), the way it is written. The order the boxes and icons are written in decides which, so write them in another order for another.
 - `with` joins boxes or icons that no edge joins, and they are laid out together in one rank; boxes and icons joined by edges keep their order.
 - A box or icon written between two that `with` joins, with no edge to either, stands after them, not between them (in the common group of a level edge, as written: *Level edges*).
 
@@ -505,7 +505,7 @@ A `graph` specifies only how its boxes, icons and groups are joined, and floe pl
 - These edges may be refused, and the refusal names the edge and says what to change: end the edge at a box or icon of the group, or drop `with`.
   - An edge between a group and what it holds, from a group to itself, or to a group from a box, icon or group that stands neither above it nor below it (as one that `with` puts among its ranks does).
   - An edge to a box or icon of the group from one that `with` or a level edge stands in one rank with (*Ranks*).
-- An edge MUST NOT end at a lane, which no edge can reach from outside its ranks: end it at a box, an icon or a group in the lane.
+- A lane MUST NOT be an end of an edge, as no edge can reach it from outside its ranks: end the edge at a box, an icon or a group in the lane.
 
 ### Level edges
 
@@ -545,7 +545,7 @@ A `graph` specifies only how its boxes, icons and groups are joined, and floe pl
   ```
 - To stand a box, an icon or a group between two groups that a level edge joins, write it between them in `nodes`; to keep it out, write it before the first or after the second.
 - In a group that is no common group, the boxes and icons that level edges join stand side by side as written.
-- A level edge at a group, or at the side of a loop, may be refused, and so may a level edge that, laid out, has something between its two boxes or icons in their rank: a box, an icon, or the frame of a group inside a crossed group or under the common group. The refusal names the edge and what stands between: write the nodes in another order, move one into another group, or drop `level`.
+- A level edge at a group is refused, and so is one whose end written first in `nodes` has loops, which take the side it would leave from (the right; with `right`, the bottom). So is a level edge that, laid out, has something between its two boxes or icons in their rank: a box, an icon, or the frame of a group inside a crossed group or under the common group. The refusal names the edge and what stands between: write the nodes in another order, move one into another group, or drop `level`.
 - Where the rules above meet (an end facing both ways, a row of boxes and the order written), the order written wins and the edge may be refused.
 - A writer in zone A with level edges to readers in zones B and C, written A, B, C, is refused, as B's reader stands between the writer and C's; written B, A, C, it is laid out.
 - Laid out `right`, a group's or a lane's heading reaches into its first rank. A level edge that runs through it may be refused: shorten the heading.
