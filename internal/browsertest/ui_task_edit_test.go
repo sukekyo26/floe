@@ -22,10 +22,7 @@ func TestUITaskEdit(t *testing.T) { //nolint:paralleltest // the browser tests s
 	st := store.New(s.Env["FLOE_DIR"])
 	project := "proj"
 	for i, p := range [][2]string{{"plan-a", "案"}, {"design-a", "設計"}, {"build-a", "実装"}, {"review-a", "レビュー"}, {"gone-a", ""}} {
-		s.floe(t, "publish", s.page(t, p[0]+".yaml", "T "+p[0], ""), "--slug", p[0])
-		if _, err := st.Edit(p[0], store.Edit{Project: &project}); err != nil {
-			t.Fatal(err)
-		}
+		s.pageIn(t, project, p[0])
 		if p[1] != "" {
 			args := []string{"task", "--slug", p[0], "--task", "S300", "--category", p[1]}
 			if i == 0 {
@@ -34,7 +31,7 @@ func TestUITaskEdit(t *testing.T) { //nolint:paralleltest // the browser tests s
 			s.floe(t, args...)
 		}
 	}
-	s.floe(t, "task", "--project", "proj", "--task", "S300", "--title", "Edit the task", "--url", "https://example.com/489", "--categories", "案", "--categories", "設計", "--categories", "実装", "--categories", "リリース", "--categories", "レビュー")
+	s.task(t, "proj", "S300", "--title", "Edit the task", "--url", "https://example.com/489", "--categories", "案", "--categories", "設計", "--categories", "実装", "--categories", "リリース", "--categories", "レビュー")
 	s.floe(t, "task", "--slug", "gone-a", "--task", "G1", "--category", "x", "--new")
 	b.size(1400, 900, false)
 	defer b.unsize()
@@ -385,7 +382,7 @@ func TestUITaskEdit(t *testing.T) { //nolint:paralleltest // the browser tests s
 
 	// Stale: what was changed stays, the rest is read again, and the second save sends the change alone.
 	open("S300")
-	s.floe(t, "task", "--project", "proj", "--task", "S300", "--url", "https://example.com/new")
+	s.task(t, "proj", "S300", "--url", "https://example.com/new")
 	field("edit-task-title", "Typed")
 	save("stale")
 	say("stale", fields+" + ' / ' + "+errorText)
@@ -396,7 +393,7 @@ func TestUITaskEdit(t *testing.T) { //nolint:paralleltest // the browser tests s
 	// URLs changed elsewhere meanwhile: the one added there is kept, the one taken off there stays off, and only the person's own is sent.
 	open("S300")
 	addURL("https://example.com/mine")
-	s.floe(t, "task", "--project", "proj", "--task", "S300", "--url", "https://example.com/theirs", "--remove-url", "https://example.com/new")
+	s.task(t, "proj", "S300", "--url", "https://example.com/theirs", "--remove-url", "https://example.com/new")
 	save("stale URLs")
 	say("stale URLs", urls)
 	save("saved the URLs again")
@@ -406,7 +403,7 @@ func TestUITaskEdit(t *testing.T) { //nolint:paralleltest // the browser tests s
 	// Reordered while a category of no page was taken off: the order stays, without it.
 	open("S300")
 	press("実装", "down")
-	s.floe(t, "task", "--project", "proj", "--task", "S300", "--categories", "案", "--categories", "設計", "--categories", "実装", "--categories", "レビュー")
+	s.task(t, "proj", "S300", "--categories", "案", "--categories", "設計", "--categories", "実装", "--categories", "レビュー")
 	save("stale order")
 	say("stale order", categories)
 	save("saved the order again")
@@ -416,7 +413,7 @@ func TestUITaskEdit(t *testing.T) { //nolint:paralleltest // the browser tests s
 	// Removed meanwhile: not made again.
 	open("G1")
 	s.floe(t, "task", "--slug", "gone-a", "--clear")
-	s.floe(t, "task", "--project", "proj", "--task", "G1", "--forget")
+	s.task(t, "proj", "G1", "--forget")
 	field("edit-task-title", "Again")
 	save("gone")
 	say("gone", errorText+" + ' / ' + document.getElementById('edit-task-submit').matches(':disabled')")

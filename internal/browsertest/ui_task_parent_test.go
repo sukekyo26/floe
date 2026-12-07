@@ -24,26 +24,14 @@ func TestUITaskParent(t *testing.T) { //nolint:paralleltest // the browser tests
 	st := store.New(s.Env["FLOE_DIR"])
 	b.navigate("/")
 	project := "proj"
-	page := func(slug string, args ...string) {
-		t.Helper()
-		s.floe(t, "publish", s.page(t, slug+".yaml", "T "+slug, ""), "--slug", slug)
-		if _, err := st.Edit(slug, store.Edit{Project: &project}); err != nil {
-			t.Fatal(err)
-		}
-		s.floe(t, append([]string{"task", "--slug", slug}, args...)...)
-	}
-	task := func(args ...string) {
-		t.Helper()
-		s.floe(t, append([]string{"task", "--project", project, "--task"}, args...)...)
-	}
-	page("p1", "--task", "#1", "--title", "free", "--new")
-	page("p2", "--task", "#2", "--title", "a child", "--new")
-	task("#3", "--title", "up", "--new")
-	task("#2", "--parent", "#3")
-	page("p4", "--task", "#4", "--title", "a parent", "--new")
-	task("#5", "--title", "its child", "--new")
-	task("#5", "--parent", "#4")
-	page("p7", "--task", "#7", "--title", "by hand", "--new")
+	s.pageIn(t, project, "p1", "--task", "#1", "--title", "free", "--new")
+	s.pageIn(t, project, "p2", "--task", "#2", "--title", "a child", "--new")
+	s.task(t, project, "#3", "--title", "up", "--new")
+	s.task(t, project, "#2", "--parent", "#3")
+	s.pageIn(t, project, "p4", "--task", "#4", "--title", "a parent", "--new")
+	s.task(t, project, "#5", "--title", "its child", "--new")
+	s.task(t, project, "#5", "--parent", "#4")
+	s.pageIn(t, project, "p7", "--task", "#7", "--title", "by hand", "--new")
 	parentOf := func(name string) string {
 		t.Helper()
 		all, err := st.ReadTasks()
@@ -212,7 +200,7 @@ func TestUITaskParent(t *testing.T) { //nolint:paralleltest // the browser tests
 
 	// The reading failing: the task is off its parent, so the way back is there and works, and Escape still leaves the focus on a button.
 	const unread = "window.realFetch = window.fetch; window.fetch = (u, o) => (o?.method ? window.realFetch(u, o) : Promise.reject(new TypeError('down'))), 1"
-	s.floe(t, "task", "--project", "proj", "--task", "#1", "--parent", "#3")
+	s.task(t, "proj", "#1", "--parent", "#3")
 	open("#1")
 	b.eval(unread)
 	byKeys()
@@ -237,7 +225,7 @@ func TestUITaskParent(t *testing.T) { //nolint:paralleltest // the browser tests
 	// From the parent's page, a child taken off; the focus on a button stays as the family is drawn anew.
 	open("#4")
 	b.eval("document.querySelector('#task-family-rows [data-testid=unlink]').focus()")
-	task("#5", "--title", "renamed")
+	s.task(t, project, "#5", "--title", "renamed")
 	b.until("drawn anew", "document.getElementById('task-family-rows').textContent.includes('renamed')")
 	if got := b.eval("document.activeElement.dataset.task + ' ' + (document.activeElement.dataset.testid === 'unlink')"); got != "#5 true" {
 		t.Errorf("the focus as drawn anew: %q", got)
@@ -252,7 +240,7 @@ func TestUITaskParent(t *testing.T) { //nolint:paralleltest // the browser tests
 	// Moved meanwhile, the list read before (stale, as a poll would read it): refused as changed, not taken off the other; read again.
 	open("#2")
 	release := b.staleReads("/api/tasks", "")
-	task("#2", "--parent", "#4")
+	s.task(t, project, "#2", "--parent", "#4")
 	x, y := at("document.querySelector('#task-up-rows [data-testid=unlink]')")
 	begun := b.pollEnded()
 	b.click(x, y)
@@ -268,7 +256,7 @@ func TestUITaskParent(t *testing.T) { //nolint:paralleltest // the browser tests
 	release = b.staleReads("/api/tasks", "")
 	b.eval("document.getElementById('task-parent-change').click()")
 	kin("#40", "")
-	task("#2", "--parent", "#3")
+	s.task(t, project, "#2", "--parent", "#3")
 	begun = b.pollEnded()
 	b.eval("document.getElementById('kin-submit').click()")
 	b.until("refused", "!document.getElementById('kin-error').hidden")
@@ -296,7 +284,7 @@ func TestUITaskParent(t *testing.T) { //nolint:paralleltest // the browser tests
 	b.eval(seen)
 
 	// A name that may not be the parent is not said to be: itself, one with a parent.
-	task("#5", "--parent", "#4")
+	s.task(t, project, "#5", "--parent", "#4")
 	open("#1")
 	b.eval("document.getElementById('task-parent-change').click()")
 	for _, name := range []string{"#1", "#5"} {
@@ -360,7 +348,7 @@ func TestUITaskParent(t *testing.T) { //nolint:paralleltest // the browser tests
 		b.until("the dialog", "document.getElementById('set-dialog').open")
 	}
 	setDialog()
-	task("#7", "--parent", "")
+	s.task(t, project, "#7", "--parent", "")
 	b.eval("document.getElementById('set-submit').click()")
 	b.until("refused", "!document.getElementById('set-error').hidden")
 	if got := b.eval("document.getElementById('set-error').textContent"); !strings.Contains(got, "task #7 has changed since it was read") || parentOf("#7") != "" {
@@ -392,14 +380,10 @@ func TestUITaskFamilyCard(t *testing.T) { //nolint:paralleltest // the browser t
 	b.navigate("/")
 	const long = "#payment-provider-migration-2026q4"
 	const longTitle = "move the payments to the new provider, running both until the old contract ends"
-	task := func(args ...string) {
-		t.Helper()
-		s.floe(t, append([]string{"task", "--project", "proj", "--task"}, args...)...)
-	}
-	task("#1", "--title", "up", "--new")
-	task("#2", "--title", "two", "--state", "doing", "--parent", "#1", "--new")
-	task(long, "--title", longTitle, "--state", "done", "--parent", "#1", "--new")
-	task("#4", "--title", "four", "--parent", "#1", "--new")
+	s.task(t, "proj", "#1", "--title", "up", "--new")
+	s.task(t, "proj", "#2", "--title", "two", "--state", "doing", "--parent", "#1", "--new")
+	s.task(t, "proj", long, "--title", longTitle, "--state", "done", "--parent", "#1", "--new")
+	s.task(t, "proj", "#4", "--title", "four", "--parent", "#1", "--new")
 	touch := func(on bool) {
 		t.Helper()
 		if _, err := chromedp.Call(b.ctx, emulation.SetTouchEmulationEnabled, emulation.SetTouchEmulationEnabledParams{Enabled: on, MaxTouchPoints: 1}); err != nil {

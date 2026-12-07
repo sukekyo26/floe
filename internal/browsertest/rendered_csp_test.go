@@ -72,9 +72,10 @@ func TestRenderedCutOff(t *testing.T) { //nolint:paralleltest // the browser tes
 	s.floe(t, "publish", "--link", s.write(t, "site/out.html", tries(linkedOut)), "--slug", "out")
 	b.navigate("/a/out/?raw")
 	const gotOut = "/fetch /form /img /xhr"
-	for deadline := time.Now().Add(waitLimit); gotLinked() != gotOut && time.Now().Before(deadline); {
-		time.Sleep(50 * time.Millisecond)
-	}
+	b.untilGo("the linked page's requests to get out", func() (bool, string) {
+		got := gotLinked()
+		return got == gotOut, got
+	})
 	out = append(out, "linked out:"+gotLinked())
 	// Nothing of the drawn page or its download reached its server, late or not.
 	out = append(out, "out in all:"+got())

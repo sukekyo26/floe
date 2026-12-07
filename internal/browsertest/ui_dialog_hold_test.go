@@ -9,8 +9,6 @@ import (
 	"github.com/chromedp/cdproto/input"
 	"github.com/chromedp/chromedp"
 	"github.com/chromedp/chromedp/kb"
-
-	"floe/internal/store"
 )
 
 // A modal's writes, and the read of the list after them, held back or failed by kind (hold.PATCH, fail.POST, hold.GET…); GET is the
@@ -48,13 +46,8 @@ window.heldOf = (id) => { const d = document.getElementById(id); return [d.open,
 func TestUIDialogHold(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
 	b := s.b
-	st := store.New(s.Env["FLOE_DIR"])
 	for _, p := range []string{"plan-a", "check-a", "memo-a"} {
-		s.floe(t, "publish", s.page(t, p+".yaml", "T "+p, ""), "--slug", p)
-		project := "proj"
-		if _, err := st.Edit(p, store.Edit{Project: &project}); err != nil {
-			t.Fatal(err)
-		}
+		s.pageIn(t, "proj", p)
 	}
 	onTask := func(slug, task, category string, more ...string) {
 		t.Helper()
@@ -62,7 +55,7 @@ func TestUIDialogHold(t *testing.T) { //nolint:paralleltest // the browser tests
 	}
 	onTask("plan-a", "S300", "案", "--new")
 	onTask("check-a", "S301", "x", "--new")
-	s.floe(t, "task", "--project", "proj", "--task", "S300", "--categories", "案", "--categories", "実装")
+	s.task(t, "proj", "S300", "--categories", "案", "--categories", "実装")
 	link := s.write(t, "links/l.html", "<!doctype html><title>L</title><p>l</p>")
 	b.size(1400, 900, false)
 	defer b.unsize()
@@ -196,7 +189,7 @@ func TestUIDialogHold(t *testing.T) { //nolint:paralleltest // the browser tests
 		s.floe(t, "task", "--slug", "memo-a", "--task", "")
 		onTask("plan-a", "S300", "案")
 		onTask("check-a", "S301", "x")
-		s.floe(t, "task", "--project", "proj", "--task", "S301", "--parent", "")
+		s.task(t, "proj", "S301", "--parent", "")
 	}
 	// T1: the write held
 	for _, w := range writes {

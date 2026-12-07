@@ -637,16 +637,13 @@ func inPage(b *browser, frame, do, arg string) {
 func focusIn(b *browser, frame string) {
 	b.t.Helper()
 	r := b.rect("document.getElementById(" + js(frame) + ")")
-	var last string
-	for deadline := time.Now().Add(waitLimit); time.Now().Before(deadline); {
+	b.untilGo("a key to reach the page in "+frame, func() (bool, string) {
 		b.click(r.X+r.Width-20, r.Y+r.Height-20)
 		realKey(b, "q", 0)
 		time.Sleep(50 * time.Millisecond)
-		if last = b.eval("document.activeElement.id === " + js(frame) + " && window.seen.includes('q:false')"); last == "true" {
-			return
-		}
-	}
-	b.t.Fatalf("timed out waiting for a key to reach the page in %s: last %q", frame, last)
+		last := b.eval("document.activeElement.id === " + js(frame) + " && window.seen.includes('q:false')")
+		return last == "true", last
+	})
 }
 
 // realKey presses k as a keyboard does, with the modifiers (1 Alt, 2 Ctrl, 4 Meta, 8 Shift).

@@ -30,41 +30,29 @@ func TestUITaskChildren(t *testing.T) { //nolint:paralleltest // the browser tes
 	b := s.b
 	st := store.New(s.Env["FLOE_DIR"])
 	b.navigate("/")
-	page := func(project, slug string, args ...string) {
-		t.Helper()
-		s.floe(t, "publish", s.page(t, slug+".yaml", "T "+slug, ""), "--slug", slug)
-		if _, err := st.Edit(slug, store.Edit{Project: &project}); err != nil {
-			t.Fatal(err)
-		}
-		s.floe(t, append([]string{"task", "--slug", slug}, args...)...)
-	}
-	task := func(project string, args ...string) {
-		t.Helper()
-		s.floe(t, append([]string{"task", "--project", project, "--task"}, args...)...)
-	}
-	page("proj", "p1", "--task", "#1", "--state", "doing", "--title", "the parent", "--new")
-	page("proj", "p1b", "--task", "#1")
-	page("proj", "c2", "--task", "#2", "--state", "doing", "--title", "earlier doing child", "--new")
-	page("proj", "c3", "--task", "#3", "--state", "done", "--title", "archived child", "--new")
-	page("proj", "c4", "--task", "#4", "--state", "doing", "--title", "doing child", "--new")
+	s.pageIn(t, "proj", "p1", "--task", "#1", "--state", "doing", "--title", "the parent", "--new")
+	s.pageIn(t, "proj", "p1b", "--task", "#1")
+	s.pageIn(t, "proj", "c2", "--task", "#2", "--state", "doing", "--title", "earlier doing child", "--new")
+	s.pageIn(t, "proj", "c3", "--task", "#3", "--state", "done", "--title", "archived child", "--new")
+	s.pageIn(t, "proj", "c4", "--task", "#4", "--state", "doing", "--title", "doing child", "--new")
 	for _, child := range []string{"#2", "#3", "#4"} {
-		task("proj", child, "--parent", "#1")
+		s.task(t, "proj", child, "--parent", "#1")
 	}
-	task("proj", "#3", "--state", "archived")
+	s.task(t, "proj", "#3", "--state", "archived")
 	// No page of its own: its state says, as of any task.
-	task("proj", "#10", "--state", "archived", "--title", "gone by its child", "--new")
-	page("proj", "c11", "--task", "#11", "--state", "archived", "--new")
-	task("proj", "#11", "--parent", "#10")
-	task("proj", "#20", "--state", "done", "--title", "kept by its child", "--new")
-	page("proj", "c21", "--task", "#21", "--state", "doing", "--new")
-	task("proj", "#21", "--parent", "#20")
+	s.task(t, "proj", "#10", "--state", "archived", "--title", "gone by its child", "--new")
+	s.pageIn(t, "proj", "c11", "--task", "#11", "--state", "archived", "--new")
+	s.task(t, "proj", "#11", "--parent", "#10")
+	s.task(t, "proj", "#20", "--state", "done", "--title", "kept by its child", "--new")
+	s.pageIn(t, "proj", "c21", "--task", "#21", "--state", "doing", "--new")
+	s.task(t, "proj", "#21", "--parent", "#20")
 	// Its state says, a child at work or not.
-	page("proj", "p30", "--task", "#30", "--state", "archived", "--new")
-	page("proj", "c31", "--task", "#31", "--state", "doing", "--new")
-	task("proj", "#31", "--parent", "#30")
+	s.pageIn(t, "proj", "p30", "--task", "#30", "--state", "archived", "--new")
+	s.pageIn(t, "proj", "c31", "--task", "#31", "--state", "doing", "--new")
+	s.task(t, "proj", "#31", "--parent", "#30")
 	// Of the same name in another project: nothing of it shows here.
-	page("other", "o1", "--task", "#1", "--state", "doing", "--new")
-	task("other", "#5", "--parent", "#1", "--new")
+	s.pageIn(t, "other", "o1", "--task", "#1", "--state", "doing", "--new")
+	s.task(t, "other", "#5", "--parent", "#1", "--new")
 
 	rows := func(view string) string {
 		t.Helper()
@@ -112,7 +100,7 @@ func TestUITaskChildren(t *testing.T) { //nolint:paralleltest // the browser tes
 	if got := b.eval("(document.activeElement === window.kidNode) + ''"); got != "true" {
 		t.Error("a child drawn anew with nothing changed")
 	}
-	task("proj", "#2", "--title", "renamed")
+	s.task(t, "proj", "#2", "--title", "renamed")
 	b.until("drawn anew", "document.querySelector('#task-family').textContent.includes('renamed')")
 	if got := b.eval("(document.activeElement.dataset.task ?? '') + ' ' + (document.activeElement === window.kidNode)"); got != "#4 false" {
 		t.Errorf("the focus after a change: %q", got)
@@ -130,7 +118,7 @@ func TestUITaskChildren(t *testing.T) { //nolint:paralleltest // the browser tes
 	if got := b.eval("[document.getElementById('task-none').hidden, document.getElementById('task-delete-box').hidden, document.getElementById('task-none-kids').hidden, getComputedStyle(document.getElementById('read-blank')).display].join(' ')"); got != "false true false none" {
 		t.Errorf("a parent of no page: %q", got)
 	}
-	task("proj", "#99", "--title", "no page, no child", "--new")
+	s.task(t, "proj", "#99", "--title", "no page, no child", "--new")
 	open("#99")
 	if got := b.eval("[document.getElementById('task-delete-box').hidden, document.getElementById('task-none-kids').hidden, document.getElementById('task-family').hidden].join(' ')"); got != "false true false" {
 		t.Errorf("no page, no child: %q", got)
@@ -176,10 +164,10 @@ func TestUITaskChildren(t *testing.T) { //nolint:paralleltest // the browser tes
 	if got := b.eval(adds); got != "true" {
 		t.Errorf("a way from a child: %s", got)
 	}
-	task("proj", "#100", "--forget")
+	s.task(t, "proj", "#100", "--forget")
 	open("#99")
 	openChild()
-	task("proj", "#99", "--parent", "#1")
+	s.task(t, "proj", "#99", "--parent", "#1")
 	child("#101", "")
 	b.until("refused", "!document.getElementById('kin-error').hidden")
 	if got := b.eval("document.getElementById('kin-error').textContent + ' ' + document.getElementById('kin-dialog').open"); !strings.Contains(got, "task #99 has a parent itself (#1)") || !strings.HasSuffix(got, "true") {
@@ -192,7 +180,7 @@ func TestUITaskChildren(t *testing.T) { //nolint:paralleltest // the browser tes
 		t.Error("the refused child has a row")
 	}
 	closeKin(b)
-	task("proj", "#99", "--parent", "")
+	s.task(t, "proj", "#99", "--parent", "")
 
 	// By real presses: a new name makes a child, and the focus is back on the button.
 	// Into view first: a modal taller than the window scrolls, and a button cut by its edge is pressed on the backdrop,
@@ -284,7 +272,7 @@ func TestUITaskChildren(t *testing.T) { //nolint:paralleltest // the browser tes
 	if got := made["proj"]["#4"]; got.Parent != "#99" || got.State != "doing" || got.Title != "doing child" {
 		t.Errorf("#4 taken: %+v", got)
 	}
-	task("proj", "#4", "--parent", "#1")
+	s.task(t, "proj", "#4", "--parent", "#1")
 	// One that is a child here already is not said to be made one: the press writes nothing, and tells nothing.
 	open("#1")
 	write("#4", "")
@@ -307,7 +295,7 @@ func TestUITaskChildren(t *testing.T) { //nolint:paralleltest // the browser tes
 		t.Errorf("a task with children: %q", got)
 	}
 	closeKin(b)
-	task("proj", "#103", "--forget")
+	s.task(t, "proj", "#103", "--forget")
 
 	// A new child asks a title: of spaces it is stopped, the spaces kept; opened again, nothing of that is left.
 	press("task-child")
@@ -328,7 +316,7 @@ func TestUITaskChildren(t *testing.T) { //nolint:paralleltest // the browser tes
 	// Made meanwhile under another parent: refused as stale, read again and said so; pressed again, it is taken.
 	field("#106")
 	b.fill("#kin-title", "mine")
-	task("proj", "#106", "--parent", "#1", "--new")
+	s.task(t, "proj", "#106", "--parent", "#1", "--new")
 	press("kin-submit")
 	b.until("refused", "!document.getElementById('kin-error').hidden")
 	if got := b.eval("document.getElementById('kin-error').textContent + '|' + document.getElementById('kin-note').textContent + '|' + document.getElementById('kin-title').closest('[data-testid=input-block]').hidden"); got != "Failed to save: task #106 is there already; the tasks are read again, so check and save again|#106 becomes a child, moving from its parent #1|true" {
@@ -342,17 +330,17 @@ func TestUITaskChildren(t *testing.T) { //nolint:paralleltest // the browser tes
 	if got := made["proj"]["#106"]; got.Parent != "#99" || got.Title != "" {
 		t.Errorf("#106 taken: %+v", got)
 	}
-	task("proj", "#106", "--parent", "")
-	task("proj", "#106", "--forget")
+	s.task(t, "proj", "#106", "--parent", "")
+	s.task(t, "proj", "#106", "--forget")
 	// Shown there, then gone and read before the press: sent as there, as shown, and refused, not made of no title.
-	task("proj", "#107", "--title", "theirs", "--new")
+	s.task(t, "proj", "#107", "--title", "theirs", "--new")
 	b.untilRead(b.reread(), "#107 read", "true")
 	press("task-child")
 	b.until("the dialog", "document.getElementById('kin-dialog').open")
 	field("#")
 	b.until("#107 offered", "[...document.getElementById('kin-task-names').children].some((e) => e.textContent.startsWith('#107'))")
 	field("#107")
-	task("proj", "#107", "--forget")
+	s.task(t, "proj", "#107", "--forget")
 	b.untilRead(b.reread(), "#107 gone", "true")
 	press("kin-submit")
 	b.until("refused", "!document.getElementById('kin-error').hidden")
@@ -368,7 +356,7 @@ func TestUITaskChildren(t *testing.T) { //nolint:paralleltest // the browser tes
 		b.until("armed", "document.getElementById('task-delete').dataset.armed === 'true'")
 		press("task-delete")
 	}
-	task("proj", "#104", "--title", "to remove", "--state", "doing", "--new")
+	s.task(t, "proj", "#104", "--title", "to remove", "--state", "doing", "--new")
 	open("#104")
 	if got := b.eval("((e) => { e.style.color = 'var(--color-danger)'; document.body.append(e); const want = getComputedStyle(e).color; e.remove(); return want !== '' && getComputedStyle(document.getElementById('task-delete')).color === want; })(document.createElement('i'))"); got != "true" {
 		t.Error("the button is not of a delete's color")
@@ -420,7 +408,7 @@ func TestUITaskChildren(t *testing.T) { //nolint:paralleltest // the browser tes
 	if err = os.WriteFile(file, text, 0o600); err != nil { //nolint:gosec // G703: a path the test names
 		t.Fatal(err)
 	}
-	page("proj", "tp", "--task", "t-pages", "--new")
+	s.pageIn(t, "proj", "tp", "--task", "t-pages", "--new")
 	if err = os.WriteFile(file, text, 0o600); err != nil { //nolint:gosec // G703: a path the test names
 		t.Fatal(err)
 	}
@@ -439,7 +427,7 @@ func TestUITaskChildren(t *testing.T) { //nolint:paralleltest // the browser tes
 	if got := b.eval("document.getElementById('task-delete-box').hidden + ''"); got != "true" {
 		t.Errorf("a task the store keeps has its command")
 	}
-	s.floe(t, "task", "--project", "proj", "--task", "pa", "--forget")
+	s.task(t, "proj", "pa", "--forget")
 
 	// A task a page names with no row, as a hand edit leaves, is not there: its page says so.
 	b.navigate("/tasks?project=proj&task=t-pages")
@@ -475,7 +463,7 @@ func TestUITaskHeadRoom(t *testing.T) { //nolint:paralleltest // the browser tes
 		{long, "#4", "short", "one"},
 	}
 	for _, task := range tasks {
-		s.floe(t, "task", "--project", task.project, "--task", task.name, "--title", task.title, "--state", "done", "--new")
+		s.task(t, task.project, task.name, "--title", task.title, "--state", "done", "--new")
 	}
 	defer b.unsize()
 	for _, width := range []int64{1400, 400, 280} {
@@ -515,19 +503,15 @@ func TestUITaskSetTitle(t *testing.T) { //nolint:paralleltest // the browser tes
 	s := newSite(t)
 	b := s.b
 	st := store.New(s.Env["FLOE_DIR"])
-	project := "proj"
 	for _, slug := range []string{"a", "b", "c"} {
-		s.floe(t, "publish", s.page(t, slug+".yaml", "T "+slug, ""), "--slug", slug)
-		if _, err := st.Edit(slug, store.Edit{Project: &project}); err != nil {
-			t.Fatal(err)
-		}
+		s.pageIn(t, "proj", slug)
 	}
 	s.floe(t, "task", "--slug", "a", "--task", "#1", "--title", "one", "--new")
 	s.floe(t, "task", "--slug", "b", "--task", "#2", "--new")
 	s.floe(t, "task", "--slug", "c", "--task", "#3", "--new")
-	s.floe(t, "task", "--project", "proj", "--task", "#3", "--parent", "#1")
-	s.floe(t, "task", "--project", "proj", "--task", "#12", "--state", "todo", "--new")
-	s.floe(t, "task", "--project", "proj", "--task", "#AB", "--state", "todo", "--new")
+	s.task(t, "proj", "#3", "--parent", "#1")
+	s.task(t, "proj", "#12", "--state", "todo", "--new")
+	s.task(t, "proj", "#AB", "--state", "todo", "--new")
 	b.size(1400, 800, false)
 	defer b.unsize()
 	dialog := func(slug string) {
@@ -609,12 +593,12 @@ func TestUITaskSetTitle(t *testing.T) { //nolint:paralleltest // the browser tes
 		save()
 	}
 	stale("c", "#90", "mine", "task #90 is there already; the tasks are read again", func() {
-		s.floe(t, "task", "--project", project, "--task", "#90", "--title", "theirs", "--new")
+		s.task(t, "proj", "#90", "--title", "theirs", "--new")
 	})
-	s.floe(t, "task", "--project", project, "--task", "#91", "--state", "todo", "--new")
+	s.task(t, "proj", "#91", "--state", "todo", "--new")
 	b.untilRead(b.reread(), "#91 read", "true")
 	stale("c", "#91", "", "task #91 is no longer there; the tasks are read again", func() {
-		s.floe(t, "task", "--project", project, "--task", "#91", "--forget")
+		s.task(t, "proj", "#91", "--forget")
 	})
 	all, err := st.ReadTasks()
 	if err != nil {
@@ -628,7 +612,7 @@ func TestUITaskSetTitle(t *testing.T) { //nolint:paralleltest // the browser tes
 	dialog("c")
 	field("set-task", "#93")
 	field("set-task-title", "mine")
-	s.floe(t, "task", "--project", project, "--task", "#93", "--title", "theirs", "--url", "https://example.com/theirs", "--parent", "#1", "--new")
+	s.task(t, "proj", "#93", "--title", "theirs", "--url", "https://example.com/theirs", "--parent", "#1", "--new")
 	b.untilRead(b.reread(), "#93 read", "true")
 	submitSet(b)
 	b.until("refused", "!document.getElementById('set-error').hidden")
@@ -644,7 +628,7 @@ func TestUITaskSetTitle(t *testing.T) { //nolint:paralleltest // the browser tes
 	b.until("the dialog", "document.getElementById('set-dialog').open")
 	field("set-task", "#92")
 	field("set-task-title", "mine")
-	s.floe(t, "task", "--project", project, "--task", "#92", "--state", "todo", "--new")
+	s.task(t, "proj", "#92", "--state", "todo", "--new")
 	submitSet(b)
 	b.until("refused", "!document.getElementById('set-error').hidden")
 	save()

@@ -19,10 +19,7 @@ func TestUITaskSet(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	st := store.New(s.Env["FLOE_DIR"])
 	project := "proj"
 	for _, slug := range []string{"a", "b", "c"} {
-		s.floe(t, "publish", s.page(t, slug+".yaml", "T "+slug, ""), "--slug", slug)
-		if _, err := st.Edit(slug, store.Edit{Project: &project}); err != nil {
-			t.Fatal(err)
-		}
+		s.pageIn(t, project, slug)
 	}
 	s.floe(t, "task", "--slug", "b", "--task", "#1", "--category", "design", "--url", "https://example.com/a/one", "--new")
 	s.floe(t, "task", "--slug", "c", "--task", "#2", "--category", "build", "--new")

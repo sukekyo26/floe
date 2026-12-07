@@ -7,8 +7,6 @@ import (
 	"testing"
 
 	"github.com/chromedp/chromedp/kb"
-
-	"floe/internal/store"
 )
 
 // A row's project as a pill in its chip's color, in the list, the search modal and the task screens, and the row's button that archives
@@ -17,12 +15,8 @@ import (
 func TestUIRowActions(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
 	b := s.b
-	st := store.New(s.Env["FLOE_DIR"])
 	for _, p := range [][2]string{{"a", "one"}, {"b", "one"}, {"c", "two"}, {"d", strings.Repeat("a-long-name-", 5)}, {"e", "one"}, {"f", "one"}} {
-		s.floe(t, "publish", s.page(t, p[0]+".yaml", "T "+p[0], ""), "--slug", p[0])
-		if _, err := st.Edit(p[0], store.Edit{Project: &p[1]}); err != nil {
-			t.Fatal(err)
-		}
+		s.pageIn(t, p[1], p[0])
 	}
 	b.size(1400, 800, false)
 	defer b.unsize()

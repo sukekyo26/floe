@@ -25,6 +25,7 @@ import (
 	"floe/internal/server"
 	"floe/internal/store"
 	"floe/internal/testfs"
+	"floe/internal/usererr"
 )
 
 const (
@@ -96,6 +97,19 @@ func writeFiles(t *testing.T, dir string, files map[string]string) {
 			t.Fatal(err)
 		}
 	}
+}
+
+// brokenEnv is a server whose own parts, themes or templates cannot be read.
+func brokenEnv(t *testing.T) env {
+	t.Helper()
+
+	srv := server.New(server.Config{
+		Store: store.New(filepath.Join(t.TempDir(), "store")), Port: port, Build: "test", Templates: "", Parts: "",
+		Themes: "", Icons: "", Home: t.TempDir(), Drawing: func() (store.Drawing, error) {
+			return store.Drawing{Kit: nil, Icons: nil, Draw: nil, Err: usererr.NewWhole("cli_usage")}, nil
+		},
+	})
+	return env{srv: srv, h: srv.Handler(), root: "", home: "", tpl: ""}
 }
 
 // do sends a request of method to path with body (nil for none) and the headers given as name, value pairs; the
