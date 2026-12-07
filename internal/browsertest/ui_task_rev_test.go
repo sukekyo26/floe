@@ -16,13 +16,9 @@ func TestUITaskRev(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	b := s.b
 	st := store.New(s.Env["FLOE_DIR"])
 	project := "proj"
-	s.floe(t, "publish", s.page(t, "pa.yaml", "T pa", ""), "--slug", "pa")
-	if _, err := st.Edit("pa", store.Edit{Project: &project}); err != nil {
-		t.Fatal(err)
-	}
-	s.floe(t, "task", "--slug", "pa", "--task", "#130", "--state", "doing", "--new")
-	s.floe(t, "task", "--project", project, "--task", "#up", "--state", "doing", "--new")
-	s.floe(t, "task", "--project", project, "--task", "#kid", "--state", "doing", "--parent", "#up", "--new")
+	s.pageIn(t, project, "pa", "--task", "#130", "--state", "doing", "--new")
+	s.task(t, project, "#up", "--state", "doing", "--new")
+	s.task(t, project, "#kid", "--state", "doing", "--parent", "#up", "--new")
 
 	// The test's script: every write to the store kept as sent, and counted answered; down fails every read, pageDown a page's write
 	const watch = `if (!window.sent) { window.sent = []; window.answered = 0; window.realFetch = fetch; window.down = false; window.pageDown = false;
@@ -102,7 +98,7 @@ func TestUITaskRev(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	say("then off its parent", "[window.sent.join(' ; '), "+parent+", "+errorShown+"].join(' | ')")
 
 	// The reads failing: each write is of the rev the one before it answered. The state twice, then the child off, back, and off again
-	s.floe(t, "task", "--project", project, "--task", "#kid", "--parent", "#up")
+	s.task(t, project, "#kid", "--parent", "#up")
 	open("#kid")
 	b.until("the parent's row", "document.querySelector('#task-up-rows [data-testid=unlink]')")
 	b.eval("window.down = true")
@@ -133,7 +129,7 @@ func TestUITaskRev(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	b.eval("window.down = false")
 
 	// The way back is of the screen as it was when taken off: a write since, its own state too, refuses it
-	s.floe(t, "task", "--project", project, "--task", "#kid", "--parent", "#up")
+	s.task(t, project, "#kid", "--parent", "#up")
 	open("#kid")
 	b.until("the parent's row", "document.querySelector('#task-up-rows [data-testid=unlink]')")
 	b.eval(seen)
@@ -166,7 +162,7 @@ func TestUITaskRev(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	b.until("the list", "document.querySelector('#list li[data-slug=pa]')")
 	setOnce("#list li[data-slug=pa]", "the list")
 	// Written since and read by the page, the dialog showing what it wrote: refused
-	s.floe(t, "task", "--project", project, "--task", "#130", "--title", "another's")
+	s.task(t, project, "#130", "--title", "another's")
 	b.untilRead(b.reread(), "read", "true")
 	say("the list, written since", setSave)
 	closeSet(b)

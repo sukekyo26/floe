@@ -21,11 +21,7 @@ func TestUITaskAddCategory(t *testing.T) { //nolint:paralleltest // the browser 
 	st := store.New(s.Env["FLOE_DIR"])
 	publish := func(slug, task string, more ...string) {
 		t.Helper()
-		s.floe(t, "publish", s.page(t, slug+".yaml", "T "+slug, ""), "--slug", slug)
-		project := "proj"
-		if _, err := st.Edit(slug, store.Edit{Project: &project}); err != nil {
-			t.Fatal(err)
-		}
+		s.pageIn(t, "proj", slug)
 		if task != "" {
 			s.floe(t, append([]string{"task", "--slug", slug, "--task", task}, more...)...)
 		}
@@ -35,7 +31,7 @@ func TestUITaskAddCategory(t *testing.T) { //nolint:paralleltest // the browser 
 		publish(slug, "")
 	}
 	publish("other", "S301", "--new")
-	s.floe(t, "task", "--project", "proj", "--task", "S300", "--title", "Title", "--categories", "設計", "--categories", "レビュー")
+	s.task(t, "proj", "S300", "--title", "Title", "--categories", "設計", "--categories", "レビュー")
 	b.size(1280, 900, false)
 	defer b.unsize()
 
@@ -181,7 +177,7 @@ func TestUITaskAddCategory(t *testing.T) { //nolint:paralleltest // the browser 
 	openPage()
 	b.fill("#add-page-q", "memo-c")
 	add("後")
-	s.floe(t, "task", "--project", "proj", "--task", "S300", "--title", "Other")
+	s.task(t, "proj", "S300", "--title", "Other")
 	b.pressKey(kb.ArrowDown)
 	b.keyDown(kb.Enter, false)
 	b.until("refused", "!document.getElementById('add-page-error').hidden && "+at+" === 'add-page-q'")
@@ -202,7 +198,7 @@ func TestUITaskAddCategory(t *testing.T) { //nolint:paralleltest // the browser 
 	openPage()
 	b.fill("#add-page-q", "memo-d")
 	add("同じ")
-	s.floe(t, "task", "--project", "proj", "--task", "S300", "--categories", "設計", "--categories", "レビュー", "--categories", "デザイン", "--categories", "速い", "--categories", "後", "--categories", "同じ")
+	s.task(t, "proj", "S300", "--categories", "設計", "--categories", "レビュー", "--categories", "デザイン", "--categories", "速い", "--categories", "後", "--categories", "同じ")
 	b.pressKey(kb.ArrowDown)
 	b.pressKey(kb.Enter)
 	b.until("refused", "!document.getElementById('add-page-error').hidden")

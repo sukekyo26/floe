@@ -30,11 +30,7 @@ func TestUITaskCategories(t *testing.T) { //nolint:paralleltest // the browser t
 		{"g-a", "proj", ""},
 		{"far-a", "else", ""},
 	} {
-		s.floe(t, "publish", s.page(t, p[0]+".yaml", "T "+p[0], ""), "--slug", p[0])
-		project := p[1]
-		if _, err := st.Edit(p[0], store.Edit{Project: &project}); err != nil {
-			t.Fatal(err)
-		}
+		s.pageIn(t, p[1], p[0])
 		if task, category, ok := strings.Cut(p[2], " "); ok {
 			args := []string{"task", "--slug", p[0], "--task", task}
 			if category != "" {
@@ -49,7 +45,7 @@ func TestUITaskCategories(t *testing.T) { //nolint:paralleltest // the browser t
 	if _, err := st.Edit("old-a", store.Edit{Archived: &yes}); err != nil {
 		t.Fatal(err)
 	}
-	s.floe(t, "task", "--project", "proj", "--task", "S300", "--title", "Categories", "--categories", "案", "--categories", "実装", "--categories", "リリース", "--categories", "レビュー")
+	s.task(t, "proj", "S300", "--title", "Categories", "--categories", "案", "--categories", "実装", "--categories", "リリース", "--categories", "レビュー")
 	// G2 has no row, as a hand edit leaves it: its page says it, and no task is listed of it
 	handMeta(t, st, "g-a", "proj", false, "G2", "x", false)
 	b.size(1400, 900, false)
@@ -154,7 +150,7 @@ func TestUITaskCategories(t *testing.T) { //nolint:paralleltest // the browser t
 	// Written meanwhile: refused, nothing put, said in the modal; the second goes, of the rev read again.
 	b.eval("sent.length = 0")
 	add("リリース")
-	s.floe(t, "task", "--project", "proj", "--task", "S300", "--title", "Later")
+	s.task(t, "proj", "S300", "--title", "Later")
 	// Read again meanwhile, as a look does: the modal still sends the rev it opened at
 	b.untilRead(b.reread(), "the tasks read again", "true")
 	query("memo")
@@ -255,7 +251,7 @@ func TestUITaskCategories(t *testing.T) { //nolint:paralleltest // the browser t
 	// The way back after another wrote the task meanwhile: refused as stale and said, the page left off.
 	menu("review-a", "task-out", false)
 	b.until("off again", "!document.querySelector('#list li[data-slug=review-a]')")
-	s.floe(t, "task", "--project", "proj", "--task", "S300", "--title", "Categories again")
+	s.task(t, "proj", "S300", "--title", "Categories again")
 	b.eval("[...document.querySelectorAll('#toasts [data-testid=undo]')].at(-1).click()")
 	b.until("refused", "!document.getElementById('error').hidden")
 	say("back, stale", "document.getElementById('error').textContent")

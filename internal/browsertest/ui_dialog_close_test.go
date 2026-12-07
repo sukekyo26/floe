@@ -56,11 +56,7 @@ func TestUIDialogClose(t *testing.T) { //nolint:paralleltest // the browser test
 	b := s.b
 	st := store.New(s.Env["FLOE_DIR"])
 	for _, p := range []string{"plan-a", "check-a", "memo-a"} {
-		s.floe(t, "publish", s.page(t, p+".yaml", "T "+p, ""), "--slug", p)
-		project := "proj"
-		if _, err := st.Edit(p, store.Edit{Project: &project}); err != nil {
-			t.Fatal(err)
-		}
+		s.pageIn(t, "proj", p)
 	}
 	onTask := func(slug, task, category string, more ...string) {
 		t.Helper()
@@ -75,7 +71,7 @@ func TestUIDialogClose(t *testing.T) { //nolint:paralleltest // the browser test
 	}
 	onTask("plan-a", "S300", "案", "--new")
 	onTask("check-a", "S301", "x", "--new")
-	s.floe(t, "task", "--project", "proj", "--task", "S300", "--categories", "案", "--categories", "実装")
+	s.task(t, "proj", "S300", "--categories", "案", "--categories", "実装")
 	b.size(1400, 900, false)
 	defer b.unsize()
 

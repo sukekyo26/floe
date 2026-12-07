@@ -7,8 +7,6 @@ import (
 
 	"github.com/chromedp/cdproto/input"
 	"github.com/chromedp/chromedp/kb"
-
-	"floe/internal/store"
 )
 
 // TestUIDialogTwice presses double, and holds a key, on what opens or closes a modal: what is left of the press or the key
@@ -16,22 +14,16 @@ import (
 func TestUIDialogTwice(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
 	b := s.b
-	st := store.New(s.Env["FLOE_DIR"])
 	publish := func(slug, task string, more ...string) {
 		t.Helper()
-		s.floe(t, "publish", s.page(t, slug+".yaml", "T "+slug, ""), "--slug", slug)
-		project := "proj"
-		if _, err := st.Edit(slug, store.Edit{Project: &project}); err != nil {
-			t.Fatal(err)
-		}
-		s.floe(t, append([]string{"task", "--slug", slug, "--task", task}, more...)...)
+		s.pageIn(t, "proj", slug, append([]string{"--task", task}, more...)...)
 	}
 	publish("own", "S300", "--new")
 	publish("other-0", "S301", "--new")
 	for i := 1; i < 8; i++ {
 		publish(fmt.Sprintf("other-%d", i), "S301")
 	}
-	s.floe(t, "task", "--project", "proj", "--task", "S300", "--categories", "a", "--categories", "b", "--categories", "c", "--categories", "d", "--categories", "e", "--categories", "f")
+	s.task(t, "proj", "S300", "--categories", "a", "--categories", "b", "--categories", "c", "--categories", "d", "--categories", "e", "--categories", "f")
 	b.size(1280, 900, false)
 	defer b.unsize()
 

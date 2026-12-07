@@ -2,8 +2,6 @@ package browsertest_test
 
 import (
 	"testing"
-
-	"floe/internal/store"
 )
 
 // TestUIProjectPills opens the page list of a store of no page, of pages of no project and of pages of one project, and
@@ -13,7 +11,6 @@ import (
 func TestUIProjectPills(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
 	b := s.b
-	st := store.New(s.Env["FLOE_DIR"])
 	b.size(1400, 800, false)
 	defer b.unsize()
 	var out []string
@@ -29,23 +26,14 @@ func TestUIProjectPills(t *testing.T) { //nolint:paralleltest // the browser tes
 	say("no page", shelf)
 
 	// A page is published into the project of the directory it is published from: taken out of it, it has none.
-	none := ""
 	for _, slug := range []string{"a", "b", "c"} {
-		s.floe(t, "publish", s.page(t, slug+".yaml", "T "+slug, ""), "--slug", slug)
-		if _, err := st.Edit(slug, store.Edit{Project: &none}); err != nil {
-			t.Fatal(err)
-		}
+		s.pageIn(t, "", slug)
 	}
 	b.navigate("/")
 	b.until("the rows", "document.querySelectorAll('#list li[data-slug]').length === 3")
 	say("no project", "["+shelf+", "+pills+"].join(' ')")
 
-	project := "floe"
-	for _, slug := range []string{"a", "b", "c"} {
-		if _, err := st.Edit(slug, store.Edit{Project: &project}); err != nil {
-			t.Fatal(err)
-		}
-	}
+	s.toProject(t, "floe", "a", "b", "c")
 	b.navigate("/")
 	b.until("the rows", "document.querySelectorAll('#list li[data-slug]').length === 3 && document.querySelectorAll('#chips > button').length > 0")
 	say("one project", "["+shelf+", "+pills+", [...document.querySelectorAll('#chips > button')].map((c) => c.dataset.project).join(',')].join(' ')")

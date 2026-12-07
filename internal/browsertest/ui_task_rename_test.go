@@ -13,13 +13,8 @@ func TestUITaskRename(t *testing.T) { //nolint:paralleltest // the browser tests
 	s := newSite(t)
 	b := s.b
 	st := store.New(s.Env["FLOE_DIR"])
-	project := "proj"
-	s.floe(t, "publish", s.page(t, "a.yaml", "T a", ""), "--slug", "a")
-	if _, err := st.Edit("a", store.Edit{Project: &project}); err != nil {
-		t.Fatal(err)
-	}
-	s.floe(t, "task", "--slug", "a", "--task", "#1", "--category", "design", "--state", "doing", "--new")
-	s.floe(t, "task", "--project", "proj", "--task", "#2", "--parent", "#1", "--new")
+	s.pageIn(t, "proj", "a", "--task", "#1", "--category", "design", "--state", "doing", "--new")
+	s.task(t, "proj", "#2", "--parent", "#1", "--new")
 	b.size(1400, 800, false)
 	defer b.unsize()
 

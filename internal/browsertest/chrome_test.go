@@ -37,6 +37,7 @@ import (
 	"floe/internal/i18n"
 	"floe/internal/kit"
 	"floe/internal/servetest"
+	"floe/internal/store"
 )
 
 // errNoChrome is a Chrome that is not there where FLOE_CHROME says, or not found on CI.
@@ -625,6 +626,36 @@ func (s *site) floe(t *testing.T, args ...string) string {
 		t.Fatalf("floe %s = %d: %s", strings.Join(args, " "), code, stderr.String())
 	}
 	return stdout.String()
+}
+
+// toProject puts the pages in project ("" for none), written to the store direct: publish has no --project.
+func (s *site) toProject(t *testing.T, project string, slugs ...string) {
+	t.Helper()
+
+	st := store.New(s.Env["FLOE_DIR"])
+	for _, slug := range slugs {
+		if _, err := st.Edit(slug, store.Edit{Project: &project}); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// pageIn publishes a page titled "T slug" into project and, given taskArgs, runs floe task --slug slug with them.
+func (s *site) pageIn(t *testing.T, project, slug string, taskArgs ...string) {
+	t.Helper()
+
+	s.floe(t, "publish", s.page(t, slug+".yaml", "T "+slug, ""), "--slug", slug)
+	s.toProject(t, project, slug)
+	if len(taskArgs) > 0 {
+		s.floe(t, append([]string{"task", "--slug", slug}, taskArgs...)...)
+	}
+}
+
+// task runs floe task --project project --task with args, the task's name first.
+func (s *site) task(t *testing.T, project string, args ...string) {
+	t.Helper()
+
+	s.floe(t, append([]string{"task", "--project", project, "--task"}, args...)...)
 }
 
 // get answers path of the server, read whole.

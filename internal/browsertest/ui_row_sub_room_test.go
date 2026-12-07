@@ -2,8 +2,6 @@ package browsertest_test
 
 import (
 	"testing"
-
-	"floe/internal/store"
 )
 
 // TestUIRowSubRoom opens the page list, a task's page, the search and Add a page, wide and narrow, with linked pages
@@ -13,13 +11,10 @@ import (
 func TestUIRowSubRoom(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
 	b := s.b
-	st := store.New(s.Env["FLOE_DIR"])
 	project := "a-project-of-a-very-long-name-that-a-person-may-have-for-a-repository"
 	for _, slug := range []string{"tagged", "long-task"} {
 		s.floe(t, "publish", "--link", s.write(t, "some/folders/of/a/repository/"+slug+".html", "<title>T "+slug+"</title>"), "--slug", slug)
-		if _, err := st.Edit(slug, store.Edit{Project: &project}); err != nil {
-			t.Fatal(err)
-		}
+		s.toProject(t, project, slug)
 	}
 	s.floe(t, "tag", "tagged", "--add", "a-tag-with-a-rather-long-name-too")
 	s.floe(t, "task", "--slug", "tagged", "--task", "#1", "--category", "one", "--new")

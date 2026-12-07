@@ -42,27 +42,18 @@ func TestUITaskPage(t *testing.T) { //nolint:paralleltest // the browser tests s
 	b.navigate("/")
 	// Drawn, the list keeps its query, which the task page's way back reads
 	b.until("the empty list", "!document.getElementById('empty').hidden")
-	page := func(slug string, args ...string) {
-		t.Helper()
-		s.floe(t, "publish", s.page(t, slug+".yaml", "T "+slug, ""), "--slug", slug)
-		project := "proj"
-		if _, err := st.Edit(slug, store.Edit{Project: &project}); err != nil {
-			t.Fatal(err)
-		}
-		s.floe(t, append([]string{"task", "--slug", slug}, args...)...)
-	}
-	page("c1", "--task", "#128", "--state", "doing", "--new")
-	page("n1", "--task", "#130", "--state", "doing", "--new")
-	page("d1", "--task", "#130", "--category", "design")
-	page("r1", "--task", "#130", "--category", "review")
-	page("i1", "--task", "#130", "--category", "build")
+	s.pageIn(t, "proj", "c1", "--task", "#128", "--state", "doing", "--new")
+	s.pageIn(t, "proj", "n1", "--task", "#130", "--state", "doing", "--new")
+	s.pageIn(t, "proj", "d1", "--task", "#130", "--category", "design")
+	s.pageIn(t, "proj", "r1", "--task", "#130", "--category", "review")
+	s.pageIn(t, "proj", "i1", "--task", "#130", "--category", "build")
 	// Before #142's page: the list goes by the last write, and j j below stops on #130
 	s.floe(t, "task", "--task", "#130", "--project", "proj", "--categories", "design", "--categories", "build", "--categories", "review", "--categories", "nothing")
-	page("y1", "--task", "#142", "--state", "doing", "--new")
-	page("x1", "--task", "#120", "--state", "done", "--new")
-	page("p1", "--pin")
-	page("p2", "--pin")
-	page("loose", "--pin")
+	s.pageIn(t, "proj", "y1", "--task", "#142", "--state", "doing", "--new")
+	s.pageIn(t, "proj", "x1", "--task", "#120", "--state", "done", "--new")
+	s.pageIn(t, "proj", "p1", "--pin")
+	s.pageIn(t, "proj", "p2", "--pin")
+	s.pageIn(t, "proj", "loose", "--pin")
 	s.floe(t, "task", "--slug", "loose", "--unpin")
 	s.write(t, "fold/one.html", "<title>one</title><p>one</p>")
 	s.floe(t, "publish", "--link", filepath.Join(s.Env["HOME"], "fold"), "--slug", "fold")
@@ -377,13 +368,9 @@ refused: doing false true`
 func TestUITaskUp(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
 	b := s.b
-	st := store.New(s.Env["FLOE_DIR"])
 	project := "proj"
 	for _, slug := range []string{"a", "b", "c"} {
-		s.floe(t, "publish", s.page(t, slug+".yaml", "T "+slug, ""), "--slug", slug)
-		if _, err := st.Edit(slug, store.Edit{Project: &project}); err != nil {
-			t.Fatal(err)
-		}
+		s.pageIn(t, project, slug)
 	}
 	s.floe(t, "task", "--slug", "a", "--slug", "b", "--task", "#1", "--state", "todo", "--new")
 	s.floe(t, "task", "--slug", "c", "--task", "#2", "--state", "done", "--new")

@@ -325,19 +325,17 @@ func TestUILoadOrder(t *testing.T) { //nolint:paralleltest // the browser tests 
 		"a read outside a load limited: false",
 	}, "|"))
 
-	loadMistakes(t, s, st, msg)
+	loadMistakes(t, s, msg)
 }
 
 // loadMistakes: the load's mistakes are said in one place, the read's before the draw's before the tasks', each taken back when it
 // comes right; a load's never covers another's, nor clears it. On a task's page, which reads the tasks, then the marks on the list.
-func loadMistakes(t *testing.T, s *site, st *store.Store, msg func(string, ...any) string) {
+func loadMistakes(t *testing.T, s *site, msg func(string, ...any) string) {
 	t.Helper()
 
 	b := s.b
 	project := "proj"
-	if _, err := st.Edit("kept", store.Edit{Project: &project}); err != nil {
-		t.Fatal(err)
-	}
+	s.toProject(t, project, "kept")
 	s.floe(t, "task", "--slug", "kept", "--task", "T1", "--category", "c", "--new")
 	b.navigate("/tasks?project=proj&task=T1")
 	b.until("the task's rows", "document.querySelector('#list li[data-slug=kept]')")
