@@ -26,7 +26,7 @@ The user answers a page's questions in the Answers pane beside the page in the m
 
 - The user may comment on any part or text of a stored page drawn from a data file (`commentable` `yes`); `comments` lists them, oldest first. `pointer` is the JSON pointer of the value commented on in the data file, `line` its line in the data file as last published (a file changed since may have moved it), and `head` the start of what the user saw there.
 - Reply to each with `floe answers <slug> --reply <id> "<words>"` (`c.1`), saying what you changed or why not; do not answer it in the conversation. A comment whose `reply` is not `""` you replied to already.
-- `stale: true`: the value changed since the comment; read it at `line` before acting. `lost: true`: the last version has the place no more; reply saying where its value went, or that it is gone.
+- `stale: true`: the value at `pointer` is not the one commented on: it was changed, or an item before it was taken out and another came to its place. `head` is what the user saw; read the value at `line` before acting. `lost: true`: the last version has the place no more; reply saying where its value went, or that it is gone.
 - `commentable` `redraw`: the page was stored before comments; publish it again (or `floe rebuild`) for the user to comment on it. `large`: it has too many places to take comments.
 
 ## The user tells you
@@ -34,6 +34,7 @@ The user answers a page's questions in the Answers pane beside the page in the m
 - After publishing, ask the user to answer the questions in the Answers pane and to tell you when they have.
 - When the user says they answered, run `floe answers <slug>`. A question with `answer` `null` and neither `query` nor `decided` is not answered: decide nothing of it, and tell the user its number and question.
 - When the user says they asked back (the pane gives them the words `I asked back on the floe page <slug>; reply to me there`), run `floe answers <slug>` and reply as *Read the answers* says.
+- When the user says they commented (the pane gives them the words `I commented on the floe page <slug>; reply to me there`), run `floe answers <slug>` and reply as *Comments* says.
 
 ## Wait for answers
 
