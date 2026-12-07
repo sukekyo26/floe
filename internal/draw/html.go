@@ -12,6 +12,7 @@ import (
 
 	"golang.org/x/net/html"
 
+	"floe/internal/ask"
 	"floe/internal/diagram"
 	"floe/internal/dirs"
 	"floe/internal/doc"
@@ -47,6 +48,9 @@ type items struct {
 	warnings []*usererr.Error // of the items drawn
 	asked    []asked          // the questions of the parts asks drawn, as written
 	options  []drawnPart      // the parts options drawn, for markCards to draw again
+	// spots are the places of the items drawn in a box of their own, by pointer (spotted); nil for a drawing that
+	// keeps none.
+	spots map[string]ask.Spot
 }
 
 // drawnPart is a part drawn: its path and its value ready.
@@ -69,7 +73,7 @@ func newItems(images fs.FS, imagesDir string, imageAt func(name string, line, co
 	return &items{
 		secret: secret, edge: secret + "p", html: nil, texts: nil, images: images, imagesDir: imagesDir,
 		imageAt: imageAt, read: map[string]image{}, icons: icons, diagrams: 0, warnings: nil, asked: nil,
-		options: nil,
+		options: nil, spots: nil,
 	}
 }
 

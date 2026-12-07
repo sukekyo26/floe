@@ -8,6 +8,10 @@ entry that breaks says **BREAKING**.
 
 ## [Unreleased]
 
+### Changed
+
+- Change a page drawn from a data file and stored (by `floe publish`, `floe rebuild` or a theme picked on the management page) to name, on the box of each part and of each Markdown it draws, where its value is in the data file, as a JSON pointer (`data-floe-at="#/sections/0/parts/1"`), and its download to hold them. A page `floe render` writes holds none, as before.
+
 ## [0.7.2] - 2026-12-07
 
 ### Changed

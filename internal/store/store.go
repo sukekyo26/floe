@@ -43,6 +43,7 @@ const (
 	sourcePrefix = "source-"
 	dataName     = "data.yaml"
 	pageName     = "page.html"
+	spotsName    = "items.json"
 	imagesName   = "images"
 	versionsName = "versions"
 	// KeepVersions is how many versions a stored page keeps, the oldest going first; the help tells the number.

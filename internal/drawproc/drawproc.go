@@ -27,6 +27,9 @@ type Job struct {
 	Sent       map[string][]byte `json:"sent,omitzero"`
 	// ImagesDir is tmpl.Options.ImagesDir.
 	ImagesDir string `json:"imagesDir,omitzero"`
+	// Spots asks for the places of the page a reader may comment on, drawn on it (tmpl.Options.Spots): a drawing kept
+	// in the store's copy alone.
+	Spots bool `json:"spots,omitzero"`
 }
 
 // Result is what drawing a Job gave: tmpl.Draw's page, warnings and mistakes (or floe's failure), and, of the images
@@ -39,6 +42,9 @@ type Result struct {
 	Places   map[string][]yamlpos.Pos
 	// Questions are what the page asks (tmpl.Options.Asked), none for a page refused.
 	Questions []ask.Question
+	// Spots are the places of the page (tmpl.Options.Spots), not nil for a Job that asked for them; nil for a page
+	// refused.
+	Spots []ask.Spot
 }
 
 // Drawer draws pages, a Session at a time.
@@ -65,7 +71,7 @@ const memoryLimit = guard.Limit
 
 // failed is a Result of floe's failure err.
 func failed(err error) Result {
-	return Result{Page: nil, Warnings: nil, Err: err, Read: nil, Places: nil, Questions: nil}
+	return Result{Page: nil, Warnings: nil, Err: err, Read: nil, Places: nil, Questions: nil, Spots: nil}
 }
 
 // errEnded is the failure of a session whose context ended.

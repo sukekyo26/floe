@@ -37,12 +37,16 @@ import (
 // left undrawn. It checks the page drawn, its items of format html first (items.check),
 // and returns it as the parser read it, with its styles in its head and its headings given ids, when cut with the
 // CSP of a page opened without the headers (withCutOff) too, written anew, the warnings of its items, and the
-// questions it asks (an item of asks with an id each), refusing an id written twice.
+// questions it asks (an item of asks with an id each), refusing an id written twice. With spots, each item drawn in
+// a box of its own has its pointer put on the box (spotted), and the places of the page are returned too.
 func Page(
 	k *kit.Kit, t *kit.Template, theme string, d *doc.Data, calc map[string]any, title string,
-	images fs.FS, imagesDir string, imageAt func(name string, line, column int), icons diagram.Icons, cut bool,
-) ([]byte, []*usererr.Error, []ask.Question, error) {
+	images fs.FS, imagesDir string, imageAt func(name string, line, column int), icons diagram.Icons, cut, spots bool,
+) ([]byte, []*usererr.Error, []ask.Question, []ask.Spot, error) {
 	s := newItems(images, imagesDir, imageAt, icons)
+	if spots {
+		s.spots = map[string]ask.Spot{}
+	}
 	var found usererr.List
 	var failed [][]string
 	data, err := t.Schema().Walk(d.Values, func(it schema.Item, ready any) (any, error) {
@@ -59,32 +63,33 @@ func Page(
 		return drawn, nil
 	})
 	if err != nil {
-		return nil, nil, nil, err //nolint:wrapcheck // floe's failure
+		return nil, nil, nil, nil, err //nolint:wrapcheck // floe's failure
 	}
 	questions := s.questions(d, &found)
 	if found != nil {
-		return nil, nil, nil, found.Sorted().Err()
+		return nil, nil, nil, nil, found.Sorted().Err()
 	}
 	page, err := t.Page(d.Lang)
 	if err != nil {
-		return nil, nil, nil, err //nolint:wrapcheck // floe's failure, which says what failed
+		return nil, nil, nil, nil, err //nolint:wrapcheck // floe's failure, which says what failed
 	}
 	var b bytes.Buffer
 	if err = page.Execute(&b, map[string]any{"Title": title, "Lang": d.Lang, "Data": data, "Calc": calc}); err != nil {
-		return nil, nil, nil, s.pageMistakes(t, err)
+		return nil, nil, nil, nil, s.pageMistakes(t, err)
 	}
 	tree, named, err := readPage(k, d, s, b.Bytes())
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	sheets, err := pageStyle(k, theme, named, t.CSS())
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	numberAsks(tree, questions)
+	places := s.spotsIn(tree)
 	withStyles(tree, sheets)
 	if err = withZoom(tree); err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	withHeadingIDs(tree)
 	if cut {
@@ -95,9 +100,9 @@ func Page(
 	// form-action 'none' sends none anyway).
 	out, err := writePage(d.File, tree)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
-	return out, s.warnings, questions, nil
+	return out, s.warnings, questions, places, nil
 }
 
 // parsePage reads src, a page of file ("" for one kept without a name), as a browser does. The parser refuses a page
@@ -293,10 +298,15 @@ func drawItem(k *kit.Kit, d *doc.Data, it schema.Item, ready any, s *items) (any
 	}
 	switch it.Format {
 	case "markdown":
+		write := kit.Markdown
 		if it.InPart {
-			return kit.MarkdownFlow(text) //nolint:wrapcheck // goldmark fails only to write, and a buffer does not
+			write = kit.MarkdownFlow
 		}
-		return kit.Markdown(text) //nolint:wrapcheck // goldmark fails only to write, and a buffer does not
+		drawn, err := write(text)
+		if err != nil {
+			return nil, err //nolint:wrapcheck // goldmark fails only to write, and a buffer does not
+		}
+		return s.spotted(d, it, drawn), nil
 	case "html":
 		return s.marked(it.At, text), nil
 	case "image":
@@ -314,15 +324,15 @@ func drawItem(k *kit.Kit, d *doc.Data, it schema.Item, ready any, s *items) (any
 }
 
 // drawPart draws it, an item of d of a part, ready as Walk made it, by the part's part.html in d's language, its
-// function diagram drawing the part's value as written.
-func drawPart(k *kit.Kit, d *doc.Data, it schema.Item, ready any, s *items) (any, error) {
+// function diagram drawing the part's value as written, its place on its box (spotted).
+func drawPart(k *kit.Kit, d *doc.Data, it schema.Item, ready any, s *items) (template.HTML, error) {
 	p, ok := k.Part(it.Part)
 	if !ok {
-		return nil, fmt.Errorf("draw: no part %s, which the schema was compiled with", it.Part) //nolint:err113 // floe's
+		return "", fmt.Errorf("draw: no part %s, which the schema was compiled with", it.Part) //nolint:err113 // floe's
 	}
 	page, err := p.Page(d.Lang)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // floe's failure, which says what failed
+		return "", err //nolint:wrapcheck // floe's failure, which says what failed
 	}
 	// The functions that read the part's value read ready, as part.html's . is, their mistakes at its root; written
 	// and diagram the value written (Walk's ready holds the keys a schema declares and the value leaves out, as nil:
@@ -333,7 +343,7 @@ func drawPart(k *kit.Kit, d *doc.Data, it schema.Item, ready any, s *items) (any
 	if err := page.Execute(&b, ready); err != nil {
 		mistakes, line, column, failed := executed(err, "part.html", p.File("part.html"), p.PageSource())
 		if failed != nil {
-			return nil, failed
+			return "", failed
 		}
 		for i, e := range mistakes {
 			e.Args = s.plainArgs(e.Args)
@@ -348,9 +358,9 @@ func drawPart(k *kit.Kit, d *doc.Data, it schema.Item, ready any, s *items) (any
 		}
 		// The rest are at the value drawn: a function refusing it, or text/template's mistake that says not where in
 		// part.html it is; a function's mistakes at a JSON pointer are at one from the root of the part's value.
-		return nil, d.PlaceItem(it.At, mistakes) //nolint:wrapcheck // mistakes placed
+		return "", d.PlaceItem(it.At, mistakes) //nolint:wrapcheck // mistakes placed
 	}
-	return template.HTML(strings.TrimSpace(b.String())), nil //nolint:gosec // G203: drawn by html/template
+	return s.spotted(d, it, template.HTML(strings.TrimSpace(b.String()))), nil //nolint:gosec // G203: by html/template
 }
 
 // executed returns the mistakes err of executing the template name, the file file whose text is src (nil when

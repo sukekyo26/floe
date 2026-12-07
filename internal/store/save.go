@@ -3,6 +3,7 @@ package store
 import (
 	"cmp"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -115,6 +116,9 @@ type Entry struct {
 	Warnings []*usererr.Error
 	// Questions are what the page drawn asks, which Save writes to meta.json; none for a link.
 	Questions []ask.Question
+	// Spots are the places of the page drawn a reader may comment on, which Save writes to the copy (keepSpots); nil
+	// for a link.
+	Spots []ask.Spot
 
 	// What NewEntry fills from its Seed and settle builds Meta from, with the data's title: and the theme of the Meta it
 	// replaces: the publish's options, the project published from (a new page's), and the file it is of. settle and
@@ -175,8 +179,8 @@ func (s *Store) NewEntry(in Seed) (*Entry, error) {
 	e := &Entry{
 		Slug: in.Slug, Source: src,
 		Meta: seedMeta(in.Owner.Path, cmp.Or(in.Owner.Path, in.File), in.Data, in.Options, in.Themes),
-		Page: nil, Images: nil, Prev: nil, OffTask: "", Warnings: nil, Questions: nil, opts: in.Options, project: in.Project,
-		owner: in.Owner, named: named, file: in.File, seen: in.Themes.Seen,
+		Page: nil, Images: nil, Prev: nil, OffTask: "", Warnings: nil, Questions: nil, Spots: nil, opts: in.Options,
+		project: in.Project, owner: in.Owner, named: named, file: in.File, seen: in.Themes.Seen,
 	}
 	if in.Owner.link() {
 		e.Meta.Folder = in.Folder
@@ -464,7 +468,8 @@ func (s *Store) commit(e *Entry, mark string, pre *pressed) error {
 			s.tidy(e.Slug, &e.Meta)
 		}
 	} else {
-		err = s.keepCopy(e.Slug, &e.Meta, e.Source, e.Page, e.Images, s.nextVersion(e, mark, pre))
+		err = s.keepCopy(e.Slug, &e.Meta, copied{src: e.Source, page: e.Page, images: e.Images, spots: e.Spots},
+			s.nextVersion(e, mark, pre))
 	}
 	// The directory this save made, left, would keep a rename off the slug from the management page, which
 	// does not list it. One that was there (its meta.json unreadable) stays.
@@ -539,12 +544,12 @@ func (s *Store) nextVersion(e *Entry, mark string, pre *pressed) *pressed {
 // images, then the page of the version before, kept (nil for none), where m names it, then m naming the copy as
 // its meta.json, then removes the copies and versions m does not name: what a save and a rebuild keep. What
 // meta.json could not come to name goes. It is called under the lock.
-func (s *Store) keepCopy(slug string, m *Meta, src, page []byte, images map[string][]byte, kept *pressed) error {
+func (s *Store) keepCopy(slug string, m *Meta, c copied, kept *pressed) error {
 	dir, ok := s.dir(slug)
 	if !ok {
 		return fmt.Errorf("store: keep a copy of %q, which cannot be a slug", slug) //nolint:err113 // floe's own mistake
 	}
-	source, err := writeSource(dir, src, page, images)
+	source, err := writeSource(dir, c)
 	if err != nil {
 		return err
 	}
@@ -670,15 +675,16 @@ func (s *Store) lockPage() (func(), error) {
 	return unlock, err
 }
 
-// writeSource writes the copy of a stored page, the data file src, the page drawn from it and its images at
-// the paths it names them by under images/ (made when there are none, for a rebuild to read), to a new
-// directory under dir, and returns its name. One left by a write that fails goes.
-func writeSource(dir string, src, page []byte, images map[string][]byte) (string, error) {
+// writeSource writes c, the copy of a stored page: the data file, the page drawn from it, its places (items.json,
+// when the drawing asked for them) and its images at the paths it names them by under images/ (made when there are
+// none, for a rebuild to read), to a new directory under dir, and returns its name. One left by a write that fails
+// goes.
+func writeSource(dir string, c copied) (string, error) {
 	tmp, err := files.MkdirTemp(dir, sourcePrefix)
 	if err != nil {
 		return "", usererr.CannotWrite(dir, err) //nolint:wrapcheck // the system's words, at the page's directory
 	}
-	if err = writeCopy(tmp, src, page, images); err != nil {
+	if err = writeCopy(tmp, c); err != nil {
 		_ = files.RemoveAll(tmp) //nolint:errcheck // the next save removes it otherwise
 		return "", err
 	}
@@ -686,7 +692,7 @@ func writeSource(dir string, src, page []byte, images map[string][]byte) (string
 }
 
 // writeCopy writes the copy under dir, through os.Root so that nothing leads the writes out of it.
-func writeCopy(dir string, src, page []byte, images map[string][]byte) error {
+func writeCopy(dir string, c copied) error {
 	root, err := files.OpenRoot(dir)
 	if err != nil {
 		return usererr.CannotWrite(dir, err) //nolint:wrapcheck // the system's words, at the copy
@@ -698,7 +704,7 @@ func writeCopy(dir string, src, page []byte, images map[string][]byte) error {
 	for _, f := range []struct {
 		name string
 		b    []byte
-	}{{dataName, src}, {pageName, page}} {
+	}{{dataName, c.src}, {pageName, c.page}} {
 		if err := root.WriteFile(f.name, f.b, 0o600); err != nil {
 			return at(f.name, err)
 		}
@@ -706,7 +712,16 @@ func writeCopy(dir string, src, page []byte, images map[string][]byte) error {
 	if err := root.Mkdir(imagesName, 0o700); err != nil {
 		return at(imagesName, err)
 	}
-	for name, b := range images {
+	if c.spots != nil {
+		b, err := json.Marshal(spotsOf(c.spots))
+		if err != nil {
+			return fmt.Errorf("encode %s: %w", spotsName, err)
+		}
+		if err := root.WriteFile(spotsName, b, 0o600); err != nil {
+			return at(spotsName, err)
+		}
+	}
+	for name, b := range c.images {
 		name = path.Join(imagesName, name)
 		if err := root.MkdirAll(path.Dir(name), 0o700); err != nil {
 			return at(path.Dir(name), err)

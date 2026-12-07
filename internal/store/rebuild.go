@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"path/filepath"
 
+	"floe/internal/ask"
 	"floe/internal/dirs"
 	"floe/internal/doc"
 	"floe/internal/drawproc"
@@ -91,6 +92,7 @@ const (
 type drawn struct {
 	src, page []byte
 	images    map[string][]byte
+	spots     []ask.Spot
 	template  string
 	refused   bool
 }
@@ -171,14 +173,15 @@ func (s *Store) keepDrawn(slug string, now *Meta, got *drawn, err error, changed
 	}
 	switch {
 	case err == nil && got != nil && got.page != nil:
-		err = s.keepCopy(slug, now, got.src, got.page, got.images, nil)
+		err = s.keepCopy(slug, now, copied{src: got.src, page: got.page, images: got.images, spots: got.spots}, nil)
 	case named || changed:
 		err = usererr.Collect(err, s.WriteMeta(slug, now))
 	}
 	return err
 }
 
-// redraw draws slug, whose meta.json is m, from its copy dir: a nil page when the page drawn is the one it has. With a
+// redraw draws slug, whose meta.json is m, from its copy dir: a nil page when the page drawn is the one it has, and
+// its table of places too. With a
 // mistake, what it could read of the copy, or nil when it could not read the data file.
 func redraw(session drawproc.Session, slug string, m *Meta, dir string) (*drawn, error) {
 	data := filepath.Join(dir, dataName)
@@ -186,7 +189,7 @@ func redraw(session drawproc.Session, slug string, m *Meta, dir string) (*drawn,
 	if err != nil {
 		return nil, usererr.CannotRead(data, err) //nolint:wrapcheck // the system's words, at the copy
 	}
-	got := &drawn{src: src, page: nil, images: nil, template: "", refused: false}
+	got := &drawn{src: src, page: nil, images: nil, spots: nil, template: "", refused: false}
 	if d, _ := doc.Read(data, src, m.Theme); d != nil { //nolint:errcheck // its mistakes are told when it is drawn
 		got.template = d.Template
 	}
@@ -210,21 +213,22 @@ func redraw(session drawproc.Session, slug string, m *Meta, dir string) (*drawn,
 	// Its warnings are of the copy, which no one mends: a publish of the data file tells them.
 	drew := session.Draw(drawproc.Job{
 		File: data, Source: src, Theme: m.Theme, Default: "", Untitled: slug, CutOff: false,
-		ImagesRoot: imagesDir, Sent: nil, ImagesDir: imagesDir,
+		ImagesRoot: imagesDir, Sent: nil, ImagesDir: imagesDir, Spots: true,
 	})
 	page, err := drew.Page, drew.Err
 	if err != nil {
 		got.refused = true
 		return got, err
 	}
-	if bytes.Equal(page, old) {
+	// A copy kept before tables were (no items.json) is written again with its table, though its page is the same.
+	if _, kept := files.Lstat(filepath.Join(dir, spotsName)); bytes.Equal(page, old) && kept == nil {
 		return got, nil
 	}
 	kept, err := everyImage(images, imagesDir)
 	if err != nil {
 		return got, err
 	}
-	got.page, got.images = page, kept
+	got.page, got.images, got.spots = page, kept, drew.Spots
 	return got, nil
 }
 
