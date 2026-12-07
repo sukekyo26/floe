@@ -216,8 +216,8 @@ func unescaped(data []byte, end byte) bool {
 
 // oneString reports whether the url token data holds what a browser reads as tdewolff does: an address, or
 // one string, alone between spaces. A browser reads url( and a quote as a function and a string.
-// LIMIT: tdewolff v2.8.20 makes every url( of a string with more after it a BadURL already; this guards the
-// form against a version that does not.
+// tdewolff makes every url( of a string with more after it a BadURL already; this guards the form against a
+// version that does not.
 func oneString(data []byte) bool {
 	inside := data[len("url("):]
 	inside = bytes.TrimSuffix(inside, []byte(")"))
