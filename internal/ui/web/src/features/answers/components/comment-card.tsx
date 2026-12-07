@@ -14,7 +14,7 @@ import { pressOnce } from '@/stores/press-once';
 import { messageOf } from '@/utils/errors';
 
 const CARD =
-  'scroll-mt-2 rounded-menu border border-line bg-panel p-3 transition-[border-color,box-shadow] duration-300 focus-visible:outline-2 focus-visible:outline-new data-lit:border-new data-lit:ring-2 data-lit:ring-new';
+  'scroll-my-3 rounded-menu border border-line bg-panel p-3 transition-[border-color,box-shadow] duration-300 focus-visible:outline-2 focus-visible:outline-new data-lit:border-new data-lit:ring-2 data-lit:ring-new';
 
 // ShowLink is a card's button that brings its place into sight in the page, as an answer card's
 function ShowLink({ onShow }: { readonly onShow: () => void }) {
@@ -54,11 +54,15 @@ interface NewCommentProps {
 
 // NewComment is the card of a place chosen in the page, not commented on yet: its head, read from the server, the box
 // to write in, Send and Cancel. Its words stay while a newer version is read again, as it is kept by its place
-// inSight scrolls the pane the least that shows the whole card, its top at the pane's top where it is taller: not at
-// all where it is in sight
+// inSight scrolls the pane the least that shows the whole card with the gap of the cards around it (its scroll margin),
+// its top first where it is taller than the pane: not at all where the card is in sight
 export function inSight(card: HTMLElement): void {
   const box = card.closest<HTMLElement>('#answers-panel');
-  card.scrollIntoView({ block: box && card.offsetHeight > box.clientHeight ? 'start' : 'nearest' });
+  if (!box) return;
+  const r = card.getBoundingClientRect();
+  const b = box.getBoundingClientRect();
+  if (r.top >= b.top && r.bottom <= b.bottom) return;
+  card.scrollIntoView({ block: card.offsetHeight > box.clientHeight ? 'start' : 'nearest' });
 }
 
 export function NewComment({ pointer, place, held, onSend, onCancel, onShow, onWritten }: NewCommentProps) {

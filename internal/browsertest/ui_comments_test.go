@@ -350,8 +350,8 @@ func TestUICommentsAlone(t *testing.T) { //nolint:paralleltest // the browser te
 		b.untilFocus("a place chosen", "comment-new_text")
 		b.until("the place's head", "document.getElementById('comment-new_head').textContent !== ''")
 		b.until("the card begun whole in sight", whole("document.getElementById('comment-new')"))
-		// The least: not scrolled, or to the card's foot at the pane's
-		if got := b.eval("(() => { const p = document.getElementById('answers-panel'), r = document.getElementById('comment-new').getBoundingClientRect(); return String(p.scrollTop === " + before + " || Math.abs(r.bottom - p.getBoundingClientRect().bottom) <= 2); })()"); got != "true" {
+		// The least: not scrolled, or to the card's foot over the pane's by the gap of the cards, not touching it
+		if got := b.eval("(() => { const p = document.getElementById('answers-panel'), c = document.getElementById('comment-new'), gap = p.getBoundingClientRect().bottom - c.getBoundingClientRect().bottom, margin = parseFloat(getComputedStyle(c).scrollMarginBottom); return String(p.scrollTop === " + before + " || (margin >= 8 && Math.abs(gap - margin) <= 2)); })()"); got != "true" {
 			t.Errorf("the card begun scrolled more than the least from %s: %s", before, b.eval(scrollTop))
 		}
 		b.fill("#comment-new_text", "More "+strconv.Itoa(i))
