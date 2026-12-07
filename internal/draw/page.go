@@ -29,10 +29,13 @@ type named struct {
 // [data-floe-part="name"], would not reach it) or of a look, which has no box, and an attribute where
 // html/template wrote ZgotmplZ (replaced), in an element that the switch's checks (page.Refused, an element in a
 // <select>) have not refused. It returns what the page names.
-func checkPage(k *kit.Kit, ns names, d *doc.Data, tree *html.Node) (named, error) {
+func checkPage(k *kit.Kit, d *doc.Data, tree *html.Node) (named, error) {
 	var found usererr.List
 	refuse := func(key string, args ...any) {
 		found = append(found, yamlpos.New(d.File, d.Where["template"], key, args...))
+	}
+	place := func(e *usererr.Error) {
+		found = append(found, e.PlacedAt(d.File, d.Where["template"].Line, d.Where["template"].Column))
 	}
 	boxes, taken := map[string]bool{}, map[string]bool{}
 	for n := range tree.Descendants() {
@@ -56,7 +59,7 @@ func checkPage(k *kit.Kit, ns names, d *doc.Data, tree *html.Node) (named, error
 			}
 			refuse(refusal[bad], args...)
 		}
-		checkNames(k, ns, n, boxes, taken, refuse)
+		checkNames(k, n, boxes, taken, place)
 	}
 	if found != nil {
 		return named{}, found
@@ -131,51 +134,26 @@ func replaced(n *html.Node) string {
 	return strings.ReplaceAll(tag[:strings.IndexByte(tag, '>')+1], "\n", " ")
 }
 
-// names are the names of the parts of a Kit, and of its parts and looks, each sorted.
-// LIMIT: a name that is none is offered text and script too, which draw no element; leave them out if that misleads.
-type names struct {
-	parts, all []string
-}
-
-// namesIn returns the names of k.
-func namesIn(k *kit.Kit) names {
-	parts, looks, _, _ := k.Names()
-	return names{parts: parts, all: slices.Sorted(slices.Values(slices.Concat(parts, looks)))}
-}
-
-// checkNames refuses, by refuse, the element n's data-floe-part that names no part (empty: the boundary of the
-// parts' styles, [data-floe-part], would keep them from what it holds), or names that are not one part's as
-// written, or a look's, or none, and a name of its data-floe-look that is no part or look of k (in ns), noting
-// the others in boxes and taken.
-func checkNames(
-	k *kit.Kit, ns names, n *html.Node, boxes, taken map[string]bool, refuse func(key string, args ...any),
-) {
-	if value, ok := page.Attr(n, "data-floe-part"); ok {
-		if strings.TrimFunc(value, page.IsSpace) == "" {
-			refuse("draw_part_several", value)
+// checkNames refuses, by place, each name of the element n's data-floe-part and data-floe-look that k refuses
+// (kit.NameMistakes), noting the others in boxes and taken.
+func checkNames(k *kit.Kit, n *html.Node, boxes, taken map[string]bool, place func(e *usererr.Error)) {
+	for _, at := range []struct {
+		attr  string
+		noted map[string]bool
+	}{{"data-floe-part", boxes}, {"data-floe-look", taken}} {
+		attr, noted := at.attr, at.noted
+		value, ok := page.Attr(n, attr)
+		if !ok {
+			continue
 		}
-		for _, name := range page.Fields(value) {
-			_, isPart := k.Part(name)
-			_, isLook := k.Look(name)
-			switch {
-			case value != name:
-				refuse("draw_part_several", value)
-			case isLook:
-				refuse("draw_look_box", name)
-			case !isPart:
-				refuse("draw_part_unknown", "data-floe-part", name, strings.Join(ns.parts, ", "))
-			default:
-				boxes[name] = true
-			}
+		mistakes := k.NameMistakes(attr, value)
+		for _, e := range mistakes {
+			place(e)
 		}
-	}
-	if value, ok := page.Attr(n, "data-floe-look"); ok {
-		for _, name := range page.Fields(value) {
-			if !slices.Contains(ns.all, name) {
-				refuse("draw_part_unknown", "data-floe-look", name, strings.Join(ns.all, ", "))
-				continue
+		if mistakes == nil {
+			for _, name := range page.Fields(value) {
+				noted[name] = true
 			}
-			taken[name] = true
 		}
 	}
 }

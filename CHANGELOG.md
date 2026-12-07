@@ -16,6 +16,7 @@ entry that breaks says **BREAKING**.
 
 ### Fixed
 
+- Fix `floe part check` and `floe template check` passing a `part.html` or `page.html` of your own that writes as it is (not built by the template) a `data-floe-part` that names no part, names a look or is not one name (empty, or two names), or a `data-floe-look` that names no part or look: until then the page that used it was refused, at its data file. They are now refused at that tag's line and column, together with the other mistakes found, and no page is drawn with them. A value the template builds (`data-floe-part="{{.kind}}"`) is refused by the page drawn, as before. The words of these mistakes no longer start with `the page drawn from this file names` or `the page has`, as they are told in a part's or a template's file too: `data-floe-part names nope, which there is none of; use …`.
 - Fix Undo after Take off the task on the management page putting the page back on its task unasked, though it had been put on another task meanwhile, and saying only Undone: it asks first, as Set the task does, and says, as Set the task does, the task the page left and the one it is back on.
 - Fix the page's menu (…) at the foot of the management page's search running off the top of a window lower than it, its first items out of reach: it is as high as the window has room for and scrolls.
 - Fix Add a page of a task, after a category added there was refused as stale because another had made one of the same name meanwhile, still saying the category is created when you add a page: it is one of those there.
