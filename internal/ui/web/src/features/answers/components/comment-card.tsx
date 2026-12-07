@@ -175,7 +175,7 @@ export function CommentCard({ c, held, onDelete, onShow }: CommentCardProps) {
           </span>
         </div>
         <p className="m-0 text-small wrap-anywhere whitespace-pre-wrap text-fg">{c.text}</p>
-        <p className="m-0 text-label text-muted">{t('ui_comment_on', c.version, clock(c.at))}</p>
+        <p className="m-0 text-label text-muted">{clock(c.at)}</p>
         {c.lost || c.stale ? (
           <NoteBox id={part('note')} tone="warning" unmarked>
             {t(c.lost ? 'ui_comment_lost' : 'ui_comment_stale')}

@@ -10,7 +10,7 @@ import { AnswerButton } from '@/features/answers/components/answer-button';
 import { AnswerPane } from '@/features/answers/components/answer-pane';
 import { CommentButton } from '@/features/answers/components/comment-button';
 import { usePaneShown } from '@/features/answers/hooks/use-pane-shown';
-import { answers, takeOpen } from '@/features/answers/stores/answers';
+import { answers, paneTab, takeOpen } from '@/features/answers/stores/answers';
 import { createAskLink } from '@/features/answers/stores/ask-link';
 import { backWords } from '@/components/back-words';
 import { BarActions } from '@/components/page-actions';
@@ -163,14 +163,8 @@ export function FrameRoute() {
     setChoosing(false);
     focusBar('comments-add', 'comments-show');
   };
-  // paneOpen: the pane is drawn. In a wide window the pane closing ends the choosing Add a comment started in it, which
-  // nothing would show else; in a narrow one the pane is closed to choose, the menu's item showing it
+  // paneOpen: the pane is drawn
   const [paneOpen, setPaneOpen] = useState(false);
-  const [wasOpen, setWasOpen] = useState(false);
-  if (paneOpen !== wasOpen) {
-    setWasOpen(paneOpen);
-    if (!paneOpen && choosing && !narrow) setChoosing(false);
-  }
   const onPane = useCallback(
     (open: boolean) => {
       link.pane(open);
@@ -184,6 +178,10 @@ export function FrameRoute() {
   const able = answered?.commentable;
   const canChoose = answerable && able === 'yes' && answeredSlug === at.slug;
   if (choosing && !canChoose) setChoosing(false);
+  // In a wide window the pane closing or turning to the questions ends the choosing Add a comment started in it, which
+  // nothing would show else; in a narrow one the pane is closed to choose, the menu's item showing it
+  const chosenTab = useStore(answers.tab);
+  if (choosing && !narrow && !(paneOpen && paneTab(answered, chosenTab) === 'comments')) setChoosing(false);
   // Escape pressed in this page ends the choosing too, unless it closes a modal or a menu first (in capture, before the
   // menu's own listener closes it)
   const escapeChoosing = useEffectEvent((e: KeyboardEvent) => {
@@ -227,7 +225,7 @@ export function FrameRoute() {
           },
         }
       : undefined;
-  // The bar's Comments opens or closes the pane at the comments: of a page that takes none yet, its tab tells why
+  // The bar's Comments opens or closes the pane at the comments: of a page that takes none yet, the pane tells why
   const barPress = () => {
     setSeen((n) => n + 1);
   };

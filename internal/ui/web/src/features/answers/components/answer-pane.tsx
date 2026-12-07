@@ -16,6 +16,7 @@ import {
   open,
   PANE_MIN,
   paneMax,
+  paneTab,
   unconfirmAsk,
   tellAgent,
   type Answers,
@@ -48,7 +49,7 @@ interface AnswerPaneProps {
   readonly asked: { id: string; n: number } | null;
   // pressed counts the presses of the bar's button (AnswerButton), each of which opens or closes the pane
   readonly pressed: number;
-  // arrived is the tab of the pane a link that reached the frame opens (keepOpen), null for none: it opens there once
+  // arrived is what the pane opens at for a link that reached the frame (keepOpen), null for none: it opens there once
   // the page is read
   readonly arrived: PaneTab | null;
   // draft is the place chosen in the page to comment on (commentOpen), its n new at each choosing; null for none
@@ -102,16 +103,19 @@ export function AnswerPane({
   const comments = commentsOf(page);
   const able = page?.commentable;
   const commentable = able === 'yes' || able === 'redraw' || able === 'large';
-  const tab: PaneTab = questions.length > 0 && commentable ? chosenTab : questions.length > 0 ? 'answers' : 'comments';
+  const tab = paneTab(page, chosenTab);
   const unconfirmFirst = (write: () => Promise<boolean>) => askFirst(answers, unconfirmAsk, write);
   // A page of comments alone shows the pane once there is one, or one is begun, or it is asked for (Comments, or a link
-  // from beside the list): not of itself while there is none
+  // from beside the list): not of itself while there is none. Once shown it stays for the page (kept), the last comment
+  // gone too, till its button or the bar closes it
+  const [kept, setKept] = useState<string | null>(null);
   const there =
     answer &&
     (questions.length > 0 ||
-      (commentable && (comments.length > 0 || draft !== null || seen > 0 || arrived === 'comments')));
+      (commentable && (comments.length > 0 || draft !== null || seen > 0 || arrived === 'comments' || kept === slug)));
   const beside = there && !narrow && side.open;
   const over = there && narrow && up;
+  if ((beside || over) && commentable && kept !== slug) setKept(slug);
   // Shown, the pane looks for the agent to read the answers confirmed
   useEffect(() => (beside || over ? answers.watch() : undefined), [answers, beside, over]);
   const width = clampPane(side.width, innerWidth);
@@ -205,7 +209,7 @@ export function AnswerPane({
   const unlit = useRef<(() => void) | null>(null);
   useEffect(() => {
     const to = toFocus.current === null ? null : document.getElementById(toFocus.current);
-    // Kept till drawn in sight: a tab chosen with it shows at the next draw
+    // Kept till drawn in sight: what it is in shows at the next draw
     if (!to || to.getClientRects().length === 0) return;
     toFocus.current = null;
     const card = to.dataset['ask'] !== undefined || to.dataset['comment'] !== undefined;
@@ -291,6 +295,14 @@ export function AnswerPane({
         {page && tab === 'answers' ? (
           <AnswerConfirm page={page} slug={slug} held={newer !== null} onConfirm={() => answers.confirm()} />
         ) : null}
+        {tab === 'comments' && able === 'yes' ? (
+          <div className="grid flex-none px-4 pt-2">
+            <Button id="comments-add" kind="primary" adds pressed={choosing} onClick={onAdd}>
+              {choosing ? null : <PlusIcon />}
+              {t(choosing ? 'ui_comment_add_end' : 'ui_comment_add')}
+            </Button>
+          </div>
+        ) : null}
         <div id="answers-panel" className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto px-4 pt-2 pb-4">
           {newer ? (
             <NoteBox
@@ -312,26 +324,12 @@ export function AnswerPane({
               {t('ui_answer_newer', newer.version)}
             </NoteBox>
           ) : null}
-          {/* Both tabs stay drawn, so that what is written and not sent stays as the other is shown */}
+          {/* Both stay drawn, so that what is written and not sent stays as the other is shown */}
           <div hidden={tab !== 'comments'} className="contents">
             {able === 'redraw' || able === 'large' ? (
               <NoteBox id="comments-cannot" tone="info" unmarked>
                 {t(able === 'redraw' ? 'ui_comment_redraw' : 'ui_comment_large')}
               </NoteBox>
-            ) : null}
-            {able === 'yes' ? (
-              // An empty card at the head of the cards, as wide as they are, where the new one comes: drawn whole while
-              // choosing
-              <button
-                type="button"
-                id="comments-add"
-                aria-pressed={choosing}
-                onClick={onAdd}
-                className="flex cursor-pointer items-center justify-center gap-1.5 rounded-menu border border-dashed border-line bg-panel p-3 text-small text-muted hover:border-faint hover:text-fg focus-visible:outline-2 focus-visible:outline-new aria-pressed:border-solid aria-pressed:border-ink aria-pressed:bg-sel aria-pressed:text-fg [&_svg]:size-3.5"
-              >
-                <PlusIcon />
-                {t('ui_comment_add')}
-              </button>
             ) : null}
             {tellAgent(page) ? (
               <p id="comments-tell" className="m-0 text-small text-muted">

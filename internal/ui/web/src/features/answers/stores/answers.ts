@@ -163,6 +163,14 @@ export const takeOpen = (slug: string, storage: Kept = session): PaneTab | null 
 // open is the questions to answer: those not decided
 export const open = (page: AnswerPage | null): Question[] => page?.questions.filter((q) => !q.decided) ?? [];
 
+// paneTab is what the pane shows: what was chosen of a page with questions and comments, else the one it has
+export const paneTab = (page: AnswerPage | null, chosen: PaneTab): PaneTab => {
+  const able = page?.commentable;
+  const commentable = able === 'yes' || able === 'redraw' || able === 'large';
+  if (open(page).length === 0) return 'comments';
+  return commentable ? chosen : 'answers';
+};
+
 // awaiting tells whether a question to answer was asked back on and waits for the agent's reply
 export const awaiting = (questions: readonly Question[]): boolean => questions.some((q) => q.query?.reply === '');
 

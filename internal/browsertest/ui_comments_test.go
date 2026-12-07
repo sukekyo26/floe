@@ -126,8 +126,11 @@ func TestUIComments(t *testing.T) { //nolint:paralleltest // the browser tests s
 
 	// Escape pressed in the page ends the choosing Add a comment started
 	add := "document.getElementById('comments-add')?.getAttribute('aria-pressed')"
+	if got := b.eval("document.getElementById('comments-add').textContent"); got != "Add a comment" {
+		t.Errorf("Add a comment reads %q", got)
+	}
 	b.eval("document.getElementById('comments-add').click()")
-	b.until("choosing by Add a comment", add+" === 'true'")
+	b.until("choosing by Add a comment, its words to stop", add+" === 'true' && document.getElementById('comments-add').textContent === 'Stop choosing'")
 	b.untilInFrame("the page choosing", "document.documentElement.hasAttribute('data-floe-choosing')")
 	b.eval("document.getElementById('frame').focus()")
 	b.inFrame(noteBox + ".focus()")
@@ -169,6 +172,14 @@ func TestUIComments(t *testing.T) { //nolint:paralleltest // the browser tests s
 	b.untilInFrame("the choosing ended with the pane closed", "!"+choosing)
 	b.eval("document.getElementById('comments-show').click()")
 	b.until("the pane", "document.getElementById('comments-add') !== null")
+	// The pane turned to the questions by the bar's Answers ends it too, Add a comment gone
+	b.eval("document.getElementById('comments-add').click()")
+	b.untilInFrame("the page choosing", choosing)
+	b.eval("document.getElementById('answers-show').click()")
+	b.until("the pane at the answers", "document.getElementById('answers-title')?.textContent === 'Answers'")
+	b.untilInFrame("the choosing ended with the comments out of the pane", "!"+choosing)
+	b.eval("document.getElementById('comments-show').click()")
+	b.until("the pane at the comments", add+" === 'false'")
 
 	ans := "document.getElementById('answers-show')?.getAttribute('aria-expanded')"
 	// The pane has no tabs: the bar's Answers and Comments switch it between the questions and the comments, the one it
@@ -288,8 +299,8 @@ func TestUICommentsNone(t *testing.T) { //nolint:paralleltest // the browser tes
 
 // TestUICommentsAlone comments on a page of no question: no pane of itself while there is no comment, Comments opening
 // it, empty but for Add a comment. A comment begun with words keeps Add a comment from choosing another place: it goes
-// back to it. Sent, the focus is on its card where it is, the pane not scrolled, the cards above it in sight; the pane's
-// close button gives the focus back to Comments.
+// back to it. Sent, the focus is on its card where it is, the pane not scrolled, the cards above it in sight. The last
+// comment deleted leaves the pane shown, however it was opened; its close button gives the focus back to Comments.
 func TestUICommentsAlone(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := commentsSite(t)
 	b := s.b
@@ -323,18 +334,59 @@ func TestUICommentsAlone(t *testing.T) { //nolint:paralleltest // the browser te
 	b.until("the count", "document.getElementById('comments-show').textContent.includes('1') && "+expanded+" === 'true'")
 	b.until("the focus on the card sent", "document.activeElement?.dataset.comment !== undefined")
 
-	// A second comment sent leaves the pane's scroll as it was, the first card in sight
+	// A second comment sent leaves the pane's scroll as it was, the first card in sight, in a window low enough for the
+	// pane to scroll to the second
+	b.size(1280, 420, false)
 	b.eval("document.getElementById('comments-add').click()")
 	b.clickInFrame("the text", "document.querySelector('[data-floe-at$=\"/text\"]')")
 	b.untilFocus("a place chosen", "comment-new_text")
 	b.fill("#comment-new_text", "Second")
+	// Read once Send has the focus, which scrolls it in sight
+	b.eval("[...document.querySelectorAll('#comment-new button')].find((e) => e.textContent === 'Send').focus()")
 	at := b.eval("String(document.getElementById('answers-panel').scrollTop)")
 	b.pressIn("comment-new", "Send")
 	b.until("the second card", "document.querySelectorAll('#answers [data-comment]').length === 2 && document.activeElement?.dataset.comment !== undefined")
-	if got := b.eval("String(document.getElementById('answers-panel').scrollTop)"); got != at {
+	if got := b.eval("const p = document.getElementById('answers-panel'); String(p.scrollHeight > p.clientHeight)"); got != "true" {
+		t.Errorf("the pane has no scroll to keep: %s", got)
+	}
+	// Not scrolled on to the card sent; held back only where the pane's end, shorter by the card than by the comment
+	// written, comes up
+	if got := b.eval("String(document.getElementById('answers-panel').scrollTop)"); b.eval(got+" > "+at+" || "+got+" < "+at+" - 2") == "true" {
 		t.Errorf("the pane scrolled from %s to %s as a comment was sent", at, got)
 	}
+	// Add a comment is over the cards, in sight as they scroll
+	b.eval("const p = document.getElementById('answers-panel'); p.scrollTop = p.scrollHeight")
+	if got := b.eval("const a = document.getElementById('comments-add'), r = a.getBoundingClientRect(); String(a.closest('#answers-panel') === null && r.top >= 0 && r.bottom <= innerHeight && a.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)))"); got != "true" {
+		t.Errorf("Add a comment is out of sight as the cards scroll: %s", got)
+	}
 	b.untilFocus("the card sent", b.eval("document.querySelectorAll('#answers [data-comment]')[1].id"))
+	b.size(1280, 800, false)
+
+	// The last comment deleted leaves the pane the user opened, at Add a comment and the empty text, opened by Comments
+	// or by a load of the page with the pane open
+	deleteFirst := func() {
+		b.eval("(() => { const e = [...document.querySelectorAll('#answers [data-comment] button')].find((e) => e.textContent === 'Delete'); e.focus(); e.click(); })()")
+	}
+	deleteFirst()
+	b.until("one card", "document.querySelectorAll('#answers [data-comment]').length === 1")
+	b.navigate("/a/alone/")
+	b.until("the pane of the page loaded", pane+" && document.querySelectorAll('#answers [data-comment]').length === 1")
+	deleteFirst()
+	b.until("the pane kept empty", pane+" && document.getElementById('comments-none') !== null && document.getElementById('comments-add') !== null")
+	b.untilFocus("the last gone", "answers-title")
+	b.eval("document.getElementById('comments-add').click()")
+	b.clickInFrame("the note", noteBox)
+	b.untilFocus("a place chosen", "comment-new_text")
+	b.fill("#comment-new_text", "Again")
+	b.pressIn("comment-new", "Send")
+	b.until("the card sent", "document.querySelectorAll('#answers [data-comment]').length === 1")
+	b.navigate("/a/alone/")
+	b.until("the pane of the page loaded", "document.querySelectorAll('#answers [data-comment]').length === 1")
+	b.eval("document.getElementById('answers-hide').click()")
+	b.eval("document.getElementById('comments-show').click()")
+	b.until("the pane by Comments", pane)
+	deleteFirst()
+	b.until("the pane kept empty", pane+" && document.getElementById('comments-none') !== null")
 
 	b.eval("document.getElementById('answers-hide').click()")
 	b.until("the pane closed", "!("+pane+") && "+expanded+" === 'false'")

@@ -15,7 +15,7 @@ interface AnswerButtonProps {
 
 // LOOK is the look of the bar's buttons of the pane, CommentButton's too
 export const LOOK =
-  'me-1 inline-flex h-icon-btn cursor-pointer items-center gap-1.5 rounded-full border border-line bg-panel px-2.5 text-label font-bold whitespace-nowrap text-fg no-underline [&_svg]:size-4 hover:bg-subtle aria-expanded:border-new aria-expanded:bg-new-soft aria-pressed:border-new aria-pressed:bg-new-soft print:hidden';
+  'me-1 inline-flex h-icon-btn cursor-pointer items-center gap-1.5 rounded-full border border-line bg-panel px-2.5 text-label font-bold whitespace-nowrap text-fg no-underline [&_svg]:size-4 hover:bg-subtle aria-expanded:border-new aria-expanded:bg-new-soft print:hidden';
 
 // AnswerButton is the bar's button of the pane, of the answers' mark: how many of the page's questions are answered,
 // named with the word answered. It opens and closes the pane, shown pressed while it is open, or leads to where the pane answers

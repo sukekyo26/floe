@@ -1,6 +1,6 @@
 import { CommentIcon } from '@/components/icons';
 import { LOOK } from '@/features/answers/components/answer-button';
-import { commentsOf, keepOpen, open, type Answers } from '@/features/answers/stores/answers';
+import { commentsOf, keepOpen, paneTab, type Answers } from '@/features/answers/stores/answers';
 import { useStore } from '@/hooks/use-store';
 import { t } from '@/lib/t';
 
@@ -53,7 +53,7 @@ export function CommentButton({ answers, paneOpen = false, onPress, to }: Commen
         {inside}
       </a>
     );
-  const atComments = paneOpen && (open(page).length === 0 || chosenTab === 'comments');
+  const atComments = paneOpen && paneTab(page, chosenTab) === 'comments';
   return (
     <button
       type="button"
