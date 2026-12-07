@@ -119,6 +119,7 @@ func TestLinksOfAShape(t *testing.T) {
 		"components/back-link.tsx", "components/brand.tsx", "components/button.tsx", "components/hit-row.tsx",
 		"components/icon-button.tsx", "components/row-card.tsx", "components/screen-switch.tsx", "components/text-link.tsx",
 		"components/tree-row.tsx", "features/answers/components/answer-button.tsx",
+		"features/answers/components/comment-button.tsx",
 		"features/page-list/components/list-row.tsx", "features/page-list/components/news.tsx",
 		"features/page-tree/components/side-row.tsx", "features/reader/components/reader-pane.tsx",
 		"features/tasks/components/pins.tsx", "features/tasks/components/task-family.tsx",

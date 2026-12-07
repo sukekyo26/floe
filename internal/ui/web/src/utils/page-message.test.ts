@@ -98,4 +98,31 @@ describe(pageMessage, () => {
       pageMessage({ ...left, pagePath: '/a/q/' }, from({ frame: 'whole' })),
     ]).toStrictEqual([[{ kind: 'askLeft' }], [], []]);
   });
+
+  it('opens a place chosen of the page whole alone, from its path, while the reader chooses', () => {
+    expect.assertions(1);
+    const chose = { commentOpen: '/more/0', pagePath: '/a/p/' };
+    const whole = from({ frame: 'whole', choosing: true });
+    expect([
+      pageMessage(chose, whole),
+      pageMessage(chose, from({ frame: 'whole' })),
+      pageMessage(chose, from({ choosing: true })),
+      pageMessage(chose, from({ frame: 'diff', choosing: true })),
+      pageMessage({ ...chose, pagePath: '/a/q/' }, whole),
+      pageMessage({ ...chose, commentOpen: 1 }, whole),
+      pageMessage(chose, { ...whole, origin: here }),
+    ]).toStrictEqual([[{ kind: 'commentOpen', pointer: '/more/0' }], [], [], [], [], [], []]);
+  });
+
+  it('ends the choosing by Escape pressed in the page alone, which is no key of the table', () => {
+    expect.assertions(1);
+    const esc = { pageKey: 'Escape' };
+    expect([
+      pageMessage(esc, from({ choosing: true })),
+      pageMessage(esc, from()),
+      pageMessage(esc, from({ choosing: true, focused: false })),
+      pageMessage(esc, from({ choosing: true, modalOpen: true })),
+      pageMessage(esc, from({ keys: new Set(['Escape']) })),
+    ]).toStrictEqual([[{ kind: 'commentEnd' }], [], [], [], []]);
+  });
 });

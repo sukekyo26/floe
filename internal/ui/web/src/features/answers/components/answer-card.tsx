@@ -47,7 +47,7 @@ export interface Edit {
 
 // Code points, as Go's utf8.RuneCountInString counts them on the server: not graphemes
 // oxlint-disable-next-line typescript/no-misused-spread -- code points are what the server counts
-const countOf = (text: string): number => [...text].length;
+export const countOf = (text: string): number => [...text].length;
 
 // draft is what the card holds with edit over the answer or the query sent: the options checked, the words in the box,
 // whether Other is chosen, the words sent (trimmed, "" for Other not chosen) and their count, whether they are over the

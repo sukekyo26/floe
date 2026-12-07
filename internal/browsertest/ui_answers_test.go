@@ -383,7 +383,7 @@ func TestUIAnswersOpen(t *testing.T) { //nolint:paralleltest // the browser test
 	b.pressAsk("screens")
 	b.until("the pane at screens", "document.activeElement.id === 'answer-screens'")
 	// Its card comes to the top of the pane's scrolled box, lit a moment
-	atTop := "(() => { const c = document.getElementById('answer-screens'), box = c.parentElement.getBoundingClientRect(), top = c.getBoundingClientRect().top; return [Math.round(top - box.top), c.dataset.lit].join(' '); })()"
+	atTop := "(() => { const c = document.getElementById('answer-screens'), box = document.getElementById('answers-panel').getBoundingClientRect(), top = c.getBoundingClientRect().top; return [Math.round(top - box.top), c.dataset.lit].join(' '); })()"
 	if got := b.eval(atTop); got != "8 true" {
 		t.Errorf("the card of screens is (px under the pane's top, lit) %s, want 8 (its scroll margin, the box's top padding) and lit", got)
 	}
@@ -550,7 +550,7 @@ func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser t
 	b.until("the head", "document.getElementById('answers-confirm') !== null")
 	// Over the cards, out of what scrolls: right under the pane's title
 	if got := b.eval("const c = document.getElementById('answers-confirm'); [String(" + button + " === null), c.parentElement.id, c.previousElementSibling.contains(document.getElementById('answers-title'))].join(' ')"); got != "true answers true" {
-		t.Errorf("before an answer, the button is none, the head is in, under: %q, want true answers true", got)
+		t.Errorf("before an answer, the button is none, the head is in, under the title: %q, want true answers true", got)
 	}
 	send := func(id string) {
 		b.pressIn("answer-"+id, "Send")
