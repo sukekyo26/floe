@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -27,17 +28,17 @@ func TestAnswersAPI(t *testing.T) {
 		"          - {id: pick, question: 'Pick **one**', options: [a, b]}\n          - {question: no id}\n"
 	e.publish(t, "q", asks, nil)
 	const first = `{"version":1,"confirmed":false,"questions":[{"id":"pick","number":1,"question":"Pick **one**","options":["a","b"],"many":false,` +
-		`"recommend":"","shown":{"question":"Pick one","options":["a","b"]},"answer":null}]}`
+		`"recommend":"","shown":{"question":"Pick one","options":["a","b"]},"answer":null}],"comments":[],"commentable":"yes"}`
 	if w := e.do(t, http.MethodGet, "/api/pages/q/answers", ""); w.Code != http.StatusOK || unseen(w.Body.String()) != first {
 		t.Errorf("answers %d %s, want %s", w.Code, w.Body, first)
 	}
 	e.publish(t, "q", report, nil)
-	if w := e.do(t, http.MethodGet, "/api/pages/q/answers", ""); unseen(w.Body.String()) != `{"version":2,"confirmed":false,"questions":[]}` {
+	if w := e.do(t, http.MethodGet, "/api/pages/q/answers", ""); unseen(w.Body.String()) != `{"version":2,"confirmed":false,"questions":[],"comments":[],"commentable":"yes"}` {
 		t.Errorf("answers after the questions went %s", w.Body)
 	}
 	writeFiles(t, filepath.Join(e.home, "proj"), map[string]string{"h.html": "<title>h</title>"})
 	want(t, e.write(t, http.MethodPost, "/api/pages", server.Link{Path: filepath.Join(e.home, "proj", "h.html")}), http.StatusCreated, `"slug":"h"`) //nolint:exhaustruct // the rest not given
-	if w := e.do(t, http.MethodGet, "/api/pages/h/answers", ""); unseen(w.Body.String()) != `{"version":0,"confirmed":false,"questions":[]}` {
+	if w := e.do(t, http.MethodGet, "/api/pages/h/answers", ""); unseen(w.Body.String()) != `{"version":0,"confirmed":false,"questions":[],"comments":[],"commentable":"no"}` {
 		t.Errorf("a link's answers %s", w.Body)
 	}
 	want(t, e.do(t, http.MethodGet, "/api/pages/none/answers", ""), http.StatusNotFound, "not found")
@@ -345,4 +346,31 @@ func TestAnswersKept(t *testing.T) {
 func unseen(body string) string {
 	body = regexp.MustCompile(`,"(confirmedAt|readAt)":"[^"]+"`).ReplaceAllString(body, `,"$1":"…"`)
 	return regexp.MustCompile(`,"seen":"[0-9a-f]{64}"`).ReplaceAllString(body, "")
+}
+
+// A comment goes on a place of the page's table, read first by GET place, and is answered with the answers; the
+// agent's reply goes to it, and the reader deletes it on the last version.
+func TestCommentsAPI(t *testing.T) {
+	t.Parallel()
+
+	e := newEnv(t)
+	e.publish(t, "c", report, nil)
+	const at = "#/sections/0/parts/0/text"
+	place := "/api/pages/c/place?pointer=" + url.QueryEscape(at)
+	want(t, e.do(t, http.MethodGet, place, ""), http.StatusOK, `{"head":"x","line":7}`)
+	want(t, e.do(t, http.MethodGet, "/api/pages/c/place?pointer=%23%2Fsections", ""), http.StatusNotFound, "not found")
+	want(t, e.do(t, http.MethodGet, "/api/pages/none/place?pointer=%23", ""), http.StatusNotFound, "not found")
+	want(t, e.write(t, http.MethodPost, "/api/pages/c/comments", server.Commented{Pointer: at, Text: "Why x?", Version: 1}),
+		http.StatusOK, `"id":"c.1","pointer":"#/sections/0/parts/0/text","line":7,"head":"x","text":"Why x?"`)
+	want(t, e.write(t, http.MethodPost, "/api/pages/c/comments", server.Commented{Pointer: "#/sections", Text: "a", Version: 1}),
+		http.StatusBadRequest, `page c has no place`)
+	want(t, e.write(t, http.MethodPost, "/api/pages/c/comments", server.Commented{Pointer: at, Text: "a", Version: 2}),
+		http.StatusConflict, "version 1 now, not 2: read its comments again")
+	want(t, e.write(t, http.MethodPut, "/api/pages/c/comments/c.1/reply", server.Said{Text: "Because.", Version: 1}),
+		http.StatusOK, `"reply":"Because."`)
+	want(t, e.write(t, http.MethodPut, "/api/pages/c/comments/c.2/reply", server.Said{Text: "a", Version: 1}),
+		http.StatusNotFound, "not found")
+	want(t, e.do(t, http.MethodGet, "/api/pages/c/answers", ""), http.StatusOK, `"comments":[{"id":"c.1"`)
+	want(t, e.do(t, http.MethodDelete, "/api/pages/c/comments/c.1?version=1", "", "Origin", origin), http.StatusNoContent, "")
+	want(t, e.do(t, http.MethodGet, "/api/pages/c/answers", ""), http.StatusOK, `"comments":[],"commentable":"yes"`)
 }
