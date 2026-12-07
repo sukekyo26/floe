@@ -502,3 +502,30 @@ func TestUICommentsNarrow(t *testing.T) { //nolint:paralleltest // the browser t
 	b.eval(item + ".click()")
 	b.untilInFrame("the choosing ended by the menu", "!"+choosing)
 }
+
+// TestUICommentsTemplateField comments on a field a template draws itself, an item of handoff's next: chosen, it opens
+// a card on its pointer and is outlined, and the comment is kept on it.
+func TestUICommentsTemplateField(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
+	s := newSite(t)
+	s.floe(t, "publish", s.write(t, "handoff.yaml",
+		"template: handoff\nlang: en\ntitle: Handoff\ndate: 2026-12-08\nnext: [Ship it, Tell sales]\n"), "--slug", "handoff")
+	s.b.size(1280, 800, false)
+	b := s.b
+	b.navigate("/a/handoff/")
+	item := "document.querySelector('li[data-floe-at=\"#/next/0\"]')"
+	b.until("the bar's Comments", "document.getElementById('comments-show') !== null")
+	b.eval("document.getElementById('comments-show').click()")
+	b.until("the pane at the comments", "document.getElementById('comments-add') !== null")
+	b.eval("document.getElementById('comments-add').click()")
+	b.untilInFrame("the page choosing", "document.documentElement.hasAttribute('data-floe-choosing')")
+	b.clickInFrame("the item of next", item)
+	b.until("the card of the item", "document.getElementById('comment-new')?.dataset.commentNew === '#/next/0'")
+	b.untilInFrame("the item outlined", item+".hasAttribute('data-floe-at-picked')")
+	b.until("the item's head", "document.getElementById('comment-new_head').textContent === 'Ship it'")
+	b.fill("#comment-new_text", "Ship it on Monday")
+	b.pressIn("comment-new", "Send")
+	b.until("the comment kept", "document.getElementById('comment-new') === null")
+	if got := s.comments(t, "handoff"); got != "#/next/0=Ship it on Monday" {
+		t.Errorf("kept %q", got)
+	}
+}
