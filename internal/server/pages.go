@@ -570,7 +570,8 @@ func showAsk(drawn bool) string {
 		"b.removeAttribute('" + commentTab + "'); } } };" +
 		"const stop = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };" +
 		"const opened = (e, b) => { stop(e);" +
-		"window.parent.postMessage({ commentOpen: b.getAttribute('" + placeAt + "'), pagePath: location.pathname }, here); };" +
+		"window.parent.postMessage({ commentOpen: b.getAttribute('" + placeAt + "'), " +
+		"pagePath: location.pathname }, here); };" +
 		"window.addEventListener('click', (e) => { if (!choosing) return; const b = boxOf(e.target);" +
 		"if (b) opened(e, b); else stop(e); }, true);" +
 		"window.addEventListener('keydown', (e) => { if (!choosing || e.isComposing) return;" +
@@ -628,7 +629,8 @@ const (
 // the place) on any theme, outlines alone so that no part's ground or shadow changes, and !important over a theme's
 // own outline of a focused box.
 const commentStyle = "'[" + commentChoosing + "] [" + placeAt + "] { cursor: pointer; }" +
-	" [" + commentPointed + "], [" + commentLit + "] { outline: 2px solid #3a78f0 !important; outline-offset: 2px !important; }" +
+	" [" + commentPointed + "], [" + commentLit + "] {" +
+	" outline: 2px solid #3a78f0 !important; outline-offset: 2px !important; }" +
 	" [" + commentPicked + "] { outline: 3px solid #3a78f0 !important; outline-offset: 2px !important; }'"
 
 // askEvery is how often a page shown asks whether it changed: about as often as the drawing is watched, and set
