@@ -1,4 +1,4 @@
-import type { MouseEventHandler, ReactNode } from 'react';
+import { useLayoutEffect, useRef, type MouseEventHandler, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 
 import { IconButton, type IconButtonProps } from '@/components/icon-button';
@@ -15,8 +15,7 @@ export interface MoreMenuProps {
   readonly size?: 'row' | 'bar';
   // opens: down under its button; folds, the frame's bar, whose menu under 40rem stands under the bar, in from the
   // window's right, as under its own button it would run off the left of a narrow window; up, the search's foot, whose
-  // menu stands over the foot from its left, over the rows
-  // LIMIT: up, on a screen under some 320px high its first items are off it, with nothing to scroll
+  // menu stands over the foot from its left, over the rows, as high as the window has room for above it, scrolled past
   readonly opens?: 'down' | 'folds' | 'up';
   readonly children: ReactNode;
 }
@@ -26,7 +25,7 @@ const MENU = {
   down: 'top-[calc(100%+4px)] right-0 max-w-[calc(100vw-2rem)] min-w-70',
   folds:
     'top-[calc(100%+4px)] right-0 max-w-[calc(100vw-2rem)] min-w-70 narrow:right-4 narrow:min-w-[min(17.5rem,calc(100vw-2rem))]',
-  up: 'bottom-[calc(100%-0.5rem)] left-0 max-w-full min-w-[min(17.5rem,100%)]',
+  up: 'bottom-[calc(100%-0.5rem)] left-0 max-h-(--room) max-w-full min-w-[min(17.5rem,100%)] overflow-y-auto',
 } as const;
 
 // MoreMenu is the menu "…" of a row or of the bar over a page: a details whose open is the one open of stores/menus.ts,
@@ -36,6 +35,20 @@ const MENU = {
 // does (tried in Chrome alone). Close after the press's own action if a browser that does not comes
 export function MoreMenu({ id, label, size = 'row', opens = 'down', children }: MoreMenuProps) {
   const open = useStore(menus.open) === id;
+  const menu = useRef<HTMLDivElement>(null);
+  // Up, its bottom is fixed: its room is from the window's top to there, 8px off
+  useLayoutEffect(() => {
+    const m = menu.current;
+    if (!open || opens !== 'up' || !m) return;
+    const room = () => {
+      m.style.setProperty('--room', `${String(m.getBoundingClientRect().bottom - 8)}px`);
+    };
+    room();
+    addEventListener('resize', room);
+    return () => {
+      removeEventListener('resize', room);
+    };
+  }, [open, opens]);
   return (
     <details
       data-menu-id={id}
@@ -65,6 +78,7 @@ export function MoreMenu({ id, label, size = 'row', opens = 'down', children }: 
         <MoreIcon />
       </summary>
       <div
+        ref={menu}
         data-testid="menu"
         className={`absolute z-30 grid gap-0.5 rounded-menu border border-line bg-panel p-menu-pad shadow-md ${MENU[opens]}`}
       >
