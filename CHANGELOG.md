@@ -8,6 +8,10 @@ entry that breaks says **BREAKING**.
 
 ## [Unreleased]
 
+### Added
+
+- Add comments on the places of a stored page drawn from a data file, which the reader writes through the server's API (the management page comes later): `floe answers` prints them under `comments`, each with the JSON pointer and line of the value commented on and whether it has changed (`stale`) or gone (`lost`) since, and `commentable`, whether the page takes them. `floe answers --reply c.1` replies to one, and `floe answers --wait` ends with exit code 5 on one with no reply, on a page confirmed or of no question too. A publish moves a comment whose value went to one other place.
+
 ### Changed
 
 - Change a page drawn from a data file and stored (by `floe publish`, `floe rebuild` or a theme picked on the management page) to name, on the box of each part and of each Markdown it draws, where its value is in the data file, as a JSON pointer (`data-floe-at="#/sections/0/parts/1"`), and its download to hold them. A page `floe render` writes holds none, as before.
