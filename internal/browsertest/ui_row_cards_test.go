@@ -38,7 +38,7 @@ func TestUIRowCards(t *testing.T) { //nolint:paralleltest // the browser tests s
 		}
 		s.floe(t, "task", "--slug", p[0], "--task", "S1", "--category", p[1])
 	}
-	s.floe(t, "task", "--project", "demo", "--task", "S2", "--title", "No pages", "--new")
+	s.task(t, "demo", "S2", "--title", "No pages", "--new")
 	b.size(1400, 900, false)
 	defer b.unsize()
 

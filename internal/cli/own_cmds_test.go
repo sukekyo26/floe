@@ -29,14 +29,14 @@ func TestNew(t *testing.T) {
 		env := cli.HomeVars(home)
 		for _, kind := range []string{"part", "theme", "template"} {
 			at := filepath.Join(cli.DefaultPlace(home, kind+"s"), name)
-			code, stdout, stderr := runEnv(home, env, kind, "new", name)
+			code, stdout, stderr := runIn(home, env, kind, "new", name)
 			if code != 0 || stderr != "" {
 				t.Errorf("floe %s new %s = %d, %q, %q", kind, name, code, stdout, stderr)
 			}
 			wantMade(t, stdout, at, "floe "+kind, func(args ...string) (int, string, string) {
-				return runEnv(home, env, args...)
+				return runIn(home, env, args...)
 			}, name == "mine")
-			if code, stdout, stderr := runEnv(home, env, kind, "check"); code != 0 || stdout != "" || mistakes(stderr) != "" {
+			if code, stdout, stderr := runIn(home, env, kind, "check"); code != 0 || stdout != "" || mistakes(stderr) != "" {
 				t.Errorf("floe %s check after new %s = %d, %q, %q", kind, name, code, stdout, stderr)
 			}
 			before := texts(t, at)
@@ -44,7 +44,7 @@ func TestNew(t *testing.T) {
 				t.Errorf("floe theme new %s made %v; want %v", name, before, want)
 			}
 			want := at + ": there is something of this name here already: pick another name, or remove it\n"
-			if code, stdout, stderr := runEnv(home, env, kind, "new", name); code != 1 || stdout != "" || stderr != want {
+			if code, stdout, stderr := runIn(home, env, kind, "new", name); code != 1 || stdout != "" || stderr != want {
 				t.Errorf("floe %s new %s again = %d, %q, %q; want 1, %q", kind, name, code, stdout, stderr, want)
 			}
 			if after := texts(t, at); !maps.Equal(after, before) {
@@ -111,7 +111,7 @@ func TestNewReads(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			code, _, stderr := runEnv(dir, tt.env, tt.args...)
+			code, _, stderr := runIn(dir, tt.env, tt.args...)
 			if code != tt.code || !strings.HasPrefix(stderr, tt.errs) || (stderr == "") != (tt.errs == "") {
 				t.Errorf("%v floe %v = %d, %q; want %d, beginning %q", tt.env, tt.args, code, stderr, tt.code, tt.errs)
 			}
@@ -182,7 +182,7 @@ func TestNewRefused(t *testing.T) { //nolint:tparallel // what was written is lo
 		if env == nil {
 			env = cli.HomeVars(home)
 		}
-		if code, stdout, stderr := runEnv(home, env, tt.args...); code != tt.code || stdout != "" || stderr != tt.errs {
+		if code, stdout, stderr := runIn(home, env, tt.args...); code != tt.code || stdout != "" || stderr != tt.errs {
 			t.Errorf("floe %v = %d, %q, %q; want %d, %q", tt.args, code, stdout, stderr, tt.code, tt.errs)
 		}
 	}
@@ -300,7 +300,7 @@ func TestListShow(t *testing.T) {
 	} {
 		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
 			t.Parallel()
-			if code, stdout, stderr := runEnv(dir, env, tt.args...); code != tt.code || !tt.out(stdout) || stderr != tt.errs {
+			if code, stdout, stderr := runIn(dir, env, tt.args...); code != tt.code || !tt.out(stdout) || stderr != tt.errs {
 				t.Errorf("floe %v = %d, %q, %q; want %d, %q", tt.args, code, stdout, stderr, tt.code, tt.errs)
 			}
 		})
@@ -333,13 +333,13 @@ func TestShowEachFile(t *testing.T) {
 				names[i] = f.Name
 			}
 			// show writes no files: line for an entry of no file.
-			if code, stdout, stderr := runEnv(dir, env, kind.name, "show", e.Name); code != 0 || stderr != "" ||
+			if code, stdout, stderr := runIn(dir, env, kind.name, "show", e.Name); code != 0 || stderr != "" ||
 				(len(names) > 0 && !strings.HasSuffix(stdout, "\nfiles: "+strings.Join(names, ", ")+"\n")) ||
 				(len(names) == 0 && strings.Contains(stdout, "\nfiles:")) {
 				t.Errorf("floe %s show %s = %d, %q, %q; want its files: %v", kind.name, e.Name, code, stdout, stderr, names)
 			}
 			for _, f := range shown {
-				if code, stdout, stderr := runEnv(dir, env, kind.name, "show", e.Name, f.Name); code != 0 || stdout != string(f.Text) || stderr != "" {
+				if code, stdout, stderr := runIn(dir, env, kind.name, "show", e.Name, f.Name); code != 0 || stdout != string(f.Text) || stderr != "" {
 					t.Errorf("floe %s show %s %s = %d, %d bytes, %q; want 0 and the %d bytes it reads",
 						kind.name, e.Name, f.Name, code, len(stdout), stderr, len(f.Text))
 				}
@@ -362,7 +362,7 @@ func TestPartListOwnHTML(t *testing.T) {
 	parts := filepath.Join(dir, "parts")
 	want := filepath.Join(parts, "html") + ": html is the name of floe's parts/any.json: give yours another name\n"
 	for _, args := range [][]string{{"part", "list"}, {"part", "show", "html"}} {
-		if code, stdout, stderr := runEnv(dir, map[string]string{"FLOE_PARTS_DIR": parts}, args...); code != 1 || stdout != "" || stderr != own(want) {
+		if code, stdout, stderr := runIn(dir, map[string]string{"FLOE_PARTS_DIR": parts}, args...); code != 1 || stdout != "" || stderr != own(want) {
 			t.Errorf("floe %v = %d, %q, %q; want 1 and %q", args, code, stdout, stderr, own(want))
 		}
 	}
@@ -395,7 +395,7 @@ func TestListShape(t *testing.T) {
 		"diagram example": {"architecture": "-", "flow": "-"},
 	}
 	for _, args := range []string{"part list", "part list --all", "template list", "theme list", "diagram example"} {
-		code, stdout, stderr := runEnv(dir, env, strings.Fields(args)...)
+		code, stdout, stderr := runIn(dir, env, strings.Fields(args)...)
 		if code != 0 || stderr != "" {
 			t.Fatalf("floe %s = %d, %q", args, code, stderr)
 		}
@@ -508,7 +508,7 @@ func TestNewIntoLinkToNothing(t *testing.T) {
 				mkdirs(t, cli.DefaultPlace(home, "parts"))
 			}
 			env, made := tt.setup(home, tmp)
-			code, stdout, stderr := runEnv(home, cli.HomeEnv(home, env), tt.args...)
+			code, stdout, stderr := runIn(home, cli.HomeEnv(home, env), tt.args...)
 			ok := code == 1 && stdout == ""
 			for _, w := range tt.told {
 				ok = ok && strings.Contains(stderr, w)
@@ -541,10 +541,10 @@ func TestCheckTellsChecked(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if code, _, stderr := runEnv(home, staging, "template", "new", "memo"); code != 0 {
+	if code, _, stderr := runIn(home, staging, "template", "new", "memo"); code != 0 {
 		t.Fatalf("floe template new memo = %d, %q", code, stderr)
 	}
-	if code, _, stderr := runEnv(home, staging, "part", "new", "quote"); code != 0 {
+	if code, _, stderr := runIn(home, staging, "part", "new", "quote"); code != 0 {
 		t.Fatalf("floe part new quote = %d, %q", code, stderr)
 	}
 	quote := filepath.Join(staged+"-parts", "quote", "example.yaml")
@@ -585,7 +585,7 @@ func TestCheckTellsChecked(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			if code, stdout, stderr := runEnv(home, tt.env, tt.args...); code != 0 || stdout != "" || stderr != tt.want+"\n" {
+			if code, stdout, stderr := runIn(home, tt.env, tt.args...); code != 0 || stdout != "" || stderr != tt.want+"\n" {
 				t.Errorf("floe %v = %d, %q, %q; want 0, \"\", %q", tt.args, code, stdout, stderr, tt.want)
 			}
 		})
@@ -598,7 +598,7 @@ func TestCheckTellsChecked(t *testing.T) {
 		}
 		set := maps.Clone(env)
 		set["FLOE_TEMPLATES_DIR"] = broken
-		if code, _, stderr := runEnv(home, set, "template", "check"); code != 1 || stderr == "" || mistakes(stderr) != stderr {
+		if code, _, stderr := runIn(home, set, "template", "check"); code != 1 || stderr == "" || mistakes(stderr) != stderr {
 			t.Errorf("floe template check of a template with no files = %d, %q; want its mistakes alone", code, stderr)
 		}
 	})
@@ -613,11 +613,11 @@ func TestShowLeavesJa(t *testing.T) {
 	env := cli.HomeVars(dir)
 	for _, kind := range []string{"part", "template"} {
 		name := map[string]string{"part": "table", "template": "report"}[kind]
-		code, stdout, stderr := runEnv(dir, env, kind, "show", name)
+		code, stdout, stderr := runIn(dir, env, kind, "show", name)
 		if code != 0 || stderr != "" || !strings.Contains(stdout, "example.yaml") || strings.Contains(stdout, "example.ja.yaml") {
 			t.Errorf("floe %s show %s = %d, %q, %q; want its files without example.ja.yaml", kind, name, code, stdout, stderr)
 		}
-		code, stdout, stderr = runEnv(dir, env, kind, "show", name, "example.ja.yaml")
+		code, stdout, stderr = runIn(dir, env, kind, "show", name, "example.ja.yaml")
 		if code != 1 || stdout != "" || !strings.HasPrefix(stderr, `floe: `+name+` has no file "example.ja.yaml" (its files: `) {
 			t.Errorf("floe %s show %s example.ja.yaml = %d, %q, %q; want it refused as no file", kind, name, code, stdout, stderr)
 		}

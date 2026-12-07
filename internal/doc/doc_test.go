@@ -86,7 +86,7 @@ func TestRead(t *testing.T) {
 	}
 }
 
-// Only the first byte order mark is left out: a second stays in the first key (LIMIT: in yamlpos).
+// Only the first byte order mark is left out: a second is refused where it is.
 func TestReadSecondBOM(t *testing.T) {
 	t.Parallel()
 

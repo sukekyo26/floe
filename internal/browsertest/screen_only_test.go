@@ -34,8 +34,8 @@ var (
 // LIMIT: a class in a selector the test builds by joining text is missed.
 // LIMIT: a class is the build's when its text is anywhere in the minified build, so a short one (p-2) may be found within another
 // word and refused though no element has it. Read the build's class attributes if that refuses a class of a framed page.
-// LIMIT: an operation that changes the page's DOM (.remove(), .hidden =, .close(), onclick =) is not seen; a React screen may draw
-// over it, so the tests that do so are looked at again as their screens switch (S422-P9, P10).
+// LIMIT: an operation that changes the page's DOM (.remove(), .hidden =, .close(), onclick =) is not seen, though React may draw over
+// it. Read them if a test comes to pass on a DOM it changed itself.
 // LIMIT: the JS of the browser's and the site's methods (stub, until, …) is not read: they are the package's own, held by review.
 // LIMIT: a selector handed to a Go helper (b.fill(".x", …), b.drag) is read only where it stands beside querySelector in one text.
 func TestScreenOnly(t *testing.T) {

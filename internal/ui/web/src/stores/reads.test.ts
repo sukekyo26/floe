@@ -13,7 +13,7 @@ vi.stubGlobal('window', globalThis);
 const BOOT = {
   screen: 'list',
   framed: '',
-  messages: { ui_read_failed: 'read: %s', ui_unread_failed: 'unread: %s', ui_http_error: '%s (%d)' },
+  messages: { ui_read_failed: 'read: %s', ui_unread_failed: 'unread: %s', ui_http_status: 'HTTP %d' },
 } as unknown as Boot;
 
 // A server whose read marks wait for the test to answer them, each as what answers says of its slug
@@ -124,7 +124,7 @@ describe(createReads, () => {
     const { reads, notice } = made();
     await expect(reads.tellRead('refused', READ)).resolves.toStrictEqual({
       kind: 'failed',
-      reason: 'read: locked (500)',
+      reason: 'read: locked',
       said: true,
     });
     await expect(reads.tellRead('off', READ)).resolves.toStrictEqual({ kind: 'failed', reason: 'down', said: false });
@@ -159,6 +159,16 @@ describe(createReads, () => {
       kind: 'sent',
       cleared: false,
     });
+  });
+
+  it('fails a read to be said whose answer holds no JSON, and sends the next mark still', async () => {
+    expect.assertions(2);
+    const s = server({ a: () => Promise.resolve(new Response('ok')) });
+    vi.stubGlobal('fetch', s.fetch);
+    const { reads } = made();
+    await expect(reads.tellRead('a', READ)).resolves.toMatchObject({ kind: 'failed', said: false });
+    await reads.tellRead('b', READ);
+    expect(s.sent).toStrictEqual(['POST a', 'POST b']);
   });
 
   it('keeps the page shown unread, lets it go when its mark fails, and marks no archived page', async () => {

@@ -87,7 +87,8 @@ func (a *app) guideCmd() *cobra.Command {
 		Short: "Print the guide for agents: how to write, check and publish a page",
 		Long: `Print the guide for agents: how to write, check and publish a page. Its Tasks section points to floe task
 guide; the part of it that has the agent ask which task to put each new page on, and under which category, is printed
-only when Put pages on tasks is on in the management page's settings, read from the store the other commands send to
+only when ` + english.Msg("ui_task_mode") +
+			` is on in the management page's settings, read from the store the other commands send to
 (FLOE_DIR) without starting the server.`,
 		RunE: func(_ *cobra.Command, _ []string) error {
 			return a.writeFor(docs.Guide, func(set store.Settings) map[string]bool {
@@ -104,7 +105,8 @@ func (a *app) answersGuideCmd() *cobra.Command {
 		Use:   "guide",
 		Short: "Print how to ask the user questions on a page and read their answers",
 		Long: `Print how to ask the user questions on a page and read their answers, answers.md, with the section of
-Waiting for answers as the management page's settings have it: The user tells you, or Wait for answers, which has
+` + english.Msg("ui_wait_answers") +
+			` as the management page's settings have it: The user tells you, or Wait for answers, which has
 the agent wait for the user to confirm their answers with floe answers --wait. The settings are read from the store
 the other commands send to (FLOE_DIR) without starting the server.`,
 		RunE: func(_ *cobra.Command, _ []string) error {

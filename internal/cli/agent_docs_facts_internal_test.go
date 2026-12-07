@@ -31,7 +31,7 @@ var shellWord = regexp.MustCompile(`"[^"]*"|\S+`)
 // double quotes, up to a word that starts with # (a comment) or to &&, each word's double quotes taken off. The comment is cut
 // before the quotes come off, so that --task "#130" keeps its value.
 // LIMIT: double quotes, # and && alone are read: single quotes, --flag="a b" and a line ending in \ are split otherwise
-// than a shell does, and a command after a pipe is not read (the docs write find | while, which is no floe command).
+// than a shell does, and a command after a pipe is not read.
 // Read them if a doc comes to.
 func shellWords(line string) []string {
 	var words []string
@@ -144,6 +144,33 @@ func docHolds(t *testing.T, quotes []docQuote) {
 			t.Errorf("%s holds %q %d times, floe makes it %d: write it as floe says it", q.doc, q.text, got, q.times)
 		case got > q.times:
 			t.Errorf("%s holds %q %d times, the test %d: write it as floe says it, or, if the doc now says it more often, change its count in the test", q.doc, q.text, got, q.times)
+		}
+	}
+}
+
+// The help of a command names the management page's settings and panes as the catalog does: each name below stands in
+// the help of the command (floe <doc> --help) as many times as said.
+func TestHelpQuotes(t *testing.T) {
+	t.Parallel()
+
+	pane := english.Msg("ui_answer_title") + " pane"
+	waiting := english.Msg("ui_wait_answers")
+	for _, q := range []docQuote{
+		{"answers", pane, 2},
+		{"answers", waiting, 3},
+		{"answers", english.Msg("ui_wait_answers_wait"), 2},
+		{"answers", english.Msg("ui_wait_answers_tell"), 1},
+		{"guide", english.Msg("ui_task_mode"), 1},
+		{"answers guide", waiting, 1},
+		{"theme default", english.Msg("ui_settings_theme"), 1},
+		{"theme", english.Msg("ui_settings_theme"), 1},
+	} {
+		code, out, errs := runIn(guideEnv(t, t.TempDir()), append(strings.Fields(q.doc), "--help")...)
+		if code != 0 {
+			t.Fatalf("floe %s --help = %d: %s", q.doc, code, errs)
+		}
+		if got := strings.Count(out, q.text); got != q.times {
+			t.Errorf("floe %s --help holds %q %d times, want %d: name it from the catalog", q.doc, q.text, got, q.times)
 		}
 	}
 }

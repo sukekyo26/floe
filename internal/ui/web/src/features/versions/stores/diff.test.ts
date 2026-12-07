@@ -109,10 +109,7 @@ describe(createDiff, () => {
     const off = made();
     off.diff.open(page());
     await off.answer(new Response('locked', { status: 500 }));
-    expect([off.notice.said.get().message, off.diff.state.get().turn]).toStrictEqual([
-      'ui_diff_failed ui_http_error locked',
-      0,
-    ]);
+    expect([off.notice.said.get().message, off.diff.state.get().turn]).toStrictEqual(['ui_diff_failed locked', 0]);
   });
 
   it('reads the pair from the URL of the tab, and writes it there in place', async () => {
@@ -178,7 +175,7 @@ describe(createDiff, () => {
     expect([m.diff.state.get().pair, m.urls.at(-1), m.notice.said.get().message]).toStrictEqual([
       { from: 2, to: 3 },
       '/a/a/?diff&from=2&to=3',
-      'ui_diff_failed ui_http_error gone',
+      'ui_diff_failed gone',
     ]);
     m.diff.choose('from', 1);
     await m.answer(answerOf(1, 3));

@@ -1,5 +1,5 @@
-import { leftPlace } from '@/features/tasks/utils/task-set';
 import { t } from '@/lib/t';
+import { leftPlace } from '@/lib/task-move';
 import type { PageWritten } from '@/lib/tasks';
 import type { Page } from '@/types/page';
 import { searched } from '@/utils/search';

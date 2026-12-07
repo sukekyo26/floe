@@ -6,7 +6,8 @@
 // against a stubbed list only (TestUIExtras), not a real server. Check them against one if they come to break apart from the list.
 // LIMIT: a frame URL's #part is checked in a browser for a folder's page only (TestUIFolders: written by the frame, and
 // followed from the address bar), not kept on reload and Back. Check it on a stored page if that comes to break.
-// LIMIT: the diagram's zoom, pan and keys are not checked in a browser; port develop's TestUIZoom in a PR that changes zoom.js.
+// LIMIT: zoom.js's pan and keys are checked in a browser on an image only (TestRenderedImageZoom), not on a diagram's svg, whose
+// viewBox it rewrites instead. Check them on one in a PR that changes the svg's way in zoom.js.
 package browsertest_test
 
 import (
@@ -37,6 +38,7 @@ import (
 	"floe/internal/i18n"
 	"floe/internal/kit"
 	"floe/internal/servetest"
+	"floe/internal/store"
 )
 
 // errNoChrome is a Chrome that is not there where FLOE_CHROME says, or not found on CI.
@@ -220,6 +222,21 @@ func (b *browser) eval(expr string) string {
 	return s
 }
 
+// tabURLs is the URLs of Chrome's tabs, told when a wait for one times out.
+func (b *browser) tabURLs() string {
+	targets, err := chromedp.Targets(b.ctx)
+	if err != nil {
+		return err.Error()
+	}
+	var urls []string
+	for _, info := range targets {
+		if info.Type == "page" {
+			urls = append(urls, info.URL)
+		}
+	}
+	return strings.Join(urls, " ")
+}
+
 func truthy(s string) bool {
 	switch s {
 	case "", "false", "0", "null", "undefined", "NaN":
@@ -317,6 +334,21 @@ func (b *browser) untilWithin(limit time.Duration, what, expr string) string {
 	seen, seenErr := b.try("[location.pathname + location.search, document.readyState, document.activeElement?.tagName + '#' + document.activeElement?.id, [...document.querySelectorAll(':is(:open, :popover-open)')].map((e) => e.tagName + '#' + e.id).join(), (window.thrown ?? []).join(' / '), document.getElementById('list')?.innerText?.replaceAll('\\n', ' | ')].join(' ## ')")
 	b.t.Fatalf("timed out waiting for %s: last %q, %v; the page: %s, %v", what, last, err, seen, seenErr)
 	return ""
+}
+
+// untilGo calls ok every 50 ms, up to waitLimit, until it is done: for what Go reads (the tabs, a frame's URL, what
+// reached a server) and for what is done again on each try. last is what ok saw, told when the wait times out.
+func (b *browser) untilGo(what string, ok func() (done bool, last string)) {
+	b.t.Helper()
+
+	var last string
+	for deadline := time.Now().Add(waitLimit); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
+		var done bool
+		if done, last = ok(); done {
+			return
+		}
+	}
+	b.t.Fatalf("timed out waiting for %s: last %q", what, last)
 }
 
 // still waits until none of the page's transitions and animations runs: a style read while one runs is between two
@@ -500,20 +532,15 @@ func (b *browser) hover(x, y float64) {
 			b.t.Fatal(err)
 		}
 	}
-	var last string
-	var err error
-	for deadline := time.Now().Add(waitLimit); time.Now().Before(deadline); {
+	b.untilGo("the page in the frame to get the pointer", func() (bool, string) {
 		// The toast of a page just read lies over it, and takes the pointer: not what these tests are of. Hidden, not
 		// removed: the screen takes it away itself.
 		b.eval("for (const e of document.querySelectorAll('[data-testid=toast][data-page]')) e.style.display = 'none'")
 		move(0, 0) // off the frame first: pointerover fires only on entering
 		move(x, y)
-		if last, err = b.try("window.over"); err == nil && truthy(last) {
-			return
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
-	b.t.Fatalf("timed out waiting for the page in the frame to get the pointer: last %q, %v", last, err)
+		got, err := b.try("window.over")
+		return err == nil && truthy(got), fmt.Sprintf("%s, %v", got, err)
+	})
 }
 
 func js(s string) string {
@@ -625,6 +652,36 @@ func (s *site) floe(t *testing.T, args ...string) string {
 		t.Fatalf("floe %s = %d: %s", strings.Join(args, " "), code, stderr.String())
 	}
 	return stdout.String()
+}
+
+// toProject puts the pages in project ("" for none), written to the store direct: publish has no --project.
+func (s *site) toProject(t *testing.T, project string, slugs ...string) {
+	t.Helper()
+
+	st := store.New(s.Env["FLOE_DIR"])
+	for _, slug := range slugs {
+		if _, err := st.Edit(slug, store.Edit{Project: &project}); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// pageIn publishes a page titled "T slug" into project and, given taskArgs, runs floe task --slug slug with them.
+func (s *site) pageIn(t *testing.T, project, slug string, taskArgs ...string) {
+	t.Helper()
+
+	s.floe(t, "publish", s.page(t, slug+".yaml", "T "+slug, ""), "--slug", slug)
+	s.toProject(t, project, slug)
+	if len(taskArgs) > 0 {
+		s.floe(t, append([]string{"task", "--slug", slug}, taskArgs...)...)
+	}
+}
+
+// task runs floe task --project project --task with args, the task's name first.
+func (s *site) task(t *testing.T, project string, args ...string) {
+	t.Helper()
+
+	s.floe(t, append([]string{"task", "--project", project, "--task"}, args...)...)
 }
 
 // get answers path of the server, read whole.

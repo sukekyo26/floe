@@ -6,8 +6,6 @@ import (
 
 	"github.com/chromedp/chromedp"
 	"github.com/chromedp/chromedp/kb"
-
-	"floe/internal/store"
 )
 
 // helpOn says whether a section of the help's contents ([data-help]) is the one chosen.
@@ -33,12 +31,7 @@ const (
 func TestUIHelp(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
 	b := s.b
-	s.floe(t, "publish", s.page(t, "a.yaml", "T a", ""), "--slug", "a")
-	project := "proj"
-	if _, err := store.New(s.Env["FLOE_DIR"]).Edit("a", store.Edit{Project: &project}); err != nil {
-		t.Fatal(err)
-	}
-	s.floe(t, "task", "--slug", "a", "--task", "#1", "--title", "one", "--state", "doing", "--new")
+	s.pageIn(t, "proj", "a", "--task", "#1", "--title", "one", "--state", "doing", "--new")
 	b.size(1440, 900, false)
 	defer b.unsize()
 	out := make([]string, 0, 32)

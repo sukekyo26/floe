@@ -19,10 +19,7 @@ func TestUITaskSet(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	st := store.New(s.Env["FLOE_DIR"])
 	project := "proj"
 	for _, slug := range []string{"a", "b", "c"} {
-		s.floe(t, "publish", s.page(t, slug+".yaml", "T "+slug, ""), "--slug", slug)
-		if _, err := st.Edit(slug, store.Edit{Project: &project}); err != nil {
-			t.Fatal(err)
-		}
+		s.pageIn(t, project, slug)
 	}
 	s.floe(t, "task", "--slug", "b", "--task", "#1", "--category", "design", "--url", "https://example.com/a/one", "--new")
 	s.floe(t, "task", "--slug", "c", "--task", "#2", "--category", "build", "--new")
@@ -470,7 +467,7 @@ nothing changed: #1 todo https://example.com/a/one; #2 todo https://example.com/
 typed while saving: {"name":"#1","category":"design"}
 an archived page: true 0
 pinned, told: Pinned “T b” to the task list
-refused, told: Failed to save: HTTP 500: no
+refused, told: Failed to save: no
 whole: #1 / whole / out true
 on its own task: true 0
 #1· To do, #2· To do, #3 a title· To do, #5 A very long title A very long title A very long title A very long title A very long title A very long title· Done

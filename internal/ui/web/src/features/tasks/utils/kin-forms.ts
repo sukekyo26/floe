@@ -1,4 +1,4 @@
-import { projectWord, t } from '@/lib/t';
+import { projectWord, stateWord, t } from '@/lib/t';
 import type { TasksChange } from '@/lib/tasks';
 import type { MessageKey } from '@/types/messages.gen';
 import type { Page } from '@/types/page';
@@ -28,9 +28,6 @@ export interface KinForm {
 }
 
 export type KinFormName = 'add' | 'child' | 'parent';
-
-// stateWord is a state's name as the screen says it
-export const stateWord = (state: string): string => t(`ui_state_${state}` as MessageKey);
 
 // named is a task as its name and title say it
 const named = (x: Pick<Partial<TaskOf>, 'name' | 'title'>): string => [x.name, x.title].filter(Boolean).join(' ');

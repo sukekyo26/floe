@@ -20,10 +20,7 @@ func TestUITaskEditCategories(t *testing.T) { //nolint:paralleltest // the brows
 	st := store.New(s.Env["FLOE_DIR"])
 	project := "proj"
 	for i, p := range [][2]string{{"plan-a", "案"}, {"design-a", "設計"}, {"build-a", "実装"}, {"review-a", "レビュー"}, {"memo-a", ""}, {"none-a", ""}} {
-		s.floe(t, "publish", s.page(t, p[0]+".yaml", "T "+p[0], ""), "--slug", p[0])
-		if _, err := st.Edit(p[0], store.Edit{Project: &project}); err != nil {
-			t.Fatal(err)
-		}
+		s.pageIn(t, project, p[0])
 		if p[1] != "" {
 			args := []string{"task", "--slug", p[0], "--task", "S300", "--category", p[1]}
 			if i == 0 {
@@ -32,7 +29,7 @@ func TestUITaskEditCategories(t *testing.T) { //nolint:paralleltest // the brows
 			s.floe(t, args...)
 		}
 	}
-	s.floe(t, "task", "--project", "proj", "--task", "S300", "--title", "Edit the task", "--categories", "案", "--categories", "設計", "--categories", "実装", "--categories", "リリース", "--categories", "レビュー")
+	s.task(t, "proj", "S300", "--title", "Edit the task", "--categories", "案", "--categories", "設計", "--categories", "実装", "--categories", "リリース", "--categories", "レビュー")
 	s.floe(t, "task", "--slug", "none-a", "--task", "N1", "--new")
 	// 実装's one page archived: a page all the same, so 実装 cannot be deleted
 	yes := true
@@ -161,7 +158,7 @@ func TestUITaskEditCategories(t *testing.T) { //nolint:paralleltest // the brows
 
 	// A category removed that came to have a page meanwhile: the page's coming wrote the task, so the save is refused as stale
 	// and said; nothing written.
-	s.floe(t, "task", "--project", "proj", "--task", "S300", "--categories", "案", "--categories", "設計", "--categories", "実装", "--categories", "リリース", "--categories", "レビュー")
+	s.task(t, "proj", "S300", "--categories", "案", "--categories", "設計", "--categories", "実装", "--categories", "リリース", "--categories", "レビュー")
 	open("S300")
 	drop("リリース")
 	s.floe(t, "task", "--slug", "memo-a", "--task", "S300", "--category", "リリース")
@@ -173,7 +170,7 @@ func TestUITaskEditCategories(t *testing.T) { //nolint:paralleltest // the brows
 	// The same of the rev written since, as a modal that read the task after the page came would send: refused, not as stale but
 	// as the category has pages, and said; nothing written.
 	s.floe(t, "task", "--slug", "memo-a", "--task", "")
-	s.floe(t, "task", "--project", "proj", "--task", "S300", "--categories", "案", "--categories", "設計", "--categories", "実装", "--categories", "リリース", "--categories", "レビュー")
+	s.task(t, "proj", "S300", "--categories", "案", "--categories", "設計", "--categories", "実装", "--categories", "リリース", "--categories", "レビュー")
 	open("S300")
 	drop("リリース")
 	s.floe(t, "task", "--slug", "memo-a", "--task", "S300", "--category", "リリース")
@@ -184,10 +181,10 @@ func TestUITaskEditCategories(t *testing.T) { //nolint:paralleltest // the brows
 	closed("closed")
 	out = append(out, "paged since read, written: "+row("S300"))
 	// Stale, a category added while another removed one of no page: the one added stays, the other goes.
-	s.floe(t, "task", "--project", "proj", "--task", "S300", "--categories", "案", "--categories", "設計", "--categories", "実装", "--categories", "リリース", "--categories", "検証", "--categories", "レビュー")
+	s.task(t, "proj", "S300", "--categories", "案", "--categories", "設計", "--categories", "実装", "--categories", "リリース", "--categories", "検証", "--categories", "レビュー")
 	open("S300")
 	add("公開")
-	s.floe(t, "task", "--project", "proj", "--task", "S300", "--categories", "案", "--categories", "設計", "--categories", "実装", "--categories", "リリース", "--categories", "レビュー")
+	s.task(t, "proj", "S300", "--categories", "案", "--categories", "設計", "--categories", "実装", "--categories", "リリース", "--categories", "レビュー")
 	save("stale, added")
 	say("stale, added", categories)
 	save("saved again")

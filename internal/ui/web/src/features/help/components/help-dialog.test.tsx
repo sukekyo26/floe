@@ -2,6 +2,7 @@ import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { testBoot } from '@/components/test-boot';
+import { setBoot, type Boot } from '@/config/boot';
 import { HelpDialog } from '@/features/help/components/help-dialog';
 import { IconsGot } from '@/features/help/components/help-icons';
 import type { HelpRead } from '@/features/help/api/help';
@@ -152,6 +153,29 @@ describe(HelpDialog, () => {
     expect(got({ kind: 'failed', said: 'run floe icons fetch aws' })).toMatch(
       /data-testid="icons-failed"[^>]*>.*?run floe/s,
     );
+  });
+
+  it('tells how many icons found could not be read and why the first could not, of the icons it shows the rest', () => {
+    expect.assertions(4);
+    const icon = { name: 'gcp/cloud-run', category: 'a', svg: 'data:image/svg+xml;base64,PHN2Zy8+' };
+    const said = 'cloud-sql.svg: cannot be read; run floe icons fetch gcp --force';
+    setBoot({
+      messages: { ui_help_icons_found: 'found %d', ui_help_icons_unread_failed: 'unread %[1]d: %[2]s' },
+    } as unknown as Boot);
+    try {
+      const shown = renderToString(
+        <IconsGot got={{ kind: 'found', found: { total: 3, icons: [icon], unread: 2, unreadSaid: said } }} />,
+      );
+      // All found are told: the ones not read are not of those left for more words to narrow
+      expect(shown).toContain('found 3');
+      expect(shown).toMatch(/data-testid="icons-unread"[^>]*>.*unread 2: cloud-sql\.svg: cannot be read/s);
+      expect(shown).toContain('data-name="gcp/cloud-run"');
+      expect(renderToString(<IconsGot got={{ kind: 'found', found: { total: 1, icons: [icon] } }} />)).not.toContain(
+        'icons-unread',
+      );
+    } finally {
+      testBoot();
+    }
   });
 
   it('paints a logo with a colour in it, its SVG the mask, hidden as the picture is; one without stays a picture', () => {

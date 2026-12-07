@@ -195,7 +195,7 @@ func TestUILoadOrder(t *testing.T) { //nolint:paralleltest // the browser tests 
 	served("read")
 	written(press("d", "archive"))
 	b.eval("lo.h.read.release()")
-	out = append(out, "failure told: "+at(begun+1, "e.error === "+js(msg("ui_load_failed", "HTTP 500"))))
+	out = append(out, "failure told: "+at(begun+1, "e.error === "+js(msg("ui_load_failed", "broken"))))
 
 	// A folder opened, and a write sent while the list is read, its answer of the time before the folder: it closes nothing
 	b.eval(row("more") + ".querySelector('[data-testid=title]').click()")
@@ -325,19 +325,17 @@ func TestUILoadOrder(t *testing.T) { //nolint:paralleltest // the browser tests 
 		"a read outside a load limited: false",
 	}, "|"))
 
-	loadMistakes(t, s, st, msg)
+	loadMistakes(t, s, msg)
 }
 
 // loadMistakes: the load's mistakes are said in one place, the read's before the draw's before the tasks', each taken back when it
 // comes right; a load's never covers another's, nor clears it. On a task's page, which reads the tasks, then the marks on the list.
-func loadMistakes(t *testing.T, s *site, st *store.Store, msg func(string, ...any) string) {
+func loadMistakes(t *testing.T, s *site, msg func(string, ...any) string) {
 	t.Helper()
 
 	b := s.b
 	project := "proj"
-	if _, err := st.Edit("kept", store.Edit{Project: &project}); err != nil {
-		t.Fatal(err)
-	}
+	s.toProject(t, project, "kept")
 	s.floe(t, "task", "--slug", "kept", "--task", "T1", "--category", "c", "--new")
 	b.navigate("/tasks?project=proj&task=T1")
 	b.until("the task's rows", "document.querySelector('#list li[data-slug=kept]')")
@@ -371,7 +369,7 @@ func loadMistakes(t *testing.T, s *site, st *store.Store, msg func(string, ...an
 	}
 	read := msg("ui_load_failed", "HTTP 500")
 	tasks := msg("ui_tasks_failed", "tasks broken")
-	failedStar := msg("ui_favorite_failed", msg("ui_http_error", "refused", 500))
+	failedStar := msg("ui_favorite_failed", "refused")
 	const star = "document.querySelector('#list li[data-slug=kept] [data-testid=actions] > [data-testid=star]').click()"
 	failStar := func() {
 		t.Helper()
@@ -439,7 +437,7 @@ func loadMistakes(t *testing.T, s *site, st *store.Store, msg func(string, ...an
 		b.eval("document.getElementById('read-frame').contentWindow.postMessage({ mark: { n: 1, at: 'x' } }, '*')")
 		b.marksDone(n)
 	}
-	marked := msg("ui_read_failed", msg("ui_http_error", "marks broken", 500))
+	marked := msg("ui_read_failed", "marks broken")
 	// The mistakes said in turn since lo.errors was set
 	sayTurns := func(what string, want ...string) {
 		t.Helper()

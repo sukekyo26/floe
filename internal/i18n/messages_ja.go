@@ -10,9 +10,10 @@ const noIconJA = "%[1]s をすべて含む %[2]s のアイコンの名前はあ�
 var messagesJA = map[string]string{
 	"library": "%s",
 
+	"text_not_utf8": "このバイトは UTF-8 ではありません。ファイルを UTF-8 で保存してください",
+	"text_bom":      "ここにバイト順マーク（U+FEFF）があり、字として読まれます。消してください。字として要るなら、二重引用符の文字列の中に \\ufeff と書いてください",
+
 	"yaml_documents":            "YAML のファイルには文書を 1 つだけ書きます。--- で区切らず、1 つの文書で書いてください",
-	"yaml_not_utf8":             "このバイトは UTF-8 ではありません。ファイルを UTF-8 で保存してください",
-	"text_bom":                  "ここにバイト順マーク（U+FEFF）があり、字として読まれます。消してください。字として要るなら、二重引用符の文字列の中に \\ufeff と書いてください",
 	"yaml_line_separator":       "ここに %s があり、改行として読まれます。消してください。字として要るなら、二重引用符の文字列の中に %s と書いてください",
 	"yaml_too_large":            "この YAML ファイルは %d バイトで、floe が読むのは %d バイトまでです。小さくしてください。ページのデータなら、複数のページに分けてください",
 	"yaml_no_anchors":           "アンカー・エイリアス・マージキー（<<）・タグは使えません。値をそのまま書いてください",
@@ -145,13 +146,15 @@ var messagesJA = map[string]string{
 	"tmpl_unknown":       "知らないテンプレート「%s」です。使えるのは %s です",
 	"tmpl_unknown_theme": "テーマ「%s」はありません（ページの theme:、--theme、ページのテーマ、管理ページの設定の新しいページのテーマのどれかから来ています）。使えるのは %s です",
 
+	// part names: part.html・page.html・描いたページの data-floe-part と data-floe-look
+	"part_unknown": "%[1]s の %[2]s は、どの名前にも当たりません。%[3]s のどれかを書いてください",
+	"part_several": `data-floe-part="%s" は 1 つの部品の名前ではありません。data-floe-part="<名前>" と名前をそのまま書き、ほかの部品の見た目は data-floe-look="<名前> …" で借りてください`,
+	"look_box":     `data-floe-part="%[1]s" の %[1]s は見た目で、箱がありません。data-floe-look="%[1]s" で借りてください`,
+
 	// draw: 描いたページ
 	"draw_select_text":   "このファイルを描いたページの <select> の中に <%s> があります。<select> の中には、中身を字として読む要素も svg・math も置けません。<select> の外へ出してください",
 	"draw_style":         "このファイルを描いたページに <style> があります。page.html、部品の part.html、format html の項目のどれかが書いています。CSS はテンプレートの page.css（floe がページに入れ、部品とテーマの下の層に置きます）か、部品の part.css に書いてください",
 	"draw_base":          "このファイルを描いたページに <base> があります。page.html、部品の part.html、format html の項目のどれかが書いていて、ページの CSP（base-uri 'none'）が無視します。リンクは完全な形で書いてください",
-	"draw_part_unknown":  "このファイルを描いたページの %[1]s にある %[2]s は、どの名前にも当たりません。%[3]s のどれかを書いてください",
-	"draw_part_several":  `ページの data-floe-part="%s" は 1 つの部品の名前ではありません。data-floe-part="<名前>" と名前をそのまま書き、ほかの部品の見た目は data-floe-look="<名前> …" で借りてください`,
-	"draw_look_box":      `ページに data-floe-part="%[1]s" がありますが、%[1]s は見た目で箱がありません。data-floe-look="%[1]s" で借りてください`,
 	"draw_zgotmplz":      "このファイルを描いたページの %s に ZgotmplZ があります。html/template が、そこに置けない値の代わりに書いたものです。値か、テンプレートが値を置く所を変えてください",
 	"draw_meta":          "このファイルを描いたページに %s があります。page.html、部品の part.html、format html の項目のどれかが書いています。floe が描くのは静的なページで、<meta> は charset と viewport のものだけを受けるので、書かないでください",
 	"draw_noscript":      "このファイルを描いたページに <noscript> があります。page.html、部品の part.html、format html の項目のどれかが書いています。floe はその中を確かめられず、スクリプトを切ると中が働くので、書かないでください",
@@ -633,7 +636,7 @@ var messagesJA = map[string]string{
 	"ui_theme_page_changed":    "その間にページが変わりました。もう一度選択してください",
 	"ui_theme_page_undrawn":    "描けなかったため、前の見た目のままです",
 	"ui_save_failed":           "保存に失敗しました：%s",
-	"ui_http_error":            "HTTP %[2]d: %[1]s",
+	"ui_http_status":           "HTTP %d",
 	"ui_just_now":              "たった今",
 	"ui_created_at":            "作成 %s",
 	"ui_registered_at":         "登録 %s",
@@ -1029,6 +1032,7 @@ var messagesJA = map[string]string{
 	"ui_help_larger_of":            "大きく見る：%s",
 	"ui_help_icons_more":           "%[1]d 個のうち %[2]d 個を出しています。言葉を足して絞ってください。",
 	"ui_help_icons_found":          "%d 個",
+	"ui_help_icons_unread_failed":  "%[1]d 個を外しました。読み込みに失敗しました：%[2]s",
 	"ui_help_icons_hint":           "集を選び、言葉を入れて探します。",
 	"ui_help_icons_words":          "探す言葉",
 	"ui_help_icons_set":            "アイコン集",

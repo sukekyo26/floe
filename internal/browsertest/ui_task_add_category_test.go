@@ -19,23 +19,12 @@ func TestUITaskAddCategory(t *testing.T) { //nolint:paralleltest // the browser 
 	s := newSite(t)
 	b := s.b
 	st := store.New(s.Env["FLOE_DIR"])
-	publish := func(slug, task string, more ...string) {
-		t.Helper()
-		s.floe(t, "publish", s.page(t, slug+".yaml", "T "+slug, ""), "--slug", slug)
-		project := "proj"
-		if _, err := st.Edit(slug, store.Edit{Project: &project}); err != nil {
-			t.Fatal(err)
-		}
-		if task != "" {
-			s.floe(t, append([]string{"task", "--slug", slug, "--task", task}, more...)...)
-		}
-	}
-	publish("own", "S300", "--new")
+	s.pageIn(t, "proj", "own", "--task", "S300", "--new")
 	for _, slug := range []string{"memo-a", "memo-b", "memo-c", "memo-d", "memo-e", "memo-f", "memo-g"} {
-		publish(slug, "")
+		s.pageIn(t, "proj", slug)
 	}
-	publish("other", "S301", "--new")
-	s.floe(t, "task", "--project", "proj", "--task", "S300", "--title", "Title", "--categories", "設計", "--categories", "レビュー")
+	s.pageIn(t, "proj", "other", "--task", "S301", "--new")
+	s.task(t, "proj", "S300", "--title", "Title", "--categories", "設計", "--categories", "レビュー")
 	b.size(1280, 900, false)
 	defer b.unsize()
 
@@ -181,7 +170,7 @@ func TestUITaskAddCategory(t *testing.T) { //nolint:paralleltest // the browser 
 	openPage()
 	b.fill("#add-page-q", "memo-c")
 	add("後")
-	s.floe(t, "task", "--project", "proj", "--task", "S300", "--title", "Other")
+	s.task(t, "proj", "S300", "--title", "Other")
 	b.pressKey(kb.ArrowDown)
 	b.keyDown(kb.Enter, false)
 	b.until("refused", "!document.getElementById('add-page-error').hidden && "+at+" === 'add-page-q'")
@@ -202,10 +191,12 @@ func TestUITaskAddCategory(t *testing.T) { //nolint:paralleltest // the browser 
 	openPage()
 	b.fill("#add-page-q", "memo-d")
 	add("同じ")
-	s.floe(t, "task", "--project", "proj", "--task", "S300", "--categories", "設計", "--categories", "レビュー", "--categories", "デザイン", "--categories", "速い", "--categories", "後", "--categories", "同じ")
+	s.task(t, "proj", "S300", "--categories", "設計", "--categories", "レビュー", "--categories", "デザイン", "--categories", "速い", "--categories", "後", "--categories", "同じ")
 	b.pressKey(kb.ArrowDown)
 	b.pressKey(kb.Enter)
 	b.until("refused", "!document.getElementById('add-page-error').hidden")
+	// Read again, it is there: not said to be made
+	say("made by another", "document.getElementById('add-page-category-note').textContent")
 	b.pressKey(kb.Enter)
 	until("add-page-dialog", false)
 	out = append(out, "written once: "+strings.SplitN(row(), " ", 2)[1])
@@ -300,6 +291,7 @@ func TestUITaskAddCategory(t *testing.T) { //nolint:paralleltest // the browser 
 		"held on: add-page-dialog / sent 1",
 		"then: 2",
 		"written: 設計,レビュー,デザイン,速い,後",
+		"made by another: ",
 		"written once: 設計,レビュー,デザイン,速い,後,同じ",
 		"plus double: add-category-dialog over add-page-dialog / add-category-new / sent 0",
 		"cancel double: add-page-dialog / add-category-plus / sent 0",

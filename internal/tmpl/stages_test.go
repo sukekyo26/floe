@@ -238,9 +238,10 @@ func TestDrawMistakes(t *testing.T) {
 	}
 }
 
-// The page drawn is read as a browser reads it, and refused, at the data's template:, for what floe puts into
-// it: a <style>, a <base>, a name that is no part or one look's box or not one part's. What is not drawn is
-// not refused; a page without </head> gets its styles in the head the parser makes.
+// The page drawn is read as a browser reads it, and refused, at the data's template:, for what floe puts into it: a
+// <style>, a <base>, a name the template builds that is no part or one look's box or not one part's. What is not drawn
+// is not refused here (a name page.html writes as it is, not built by the template, is refused, drawn or not, by the
+// Kit's check); a page without </head> gets its styles in the head the parser makes.
 func TestDrawnPage(t *testing.T) {
 	t.Parallel()
 
@@ -248,15 +249,15 @@ func TestDrawnPage(t *testing.T) {
 		return "<!doctype html>\n<html lang=\"{{.Lang}}\"><head><title>t</title>" + head + "</head>\n<body>\n" + body + "\n</body></html>\n"
 	}
 	several := func(v string) string {
-		return `d.yaml:2:11: the page has data-floe-part="` + v + `", which is not the name of one part: write data-floe-part="<name>", as written, and take the look of others with data-floe-look="<name> …"`
+		return `d.yaml:2:11: data-floe-part="` + v + `" is not the name of one part: write data-floe-part="<name>", as written, and take the look of others with data-floe-look="<name> …"`
 	}
 	for _, tt := range []struct{ name, page, want string }{
-		{"two names", page("", `<div data-floe-part="note table">x</div>`), several("note table")},
-		{"spaces", page("", `<div data-floe-part=" note ">x</div>`), several(" note ")},
-		{"a look's box", page("", `<div data-floe-part="panel">x</div>`), `d.yaml:2:11: the page has data-floe-part="panel", but panel is a look, which has no box: take it with data-floe-look="panel"`},
-		{"no such part", page("", `<div data-floe-part="nope">x</div>`), "d.yaml:2:11: the page drawn from this file names nope in data-floe-part, which there is none of; use "},
-		{"no such look", page("", `<div data-floe-look="nope">x</div>`), "d.yaml:2:11: the page drawn from this file names nope in data-floe-look, which there is none of; use "},
-		{"a look and none", page("", `<div data-floe-look="panel nope">x</div>`), "d.yaml:2:11: the page drawn from this file names nope in data-floe-look, which there is none of; use "},
+		{"two names", page("", `<div data-floe-part="{{"note table"}}">x</div>`), several("note table")},
+		{"spaces", page("", `<div data-floe-part="{{" note "}}">x</div>`), several(" note ")},
+		{"a look's box", page("", `<div data-floe-part="{{"panel"}}">x</div>`), `d.yaml:2:11: data-floe-part="panel" names a look, which has no box: take it with data-floe-look="panel"`},
+		{"no such part", page("", `<div data-floe-part="{{"nope"}}">x</div>`), "d.yaml:2:11: data-floe-part names nope, which there is none of; use "},
+		{"no such look", page("", `<div data-floe-look="{{"nope"}}">x</div>`), "d.yaml:2:11: data-floe-look names nope, which there is none of; use "},
+		{"a look and none", page("", `<div data-floe-look="{{"panel nope"}}">x</div>`), "d.yaml:2:11: data-floe-look names nope, which there is none of; use "},
 		{"base", page(`<base href="x">`, ""), "d.yaml:2:11: the page drawn from this file has a <base>, which page.html, a part's part.html or an item of format html writes and the page's CSP ignores (base-uri 'none'): write its links whole"},
 		{"base not drawn", page(`{{if false}}<base href="x">{{end}}<!-- <base href="x"> -->`, ""), ""},
 		{"style in svg", page("", `<svg><style>a{}</style></svg>`), "d.yaml:2:11: the page drawn from this file has a <style>, which page.html, a part's part.html or an item of format html writes: write the CSS in the template's page.css, which floe puts into the page in a layer under the parts' and the theme's, or in the part's part.css"},
@@ -317,14 +318,14 @@ func TestLoadStops(t *testing.T) {
 	}
 }
 
-// An empty data-floe-part, whose boundary would keep the parts' styles from what it holds, is refused, and an
+// An empty data-floe-part the template builds, whose boundary would keep the parts' styles from what it holds, is refused, and an
 // empty data-floe-look, which is no boundary, is not.
 func TestNotDrawn(t *testing.T) {
 	t.Parallel()
 
-	page := "<!doctype html>\n<html><head><title>t</title></head><body>\n<div data-floe-part=\"\">a</div><p data-floe-look=\" \">b</p>\n</body></html>\n"
+	page := "<!doctype html>\n<html><head><title>t</title></head><body>\n<div data-floe-part=\"{{\"\"}}\">a</div><p data-floe-look=\" \">b</p>\n</body></html>\n"
 	k := ownKit(t, nil, mine(page, mineSchema, nil))
-	want := `d.yaml:2:11: the page has data-floe-part="", which is not the name of one part: write data-floe-part="<name>", as written, and take the look of others with data-floe-look="<name> …"`
+	want := `d.yaml:2:11: data-floe-part="" is not the name of one part: write data-floe-part="<name>", as written, and take the look of others with data-floe-look="<name> …"`
 	if got := drawn(t, k, "lang: en\ntemplate: mine\n", none); got != want {
 		t.Errorf("told\n%s\nwant\n%s", got, want)
 	}

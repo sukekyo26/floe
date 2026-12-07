@@ -28,12 +28,8 @@ func TestUIFrameBack(t *testing.T) { //nolint:paralleltest // the browser tests 
 	s := newSite(t)
 	b := s.b
 	st := store.New(s.Env["FLOE_DIR"])
-	project := "proj"
 	for _, slug := range []string{"a", "b", "pin", "loose"} {
-		s.floe(t, "publish", s.page(t, slug+".yaml", "T "+slug, ""), "--slug", slug)
-		if _, err := st.Edit(slug, store.Edit{Project: &project}); err != nil {
-			t.Fatal(err)
-		}
+		s.pageIn(t, "proj", slug)
 	}
 	s.floe(t, "task", "--slug", "a", "--slug", "b", "--task", "#128", "--state", "doing", "--new")
 	s.floe(t, "task", "--slug", "pin", "--pin")
@@ -179,12 +175,7 @@ func TestUIFrameBack(t *testing.T) { //nolint:paralleltest // the browser tests 
 	out = append(out, "from the browser's memory: "+b.eval(frameBack))
 
 	// A task of no project, and a list at a view.
-	s.floe(t, "publish", s.page(t, "none.yaml", "T none", ""), "--slug", "none")
-	none := ""
-	if _, err := st.Edit("none", store.Edit{Project: &none}); err != nil {
-		t.Fatal(err)
-	}
-	s.floe(t, "task", "--slug", "none", "--task", "#7", "--state", "doing", "--new")
+	s.pageIn(t, "", "none", "--task", "#7", "--state", "doing", "--new")
 	opened("/tasks?project=%2F&task=%237")
 	b.eval("document.querySelector('#list li[data-slug=none] [data-testid=title]').focus()")
 	b.pressKey("\r")
@@ -245,13 +236,8 @@ a pin of a list at a view: /a/pin/ | to-tasks | /tasks?view=done&project=proj | 
 func TestUIFrameBackFocus(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
 	b := s.b
-	st := store.New(s.Env["FLOE_DIR"])
-	project := "proj"
 	for _, slug := range []string{"a", "b", "c"} {
-		s.floe(t, "publish", s.page(t, slug+".yaml", "T "+slug, ""), "--slug", slug)
-		if _, err := st.Edit(slug, store.Edit{Project: &project}); err != nil {
-			t.Fatal(err)
-		}
+		s.pageIn(t, "proj", slug)
 	}
 	s.floe(t, "task", "--slug", "a", "--slug", "b", "--slug", "c", "--task", "#1", "--state", "doing", "--new")
 	b.size(1400, 800, false)

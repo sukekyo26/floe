@@ -19,9 +19,8 @@ import {
   type HeadFocused,
   type StateShown,
 } from '@/features/tasks/utils/head-focus';
-import { stateWord } from '@/features/tasks/utils/kin-forms';
 import { familyOf } from '@/features/tasks/utils/task-page';
-import { projectWord, t } from '@/lib/t';
+import { projectWord, stateWord, t } from '@/lib/t';
 import type { FocusBack } from '@/types/focus';
 import type { TaskOf } from '@/types/task';
 

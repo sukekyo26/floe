@@ -1,9 +1,8 @@
-import { getJSON, jsonRequest, refusal, type Client } from '@/lib/api-client';
+import { getJSON, jsonRequest, send, type Client } from '@/lib/api-client';
 import { t } from '@/lib/t';
 import type { Drawing, KitEntry } from '@/types/kit';
 import type { MessageKey } from '@/types/messages.gen';
 import { PAGES_API } from '@/utils/page-urls';
-import { messageOf } from '@/utils/errors';
 
 export type Theme = KitEntry;
 
@@ -24,8 +23,6 @@ export interface ThemesRead {
 export const pageThemeWords = (status: number): MessageKey | null =>
   status === 409 ? 'ui_theme_page_changed' : status === 400 ? 'ui_theme_page_undrawn' : null;
 
-const reason = async (res: Response) => (res.ok ? '' : refusal(res));
-
 // readThemes reads the themes, throwing what keeps them from being read
 export const readThemes = (client: Client): Promise<ThemesRead> => getJSON<ThemesRead>(client, '/api/themes');
 
@@ -34,21 +31,13 @@ export type SettingChange = { theme: string } | { taskMode: boolean } | { waitAn
 
 // putSettings writes one setting alone: '' or the reason
 export async function putSettings(client: Client, body: SettingChange): Promise<string> {
-  try {
-    return await reason(await client.api('/api/settings', jsonRequest('PUT', body)));
-  } catch (err) {
-    return messageOf(err);
-  }
+  return (await send(client, '/api/settings', jsonRequest('PUT', body))).words;
 }
 
 // putPageTheme writes a page's theme: '' or the reason, a page changed meanwhile (409) or not drawn
 // in it (400) said as such, as the server's words are of the command line
 export async function putPageTheme(client: Client, slug: string, theme: string): Promise<string> {
-  try {
-    const res = await client.api(`${PAGES_API}/${encodeURIComponent(slug)}/theme`, jsonRequest('PUT', { theme }));
-    const words = pageThemeWords(res.status);
-    return words ? t(words) : await reason(res);
-  } catch (err) {
-    return messageOf(err);
-  }
+  const sent = await send(client, `${PAGES_API}/${encodeURIComponent(slug)}/theme`, jsonRequest('PUT', { theme }));
+  const words = pageThemeWords(sent.status);
+  return words ? t(words) : sent.words;
 }

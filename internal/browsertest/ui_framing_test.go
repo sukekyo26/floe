@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
-	"time"
 
 	"github.com/chromedp/chromedp"
 )
@@ -25,10 +24,10 @@ func TestUIFraming(t *testing.T) { //nolint:paralleltest // the browser tests sh
 		t.Fatal(err)
 	}
 	framed := ""
-	for deadline := time.Now().Add(waitLimit); framed == "" && time.Now().Before(deadline); {
+	b.untilGo("the framed document", func() (bool, string) {
 		framed = framedDocument(t, b)
-		time.Sleep(50 * time.Millisecond)
-	}
+		return framed != "", framed
+	})
 	out = append(out, "framed:"+framed)
 
 	s.floe(t, "publish", "--link", s.write(t, "site/mover.html", "<script>location.href = '/'</script>"), "--slug", "mover")

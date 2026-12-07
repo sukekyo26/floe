@@ -1,4 +1,4 @@
-import { client as pageClient, refusal, type Client } from '@/lib/api-client';
+import { client as pageClient, type Client } from '@/lib/api-client';
 import { sendRead } from '@/lib/pages';
 import type { ReadMark } from '@/types/page';
 import { createStore, type Store } from '@/lib/store';
@@ -72,30 +72,36 @@ export function createReads({
         letGo();
         done({ kind: 'failed', reason, said: true });
       };
+      // A read is told again the next time it is opened; a mark, only if pressed again
+      const lost = (message: string) => {
+        if (!told) fail(t('ui_unread_failed', message));
+        else done({ kind: 'failed', reason: message, said: false });
+      };
       // Whether the server took the mark: told once the try is over, so that what listens cannot fail the mark
       let took = false;
       try {
-        const res = await sendRead(client, to, told?.read ?? null);
-        if (!res.ok && res.status !== 404) {
-          fail(t(told ? 'ui_read_failed' : 'ui_unread_failed', await refusal(res)));
+        const sent = await sendRead(client, to, told?.read ?? null);
+        if (sent.status === 0) {
+          lost(sent.words);
+          continue;
+        }
+        if (sent.status !== 404 && sent.words) {
+          fail(t(told ? 'ui_read_failed' : 'ui_unread_failed', sent.words));
           continue;
         }
         notice.say('', 'read');
-        if (res.status === 404) {
+        if (sent.status === 404) {
           letGo();
           done({ kind: 'gone' });
         } else if (told?.say) {
           // Read only when it may be said: an answer of no JSON fails no mark that needs none
-          done({ kind: 'sent', cleared: Boolean(((await res.json()) as { cleared?: boolean }).cleared) });
+          done({ kind: 'sent', cleared: Boolean((JSON.parse(sent.text) as { cleared?: boolean }).cleared) });
         } else {
           done({ kind: 'sent', cleared: false });
         }
-        took = res.status !== 404;
+        took = sent.status !== 404;
       } catch (err) {
-        const message = messageOf(err);
-        // A read is told again the next time it is opened; a mark, only if pressed again
-        if (!told) fail(t('ui_unread_failed', message));
-        else done({ kind: 'failed', reason: message, said: false });
+        lost(messageOf(err));
       }
       if (took) answered.set({ slug: to });
     }

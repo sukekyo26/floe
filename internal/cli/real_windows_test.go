@@ -23,7 +23,7 @@ func TestOwnDirsJunction(t *testing.T) {
 		"FLOE_PARTS_DIR":  filepath.Join(x, "j", "new"),
 		"FLOE_THEMES_DIR": filepath.Join(y, "new"),
 	})
-	code, _, stderr := runEnv(dir, env, "part", "check")
+	code, _, stderr := runIn(dir, env, "part", "check")
 	if code != 1 || !strings.Contains(stderr, "are one directory, or one is in the other") ||
 		!strings.Contains(stderr, "FLOE_PARTS_DIR") || !strings.Contains(stderr, "FLOE_THEMES_DIR") {
 		t.Errorf("places overlapping through a junction = %d, %q, want them told to overlap", code, stderr)
@@ -42,7 +42,7 @@ func TestOwnDirsSubst(t *testing.T) {
 		"FLOE_PARTS_DIR":  filepath.Join(dir, "pp", "new"),
 		"FLOE_THEMES_DIR": drive + `\pp\new`,
 	})
-	code, _, stderr := runEnv(dir, env, "part", "check")
+	code, _, stderr := runIn(dir, env, "part", "check")
 	if code != 1 || !strings.Contains(stderr, "are one directory, or one is in the other") {
 		t.Errorf("a place and its subst drive = %d, %q, want them told to overlap", code, stderr)
 	}
@@ -68,7 +68,7 @@ func TestSkillInstallShown(t *testing.T) {
 	home := t.TempDir()
 	env := cli.HomeVars(home)
 	for range 2 {
-		code, out, errs := runEnv(home, env, "skill", "install", "claude")
+		code, out, errs := runIn(home, env, "skill", "install", "claude")
 		if code != 0 || errs != "" || strings.Contains(out, `\\?\`) || !strings.Contains(out, "SKILL.md") {
 			t.Errorf("floe skill install = %d, %q, %q, want SKILL.md named without \\\\?\\", code, out, errs)
 		}
@@ -84,7 +84,7 @@ func TestSkillInstallCase(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(home, ".claude", "skills", "Floe"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	code, out, errs := runEnv(home, cli.HomeVars(home), "skill", "install", "claude")
+	code, out, errs := runIn(home, cli.HomeVars(home), "skill", "install", "claude")
 	if code != 0 || errs != "" || !strings.Contains(out, "SKILL.md") {
 		t.Errorf("floe skill install over skills\\Floe = %d, %q, %q, want it written", code, out, errs)
 	}
@@ -103,7 +103,7 @@ func TestSkillInstallJunction(t *testing.T) {
 		}
 	}
 	testfs.Junction(t, filepath.Join(skills, "floe"), other)
-	code, _, errs := runEnv(home, cli.HomeVars(home), "skill", "install", "claude")
+	code, _, errs := runIn(home, cli.HomeVars(home), "skill", "install", "claude")
 	if code != 1 || !strings.Contains(errs, "this is a link to") || !strings.Contains(errs, "not named floe") {
 		t.Errorf("floe skill install over a junction to other = %d, %q, want cli_skill_link", code, errs)
 	}
@@ -136,7 +136,7 @@ func TestOwnPlaceNotLocal(t *testing.T) {
 	for _, at := range []string{filepath.Join(shared, "parts"), filepath.Join(mapped, "parts"), linked} {
 		env := map[string]string{"FLOE_PARTS_DIR": at, "FLOE_THEMES_DIR": filepath.Join(dir, "parts")}
 		for _, args := range [][]string{{"part", "check"}, {"check", "d.yaml"}} {
-			code, _, stderr := runEnv(dir, env, args...)
+			code, _, stderr := runIn(dir, env, args...)
 			if code != 1 || !strings.Contains(stderr, "FLOE_PARTS_DIR") || !strings.Contains(stderr, "not on a local drive") ||
 				strings.Contains(stderr, "one is in the other") {
 				t.Errorf("FLOE_PARTS_DIR=%s floe %v = %d, %q; want path_not_local alone", at, args, code, stderr)
@@ -155,7 +155,7 @@ func TestNotLocalWindows(t *testing.T) {
 	parts := write(t, map[string]string{"mine/schema.json": ownSchema, "mine/part.html": ownPage})
 	css := filepath.Join(parts, "mine", "part.css")
 	link(t, `\\.\NUL`, css)
-	code, _, stderr := runEnv(t.TempDir(), map[string]string{"FLOE_PARTS_DIR": parts}, "part", "check")
+	code, _, stderr := runIn(t.TempDir(), map[string]string{"FLOE_PARTS_DIR": parts}, "part", "check")
 	if code != 1 || !strings.Contains(stderr, css+": this is not on a local drive under an ordinary name") {
 		t.Errorf("floe part check of a link to NUL = %d, %q, want path_not_local", code, stderr)
 	}

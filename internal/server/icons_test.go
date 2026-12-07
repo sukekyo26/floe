@@ -11,8 +11,6 @@ import (
 	"floe/internal/i18n"
 	"floe/internal/icons"
 	"floe/internal/server"
-	"floe/internal/store"
-	"floe/internal/usererr"
 )
 
 // found reads an answer of GET /api/icons.
@@ -58,13 +56,7 @@ func TestAPIIconSearch(t *testing.T) {
 	want(t, e.do(t, http.MethodGet, "/api/icons?set=nope&q=a", ""), http.StatusBadRequest, "nope")
 	want(t, e.do(t, http.MethodGet, "/api/icons?set=aws&q=lambda", ""), http.StatusBadRequest, "floe icons fetch aws")
 
-	broken := server.New(server.Config{
-		Store: store.New(filepath.Join(t.TempDir(), "store")), Port: port, Build: "test", Templates: "", Parts: "",
-		Themes: "", Icons: "", Home: t.TempDir(), Drawing: func() (store.Drawing, error) {
-			return store.Drawing{Kit: nil, Icons: nil, Draw: nil, Err: usererr.NewWhole("cli_usage")}, nil
-		},
-	})
-	b := env{srv: broken, h: broken.Handler(), root: "", home: "", tpl: ""}
+	b := brokenEnv(t)
 	want(t, b.do(t, http.MethodGet, "/api/icons?set=lucide&q=arrow", ""), http.StatusBadRequest, "floe --help")
 }
 
@@ -100,6 +92,30 @@ func TestAPIIconSearchColour(t *testing.T) {
 		if got, ok := colours[name]; !ok || got != want {
 			t.Errorf("%s: colour %q (found %t), want %q", name, got, ok, want)
 		}
+	}
+}
+
+// A search answers the icons it can read, leaving out one whose SVG cannot be read, counted, with why the first
+// cannot be and how to mend it: a file missing from a set is no reason to show none of it.
+func TestAPIIconSearchUnread(t *testing.T) {
+	t.Parallel()
+
+	e := newEnv(t)
+	svg := `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M0 0h24v24H0z"/></svg>`
+	writeFiles(t, filepath.Join(filepath.Dir(e.root), "icons"), map[string]string{
+		"gcp/index.json": `{"version": "1", "sources": [], "icons": {"cloud-run": {"category": "a"}, "cloud-sql": {"category": "a"},` +
+			` "cloud-storage": {"category": "a"}}}`,
+		"gcp/cloud-run.svg": svg,
+	})
+	got := found(t, e, "set=gcp&q=cloud")
+	if got.Total != 3 || len(got.Icons) != 1 || got.Icons[0].Name != "gcp/cloud-run" || got.Unread != 2 {
+		t.Fatalf("total %d, icons %+v, unread %d", got.Total, got.Icons, got.Unread)
+	}
+	if !strings.Contains(got.UnreadSaid, "cloud-sql.svg") || !strings.Contains(got.UnreadSaid, "floe icons fetch gcp --force") {
+		t.Errorf("unread said %q", got.UnreadSaid)
+	}
+	if all := found(t, e, "set=gcp&q=run"); all.Unread != 0 || all.UnreadSaid != "" || len(all.Icons) != 1 {
+		t.Errorf("all read: %+v", all)
 	}
 }
 

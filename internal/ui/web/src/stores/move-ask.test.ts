@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { testBoot } from '@/components/test-boot';
-import { createMoveAsk } from '@/features/tasks/stores/move-ask';
+import { setBoot, type Boot } from '@/config/boot';
+import { createMoveAsk } from '@/stores/move-ask';
 import type { Page } from '@/types/page';
+
+// Each message as its key and its args
+const testBoot = () => {
+  setBoot({ messages: new Proxy({} as Boot['messages'], { get: (_, key) => `${String(key)}:%s` }) } as unknown as Boot);
+};
 
 const page = (slug: string, task?: Page['task']): Page => ({
   slug,

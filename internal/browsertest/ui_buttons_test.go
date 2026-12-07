@@ -46,12 +46,10 @@ func TestUIButtons(t *testing.T) { //nolint:paralleltest // the browser tests sh
 	}
 	// A title that takes a toast's words over lines, its button wider than the room left beside them
 	s.floe(t, "publish", s.page(t, "c.yaml", "トーストの字が三行より長くなるほどに長いページの題をここに書いておく", ""), "--slug", "c")
-	if _, err := st.Edit("c", store.Edit{Project: &project}); err != nil {
-		t.Fatal(err)
-	}
+	s.toProject(t, project, "c")
 	s.floe(t, "task", "--slug", "a", "--task", "#1", "--title", "one", "--state", "done", "--category", "design", "--new")
-	s.floe(t, "task", "--project", project, "--task", "#2", "--title", "no page", "--new")
-	s.floe(t, "task", "--project", project, "--task", "#3", "--title", "a child", "--parent", "#1", "--new")
+	s.task(t, project, "#2", "--title", "no page", "--new")
+	s.task(t, project, "#3", "--title", "a child", "--parent", "#1", "--new")
 
 	// The box that clips a button is its nearest ancestor that does not show what overflows it, or the screen; what it shows of
 	// itself is measured, not all it scrolls over. Each button is scrolled into sight first, as a reader would: one

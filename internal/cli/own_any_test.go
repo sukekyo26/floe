@@ -24,7 +24,7 @@ func TestRenderOwnPartInReport(t *testing.T) {
 			"      - quote: { text: alone }\n      - box: { items: [ { quote: { text: held } } ] }\n",
 	})
 	env := map[string]string{"FLOE_PARTS_DIR": filepath.Join(dir, "parts")}
-	if code, stdout, stderr := runEnv(dir, env, "render", "r.yaml"); code != 0 || stdout != "r.html\n" || stderr != "" {
+	if code, stdout, stderr := runIn(dir, env, "render", "r.yaml"); code != 0 || stdout != "r.html\n" || stderr != "" {
 		t.Fatalf("floe render = %d, %q, %q", code, stdout, stderr)
 	}
 	page, err := os.ReadFile(filepath.Join(dir, "r.html"))

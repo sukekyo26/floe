@@ -1,6 +1,8 @@
 import { getBoot, type Boot } from '@/config/boot';
 import { t } from '@/lib/t';
+import { movedSaid } from '@/lib/task-move';
 import { go as leave } from '@/lib/url';
+import { moveAsk, type MoveAsk } from '@/stores/move-ask';
 import { notice as pageNotice, type Notice } from '@/stores/notice';
 import { order as pageOrder, type Order } from '@/stores/order';
 import { pageWrites as pageWriteStore, type PageWrites } from '@/stores/page-writes';
@@ -14,6 +16,7 @@ import { openPage as pageOpen, type OpenPage } from '@/stores/open-page';
 import { pageNote as pagePageNote, type PageNote } from '@/stores/page-note';
 import type { Page } from '@/types/page';
 import { removal } from '@/utils/list-view';
+import { stateMarked } from '@/utils/tasks-of';
 import { messageOf } from '@/utils/errors';
 
 // Where the focus goes after an archive, taken before the list is read: Escape on its way back
@@ -70,6 +73,8 @@ interface Deps {
   // go leaves for href (a page whole deleted goes back where it came from)
   go?: (href: string) => void;
   press?: PressOnce;
+  // ask asks before a way back puts a page on another task since back on its own
+  ask?: MoveAsk;
   // write puts text on the clipboard
   write?: (text: string) => Promise<void>;
 }
@@ -96,6 +101,7 @@ export function createPageActions({
   boot = getBoot,
   go = leave,
   press = pressOnce,
+  ask = moveAsk,
   write = (text) => navigator.clipboard.writeText(text),
 }: Deps = {}): PageActions {
   // The row gone from under the pointer, or moved, or left dimmed on a task's page: the way back is at hand, long
@@ -148,8 +154,6 @@ export function createPageActions({
     if (hadFocus) call.restoreFocus();
   }
 
-  // LIMIT: put on another task since, the page is moved back unasked, the toast not saying the task it left. Ask and
-  // say it as Set the task does if that comes to trouble someone
   // LIMIT: a write of the screen's own since, a page put on the task say, refuses it too. Take back the screen's own
   // writes too if that comes to trouble someone
   async function takeOff(
@@ -170,10 +174,17 @@ export function createPageActions({
     const toast = undoToast(
       t('ui_task_out_done', titleOf(a), name),
       {
-        // Asked of the page's task as the way off asks: what the way off holds to the read is asked no more
+        // Asked of the page's task as the way off asks: what the way off holds to the read is asked no more. Put on
+        // another task since, it is asked first as Set the task asks, and the task it left is said
         undo: async () => {
-          const res = await press(taskKey(a), `${name}\n${category}`, () => tasks.putPageOn(a, name, seen, category));
-          return res && { ok: res.ok, text: res.refusal };
+          const res = await press(taskKey(a), `${name}\n${category}`, async () =>
+            (await ask.ask(a, name)) ? tasks.putPageOn(a, name, seen, category) : undefined,
+          );
+          const off = res?.pages[0];
+          const state = (): string =>
+            pages.state.get().tasks.tasks[a.taskProject]?.[name]?.state ?? stateMarked(boot().states, 'new');
+          const said = off?.offTask ? movedSaid(off.offTask, off.offCategory, name, state()) : undefined;
+          return res && { ok: res.ok, text: res.refusal, said };
         },
         done: where.done,
         away: where.away,

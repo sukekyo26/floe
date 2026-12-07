@@ -86,7 +86,7 @@ describe(createAddLink, () => {
     refused.add.values.set({ path: '/a', slug: 'x', description: '' });
     await expect(refused.add.send(refused.held, refused.close)).resolves.toStrictEqual({
       added: false,
-      reason: 'ui_http_error:taken',
+      reason: 'taken',
     });
     expect(refused.add.values.get()).toStrictEqual({ path: '/a', slug: 'x', description: '' });
   });

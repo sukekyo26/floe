@@ -606,9 +606,8 @@ func runAxis(s seg) int {
 
 func isDown(s seg) bool { return s[0] == s[2] }
 
-// labelEnds is how much of its run a label on it leaves at each end: an arrow's length, and a little of the line.
-// LIMIT: a triangle of 14 or a diamond of 18 at a run's end stands partly under the label; leave the marker's length if
-// that shows.
+// labelEnds is how much of its run a label on it leaves at each end: an arrow's length, and a little of the line. A
+// graph's edges take no marker but an arrow (graphMarker in the schema).
 const labelEnds = 12
 
 // place places edge k's label, w wide, on its edge: where seek finds it; else it makes room by a run, the longest first

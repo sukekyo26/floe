@@ -1,7 +1,6 @@
 package browsertest_test
 
 import (
-	"strings"
 	"testing"
 
 	"floe/internal/kit"
@@ -63,14 +62,6 @@ sections:
               - table: { columns: [Name], rows: [[alpha]] }
 `
 
-// trayInnerQuote is trayPage's quote in a quote.
-const trayInnerQuote = "          >\n          > > A quote in it.\n"
-
-// trayOpen names the theme whose quote in a quote is not told from it, which draws trayPage without that quote.
-// LIMIT: ink paints a quote in a quote the outer quote's ground with no frame or shadow (floe-issues S611); take it
-// off once its quote is told
-var trayOpen = map[string]bool{"ink": true}
-
 // measureTrayOnTray looks at each table and quote that paints a ground in a part or in a quote: it is amiss when that
 // ground is the colour of what is painted under it and no frame, shadow cast outside it or picture of its ground, of
 // another colour than that ground, marks it.
@@ -115,11 +106,7 @@ func lookTrayOnTray(t *testing.T, s *site) measured {
 	_, _, themes, _ := k.Names()
 	var m measured
 	for _, theme := range themes {
-		data := trayPage
-		if trayOpen[theme] {
-			data = strings.Replace(trayPage, trayInnerQuote, "", 1)
-		}
-		page := s.write(t, "trays-"+theme+".yaml", data)
+		page := s.write(t, "trays-"+theme+".yaml", trayPage)
 		s.floe(t, "publish", page, "--slug", "trays-"+theme, "--theme", theme)
 		s.b.navigate("/a/trays-" + theme + "/?raw")
 		m.add(s.b.measure("trayPage in "+theme, measureTrayOnTray))

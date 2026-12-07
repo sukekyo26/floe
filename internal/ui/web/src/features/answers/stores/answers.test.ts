@@ -597,7 +597,7 @@ describe(createAnswers, () => {
     const a = createAnswers({ kept, client: server([json(page(1))], json('bad pick', 400)) });
     await a.load('s');
     await a.pick('q', [0], '');
-    expect([a.state.get().error, a.state.get().said.includes('bad pick')]).toStrictEqual([true, true]);
+    expect([a.state.get().error, a.state.get().said]).toStrictEqual([true, 'ui_answer_failed:"bad pick"']);
     const b = createAnswers({ kept, client: server([json(page(1))], put) });
     await b.load('s');
     const write = b.pick('q', [0], '');

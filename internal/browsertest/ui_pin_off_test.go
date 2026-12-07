@@ -194,7 +194,7 @@ Space: p5,p4,p3,p2 | p5 pin unread
 a double press: p4,p3,p2 | p4 pin-off
 from the search: p3,p2 |  find-q
 refused: p3,p2 | p3 pin-off
-said: Failed to save: HTTP 404: no such page alert
+said: Failed to save: no such page alert
 not reached: p3,p2 | p3 pin-off
 said: Failed to save: Failed to fetch
 nothing of the pins changed: true

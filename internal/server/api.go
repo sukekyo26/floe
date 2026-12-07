@@ -16,8 +16,6 @@ import (
 	"floe/internal/usererr"
 )
 
-// LIMIT: json/v2 and jsontext are outside the Go 1 promise; if a release drops them, use go-json-experiment/json.
-
 const maxBody = 64 << 10
 
 // MaxUpload is the size of a publish of a data file, its images in it as base64.

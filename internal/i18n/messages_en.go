@@ -12,10 +12,12 @@ var messagesEN = map[string]string{
 	// LIMIT: a library's own words, English in every language; floe words only what it checks itself
 	"library": "%s",
 
+	// text: reading a YAML or JSON file
+	"text_not_utf8": "this byte is not UTF-8: save the file as UTF-8",
+	"text_bom":      "a byte order mark (U+FEFF) is here, which is read as a character: remove it, or write \\ufeff in a double-quoted string where the text needs one",
+
 	// yaml: reading a YAML file
 	"yaml_documents":            "a YAML file holds one document: write it as one, without --- between parts",
-	"yaml_not_utf8":             "this byte is not UTF-8: save the file as UTF-8",
-	"text_bom":                  "a byte order mark (U+FEFF) is here, which is read as a character: remove it, or write \\ufeff in a double-quoted string where the text needs one",
 	"yaml_line_separator":       "%s is here, which is read as a line break: remove it, or write %s in a double-quoted string where the text needs it",
 	"yaml_too_large":            "this YAML file is %d bytes, and floe reads up to %d bytes: make it smaller, a page's data by splitting it into several pages",
 	"yaml_no_anchors":           "anchors, aliases, merge keys (<<) and tags are not supported; write the value out",
@@ -151,13 +153,15 @@ var messagesEN = map[string]string{
 	"tmpl_unknown":       `unknown template "%s"; use %s`,
 	"tmpl_unknown_theme": `there is no theme "%s" (from the page's theme:, --theme, the page's theme or the theme for new pages set on the management page); use %s`,
 
+	// part names: data-floe-part and data-floe-look in a part.html, a page.html or a page drawn
+	"part_unknown": "%[1]s names %[2]s, which there is none of; use %[3]s",
+	"part_several": `data-floe-part="%s" is not the name of one part: write data-floe-part="<name>", as written, and take the look of others with data-floe-look="<name> …"`,
+	"look_box":     `data-floe-part="%[1]s" names a look, which has no box: take it with data-floe-look="%[1]s"`,
+
 	// draw: the page drawn
 	"draw_select_text":   "the page drawn from this file has <%s> inside a <select>, which may hold no element whose content is read as text, nor svg or math: move it out of the <select>",
 	"draw_style":         "the page drawn from this file has a <style>, which page.html, a part's part.html or an item of format html writes: write the CSS in the template's page.css, which floe puts into the page in a layer under the parts' and the theme's, or in the part's part.css",
 	"draw_base":          "the page drawn from this file has a <base>, which page.html, a part's part.html or an item of format html writes and the page's CSP ignores (base-uri 'none'): write its links whole",
-	"draw_part_unknown":  "the page drawn from this file names %[2]s in %[1]s, which there is none of; use %[3]s",
-	"draw_part_several":  `the page has data-floe-part="%s", which is not the name of one part: write data-floe-part="<name>", as written, and take the look of others with data-floe-look="<name> …"`,
-	"draw_look_box":      `the page has data-floe-part="%[1]s", but %[1]s is a look, which has no box: take it with data-floe-look="%[1]s"`,
 	"draw_zgotmplz":      "the page drawn from this file has ZgotmplZ in %s: html/template wrote it for a value it does not take there; change the value, or where the template puts it",
 	"draw_meta":          "the page drawn from this file has %s, which page.html, a part's part.html or an item of format html writes: a page floe draws is static, and takes a <meta> for its charset or its viewport alone; leave it out",
 	"draw_noscript":      "the page drawn from this file has a <noscript>, which page.html, a part's part.html or an item of format html writes: floe does not check what it holds, which works where scripts are off; leave it out",
@@ -645,7 +649,7 @@ var messagesEN = map[string]string{
 	"ui_theme_page_changed":    "the page changed meanwhile. Choose again",
 	"ui_theme_page_undrawn":    "it was not drawn, and the page keeps its look",
 	"ui_save_failed":           "Failed to save: %s",
-	"ui_http_error":            "HTTP %[2]d: %[1]s",
+	"ui_http_status":           "HTTP %d",
 	"ui_just_now":              "just now",
 	"ui_created_at":            "Created %s",
 	"ui_registered_at":         "Registered %s",
@@ -1041,6 +1045,7 @@ var messagesEN = map[string]string{
 	"ui_help_larger_of":            "Open larger: %s",
 	"ui_help_icons_more":           "Showing %[2]d of %[1]d icons. Add words to narrow them.",
 	"ui_help_icons_found":          "%d icons",
+	"ui_help_icons_unread_failed":  "Failed to read %[1]d of them, left out: %[2]s",
 	"ui_help_icons_hint":           "Choose a set and enter words to search for.",
 	"ui_help_icons_words":          "Search terms",
 	"ui_help_icons_set":            "Icon set",

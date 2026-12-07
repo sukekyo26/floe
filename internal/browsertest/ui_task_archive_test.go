@@ -21,30 +21,18 @@ func TestUITaskArchive(t *testing.T) { //nolint:paralleltest // the browser test
 	b := s.b
 	st := store.New(s.Env["FLOE_DIR"])
 	project := "proj"
-	page := func(slug string, args ...string) {
-		t.Helper()
-		s.floe(t, "publish", s.page(t, slug+".yaml", "T "+slug, ""), "--slug", slug)
-		if _, err := st.Edit(slug, store.Edit{Project: &project}); err != nil {
-			t.Fatal(err)
-		}
-		s.floe(t, append([]string{"task", "--slug", slug}, args...)...)
-	}
-	task := func(args ...string) {
-		t.Helper()
-		s.floe(t, append([]string{"task", "--project", project, "--task"}, args...)...)
-	}
-	task("#none", "--state", "done", "--title", "no page", "--new")
-	page("p1", "--task", "#pages", "--state", "done", "--new")
-	page("p2", "--task", "#pages")
-	page("m1", "--task", "#marked", "--state", "done", "--new")
+	s.task(t, project, "#none", "--state", "done", "--title", "no page", "--new")
+	s.pageIn(t, project, "p1", "--task", "#pages", "--state", "done", "--new")
+	s.pageIn(t, project, "p2", "--task", "#pages")
+	s.pageIn(t, project, "m1", "--task", "#marked", "--state", "done", "--new")
 	s.floe(t, "archive", "m1")
-	page("w1", "--task", "#work", "--state", "doing", "--new")
+	s.pageIn(t, project, "w1", "--task", "#work", "--state", "doing", "--new")
 	s.floe(t, "archive", "w1")
-	task("#up", "--state", "done", "--title", "the parent", "--new")
-	task("#kid", "--state", "doing", "--parent", "#up", "--new")
-	task("#kid2", "--state", "archived", "--parent", "#up", "--new")
-	task("#forgot", "--state", "done", "--new")
-	page("f1", "--task", "#refused", "--state", "done", "--new")
+	s.task(t, project, "#up", "--state", "done", "--title", "the parent", "--new")
+	s.task(t, project, "#kid", "--state", "doing", "--parent", "#up", "--new")
+	s.task(t, project, "#kid2", "--state", "archived", "--parent", "#up", "--new")
+	s.task(t, project, "#forgot", "--state", "done", "--new")
+	s.pageIn(t, project, "f1", "--task", "#refused", "--state", "done", "--new")
 	defer b.unsize()
 	b.size(1440, 900, false)
 
@@ -89,7 +77,7 @@ func TestUITaskArchive(t *testing.T) { //nolint:paralleltest // the browser test
 	out = append(out, "said: "+toast())
 
 	// Of no page, drawn by the press itself: the looks at the list answer the tasks as they were, so that none draws it for it.
-	task("#still", "--state", "done", "--new")
+	s.task(t, project, "#still", "--state", "done", "--new")
 	open("#still")
 	release := b.staleReads("/api/tasks", "")
 	begun := b.pollEnded()
@@ -99,7 +87,7 @@ func TestUITaskArchive(t *testing.T) { //nolint:paralleltest // the browser test
 	release()
 
 	// A double press: the second lands on the button turned the other way, and is no press more.
-	task("#double", "--state", "done", "--new")
+	s.task(t, project, "#double", "--state", "done", "--new")
 	open("#double")
 	b.eval("window.patches = 0; window.countFetch = fetch; fetch = (u, o) => { if (o?.method === 'PATCH') window.patches++; return countFetch(u, o); }")
 	r := b.rect(button)
@@ -150,7 +138,7 @@ func TestUITaskArchive(t *testing.T) { //nolint:paralleltest // the browser test
 	out = append(out, "the children: "+b.eval(kids))
 	pressTaskArchive(b, "Restore")
 	out = append(out, "the parent archived: "+b.eval(kids))
-	task("#kid3", "--state", "todo", "--parent", "#up", "--new")
+	s.task(t, project, "#kid3", "--state", "todo", "--parent", "#up", "--new")
 	b.until("a child more", "document.querySelectorAll('#task-family [data-testid=kin-row]').length === 3")
 	out = append(out, "a child added: "+b.eval(kids))
 	out = append(out, "the child: "+taskState(t, st, "#kid"))
@@ -161,7 +149,7 @@ func TestUITaskArchive(t *testing.T) { //nolint:paralleltest // the browser test
 	// Forgotten elsewhere: refused, as what was seen is not there, and not made again.
 	open("#forgot")
 	b.eval("window.pressed = " + button)
-	task("#forgot", "--forget")
+	s.task(t, project, "#forgot", "--forget")
 	b.eval("window.pressed.click()")
 	b.until("the refusal", "!document.getElementById('error').hidden")
 	out = append(out, "forgotten: "+b.eval("document.getElementById('error').textContent"))
@@ -186,12 +174,12 @@ func TestUITaskArchive(t *testing.T) { //nolint:paralleltest // the browser test
 	out = append(out, "not reached: "+b.eval("document.getElementById('error').textContent + ' | ' + document.getElementById('task-state').value"))
 
 	// Archived elsewhere with the choices open: they stay until closed, and the word takes their place then.
-	task("#open", "--state", "done", "--new")
+	s.task(t, project, "#open", "--state", "done", "--new")
 	open("#open")
 	r = b.rect("document.getElementById('task-state')")
 	b.click(r.X+r.Width/2, r.Y+r.Height/2)
 	b.until("the choices", "document.getElementById('task-state').matches(':open')")
-	task("#open", "--state", "archived")
+	s.task(t, project, "#open", "--state", "archived")
 	b.untilRead(b.reread(), "read", "true")
 	out = append(out, "archived elsewhere, open: "+b.eval("document.getElementById('task-state').hidden + ' ' + document.getElementById('task-archived').hidden"))
 	b.pressKey("\x1b")
@@ -200,17 +188,17 @@ func TestUITaskArchive(t *testing.T) { //nolint:paralleltest // the browser test
 	out = append(out, "closed: "+b.eval("document.getElementById('task-state').hidden + ' ' + document.getElementById('task-archived').hidden"))
 
 	// Archived elsewhere with the focus on the choices, closed: it goes to the button beside the word.
-	task("#focused", "--state", "doing", "--new")
+	s.task(t, project, "#focused", "--state", "doing", "--new")
 	open("#focused")
 	b.eval("document.getElementById('task-state').focus()")
-	task("#focused", "--state", "archived")
+	s.task(t, project, "#focused", "--state", "archived")
 	b.until("the word", "!document.getElementById('task-archived').hidden")
 	out = append(out, "the focus on the choices: "+b.eval("document.activeElement.id"))
 
 	// The archive's latest first, by when each went there.
-	task("#first", "--state", "archived", "--new")
+	s.task(t, project, "#first", "--state", "archived", "--new")
 	time.Sleep(2 * time.Millisecond) // the times are of milliseconds, and the same two go by name
-	task("#second", "--state", "archived", "--new")
+	s.task(t, project, "#second", "--state", "archived", "--new")
 	b.navigate("/tasks?project=proj&view=archived")
 	b.until("the rows", "document.querySelector('#list li [data-testid=title] [data-testid=tname]')")
 	out = append(out, "the latest first: "+b.eval("[...document.querySelectorAll('#list li [data-testid=title] [data-testid=tname]')].map((e) => e.textContent).slice(0, 3).join()"))
@@ -294,12 +282,8 @@ func TestUITaskStateGone(t *testing.T) { //nolint:paralleltest // the browser te
 	b := s.b
 	st := store.New(s.Env["FLOE_DIR"])
 	project := "proj"
-	s.floe(t, "task", "--project", project, "--task", "#gone", "--state", "done", "--new")
-	s.floe(t, "publish", s.page(t, "p.yaml", "T p", ""), "--slug", "p")
-	if _, err := st.Edit("p", store.Edit{Project: &project}); err != nil {
-		t.Fatal(err)
-	}
-	s.floe(t, "task", "--slug", "p", "--task", "#pages", "--new")
+	s.task(t, project, "#gone", "--state", "done", "--new")
+	s.pageIn(t, project, "p", "--task", "#pages", "--new")
 	// No row for #pages, which the command made.
 	if err := os.WriteFile(filepath.Join(s.Env["FLOE_DIR"], "tasks.json"), []byte(`{"proj": {"#gone": {"state": "done", "at": "2026-01-01T00:00:00Z"}}}`), 0o600); err != nil {
 		t.Fatal(err)
@@ -307,7 +291,7 @@ func TestUITaskStateGone(t *testing.T) { //nolint:paralleltest // the browser te
 
 	b.navigate("/tasks?project=proj&task=%23gone")
 	b.until("the head", "!document.getElementById('task-head').hidden")
-	s.floe(t, "task", "--project", project, "--task", "#gone", "--forget")
+	s.task(t, project, "#gone", "--forget")
 	chooseValue(b, "task-state", "doing")
 	b.until("the refusal", "!document.getElementById('error').hidden")
 	b.until("read again", "!document.getElementById('task-missing').hidden")
@@ -325,12 +309,12 @@ func TestUITaskStateGone(t *testing.T) { //nolint:paralleltest // the browser te
 	// A write refused by anything else reads the tasks: the page shows the state another session wrote since, with the looks at the list
 	// answered the tasks as they were so that none draws them for it, and the refusal stays.
 	const refuse = "window.realFetch = fetch; fetch = (u, o) => (o?.method === 'PATCH' ? Promise.resolve(new Response('no', { status: 500 })) : realFetch(u, o))"
-	s.floe(t, "task", "--project", project, "--task", "#other", "--state", "done", "--new")
+	s.task(t, project, "#other", "--state", "done", "--new")
 	b.navigate("/tasks?project=proj&task=%23other")
 	b.until("the state", "document.getElementById('task-state').value === 'done'")
 	b.eval(refuse)
 	release := b.staleReads("/api/tasks", "")
-	s.floe(t, "task", "--project", project, "--task", "#other", "--state", "todo")
+	s.task(t, project, "#other", "--state", "todo")
 	begun := b.pollEnded()
 	chooseValue(b, "task-state", "doing")
 	// Read as the refusal's own read drew it, before a poll draws the tasks as they were again
@@ -342,12 +326,12 @@ func TestUITaskStateGone(t *testing.T) { //nolint:paralleltest // the browser te
 	}
 
 	// The archive button the same.
-	s.floe(t, "task", "--project", project, "--task", "#other", "--state", "done")
+	s.task(t, project, "#other", "--state", "done")
 	b.navigate("/tasks?project=proj&task=%23other")
 	b.until("the button", "!document.getElementById('task-archive').hidden")
 	b.eval(refuse)
 	release = b.staleReads("/api/tasks", "")
-	s.floe(t, "task", "--project", project, "--task", "#other", "--state", "todo")
+	s.task(t, project, "#other", "--state", "todo")
 	begun = b.pollEnded()
 	b.eval("document.getElementById('task-archive').click()")
 	b.until("the refusal", "!document.getElementById('error').hidden && document.getElementById('task-archive').hidden")

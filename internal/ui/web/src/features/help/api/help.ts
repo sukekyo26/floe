@@ -32,6 +32,8 @@ export interface IconsFound {
   total: number;
   icons: { name: string; category: string; svg: string; colour?: string }[];
   none?: string;
+  unread?: number;
+  unreadSaid?: string;
 }
 
 // searchIcons searches a set for the icons whose names hold words, throwing the server's words when it refuses, and

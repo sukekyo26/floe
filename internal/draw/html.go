@@ -272,7 +272,7 @@ func (s *items) next(text string) (n int, end bool, rest string, ok bool) {
 // formatting left open before its rows or misnested (<b><i>x</b>), rebuilt in what page.html writes after the table. A
 // name of a part moved out of a table is told at template:, by checkPage. Probe with text the parser moves too if pages
 // come to put items there.
-func (s *items) check(k *kit.Kit, ns names, d *doc.Data, tree *html.Node) error {
+func (s *items) check(k *kit.Kit, d *doc.Data, tree *html.Node) error {
 	if len(s.html) == 0 {
 		return nil
 	}
@@ -283,7 +283,7 @@ func (s *items) check(k *kit.Kit, ns names, d *doc.Data, tree *html.Node) error 
 			continue
 		}
 		pos := d.PosOf(s.html[o.n])
-		refuse := func(key string, args ...any) { found = append(found, yamlpos.New(d.File, pos, key, args...)) }
+		place := func(e *usererr.Error) { found = append(found, e.PlacedAt(d.File, pos.Line, pos.Column)) }
 		if !o.exact {
 			// The end of an item started as a comment is read with its start, below.
 			// LIMIT: told at template:, whether page.html or a part's part.html put the item there: which of them did
@@ -308,9 +308,9 @@ func (s *items) check(k *kit.Kit, ns names, d *doc.Data, tree *html.Node) error 
 			break
 		}
 		for n := o.node.NextSibling; n != marks[i+1+end].node; n = n.NextSibling {
-			checkNames(k, ns, n, map[string]bool{}, map[string]bool{}, refuse)
+			checkNames(k, n, map[string]bool{}, map[string]bool{}, place)
 			for e := range n.Descendants() {
-				checkNames(k, ns, e, map[string]bool{}, map[string]bool{}, refuse)
+				checkNames(k, e, map[string]bool{}, map[string]bool{}, place)
 			}
 		}
 	}

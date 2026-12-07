@@ -15,7 +15,7 @@ const MESSAGES = {
   ui_load_failed: 'failed: %s',
   ui_load_slow: 'slow: %s %s',
   ui_tasks_failed: 'tasks failed: %s',
-  ui_http_error: '%s (%d)',
+  ui_http_status: 'HTTP %d',
 } as unknown as Boot['messages'];
 const boot = (screen: Boot['screen'] = 'list'): Boot => ({
   screen,
@@ -49,7 +49,7 @@ function server(auto = true) {
   const state = { list: '[]', tasks: '{}', listStatus: 200, tasksStatus: 200 };
   const reply = (a: { url: string; method: string; answer: (body: string, status?: number) => void }) => {
     if (a.method !== 'GET') a.answer('{}');
-    else if (a.url === '/api/pages') a.answer(state.list, state.listStatus);
+    else if (a.url === '/api/pages') a.answer(state.listStatus === 200 ? state.list : 'list broken', state.listStatus);
     else if (a.url === '/api/tasks') a.answer(state.tasks, state.tasksStatus);
     else a.answer('{"dirs":[],"files":[],"more":0}');
   };
@@ -205,7 +205,7 @@ describe(createPages, () => {
     vi.stubGlobal('fetch', s.fetch);
     const refused = made();
     await refused.pages.load();
-    expect(refused.notice.said.get()).toStrictEqual({ message: 'failed: HTTP 500', from: 'load' });
+    expect(refused.notice.said.get()).toStrictEqual({ message: 'failed: list broken', from: 'load' });
   });
 
   it('takes the list when the tasks fail, saying their mistake on the task screens alone, and reads no tasks in a frame', async () => {
@@ -329,7 +329,7 @@ describe(createPages, () => {
     const { pages, notice } = made();
     s.state.listStatus = 500;
     await pages.load();
-    expect(notice.said.get()).toStrictEqual({ message: 'failed: HTTP 500', from: 'load' });
+    expect(notice.said.get()).toStrictEqual({ message: 'failed: list broken', from: 'load' });
     s.state.listStatus = 200;
     s.state.list = '[{"slug":"a","description":"","createdAt":"","updatedAt":"","taskProject":""}]';
     pages.pressed();

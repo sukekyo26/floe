@@ -1,5 +1,6 @@
 import { createStore, type Store } from '@/lib/store';
 import { t } from '@/lib/t';
+import { messageOf } from '@/utils/errors';
 
 // The statuses whose answer holds no body: a Response of them is made with none
 const NO_BODY = new Set([101, 204, 205, 304]);
@@ -70,8 +71,43 @@ export const jsonRequest = (method: string, body: unknown): RequestInit => ({
 // client is the page's one
 export const client = createClient();
 
-// refusal says a refused answer: the server's words with the status
-export const refusal = async (res: Response): Promise<string> => t('ui_http_error', await res.text(), res.status);
+// refusalWords says a refused answer, of every request of the page: the server's words alone, or its status when it
+// said nothing
+export const refusalWords = (status: number, text: string): string =>
+  text.trim() === '' ? t('ui_http_status', status) : text;
+
+// refusal says a refused answer, reading its body
+export const refusal = async (res: Response): Promise<string> => refusalWords(res.status, await res.text());
+
+// Sent is what a write came to: status 0 when the server was not reached, text the answer's body, and words '' for a
+// 2xx, else what to say, never '': the browser's words when not reached, else the server's, or its status when it
+// said nothing
+export interface Sent {
+  status: number;
+  text: string;
+  words: string;
+}
+
+// send sends a write, every write of the page; it never throws
+export async function send(client: Client, url: string, init: RequestInit): Promise<Sent> {
+  try {
+    const res = await client.api(url, init);
+    const text = await res.text();
+    if (res.ok) return { status: res.status, text, words: '' };
+    return { status: res.status, text, words: refusalWords(res.status, text) };
+  } catch (err) {
+    return { status: 0, text: '', words: messageOf(err) || t('ui_server_down') };
+  }
+}
+
+// jsonOr reads the JSON of text, an answer's body, null for none: a stubbed server's answer may hold none
+export const jsonOr = (text: string): unknown => {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
+  }
+};
 
 // getJSON reads url's JSON, throwing the refusal of an answer that is not ok
 export async function getJSON<T>(client: Client, url: string, init?: RequestInit): Promise<T> {

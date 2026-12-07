@@ -1,7 +1,7 @@
 import type { Page } from '@/types/page';
 import type { State, TaskOf } from '@/types/task';
 import { NONE } from '@/utils/list-view';
-import { projectOrder } from '@/utils/project-order';
+import { projectOrder, shelfProjects } from '@/utils/project-order';
 
 // taskOrder places tasks by when they were last written (a page come to one too), the latest first, then by name
 export const taskOrder =
@@ -77,10 +77,7 @@ export function projectChips(
 ): ProjectChip[] {
   const there = taskProjects(tasks, entries);
   const n = (name: string) => tasks.filter((task) => task.state === view && task.project === name).length;
-  const names = [...taskRanks(entries, there).keys()].filter((name) => there.has(name));
-  if (project && project !== NONE && !names.includes(project)) names.push(project);
-  if (there.has(NONE) || project === NONE) names.push(NONE);
-  return names.map((name) => ({ name, n: n(name) }));
+  return shelfProjects(taskRanks(entries, there), there, project).map((name) => ({ name, n: n(name) }));
 }
 
 export interface ListState {

@@ -5,8 +5,6 @@ import (
 	"testing"
 
 	"github.com/chromedp/chromedp/kb"
-
-	"floe/internal/store"
 )
 
 // A refusal under a field of a task's page goes as the field is typed in, the same words again too: the add modal of the
@@ -14,13 +12,8 @@ import (
 func TestUIRetyped(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := newSite(t)
 	b := s.b
-	st := store.New(s.Env["FLOE_DIR"])
-	project := "proj"
 	for _, slug := range []string{"plan", "memo"} {
-		s.floe(t, "publish", s.page(t, slug+".yaml", "T "+slug, ""), "--slug", slug)
-		if _, err := st.Edit(slug, store.Edit{Project: &project}); err != nil {
-			t.Fatal(err)
-		}
+		s.pageIn(t, "proj", slug)
 	}
 	s.floe(t, "task", "--slug", "plan", "--task", "S1", "--category", "c", "--new")
 	b.navigate("/tasks?project=proj&task=S1")

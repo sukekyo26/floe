@@ -24,7 +24,7 @@ func TestW12OnWindows(t *testing.T) {
 		if err := os.WriteFile(floe, []byte("x"), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		code, _, stderr := runEnv(home, cli.HomeVars(home), "skill", "install", "claude")
+		code, _, stderr := runIn(home, cli.HomeVars(home), "skill", "install", "claude")
 		if code != 1 || !strings.HasPrefix(stderr, floe+": cannot be written (") {
 			t.Errorf("floe skill install over a file floe = %d, %q, want 1 and cannot_write at %s", code, stderr, floe)
 		}
@@ -32,7 +32,7 @@ func TestW12OnWindows(t *testing.T) {
 	t.Run("a FLOE_DIR of a file", func(t *testing.T) {
 		t.Parallel()
 		file := fileIn(t)
-		code, _, stderr := runEnv(t.TempDir(), cli.HomeEnv(t.TempDir(), map[string]string{"FLOE_DIR": file}), "guide")
+		code, _, stderr := runIn(t.TempDir(), cli.HomeEnv(t.TempDir(), map[string]string{"FLOE_DIR": file}), "guide")
 		if code != 0 || stderr != "" {
 			t.Errorf("floe guide with FLOE_DIR a file = %d, %q, want 0 and nothing told (the default settings)", code, stderr)
 		}
@@ -40,14 +40,14 @@ func TestW12OnWindows(t *testing.T) {
 	t.Run("the default parts a file", func(t *testing.T) {
 		t.Parallel()
 		home := defaultAFile(t, "parts")
-		if code, stdout, stderr := runEnv(home, cli.HomeVars(home), "part", "check"); code != 0 || stdout != "" || mistakes(stderr) != "" {
+		if code, stdout, stderr := runIn(home, cli.HomeVars(home), "part", "check"); code != 0 || stdout != "" || mistakes(stderr) != "" {
 			t.Errorf("floe part check of a default that is a file = %d, %q, %q, want 0 and nothing told", code, stdout, stderr)
 		}
 	})
 	t.Run("an icons setting a file", func(t *testing.T) {
 		t.Parallel()
 		file := fileIn(t)
-		code, _, stderr := runEnv(t.TempDir(), cli.HomeEnv(t.TempDir(), map[string]string{"FLOE_ICONS_DIR": file}), "icons", "search", "aws", "x")
+		code, _, stderr := runIn(t.TempDir(), cli.HomeEnv(t.TempDir(), map[string]string{"FLOE_ICONS_DIR": file}), "icons", "search", "aws", "x")
 		if code != 1 || !strings.HasPrefix(stderr, "floe: AWS icons are not in "+filepath.Join(file, "aws")+";") {
 			t.Errorf("floe icons search in a file = %d, %q, want 1 and icons_not_fetched", code, stderr)
 		}

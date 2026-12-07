@@ -16,3 +16,6 @@ export function t(key: MessageKey, ...args: (string | number)[]): string {
 
 // projectWord is a project's name as the screen says it
 export const projectWord = (name: string): string => (name === NONE ? t('ui_no_project') : name);
+
+// stateWord is a state's name as the screen says it
+export const stateWord = (state: string): string => t(`ui_state_${state}` as MessageKey);
