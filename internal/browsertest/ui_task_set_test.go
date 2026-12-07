@@ -467,7 +467,7 @@ nothing changed: #1 todo https://example.com/a/one; #2 todo https://example.com/
 typed while saving: {"name":"#1","category":"design"}
 an archived page: true 0
 pinned, told: Pinned “T b” to the task list
-refused, told: Failed to save: HTTP 500: no
+refused, told: Failed to save: no
 whole: #1 / whole / out true
 on its own task: true 0
 #1· To do, #2· To do, #3 a title· To do, #5 A very long title A very long title A very long title A very long title A very long title A very long title· Done
