@@ -220,8 +220,13 @@ func redraw(session drawproc.Session, slug string, m *Meta, dir string) (*drawn,
 		got.refused = true
 		return got, err
 	}
-	// A copy kept before tables were (no items.json) is written again with its table, though its page is the same.
-	if _, kept := files.Lstat(filepath.Join(dir, spotsName)); bytes.Equal(page, old) && kept == nil {
+	// A copy kept before tables were (no items.json), or of one that does not read, is written again with its table,
+	// though its page is the same.
+	_, table, err := tableOf(dir, true)
+	if err != nil {
+		return got, err
+	}
+	if bytes.Equal(page, old) && table != ask.CommentRedraw {
 		return got, nil
 	}
 	kept, err := everyImage(images, imagesDir)

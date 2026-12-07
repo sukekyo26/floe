@@ -365,7 +365,7 @@ func TestCommentsAPI(t *testing.T) {
 	want(t, e.write(t, http.MethodPost, "/api/pages/c/comments", server.Commented{Pointer: "#/sections", Text: "a", Version: 1}),
 		http.StatusBadRequest, `page c has no place`)
 	want(t, e.write(t, http.MethodPost, "/api/pages/c/comments", server.Commented{Pointer: at, Text: "a", Version: 2}),
-		http.StatusConflict, "version 1 now")
+		http.StatusConflict, "version 1 now, not 2: read its comments again")
 	want(t, e.write(t, http.MethodPut, "/api/pages/c/comments/c.1/reply", server.Said{Text: "Because.", Version: 1}),
 		http.StatusOK, `"reply":"Because."`)
 	want(t, e.write(t, http.MethodPut, "/api/pages/c/comments/c.2/reply", server.Said{Text: "a", Version: 1}),

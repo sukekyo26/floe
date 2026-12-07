@@ -452,7 +452,7 @@ func (s *Store) commit(e *Entry, mark string, pre *pressed) error {
 	if err != nil {
 		return err
 	}
-	before, err := s.placesBefore(e.Slug, prev)
+	before, err := s.placesBefore(e.Slug, prev, answered)
 	if err != nil {
 		return err
 	}

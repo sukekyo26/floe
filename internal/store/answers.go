@@ -244,7 +244,8 @@ func (s *Store) Answers(slug string) (ask.Page, error) {
 		WaitAnswers: false, Answered: false,
 		Questions: make([]ask.Asked, 0, len(m.Questions)), Comments: nil, Commentable: "",
 	}
-	places, commentable, err := s.placesOf(slug, m)
+	// The table is read whole for comments to show alone: floe answers --wait reads the answers each second
+	places, commentable, err := s.placesOf(slug, m, got != nil && got.Page == m.ID && len(got.Comments) > 0)
 	if err != nil {
 		return ask.Page{}, err
 	}
@@ -556,6 +557,16 @@ func (s *Store) changeAnswers(slug, id string, version int, change func(ask.Ques
 // them when change changed them: not found for no page, a Conflict for a version not its last, refused for
 // answers.json broken.
 func (s *Store) withAnswers(slug string, version int, change func(*Meta, *answers) error) error {
+	return s.changeOn(slug, version, "answer_version", change)
+}
+
+// withComments is withAnswers for the comments, its Conflict in their words.
+func (s *Store) withComments(slug string, version int, change func(*Meta, *answers) error) error {
+	return s.changeOn(slug, version, "comment_version", change)
+}
+
+// changeOn is withAnswers, a version not the last told by the key stale.
+func (s *Store) changeOn(slug string, version int, stale string, change func(*Meta, *answers) error) error {
 	if _, ok := s.dir(slug); !ok {
 		return ErrNotFound
 	}
@@ -569,7 +580,7 @@ func (s *Store) withAnswers(slug string, version int, change func(*Meta, *answer
 		return ErrNotFound
 	}
 	if last := m.LastNumber(); version != last {
-		return conflict(usererr.New("answer_version", slug, version, last))
+		return conflict(usererr.New(stale, slug, version, last))
 	}
 	got, err := s.readAnswers(slug)
 	if err != nil {
