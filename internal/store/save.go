@@ -452,6 +452,10 @@ func (s *Store) commit(e *Entry, mark string, pre *pressed) error {
 	if err != nil {
 		return err
 	}
+	before, err := s.placesBefore(e.Slug, prev)
+	if err != nil {
+		return err
+	}
 	if prev != nil && prev.ID != e.Meta.ID {
 		if err = s.forgetRead(prev); err != nil {
 			return err
@@ -477,7 +481,7 @@ func (s *Store) commit(e *Entry, mark string, pre *pressed) error {
 		_ = files.RemoveAll(dir) //nolint:errcheck // the error is the save's
 	}
 	if err == nil {
-		s.keepAnswers(e.Slug, &e.Meta, answered)
+		s.keepAnswers(e.Slug, &e.Meta, answered, before, e.Spots)
 	}
 	return err
 }

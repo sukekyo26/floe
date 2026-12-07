@@ -171,6 +171,8 @@ var messagesJA = map[string]string{
 	"answer_id_twice":    "id %q は、このページのほかの問いにもう付いています。答えは id で持つので、問いごとに別の id を付けてください",
 	"answer_words_none":  "文が空です。質問の文か返事を書いてください",
 	"answer_no_query":    "読み手は問い %q について質問していません。floe answers %s を読み、query のある問いにだけ返事をしてください",
+	"comment_no_place":   "ページ %[2]s にはコメントできる場所 %[1]q がありません。最新の版の部品か文にコメントしてください",
+	"comment_many":       "ページのコメントが上限の %d 個です。先に 1 つ消してください",
 	"draw_text_fence":    "この text の %d 行目に囲んだコードのブロックがあり、ただのコードとして描かれます。コードは code 部品に、コマンドは terminal 部品に書いてください。ファイル名やプロンプトの下に、写すボタン付きで描かれます",
 	"draw_not_text":      "format %s の項目は文字です。文字で書いてください。YAML が数・true・false・null と読むものは引用符で囲んでください",
 	"draw_html_whole":    "HTML が %s で周りのページを変えています。開いた要素とコメントは項目の中で閉じ、開いていない要素は閉じないでください",

@@ -178,6 +178,8 @@ var messagesEN = map[string]string{
 	"answer_id_twice":    "the id %q is on another question of this page already: give each question its own id, as its answer is kept by it",
 	"answer_words_none":  "the words are empty: write what you ask or reply",
 	"answer_no_query":    "the reader has not asked back on question %q: read floe answers %s, and reply to a question with query alone",
+	"comment_no_place":   "page %[2]s has no place %[1]q to comment on: comment on a part or a text of its last version",
+	"comment_many":       "the page has %d comments, the most it keeps: delete one first",
 	"draw_text_fence":    "this text holds a fenced block of code on its line %d, drawn as plain code: write code in a code part and commands in a terminal part, which show them under their file or prompt with a copy button",
 	"draw_not_text":      "an item of format %s takes text: write it as text, in quotes where YAML would read a number, true, false or null",
 	"draw_html_whole":    "HTML changes the page around it at %s: close in it each element and comment it opens, and close no element it did not open",

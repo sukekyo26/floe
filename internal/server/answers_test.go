@@ -27,17 +27,17 @@ func TestAnswersAPI(t *testing.T) {
 		"          - {id: pick, question: 'Pick **one**', options: [a, b]}\n          - {question: no id}\n"
 	e.publish(t, "q", asks, nil)
 	const first = `{"version":1,"confirmed":false,"questions":[{"id":"pick","number":1,"question":"Pick **one**","options":["a","b"],"many":false,` +
-		`"recommend":"","shown":{"question":"Pick one","options":["a","b"]},"answer":null}]}`
+		`"recommend":"","shown":{"question":"Pick one","options":["a","b"]},"answer":null}],"comments":[],"commentable":"yes"}`
 	if w := e.do(t, http.MethodGet, "/api/pages/q/answers", ""); w.Code != http.StatusOK || unseen(w.Body.String()) != first {
 		t.Errorf("answers %d %s, want %s", w.Code, w.Body, first)
 	}
 	e.publish(t, "q", report, nil)
-	if w := e.do(t, http.MethodGet, "/api/pages/q/answers", ""); unseen(w.Body.String()) != `{"version":2,"confirmed":false,"questions":[]}` {
+	if w := e.do(t, http.MethodGet, "/api/pages/q/answers", ""); unseen(w.Body.String()) != `{"version":2,"confirmed":false,"questions":[],"comments":[],"commentable":"yes"}` {
 		t.Errorf("answers after the questions went %s", w.Body)
 	}
 	writeFiles(t, filepath.Join(e.home, "proj"), map[string]string{"h.html": "<title>h</title>"})
 	want(t, e.write(t, http.MethodPost, "/api/pages", server.Link{Path: filepath.Join(e.home, "proj", "h.html")}), http.StatusCreated, `"slug":"h"`) //nolint:exhaustruct // the rest not given
-	if w := e.do(t, http.MethodGet, "/api/pages/h/answers", ""); unseen(w.Body.String()) != `{"version":0,"confirmed":false,"questions":[]}` {
+	if w := e.do(t, http.MethodGet, "/api/pages/h/answers", ""); unseen(w.Body.String()) != `{"version":0,"confirmed":false,"questions":[],"comments":[],"commentable":"no"}` {
 		t.Errorf("a link's answers %s", w.Body)
 	}
 	want(t, e.do(t, http.MethodGet, "/api/pages/none/answers", ""), http.StatusNotFound, "not found")

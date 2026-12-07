@@ -169,3 +169,54 @@ func say(w http.ResponseWriter, r *http.Request, keep func(slug, id, text string
 	}
 	sendJSON(w, http.StatusOK, got)
 }
+
+// Commented is the body of POST /api/pages/{slug}/comments: the pointer of the place commented on, as the page's
+// data-floe-at holds it, the words, and the version of the page, its last.
+type Commented struct {
+	Pointer string `json:"pointer"`
+	Text    string `json:"text"`
+	Version int    `json:"version"`
+}
+
+// comment keeps the reader's comment Commented on the page slug, and answers it.
+func (s *Server) comment(w http.ResponseWriter, r *http.Request) {
+	slug := r.PathValue("slug")
+	if !store.ValidSlug(slug) {
+		notFound(w)
+		return
+	}
+	in := decodeStrict[Commented](w, r, maxBody)
+	if in == nil {
+		return
+	}
+	got, err := s.cfg.Store.Comment(slug, in.Pointer, in.Text, in.Version)
+	if err != nil {
+		refuse(w, r, err)
+		return
+	}
+	sendJSON(w, http.StatusOK, got)
+}
+
+// uncomment removes the comment id of the page slug, on its version ?version=, its last.
+func (s *Server) uncomment(w http.ResponseWriter, r *http.Request) {
+	drop(w, r, s.cfg.Store.Uncomment)
+}
+
+// replyComment keeps the agent's reply (Said) to the comment id of the page slug, and answers the comment.
+func (s *Server) replyComment(w http.ResponseWriter, r *http.Request) {
+	slug, id := r.PathValue("slug"), r.PathValue("id")
+	if !store.ValidSlug(slug) {
+		notFound(w)
+		return
+	}
+	in := decodeStrict[Said](w, r, maxBody)
+	if in == nil {
+		return
+	}
+	got, err := s.cfg.Store.ReplyComment(slug, id, in.Text, in.Version)
+	if err != nil {
+		refuse(w, r, err)
+		return
+	}
+	sendJSON(w, http.StatusOK, got)
+}
