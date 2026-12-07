@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/button';
 import { Grip } from '@/components/grip';
@@ -17,7 +17,7 @@ import {
   PANE_MIN,
   paneMax,
   unconfirmAsk,
-  unreplied,
+  tellAgent,
   type Answers,
   type PaneTab,
 } from '@/features/answers/stores/answers';
@@ -149,8 +149,10 @@ export function AnswerPane({
   const tabbed = questions.length > 0 && commentable;
   const tab: PaneTab = tabbed ? chosenTab : questions.length > 0 ? 'answers' : 'comments';
   const unconfirmFirst = (write: () => Promise<boolean>) => askFirst(answers, unconfirmAsk, write);
+  // A page that takes none yet shows the pane as it is asked for, to say why
   const there =
-    answer && (questions.length > 0 || (commentable && (comments.length > 0 || draft !== null || seen > 0)));
+    answer &&
+    (questions.length > 0 || (commentable && (comments.length > 0 || draft !== null || (able !== 'yes' && seen > 0))));
   const beside = there && !narrow && side.open;
   const over = there && narrow && up;
   // Shown, the pane looks for the agent to read the answers confirmed
@@ -221,6 +223,23 @@ export function AnswerPane({
     if (held && !wasHeld.current) toFocus.current = 'answers-reread';
     wasHeld.current = held;
   }, [held]);
+  // A card gone by its own button (sent, cancelled, deleted) takes the focus with it: to the card sent, else the pane's
+  // title, or to the bar as the pane goes with it (a page of no question and no comment left)
+  const [gone, setGone] = useState({ n: 0, sent: false });
+  const goneAt = useRef(0);
+  useEffect(() => {
+    if (gone.n === goneAt.current) return;
+    goneAt.current = gone.n;
+    if (!beside && !over) {
+      onClosed();
+      return;
+    }
+    const sent = gone.sent ? [...document.querySelectorAll<HTMLElement>('#answers [data-comment]')].at(-1) : undefined;
+    toFocus.current = sent?.id ?? 'answers-title';
+  }, [gone, beside, over, onClosed]);
+  const goneBy = (sent: boolean) => {
+    setGone((was) => ({ n: was.n + 1, sent }));
+  };
   // A question's card asked for comes to the pane's top, where it is lit a moment, to tell which one it is
   const unlit = useRef<(() => void) | null>(null);
   useEffect(() => {
@@ -350,8 +369,7 @@ export function AnswerPane({
                 {t(able === 'redraw' ? 'ui_comment_redraw' : 'ui_comment_large')}
               </NoteBox>
             ) : null}
-            {/* No agent waits: not set to, or nothing left to answer (floe answers --wait's done) */}
-            {unreplied(comments) && (page?.waitAnswers !== true || page.confirmed || questions.length === 0) ? (
+            {tellAgent(page) ? (
               <p id="comments-tell" className="m-0 text-small text-muted">
                 {t('ui_answer_state_tell')}
                 <br />
@@ -368,7 +386,11 @@ export function AnswerPane({
                 key={c.id}
                 c={c}
                 held={newer !== null}
-                onDelete={() => answers.uncomment(c.id)}
+                onDelete={async () => {
+                  const deleted = await answers.uncomment(c.id);
+                  if (deleted) goneBy(false);
+                  return deleted;
+                }}
                 onShow={() => {
                   if (over) close();
                   onPlace(c.pointer);
@@ -384,10 +406,16 @@ export function AnswerPane({
                 held={newer !== null}
                 onSend={async (text) => {
                   const sent = await answers.comment(draft.pointer, text);
-                  if (sent) onDraftDone();
+                  if (sent) {
+                    onDraftDone();
+                    goneBy(true);
+                  }
                   return sent;
                 }}
-                onCancel={onDraftDone}
+                onCancel={() => {
+                  onDraftDone();
+                  goneBy(false);
+                }}
                 onWritten={onDraftWritten}
                 onShow={() => {
                   if (over) close();

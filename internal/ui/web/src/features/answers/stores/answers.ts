@@ -170,6 +170,13 @@ export const commentsOf = (page: AnswerPage | null): Comment[] => page?.comments
 // unreplied tells whether a comment waits for the agent's reply
 export const unreplied = (comments: readonly Comment[]): boolean => comments.some((c) => c.reply === '');
 
+// tellAgent tells the user is to tell the agent of a comment waiting for its reply: no agent waits, as the settings do
+// not have it wait, or the page has nothing left to answer (floe answers --wait's done)
+export const tellAgent = (page: AnswerPage | null): boolean =>
+  page !== null &&
+  unreplied(commentsOf(page)) &&
+  (page.waitAnswers !== true || page.confirmed || open(page).length === 0);
+
 // PLACE is the path, under a page's, that names a place not commented on yet
 const PLACE = 'place';
 

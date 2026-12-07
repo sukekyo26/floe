@@ -9,6 +9,7 @@ import {
   keepOpen,
   PANE_MIN,
   takeOpen,
+  tellAgent,
   type AnswerPage,
   type AnswersState,
   type Question,
@@ -84,6 +85,41 @@ describe(answered, () => {
         { ...asked, answer: null },
       ]),
     ).toBe(1);
+  });
+});
+
+describe(tellAgent, () => {
+  it('tells of a comment waiting for its reply while no agent waits', () => {
+    expect.assertions(1);
+    const comment = {
+      id: 'c.1',
+      pointer: '/a',
+      line: 1,
+      head: 'a',
+      text: 'w',
+      at: '',
+      version: 1,
+      reply: '',
+      stale: false,
+      lost: false,
+    };
+    const page = (waitAnswers: boolean, confirmed: boolean, questions: Question[], reply = ''): AnswerPage => ({
+      version: 1,
+      waitAnswers,
+      confirmed,
+      questions,
+      comments: [{ ...comment, reply }],
+    });
+    const decided = { ...asked, decided: 'A' };
+    expect([
+      tellAgent(page(true, false, [asked])),
+      tellAgent(page(true, true, [asked])),
+      tellAgent(page(true, false, [decided])),
+      tellAgent(page(true, false, [])),
+      tellAgent(page(false, false, [asked])),
+      tellAgent(page(false, false, [asked], 'Done')),
+      tellAgent(null),
+    ]).toStrictEqual([false, true, true, true, true, false, false]);
   });
 });
 

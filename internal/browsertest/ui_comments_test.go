@@ -90,6 +90,7 @@ func TestUIComments(t *testing.T) { //nolint:paralleltest // the browser tests s
 	b.until("the card of the text", "document.getElementById('comment-new')?.dataset.commentNew.endsWith('/text')")
 	b.pressIn("comment-new", "Cancel")
 	b.until("the card given up", "document.getElementById('comment-new') === null")
+	b.untilFocus("the card given up in the pane", "answers-title")
 	b.eval("document.getElementById('comments-show').click()")
 	b.untilInFrame("the page choosing", "document.documentElement.hasAttribute('data-floe-choosing')")
 
@@ -239,6 +240,7 @@ func TestUICommentsAlone(t *testing.T) { //nolint:paralleltest // the browser te
 	b.untilFocus("a place chosen", "comment-new_text")
 	b.pressIn("comment-new", "Cancel")
 	b.until("no pane as the card is given up", "!("+pane+")")
+	b.untilFocus("the card given up with the pane", "comments-show")
 
 	b.eval("document.getElementById('comments-show').click()")
 	b.clickInFrame("the note", noteBox)
@@ -251,6 +253,7 @@ func TestUICommentsAlone(t *testing.T) { //nolint:paralleltest // the browser te
 	b.untilFocus("back to the comment begun", "comment-new_text")
 	b.pressIn("comment-new", "Send")
 	b.until("the count", "document.getElementById('comments-open')?.textContent === '1' && document.getElementById('comments-open').getAttribute('aria-expanded') === 'true'")
+	b.until("the focus on the card sent", "document.activeElement?.dataset.comment !== undefined")
 
 	b.eval("document.getElementById('answers-hide').click()")
 	b.until("the pane closed", "!("+pane+")")
@@ -259,6 +262,13 @@ func TestUICommentsAlone(t *testing.T) { //nolint:paralleltest // the browser te
 	b.until("the pane at the comments", pane+" && document.getElementById('comments-open').getAttribute('aria-expanded') === 'true' && document.querySelectorAll('#answers [data-comment]').length === 1")
 	b.eval("document.getElementById('comments-open').click()")
 	b.until("the pane closed by the count", "!("+pane+")")
+
+	// The last comment deleted takes the pane with it, the focus back on Comments
+	b.eval("document.getElementById('comments-open').click()")
+	b.until("the pane at the comments", pane)
+	b.pressIn("answers", "Delete")
+	b.until("no pane of no comment", "!("+pane+") && document.getElementById('comments-open') === null")
+	b.untilFocus("the last comment deleted", "comments-show")
 }
 
 // TestUICommentsNarrow chooses a place in a narrow window, where the page's menu holds Comments: it closes the pane
