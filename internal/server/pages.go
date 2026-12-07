@@ -600,13 +600,13 @@ func showAsk(drawn bool) string {
 		"b.toggleAttribute('data-floe-pane-open', pane);" +
 		"const q = typeof e.data?.askShow === 'string' ? d.getElementById('ask:' + e.data.askShow) : null;" +
 		"if (q) show(q, '" + askLit + "');" +
-		"const c = e.data ?? {};" +
-		"if (!('commentMarks' in c || 'commentPicked' in c || 'commentShow' in c)) return;" +
+		"const marked = e.data?.commentMarks, pick = e.data?.commentPicked, shown = e.data?.commentShow;" +
+		"if (marked === undefined && pick === undefined && shown === undefined) return;" +
 		"if (!style.isConnected) (d.head ?? d.documentElement).append(style);" +
-		"if (typeof c.commentMarks === 'boolean') choose(c.commentMarks);" +
-		"if ('commentPicked' in c) { picked?.removeAttribute('" + commentPicked + "'); picked = place(c.commentPicked);" +
+		"if (typeof marked === 'boolean') choose(marked);" +
+		"if (pick !== undefined) { picked?.removeAttribute('" + commentPicked + "'); picked = place(pick);" +
 		"picked?.setAttribute('" + commentPicked + "', ''); }" +
-		"const at = place(c.commentShow); if (at) show(at, '" + commentLit + "');" +
+		"const at = place(shown); if (at) show(at, '" + commentLit + "');" +
 		"});" +
 		"if (window.parent !== window) window.addEventListener('pagehide', (e) => { if (!e.persisted) " +
 		"window.parent.postMessage({ askLeft: true, pagePath: location.pathname }, here); });}"

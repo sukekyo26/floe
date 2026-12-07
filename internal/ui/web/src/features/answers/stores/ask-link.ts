@@ -33,17 +33,31 @@ export function createAskLink(answers: Pick<Answers, 'state' | 'load'>): AskLink
   let opened = false;
   let choosing = false;
   let picked: string | null = null;
+  // shown is a show pressed while the page served is read (reading), sent once it is: of a question (askShow) or of a
+  // place (commentShow); dropped as the read ends otherwise
+  let reading = false;
+  let shown: { askShow: string } | { commentShow: string } | null = null;
+  const take = () => {
+    const was = shown;
+    shown = null;
+    return was;
+  };
   return {
     served: (slug, mark, to, answerable) => {
       const mine = ++turn;
       post = null;
       comments = null;
+      reading = answerable;
+      shown = null;
       if (!answerable) return;
       void (async () => {
         const now = answers.state.get();
         if (now.slug !== slug || now.page?.version !== mark.n) await answers.load(slug);
+        if (mine !== turn) return;
+        reading = false;
+        const late = take();
         const got = answers.state.get();
-        if (mine !== turn || got.slug !== slug || got.page?.version !== mark.n) return;
+        if (got.slug !== slug || got.page?.version !== mark.n) return;
         post = to;
         const marks = open(got.page).map((q) => q.id);
         if (marks.length > 0) to({ askMarks: marks, askPane: opened });
@@ -51,19 +65,23 @@ export function createAskLink(answers: Pick<Answers, 'state' | 'load'>): AskLink
           comments = to;
           to({ commentMarks: choosing, commentPicked: picked });
         }
+        if (late && ('askShow' in late || comments)) to(late);
       })();
     },
     left: () => {
       turn++;
       post = null;
       comments = null;
+      reading = false;
+      shown = null;
     },
     pane: (to) => {
       opened = to;
       post?.({ askPane: to });
     },
     show: (id) => {
-      post?.({ askShow: id });
+      if (post) post({ askShow: id });
+      else if (reading) shown = { askShow: id };
     },
     choose: (on) => {
       choosing = on;
@@ -74,7 +92,8 @@ export function createAskLink(answers: Pick<Answers, 'state' | 'load'>): AskLink
       comments?.({ commentPicked: pointer });
     },
     showPlace: (pointer) => {
-      comments?.({ commentShow: pointer });
+      if (comments) comments({ commentShow: pointer });
+      else if (reading) shown = { commentShow: pointer };
     },
   };
 }

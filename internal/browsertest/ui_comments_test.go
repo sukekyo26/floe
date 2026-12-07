@@ -125,6 +125,40 @@ func TestUIComments(t *testing.T) { //nolint:paralleltest // the browser tests s
 	b.until("choosing ended by Escape", pressed+" === 'false'")
 	b.untilFocus("Escape", "comments-show")
 	b.untilInFrame("the page not choosing", "!document.documentElement.hasAttribute('data-floe-choosing')")
+	if got := b.inFrame("String(document.querySelectorAll('[tabindex], [data-floe-at-tab], [data-floe-at-pointed]').length)"); got != "0" {
+		t.Errorf("%s boxes keep the choosing's focus or mark", got)
+	}
+	// A place named while not choosing opens nothing
+	b.inFrame("window.parent.postMessage({ commentOpen: " + noteBox + ".getAttribute('data-floe-at'), pagePath: location.pathname }, '*')")
+	never(t, "a card opened not choosing", func() bool {
+		return b.eval("String(document.getElementById('comment-new') !== null)") == "true"
+	})
+
+	// Escape pressed with the focus on the bar's Comments ends the choosing too
+	b.eval("document.getElementById('comments-show').click()")
+	b.untilInFrame("the page choosing", "document.documentElement.hasAttribute('data-floe-choosing')")
+	b.eval("document.getElementById('comments-show').focus()")
+	b.pressKey(kb.Escape)
+	b.until("choosing ended by Escape on the button", pressed+" === 'false'")
+	b.untilInFrame("the page not choosing", "!document.documentElement.hasAttribute('data-floe-choosing')")
+
+	// The latest no longer taking comments (its places' table gone) ends the choosing, read as the pane waits for the
+	// comment's reply
+	b.eval("document.getElementById('comments-show').click()")
+	b.untilInFrame("the page choosing", "document.documentElement.hasAttribute('data-floe-choosing')")
+	kept, err := filepath.Glob(filepath.Join(s.Dir, "store", "comments", "*", "items.json"))
+	if err != nil || len(kept) != 1 {
+		t.Fatalf("items.json of comments: %v %v", kept, err)
+	}
+	if err := os.Rename(kept[0], kept[0]+".off"); err != nil {
+		t.Fatal(err)
+	}
+	b.until("the choosing ended as the page takes none", "document.getElementById('comments-show')?.getAttribute('aria-pressed') === null")
+	b.untilInFrame("the page not choosing", "!document.documentElement.hasAttribute('data-floe-choosing')")
+	if err := os.Rename(kept[0]+".off", kept[0]); err != nil {
+		t.Fatal(err)
+	}
+	b.until("the page taking comments again", pressed+" === 'false'")
 
 	// A send refused as of an older version holds the card, its words kept
 	b.eval(`(() => {
@@ -184,6 +218,49 @@ func TestUICommentsNone(t *testing.T) { //nolint:paralleltest // the browser tes
 	})
 }
 
+// TestUICommentsAlone comments on a page of no question: no pane till a place is chosen, and none again as the card is
+// given up; a comment sent keeps it, and the count beside Comments opens and closes it, the focus back on the count as
+// its close button closes it. A comment begun with words keeps Comments from choosing another place: it goes back to it.
+func TestUICommentsAlone(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
+	s := commentsSite(t)
+	b := s.b
+	s.floe(t, "publish", s.write(t, "alone.yaml", strings.Replace(commentsPage, "      - asks:\n          - {id: layout, question: Which layout?, options: [One, Two]}\n", "", 1)), "--slug", "alone")
+	b.navigate("/a/alone/")
+	pressed := "document.getElementById('comments-show')?.getAttribute('aria-pressed')"
+	pane := "document.getElementById('answers') !== null"
+	b.until("the bar's Comments", pressed+" === 'false'")
+	never(t, "a pane of no comment", func() bool { return b.eval("String("+pane+")") == "true" })
+	if got := b.eval("String(document.getElementById('comments-open'))"); got != "null" {
+		t.Errorf("the count of no comment: %s", got)
+	}
+
+	b.eval("document.getElementById('comments-show').click()")
+	b.clickInFrame("the note", noteBox)
+	b.untilFocus("a place chosen", "comment-new_text")
+	b.pressIn("comment-new", "Cancel")
+	b.until("no pane as the card is given up", "!("+pane+")")
+
+	b.eval("document.getElementById('comments-show').click()")
+	b.clickInFrame("the note", noteBox)
+	b.untilFocus("a place chosen", "comment-new_text")
+	b.fill("#comment-new_text", "Half")
+	b.eval("document.getElementById('comments-show').click()")
+	never(t, "choosing with a comment begun", func() bool {
+		return b.inFrame("String(document.documentElement.hasAttribute('data-floe-choosing'))") == "true"
+	})
+	b.untilFocus("back to the comment begun", "comment-new_text")
+	b.pressIn("comment-new", "Send")
+	b.until("the count", "document.getElementById('comments-open')?.textContent === '1' && document.getElementById('comments-open').getAttribute('aria-expanded') === 'true'")
+
+	b.eval("document.getElementById('answers-hide').click()")
+	b.until("the pane closed", "!("+pane+")")
+	b.untilFocus("the close", "comments-open")
+	b.eval("document.getElementById('comments-open').click()")
+	b.until("the pane at the comments", pane+" && document.getElementById('comments-open').getAttribute('aria-expanded') === 'true' && document.querySelectorAll('#answers [data-comment]').length === 1")
+	b.eval("document.getElementById('comments-open').click()")
+	b.until("the pane closed by the count", "!("+pane+")")
+}
+
 // TestUICommentsNarrow chooses a place in a narrow window, where the page's menu holds Comments: it closes the pane
 // over the page, shows pressed in the menu while choosing, ends by a second press or Escape, the focus then back on the
 // menu's button, and a place chosen opens the pane at its card.
@@ -225,4 +302,16 @@ func TestUICommentsNarrow(t *testing.T) { //nolint:paralleltest // the browser t
 	pick()
 	b.clickInFrame("the note", noteBox)
 	b.until("the pane at the new card", "document.getElementById('answers') !== null && document.getElementById('comment-new') !== null")
+	b.fill("#comment-new_text", "Narrow")
+	b.pressIn("comment-new", "Send")
+	b.until("the comment kept", "document.querySelectorAll('#answers [data-comment]').length === 1")
+	b.eval("document.getElementById('answers-hide').click()")
+	b.until("the pane closed", "document.getElementById('answers') === null")
+
+	// The count's item in the menu opens the pane at the comments
+	b.eval(menu + ".click()")
+	see := "document.querySelector('[data-testid=comment-see-item]')"
+	b.until("the count in the menu", see+" !== null")
+	b.eval(see + ".click()")
+	b.until("the pane at the comments", "document.getElementById('answers') !== null && document.getElementById('answers-tab-comments')?.getAttribute('aria-selected') === 'true'")
 }

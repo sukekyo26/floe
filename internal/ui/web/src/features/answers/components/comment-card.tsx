@@ -48,11 +48,13 @@ interface NewCommentProps {
   readonly onSend: (text: string) => Promise<boolean>;
   readonly onCancel: () => void;
   readonly onShow: () => void;
+  // onWritten is told whether words are written in it, false as it goes
+  readonly onWritten: (written: boolean) => void;
 }
 
 // NewComment is the card of a place chosen in the page, not commented on yet: its head, read from the server, the box
 // to write in, Send and Cancel. Its words stay while a newer version is read again, as it is kept by its place
-export function NewComment({ pointer, place, held, onSend, onCancel, onShow }: NewCommentProps) {
+export function NewComment({ pointer, place, held, onSend, onCancel, onShow, onWritten }: NewCommentProps) {
   const [head, setHead] = useState<Place | null | undefined>(undefined);
   const [failed, setFailed] = useState('');
   const [words, setWords] = useState('');
@@ -71,6 +73,16 @@ export function NewComment({ pointer, place, held, onSend, onCancel, onShow }: N
     };
   }, [place, pointer]);
   const text = words.trim();
+  const written = text !== '';
+  useEffect(() => {
+    onWritten(written);
+  }, [onWritten, written]);
+  useEffect(
+    () => () => {
+      onWritten(false);
+    },
+    [onWritten],
+  );
   const count = countOf(text);
   const over = count > TEXT_MAX;
   const gone = head === null;
@@ -121,7 +133,7 @@ export function NewComment({ pointer, place, held, onSend, onCancel, onShow }: N
               {t('ui_answer_send')}
             </Button>
             <Button id="comment-new_cancel" onClick={onCancel}>
-              {t('ui_comment_cancel')}
+              {t('ui_cancel')}
             </Button>
           </span>
           {gone ? null : <ShowLink onShow={onShow} />}
@@ -178,7 +190,7 @@ export function CommentCard({ c, held, onDelete, onShow }: CommentCardProps) {
               void pressOnce(`comment:${c.id}`, 'delete', onDelete);
             }}
           >
-            {t('ui_comment_delete')}
+            {t('ui_delete')}
           </Button>
           {c.lost ? null : <ShowLink onShow={onShow} />}
         </div>

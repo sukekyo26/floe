@@ -299,6 +299,7 @@ export function createAnswers({
             readAt: now.readAt,
             questions,
             comments,
+            ...(now.commentable === undefined ? {} : { commentable: now.commentable }),
           },
         });
       }

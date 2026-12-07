@@ -126,4 +126,24 @@ describe(createAskLink, () => {
     link.showPlace('/a');
     expect(sent).toHaveLength(6);
   });
+
+  it('sends a show pressed while the page served is read once it is, and drops one pressed before', async () => {
+    expect.assertions(2);
+    const answers = slowAnswers(
+      () => 2,
+      () => 'yes',
+    );
+    const link = createAskLink(answers);
+    const sent: object[] = [];
+    link.showPlace('/gone');
+    link.served('s', { n: 2, at: '' }, (d) => sent.push(d), true);
+    link.showPlace('/a');
+    await answers.done();
+    expect(sent.at(-1)).toStrictEqual({ commentShow: '/a' });
+    // A read that ends at another version drops it
+    link.served('s', { n: 1, at: '' }, (d) => sent.push(d), true);
+    link.show('a');
+    await answers.done();
+    expect(sent).toHaveLength(3);
+  });
 });

@@ -25,6 +25,7 @@ import { usePaneShown } from '@/features/answers/hooks/use-pane-shown';
 import { useStore } from '@/hooks/use-store';
 import { useWindowWidth } from '@/hooks/use-window-width';
 import { t } from '@/lib/t';
+import { nextTab } from '@/utils/tabs';
 
 // roomUnder pads the foot of the card's scrolled box by what the card lacks under it to come to the box's top, which a
 // card near the end would not; the pad stays till the pane closes
@@ -52,8 +53,14 @@ interface AnswerPaneProps {
   readonly arrived: boolean;
   // draft is the place chosen in the page to comment on (commentOpen), its n new at each choosing; null for none
   readonly draft: { pointer: string; n: number } | null;
-  // onDraftDone is told the draft is sent or given up
+  // onDraftDone is told the draft is sent or given up; onDraftWritten whether words are written in it
   readonly onDraftDone: () => void;
+  readonly onDraftWritten: (written: boolean) => void;
+  // seen counts the presses of the comments' count (or of Comments on a page that takes none yet), each of which opens
+  // the pane at the comments' tab or closes it
+  readonly seen: number;
+  // onClosed is told the pane's own button closed it, for the focus to go back to the bar
+  readonly onClosed: () => void;
   // onShow brings a question into sight in the page, onPlace a place; onPane is told whether the pane is open
   readonly onShow: (id: string) => void;
   readonly onPlace: (pointer: string) => void;
@@ -94,9 +101,10 @@ function PaneTabs({
             onTab(to);
           }}
           onKeyDown={(e) => {
-            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+            const at = tabs.findIndex((x) => x.to === tab);
+            const next = tabs[nextTab(at, tabs.length, e.key)]?.to;
+            if (next === undefined || next === tab) return;
             e.preventDefault();
-            const next = tab === 'answers' ? 'comments' : 'answers';
             onTab(next);
             document.getElementById(`answers-tab-${next}`)?.focus();
           }}
@@ -113,7 +121,8 @@ function PaneTabs({
 // its width (--ask), dragged by its edge; in a narrow window it is over the page under the bar. The bar's button
 // (AnswerButton) opens and closes it, and a question the page's button names opens it at its card, which takes the
 // focus; a place chosen in the page opens it at the comments' tab, at a new card. It is shown only for a page that asks
-// something or takes comments (or would, which its tab says); a page of both has a tab of each, titled by the one shown
+// something, or of comments (or that would take them, which its tab says) once there is one, or one is begun, or the
+// comments are asked for; a page of both has a tab of each, titled by the one shown
 export function AnswerPane({
   answers,
   answer,
@@ -122,6 +131,9 @@ export function AnswerPane({
   arrived,
   draft,
   onDraftDone,
+  onDraftWritten,
+  seen,
+  onClosed,
   onShow,
   onPlace,
   onPane,
@@ -137,7 +149,8 @@ export function AnswerPane({
   const tabbed = questions.length > 0 && commentable;
   const tab: PaneTab = tabbed ? chosenTab : questions.length > 0 ? 'answers' : 'comments';
   const unconfirmFirst = (write: () => Promise<boolean>) => askFirst(answers, unconfirmAsk, write);
-  const there = answer && (questions.length > 0 || commentable);
+  const there =
+    answer && (questions.length > 0 || (commentable && (comments.length > 0 || draft !== null || seen > 0)));
   const beside = there && !narrow && side.open;
   const over = there && narrow && up;
   // Shown, the pane looks for the agent to read the answers confirmed
@@ -230,9 +243,27 @@ export function AnswerPane({
       delete to.dataset['lit'];
     };
   });
+  // The count's button opens the pane at the comments' tab, or closes it, the focus staying on the button
+  // (seen at the draw before the press: the first press of a page of no comment draws the pane it opens)
+  const seenAt = useRef(seen);
+  const wasDrawn = useRef(false);
+  useEffect(() => {
+    if (seen === seenAt.current || !there) return;
+    seenAt.current = seen;
+    if (wasDrawn.current && tab === 'comments') {
+      show(false);
+      return;
+    }
+    answers.tab.set('comments');
+    toFocus.current = 'answers-title';
+    show(true);
+  }, [seen, there, show, tab, answers]);
+  useEffect(() => {
+    wasDrawn.current = beside || over;
+  });
   const close = () => {
-    toFocus.current = 'answers-show';
     show(false);
+    onClosed();
   };
   if (!beside && !over) return null;
   return (
@@ -319,7 +350,8 @@ export function AnswerPane({
                 {t(able === 'redraw' ? 'ui_comment_redraw' : 'ui_comment_large')}
               </NoteBox>
             ) : null}
-            {page?.waitAnswers !== true && unreplied(comments) ? (
+            {/* No agent waits: not set to, or nothing left to answer (floe answers --wait's done) */}
+            {unreplied(comments) && (page?.waitAnswers !== true || page.confirmed || questions.length === 0) ? (
               <p id="comments-tell" className="m-0 text-small text-muted">
                 {t('ui_answer_state_tell')}
                 <br />
@@ -356,6 +388,7 @@ export function AnswerPane({
                   return sent;
                 }}
                 onCancel={onDraftDone}
+                onWritten={onDraftWritten}
                 onShow={() => {
                   if (over) close();
                   onPlace(draft.pointer);
