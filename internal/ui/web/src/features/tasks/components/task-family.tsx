@@ -3,10 +3,9 @@ import { IconButton } from '@/components/icon-button';
 import { EditIcon, KidsIcon, ParentIcon, PlusIcon, UnlinkIcon } from '@/components/icons';
 import { PartHead } from '@/features/tasks/components/part-head';
 import { ReadMark } from '@/components/page-row';
-import { stateWord } from '@/features/tasks/utils/kin-forms';
 import { unreadOf } from '@/features/tasks/utils/task-list';
 import { familySaid, type Family } from '@/features/tasks/utils/task-page';
-import { t } from '@/lib/t';
+import { stateWord, t } from '@/lib/t';
 import type { TaskOf } from '@/types/task';
 import { taskHref } from '@/utils/page-urls';
 

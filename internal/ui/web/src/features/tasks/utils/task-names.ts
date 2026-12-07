@@ -1,5 +1,4 @@
-import { stateWord } from '@/features/tasks/utils/kin-forms';
-import { t } from '@/lib/t';
+import { stateWord, t } from '@/lib/t';
 import type { TaskOf } from '@/types/task';
 import type { Offer } from '@/utils/name-offers';
 
