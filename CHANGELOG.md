@@ -15,6 +15,7 @@ entry that breaks says **BREAKING**.
 
 ### Fixed
 
+- Fix the icon search of the management page's help, which showed none of the icons found when one of their SVG files could not be read (a file missing from a fetched set): it shows the icons it can read, and tells how many it left out and why the first could not be read, with how to fetch the set again.
 - Fix the description of the part `diagram` (`floe part show diagram schema.json`) reading as if what a diagram shows, for a reader who cannot see it, were a key of its own: it is what `title` says. So too in docs/pages.md, the `alt` of an image is what it shows.
 
 ## [0.7.1] - 2026-12-07
