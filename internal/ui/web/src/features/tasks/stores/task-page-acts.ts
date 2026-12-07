@@ -9,7 +9,6 @@ import { taskWrites, type TaskWrites } from '@/stores/tasks';
 import { toasts as pageToasts, type Toasts } from '@/stores/toasts';
 import { undoToast as pageUndo, type UndoToast } from '@/stores/undo-toast';
 import type { TaskOf } from '@/types/task';
-import { messageOf } from '@/utils/errors';
 
 // A change to a parent taken back: the parent before written again over the one written now, of the rev that write
 // answered. up: the task written is the page's own (its parent's row is where the focus goes back to)
@@ -159,13 +158,8 @@ export function createTaskPageActs({
       if (!fromKeys && !places.inFamily()) places.part(up);
     },
     forget: async (project, name) => {
-      try {
-        const res = await deleteTask(client, project, name);
-        if (!res.ok && res.status !== 404) return await res.text();
-        return '';
-      } catch (err) {
-        return messageOf(err);
-      }
+      const sent = await deleteTask(client, project, name);
+      return sent.status === 404 ? '' : sent.words;
     },
     parentBack,
   };

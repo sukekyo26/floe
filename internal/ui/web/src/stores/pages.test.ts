@@ -16,6 +16,7 @@ const MESSAGES = {
   ui_load_slow: 'slow: %s %s',
   ui_tasks_failed: 'tasks failed: %s',
   ui_http_error: '%s (%d)',
+  ui_http_status: 'HTTP %d',
 } as unknown as Boot['messages'];
 const boot = (screen: Boot['screen'] = 'list'): Boot => ({
   screen,

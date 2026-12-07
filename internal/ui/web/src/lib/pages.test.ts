@@ -29,7 +29,7 @@ describe(sendPage, () => {
     const client = createClient();
     vi.stubGlobal('fetch', answering(new Response('no', { status: 404 })));
     await expect(sendPage(client, 'a', { method: 'DELETE' })).resolves.toStrictEqual({
-      reason: 'no (404)',
+      reason: 'no',
       answer: null,
     });
     vi.stubGlobal('fetch', answering(new Response('', { status: 404 })));
