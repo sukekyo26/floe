@@ -40,7 +40,7 @@ Flags are in each command's section below.
 | `floe theme new <name>` | Make the smallest theme of your own, to fill in |
 | `floe theme check` | Check the parts, looks, shared schemas and themes of your own, as `floe part check` does |
 | `floe theme guide` | Print how to make a theme of your own |
-| `floe theme default` | Print the default theme chosen in the management page's settings |
+| `floe theme default` | Print the theme chosen as Theme for new pages in the management page's settings |
 | `floe list` | List pages, newest first |
 | `floe info <slug>` | Print a page's project, task, data file and the rest floe keeps of it |
 | `floe answers <slug>` | Print, as JSON, the questions of a page and what the reader answered each in the management page; with `--wait`, once the reader confirms them; with `--reply`, keep your reply to what the reader asked back |
@@ -247,7 +247,7 @@ Print how to make a theme of your own, [themes.md](agents/themes.md), whole: its
 
 ## `floe theme default`
 
-Print the name of the default theme chosen in the management page's settings, which a page that names no theme takes when it is first stored, or nothing when none is chosen (`default` then). Choosing `default` prints `default`. It reads `settings.json` of the store (`FLOE_DIR`) without starting the server, the store the other commands send to. A `settings.json` whose JSON floe refuses is told with how to mend it: ask the user to choose a setting again in the management page's settings, which writes the file anew.
+Print the name of the theme chosen as Theme for new pages in the management page's settings, which a page that names no theme takes when it is first stored, or nothing when none is chosen (`default` then). Choosing `default` prints `default`. It reads `settings.json` of the store (`FLOE_DIR`) without starting the server, the store the other commands send to. A `settings.json` whose JSON floe refuses is told with how to mend it: ask the user to choose a setting again in the management page's settings, which writes the file anew.
 
 ## `floe template show <name> [file]` / `floe part show <name> [file]` / `floe theme show <name> [file]`
 
