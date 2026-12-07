@@ -7,6 +7,8 @@ floe の主要な変更を記録します。フォーマットは
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-07
+
 ### 変更
 
 - 変更：自分の部品・テンプレートの `schema.json` が UTF-8 でない（UTF-16・Shift_JIS）とき、YAML のファイルと同じく、UTF-8 でない最初のバイトで、ファイルを UTF-8 で保存するよう言うようにした。これまでは JSON の読み手の言葉で `invalid UTF-8` や `invalid character '\xff' at start of value` と言っていた。
@@ -351,7 +353,8 @@ floe の主要な変更を記録します。フォーマットは
 - 追加：ページの CSP とサンドボックス。ページの script を floe のものだけにする。
 - 追加：`floe licenses`。floe と、floe に入っているもののライセンスを出す。
 
-[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.7.2...HEAD
+[0.7.2]: https://github.com/sukekyo26/floe/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/sukekyo26/floe/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/sukekyo26/floe/compare/v0.6.2...v0.7.0
 [0.6.2]: https://github.com/sukekyo26/floe/compare/v0.6.1...v0.6.2

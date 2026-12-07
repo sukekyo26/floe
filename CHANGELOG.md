@@ -8,6 +8,8 @@ entry that breaks says **BREAKING**.
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-07
+
 ### Changed
 
 - Change the mistake told for a `schema.json` of your own parts and templates that is not UTF-8 (UTF-16, Shift_JIS) to say to save the file as UTF-8, as a YAML file's does, at its first byte that is not UTF-8: it said the JSON reader's `invalid UTF-8` or `invalid character '\xff' at start of value`.
@@ -352,7 +354,8 @@ entry that breaks says **BREAKING**.
 - Add a page's CSP and sandbox, which keep its scripts to floe's own.
 - Add `floe licenses`, which prints the licenses of floe and of what is built into it.
 
-[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.7.2...HEAD
+[0.7.2]: https://github.com/sukekyo26/floe/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/sukekyo26/floe/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/sukekyo26/floe/compare/v0.6.2...v0.7.0
 [0.6.2]: https://github.com/sukekyo26/floe/compare/v0.6.1...v0.6.2
