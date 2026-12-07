@@ -633,7 +633,6 @@ var messagesJA = map[string]string{
 	"ui_theme_page_changed":    "その間にページが変わりました。もう一度選択してください",
 	"ui_theme_page_undrawn":    "描けなかったため、前の見た目のままです",
 	"ui_save_failed":           "保存に失敗しました：%s",
-	"ui_http_error":            "HTTP %[2]d: %[1]s",
 	"ui_http_status":           "HTTP %d",
 	"ui_just_now":              "たった今",
 	"ui_created_at":            "作成 %s",

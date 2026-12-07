@@ -1,4 +1,4 @@
-import { jsonOr, jsonRequest, send, type Client, type Sent } from '@/lib/api-client';
+import { jsonOr, jsonRequest, refusalWords, send, type Client, type Sent } from '@/lib/api-client';
 import { t } from '@/lib/t';
 import type { Page } from '@/types/page';
 import type { Tasks, TaskWritten } from '@/types/task';
@@ -18,7 +18,9 @@ export async function readTasks(client: Client, signal: AbortSignal): Promise<Ta
   try {
     const res = await client.api(TASKS_API, { signal });
     const raw = await res.text();
-    return res.ok ? { error: '', tasks: JSON.parse(raw) as Tasks, raw } : { error: raw, tasks: {}, raw };
+    return res.ok
+      ? { error: '', tasks: JSON.parse(raw) as Tasks, raw }
+      : { error: refusalWords(res.status, raw), tasks: {}, raw };
   } catch (err) {
     const message = messageOf(err);
     return { error: message, tasks: {}, raw: message };

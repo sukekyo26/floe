@@ -13,7 +13,7 @@ vi.stubGlobal('window', globalThis);
 const BOOT = {
   screen: 'list',
   framed: '',
-  messages: { ui_read_failed: 'read: %s', ui_unread_failed: 'unread: %s', ui_http_error: '%s (%d)' },
+  messages: { ui_read_failed: 'read: %s', ui_unread_failed: 'unread: %s', ui_http_status: 'HTTP %d' },
 } as unknown as Boot;
 
 // A server whose read marks wait for the test to answer them, each as what answers says of its slug

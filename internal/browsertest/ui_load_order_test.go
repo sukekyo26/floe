@@ -195,7 +195,7 @@ func TestUILoadOrder(t *testing.T) { //nolint:paralleltest // the browser tests 
 	served("read")
 	written(press("d", "archive"))
 	b.eval("lo.h.read.release()")
-	out = append(out, "failure told: "+at(begun+1, "e.error === "+js(msg("ui_load_failed", "HTTP 500"))))
+	out = append(out, "failure told: "+at(begun+1, "e.error === "+js(msg("ui_load_failed", "broken"))))
 
 	// A folder opened, and a write sent while the list is read, its answer of the time before the folder: it closes nothing
 	b.eval(row("more") + ".querySelector('[data-testid=title]').click()")
