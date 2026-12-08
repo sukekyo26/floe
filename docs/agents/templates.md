@@ -164,7 +164,7 @@ A data file of the template, to start one from: `floe template show <template> e
 |---|---|
 | `.Title` | The page's title: the data file's `title:`, else the slug |
 | `.Lang` | The page's language: the data file's `lang:`, which every data file has |
-| `.Data` | The data file's items as written, `lang`, `template`, `theme` and `title` too. A key not written is missing, and naming it (`{{.Data.title}}`) stops the drawing: test it with `{{with index .Data "title"}}`. A part comes drawn (*Parts in a template*), as does an item of `"format": "markdown"` (its HTML) or `"format": "image"` (a data URI); an item of `"format": "html"` is the HTML as written |
+| `.Data` | The data file's items as written, `lang`, `template`, `theme` and `title` too. One of those four, which the schema cannot declare, is missing when not written, and naming it (`{{.Data.title}}`) stops the drawing: test it with `{{with index .Data "title"}}`. A part comes drawn (*Parts in a template*), as does an item of `"format": "markdown"` (its HTML) or `"format": "image"` (a data URI); an item of `"format": "html"` is the HTML as written |
 | `.Calc` | The values of `computed.yaml`, by name |
 | `markdown` | Markdown text as HTML (`{{markdown .text}}`), HTML in it drawn as the text written: in `page.html`, in the box of a template's own Markdown (*schema.json*); in a part's `part.html`, in a text's box (`floe part guide`) |
 | `markdownLine` | A line of Markdown, such as a table cell, as HTML without a paragraph around it (the item is a plain `string`) |
