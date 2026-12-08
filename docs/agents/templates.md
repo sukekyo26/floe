@@ -164,7 +164,7 @@ A data file of the template, to start one from: `floe template show <template> e
 |---|---|
 | `.Title` | The page's title: the data file's `title:`, else the slug |
 | `.Lang` | The page's language: the data file's `lang:`, which every data file has |
-| `.Data` | The data file's items, without `lang`, `template`, `theme` and `title`, which floe reads itself. A part comes drawn (*Parts in a template*), as does an item of `"format": "markdown"` (its HTML) or `"format": "image"` (a data URI); an item of `"format": "html"` is the HTML as written |
+| `.Data` | The data file's items as written, `lang`, `template`, `theme` and `title` too. One of those four, which the schema cannot declare, is missing when not written, and naming it (`{{.Data.title}}`) stops the drawing: test it with `{{with index .Data "title"}}`. A part comes drawn (*Parts in a template*), as does an item of `"format": "markdown"` (its HTML) or `"format": "image"` (a data URI); an item of `"format": "html"` is the HTML as written |
 | `.Calc` | The values of `computed.yaml`, by name |
 | `markdown` | Markdown text as HTML (`{{markdown .text}}`), HTML in it drawn as the text written: in `page.html`, in the box of a template's own Markdown (*schema.json*); in a part's `part.html`, in a text's box (`floe part guide`) |
 | `markdownLine` | A line of Markdown, such as a table cell, as HTML without a paragraph around it (the item is a plain `string`) |
@@ -175,7 +175,7 @@ A data file of the template, to start one from: `floe template show <template> e
 | `bytes` | A count of bytes in a binary unit (`{{.Calc.size \| bytes}}` is `1.5 KiB`) |
 | `asset` | An image of the template's `assets/` as a data URI (`<img src="{{asset "logo.svg"}}">`) |
 | `word` | A word of the template's `words.yaml` in the page's language (`{{word "status_doing"}}`) |
-| `place` | In an element's start tag, names the value of the data file the element draws, for a reader to comment on it: the keys and indexes from the root (`{{range $i, $_ := .Data.done}}<li {{place "done" $i}}>`). Mark each value once, an item of a list each, and only where it is written (`{{with .Data.summary}}<p {{place "summary"}}>…{{end}}`); a part's box is marked already. `part.html` has none |
+| `place` | In an element's start tag, names the value of the data file the element draws, for a reader to comment on it: the keys and indexes from the root (`{{range $i, $_ := .Data.done}}<li {{place "done" $i}}>`). Mark each value once, an item of a list each, and only where it is written (`{{with .Data.summary}}<p {{place "summary"}}>…{{end}}`); the title is the key `title` (`<h1{{with index .Data "title"}} {{place "title"}}{{end}}>{{.Title}}</h1>`). A part's box is marked already. Only a stored page (publish, rebuild) has the marks (`data-floe-at`): `floe render` writes none. `part.html` has none |
 
 - Write `len`, `index` and `slice` of an item the data may leave out inside `with`, as `{{with .Data.done}}{{len .}}{{else}}0{{end}}`. An item the data leaves out is nil when the schema declares it under `properties`, a key of an object in a list too, and those three refuse nil.
 - A key the schema does not declare is not there when the data leaves it out: reading it (`{{.Data.extra}}`, or `{{.b}}` in a `range`) stops the drawing with `map has no entry for key "extra"`, at `page.html`'s line and column. Declare every key `page.html` reads.
