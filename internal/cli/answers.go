@@ -82,9 +82,9 @@ with no reply yet, which it tells before the answers confirmed and a page of no 
 Exit codes: 0 printed, confirmed with --wait; 1 failed; 2 usage error; 3 --timeout passed before the
 answers were confirmed, the answers so far printed; 4 ` + waiting + ` is ` + youTell + `, so the
 user tells you when they answered, the answers so far printed; 5 the reader wrote to you on the page
-and waits for your reply (a query or a comment with no reply), the answers so far printed. They are
-told in that order: 4, then 5, then 0, then 3; a page of no question with no comment left to reply to
-is printed at once.
+and waits for your reply (a query or a comment with no reply), the answers so far printed. A page of
+no question to answer, or confirmed, with no comment left to reply to, is printed at once with 0;
+else they are told in that order: 4, then 5, then 0, then 3.
 
 floe answers guide prints how to ask the user questions on a page and read their answers; the page named
 guide is read with floe answers -- guide.`,

@@ -181,8 +181,8 @@ func (s *Store) keepDrawn(slug string, now *Meta, got *drawn, err error, changed
 }
 
 // redraw draws slug, whose meta.json is m, from its copy dir: a nil page when the page drawn is the one it has, and
-// its table of places too. With a
-// mistake, what it could read of the copy, or nil when it could not read the data file.
+// its table of places too. With a mistake, what it could read of the copy, or nil when it could not read the data
+// file.
 func redraw(session drawproc.Session, slug string, m *Meta, dir string) (*drawn, error) {
 	data := filepath.Join(dir, dataName)
 	src, _, err := files.Read(data)

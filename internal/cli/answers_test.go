@@ -253,6 +253,9 @@ func TestAnswersWait(t *testing.T) {
 	settings(true)
 	publish(day)
 	check("nothing to answer", run("--wait"), 0, `"confirmed": false`, "")
+	settings(false)
+	check("nothing to answer while the user tells", run("--wait"), 0, `"confirmed": false`, "")
+	settings(true)
 	publish(pick + "          - {id: two, question: Two, options: [c, d]}\n") // version 4
 	waiting = later("--wait", "--timeout", "1m")
 	put("/api/pages/q/queries/pick", `{"text":"What is a?","version":4}`)
