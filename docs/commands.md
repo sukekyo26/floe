@@ -81,7 +81,7 @@ Pages are drawn from data files (`.yaml`, `.yml`); [pages.md](pages.md) tells ho
 
 The stored page stays as it was drawn: changing the template, a part or a theme changes it only when `floe rebuild` draws it again. A stored page has one theme. A new page takes `--theme`, else its data's `theme:`, else the theme for new pages chosen in the management page's settings, else `default`; choosing another theme for new pages changes the pages stored from then on only. A theme picked for the page in its menu on the management page (Theme) becomes its theme and draws its last version again at once. A publish changes the page's theme only when its `--theme`, else its `theme:`, names another theme than the last publish did: publishing the same again keeps the theme picked. Another file, such as an HTML file, is not stored: link it with `--link` to show it as it is.
 
-A publish to a page whose `answers.json` (the reader's answers to its questions, `<slug>/answers.json` under `FLOE_DIR`) was broken by hand is refused, saying what is wrong in it: mend that file or delete it (deleting it drops the page's answers).
+A publish to a page whose `answers.json` (the reader's answers to its questions and comments on its places, with the replies to them, `<slug>/answers.json` under `FLOE_DIR`) was broken by hand is refused, saying what is wrong in it: mend that file or delete it (deleting it drops the page's answers, comments and replies).
 
 The server draws each page in a process of its own, which may hold up to 512 MiB of memory and take up to 30 seconds for a page, counted from when the process takes the page, not while it starts, and refuses a page larger than 80 MiB as `floe check` does: past any of these, the page is refused at its data file (`page.yaml: drawing it needed more than 512 MiB of memory, …`, `page.yaml: drawing it took more than 30 seconds, …`, `page.yaml: the page drawn is 96 MiB, over the 80 MiB a page may be, …`), and the server serves on. So is a linked data file's page when it is opened, a page drawn in a theme picked for it, and a page `floe rebuild` draws again. Drawing in that process makes publishing, and opening a linked data file's page, about 0.1 seconds slower.
 
@@ -329,7 +329,7 @@ With `--reply <id>`, it keeps the words given after the slug, in quotes as one a
 | 4 | Waiting for answers is You tell in the settings, so the user tells you when they answered, when it starts or while it waits: the answers so far are printed, and stderr says to stop and wait for the user |
 | 5 | The reader wrote to you on the page and waits for your reply (a `query` or a comment with no `reply`), when it starts or while it waits: the answers so far are printed, and stderr says to reply with `--reply` and wait again |
 
-`--wait` tells them in this order: 4, then 5, then 0, then 3; a page of no question with no comment to reply to is printed at once.
+With `--wait`, a page that has no question to answer, or whose answers are confirmed (`confirmed` is true), is printed at once with 0 when no comment waits for a reply; otherwise `--wait` tells them in this order: 4, then 5, then 0, then 3.
 
 ```text
 $ floe answers design-notes
