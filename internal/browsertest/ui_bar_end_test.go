@@ -61,7 +61,8 @@ func TestUIBarEnd(t *testing.T) { //nolint:paralleltest // the browser tests sha
 		"server", "news keys-open settings-open", "keys-open settings-open",
 		"false true none status", "true false dot status", "true true true true true",
 		"true", "true true true false true", "false true none status",
-		"frame-actions", "none none",
+		// A page whole that takes comments has their button before its own
+		"comments-show frame-actions", "none none",
 	}, "|"))
 }
 

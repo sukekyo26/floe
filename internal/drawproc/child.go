@@ -61,13 +61,18 @@ type answer struct {
 	Read     []string                 `json:"read,omitzero"`
 	Places   map[string][]yamlpos.Pos `json:"places,omitzero"`
 	Asks     []ask.Question           `json:"asks,omitzero"`
+	// Not left out when empty: none (a page of no place) is not nil (a Job that asked for none).
+	Spots []ask.Spot `json:"spots"`
 }
 
 // answerOf is r as an answer: its mistakes copied, or floe's failure as text.
 // LIMIT: one argument usererr.Copy cannot copy makes the whole page floe's failure; the catalog's arguments are texts
 // and whole numbers now, which no test holds every key to. Copy the kind if one comes.
 func answerOf(r Result) answer {
-	a := answer{Page: r.Page, Warnings: nil, Mistakes: nil, Failure: "", Read: r.Read, Places: r.Places, Asks: r.Questions}
+	a := answer{
+		Page: r.Page, Warnings: nil, Mistakes: nil, Failure: "", Read: r.Read, Places: r.Places, Asks: r.Questions,
+		Spots: r.Spots,
+	}
 	var mistakes usererr.List
 	err := mistakes.Add(r.Err)
 	for _, e := range mistakes {
@@ -89,14 +94,16 @@ func answerOf(r Result) answer {
 		}
 	}
 	if err != nil {
-		return answer{Page: nil, Warnings: nil, Mistakes: nil, Failure: err.Error(), Read: nil, Places: nil, Asks: nil}
+		return answer{
+			Page: nil, Warnings: nil, Mistakes: nil, Failure: err.Error(), Read: nil, Places: nil, Asks: nil, Spots: nil,
+		}
 	}
 	return a
 }
 
 // result is the Result a hands back.
 func (a answer) result() Result {
-	r := Result{Page: a.Page, Warnings: nil, Err: nil, Read: a.Read, Places: a.Places, Questions: a.Asks}
+	r := Result{Page: a.Page, Warnings: nil, Err: nil, Read: a.Read, Places: a.Places, Questions: a.Asks, Spots: a.Spots}
 	if a.Failure != "" {
 		r.Err = errors.New(a.Failure) //nolint:err113 // floe's failure, as the child worded it
 		return r

@@ -25,8 +25,8 @@
 <main>
 <header class="head">
 <p class="kindline"><span>{{word "kind"}}</span></p>
-<h1>{{.Title}}</h1>
-{{- with .Data.summary}}<p class="summary">{{markdownLine .}}</p>{{end}}
+<h1{{with index .Data "title"}} {{place "title"}}{{end}}>{{.Title}}</h1>
+{{- with .Data.summary}}<p class="summary" {{place "summary"}}>{{markdownLine .}}</p>{{end}}
 <dl class="fields">
 {{- with .Data.status}}<div><dt>{{word "status"}}</dt><dd><span data-floe-part="cell" data-floe-tone="accent">{{.}}</span></dd></div>{{end}}
 {{- with .Data.date}}<div><dt>{{word "date"}}</dt><dd>{{.}}</dd></div>{{end}}
@@ -49,8 +49,8 @@
 {{- end}}
 <section class="block"><h2 id="background">{{word "background"}}</h2>{{.Data.background}}
 <div class="goals">
-<div><h3>{{word "goals"}}</h3><ul data-floe-look="marked" class="yes">{{range .Data.goals}}<li><span>{{markdownLine .}}</span></li>{{end}}</ul></div>
-{{- with .Data.non_goals}}<div><h3>{{word "non_goals"}}</h3><ul data-floe-look="marked" class="no-goals">{{range .}}<li><span>{{markdownLine .}}</span></li>{{end}}</ul></div>{{end}}
+<div><h3>{{word "goals"}}</h3><ul data-floe-look="marked" class="yes">{{range $k, $_ := .Data.goals}}<li {{place "goals" $k}}><span>{{markdownLine .}}</span></li>{{end}}</ul></div>
+{{- with .Data.non_goals}}<div><h3>{{word "non_goals"}}</h3><ul data-floe-look="marked" class="no-goals">{{range $k, $_ := .}}<li {{place "non_goals" $k}}><span>{{markdownLine .}}</span></li>{{end}}</ul></div>{{end}}
 </div>
 </section>
 <section class="block"><h2 id="solution">{{word "solution"}}</h2>{{.Data.solution}}
@@ -61,10 +61,10 @@
 {{- range $i, $d := .}}
 <section class="decision" aria-labelledby="q-{{$i}}"><h3 id="q-{{$i}}">{{markdownLine $d.question}}</h3>{{$d.options}}</section>
 {{- end}}
-{{- with $.Data.decided}}<h3>{{word "decided"}}</h3><ul data-floe-look="rows" class="decided">{{range .}}<li>{{markdownLine .}}</li>{{end}}</ul>{{end}}
+{{- with $.Data.decided}}<h3>{{word "decided"}}</h3><ul data-floe-look="rows" class="decided">{{range $k, $_ := .}}<li {{place "decided" $k}}>{{markdownLine .}}</li>{{end}}</ul>{{end}}
 </section>
 {{- else}}{{with .Data.decided}}
-<section class="block"><h2 id="decided">{{word "decided"}}</h2><ul data-floe-look="rows" class="decided">{{range .}}<li>{{markdownLine .}}</li>{{end}}</ul></section>
+<section class="block"><h2 id="decided">{{word "decided"}}</h2><ul data-floe-look="rows" class="decided">{{range $k, $_ := .}}<li {{place "decided" $k}}>{{markdownLine .}}</li>{{end}}</ul></section>
 {{- end}}{{end}}
 {{- if or .Data.data .Data.interfaces .Data.impact}}
 <section class="group"><h2 id="build" class="grouphead">{{word "build"}}</h2>
@@ -72,26 +72,26 @@
 {{- with .Data.interfaces}}<section class="block"><h3>{{word "interfaces"}}</h3>{{range .}}{{range .}}{{with .}}{{.}}{{end}}{{end}}{{end}}</section>{{end}}
 {{- with .Data.impact}}<section class="block"><h3>{{word "impact"}}</h3>
 <div data-floe-look="table"><table><thead><tr><th scope="col">{{word "impact_what"}}</th><th scope="col">{{word "impact_text"}}</th></tr></thead>
-<tbody>{{range .}}<tr><td>{{markdownLine .what}}</td><td>{{markdownLine .text}}</td></tr>{{end}}</tbody></table></div></section>{{end}}
+<tbody>{{range $k, $_ := .}}<tr {{place "impact" $k}}><td>{{markdownLine .what}}</td><td>{{markdownLine .text}}</td></tr>{{end}}</tbody></table></div></section>{{end}}
 </section>
 {{- end}}
 {{- if or .Data.security .Data.testing .Data.rollout .Data.monitoring}}
 <section class="group"><h2 id="ship" class="grouphead">{{word "ship"}}</h2>
 <div class="pair">
-{{- with .Data.security}}<section data-floe-look="panel" class="card"><h3>{{word "security"}}</h3><ul>{{range .}}<li>{{markdownLine .}}</li>{{end}}</ul></section>{{end}}
-{{- with .Data.testing}}<section data-floe-look="panel" class="card"><h3>{{word "testing"}}</h3><ul>{{range .}}<li>{{markdownLine .}}</li>{{end}}</ul></section>{{end}}
+{{- with .Data.security}}<section data-floe-look="panel" class="card"><h3>{{word "security"}}</h3><ul>{{range $k, $_ := .}}<li {{place "security" $k}}>{{markdownLine .}}</li>{{end}}</ul></section>{{end}}
+{{- with .Data.testing}}<section data-floe-look="panel" class="card"><h3>{{word "testing"}}</h3><ul>{{range $k, $_ := .}}<li {{place "testing" $k}}>{{markdownLine .}}</li>{{end}}</ul></section>{{end}}
 </div>
 {{- with .Data.rollout}}<section class="block"><h3>{{word "rollout"}}</h3>{{.}}</section>{{end}}
-{{- with .Data.monitoring}}<section class="block"><h3>{{word "monitoring"}}</h3><ul>{{range .}}<li>{{markdownLine .}}</li>{{end}}</ul></section>{{end}}
+{{- with .Data.monitoring}}<section class="block"><h3>{{word "monitoring"}}</h3><ul>{{range $k, $_ := .}}<li {{place "monitoring" $k}}>{{markdownLine .}}</li>{{end}}</ul></section>{{end}}
 </section>
 {{- end}}
 {{- if or .Data.risks .Data.open}}
 <section class="block"><h2 id="risks">{{word "risks"}}</h2>
 {{- with .Data.risks}}
 <div data-floe-look="table"><table><thead><tr><th scope="col">{{word "risks"}}</th><th scope="col">{{word "mitigation"}}</th></tr></thead>
-<tbody>{{range .}}<tr><td>{{markdownLine .risk}}</td><td>{{with .mitigation}}{{markdownLine .}}{{end}}</td></tr>{{end}}</tbody></table></div>
+<tbody>{{range $k, $_ := .}}<tr {{place "risks" $k}}><td>{{markdownLine .risk}}</td><td>{{with .mitigation}}{{markdownLine .}}{{end}}</td></tr>{{end}}</tbody></table></div>
 {{- end}}
-{{- with .Data.open}}<h3>{{word "open"}}</h3><ol>{{range .}}<li>{{markdownLine .question}}{{with .by}}<span class="by">{{word "answers"}}{{.}}</span>{{end}}</li>{{end}}</ol>{{end}}
+{{- with .Data.open}}<h3>{{word "open"}}</h3><ol>{{range $k, $_ := .}}<li {{place "open" $k}}>{{markdownLine .question}}{{with .by}}<span class="by">{{word "answers"}}{{.}}</span>{{end}}</li>{{end}}</ol>{{end}}
 </section>
 {{- end}}
 {{- range $i, $m := .Data.more}}

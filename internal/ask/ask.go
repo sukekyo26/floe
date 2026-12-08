@@ -56,6 +56,48 @@ type Page struct {
 	// Seen is the mark of the answers as they are, which floe answers sends back once it printed them
 	Seen      string  `json:"seen,omitzero"`
 	Questions []Asked `json:"questions"`
+	// Comments are the reader's comments on places of the page, oldest first, none for none
+	Comments []Comment `json:"comments"`
+	// Commentable says whether the page takes comments: CommentYes, CommentRedraw, CommentLarge or CommentNo
+	Commentable string `json:"commentable"`
+}
+
+// What Page's Commentable says: the page takes comments; it would once published again or rebuilt, being drawn
+// before its places were kept; it has too many places to keep; it takes none (a link, a page published as HTML).
+const (
+	CommentYes    = "yes"
+	CommentRedraw = "redraw"
+	CommentLarge  = "large"
+	CommentNo     = "no"
+)
+
+// Place is a place of the page a reader may comment on, as the management page shows it before a comment is sent:
+// the head of its value and its line in the data file of the last version.
+type Place struct {
+	Head string `json:"head"`
+	Line int    `json:"line"`
+}
+
+// IsCommentID is whether id names a comment, not a question: a question's id holds no dot.
+func IsCommentID(id string) bool {
+	return strings.Contains(id, ".")
+}
+
+// Comment is a reader's comment on a place of the page, as floe answers prints it: its id (c.<n>), the place's
+// pointer, its line in the data file of the last version (0 when lost), the head of the value commented on, the
+// words, when (UTC), the version commented on, the agent's reply ("" until it replies), whether the value has changed
+// since (stale), and whether the last version has the place no more (lost).
+type Comment struct {
+	ID      string `json:"id"`
+	Pointer string `json:"pointer"`
+	Line    int    `json:"line"`
+	Head    string `json:"head"`
+	Text    string `json:"text"`
+	At      string `json:"at"`
+	Version int    `json:"version"`
+	Reply   string `json:"reply"`
+	Stale   bool   `json:"stale"`
+	Lost    bool   `json:"lost"`
 }
 
 // Asked is a question with its answer, nil for none yet, and what the reader asked back on it in place of an answer,
@@ -181,4 +223,14 @@ func Count(picked []string, text string) int {
 		return len(picked)
 	}
 	return len(picked) + 1
+}
+
+// Spot is a place of a page a reader may comment on: an item floe drew in a box of its own, or a field page.html named
+// by place (data-floe-at), by its JSON pointer in the data file, the mark of its value (Mark), its line in the data
+// file drawn, and the head of its first text, which the management page names it by.
+type Spot struct {
+	Pointer string `json:"pointer"`
+	Mark    string `json:"mark"`
+	Line    int    `json:"line"`
+	Head    string `json:"head"`
 }

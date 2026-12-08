@@ -34,6 +34,9 @@ type Options struct {
 	// Asked is told the questions of the page (ask.Question) once it is drawn, none told for a page refused; nil to
 	// tell none.
 	Asked func([]ask.Question)
+	// Spots is told the places of the page a reader may comment on (ask.Spot), none told for a page refused; nil to
+	// tell none, and to draw no place on the page (data-floe-at), as floe render writes it.
+	Spots func([]ask.Spot)
 }
 
 // Draw draws the data file src, file in its mistakes, with the templates, parts and themes of k, as a page:
@@ -49,8 +52,8 @@ func Draw(k *kit.Kit, file string, src []byte, o Options) ([]byte, []*usererr.Er
 	if err != nil {
 		return nil, nil, err
 	}
-	page, warnings, questions, err := draw.Page(k, t, theme, d, calc, cmp.Or(d.Title, o.Untitled), o.Images,
-		o.ImagesDir, o.ImageAt, o.Icons, o.CutOff)
+	page, warnings, questions, spots, err := draw.Page(k, t, theme, d, calc, cmp.Or(d.Title, o.Untitled), o.Images,
+		o.ImagesDir, o.ImageAt, o.Icons, o.CutOff, o.Spots != nil)
 	if err != nil {
 		return nil, nil, err //nolint:wrapcheck // mistakes of the page, or floe's failure
 	}
@@ -59,6 +62,9 @@ func Draw(k *kit.Kit, file string, src []byte, o Options) ([]byte, []*usererr.Er
 	}
 	if o.Asked != nil {
 		o.Asked(questions)
+	}
+	if o.Spots != nil {
+		o.Spots(spots)
 	}
 	return page, warnings, nil
 }

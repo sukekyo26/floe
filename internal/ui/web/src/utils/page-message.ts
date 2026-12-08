@@ -12,7 +12,9 @@ export type PageAction =
   | { kind: 'hash'; hash: string }
   | { kind: 'served'; mark: ReadMark }
   | { kind: 'askOpen'; id: string }
-  | { kind: 'askLeft' };
+  | { kind: 'askLeft' }
+  | { kind: 'commentOpen'; pointer: string }
+  | { kind: 'commentEnd' };
 
 // PAGE_KEYS are the keys a page may pass, those that move or open a modal alone (ui.md): none that writes
 export const PAGE_KEYS: ReadonlySet<string> = new Set(['j', 'k', 'h', 'n', 'p', 'd', '?', '/', 'Ctrl+K']);
@@ -32,6 +34,8 @@ export interface MessageFrom {
   keys: ReadonlySet<string>;
   // here is this page's origin, to which a page may move the frame
   here: string;
+  // choosing tells the reader is choosing a place of the page to comment on, which the page alone may end or name
+  choosing?: boolean;
 }
 
 // What a page may send, each of any value until checked
@@ -44,6 +48,7 @@ interface PageData {
   pageServed?: unknown;
   askOpen?: unknown;
   askLeft?: unknown;
+  commentOpen?: unknown;
 }
 const record = <T>(data: unknown): Partial<T> => (typeof data === 'object' && data !== null ? data : {});
 
@@ -69,6 +74,10 @@ export function pageMessage(data: unknown, from: MessageFrom): PageAction[] {
   ) {
     actions.push({ kind: 'key', key: d.pageKey });
   }
+  // Escape ends the choosing of a place alone, pressed in the page as the keys above are: no key of the screen's table
+  if (d.pageKey === 'Escape' && from.choosing === true && from.focused && !from.modalOpen) {
+    actions.push({ kind: 'commentEnd' });
+  }
   if (typeof d.pageOpen === 'string') {
     let to: URL;
     try {
@@ -89,6 +98,10 @@ export function pageMessage(data: unknown, from: MessageFrom): PageAction[] {
   }
   // A question's button pressed in the page: the pane opens at it, which writes nothing (ui.md)
   if (from.frame === 'whole' && typeof d.askOpen === 'string') actions.push({ kind: 'askOpen', id: d.askOpen });
+  // A place chosen in the page: the pane opens a card on it, which writes nothing (ui.md)
+  if (from.frame === 'whole' && from.choosing === true && typeof d.commentOpen === 'string') {
+    actions.push({ kind: 'commentOpen', pointer: d.commentOpen });
+  }
   // The page is left: the frame tells the next one nothing until it is served
   if (from.frame === 'whole' && d.askLeft === true) actions.push({ kind: 'askLeft' });
   const read = record<{ n: unknown; at: unknown }>(d.pageServed);

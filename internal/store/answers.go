@@ -33,6 +33,11 @@ type answers struct {
 	Queries   map[string]*ask.Query `json:"queries,omitzero"`
 	Confirmed *confirmed            `json:"confirmed,omitzero"`
 	Read      *read                 `json:"read,omitzero"`
+	// Comments are the reader's comments on places of the page, oldest first (none for none, left out as Queries is)
+	Comments []*comment `json:"comments,omitzero"`
+	// LastComment is the number of the last comment's id given, kept when the comments go, so that an id is not
+	// given twice: a reply sent late goes to no later comment
+	LastComment int `json:"lastComment,omitzero"`
 }
 
 // confirmed is the reader's confirming of the answers: on the page's version, which it holds for alone, and when.
@@ -101,6 +106,9 @@ func (s *Store) readAnswers(slug string) (*answers, error) {
 			return nil, broken("both an answer to %s and a query on it", id)
 		}
 	}
+	if what := uncommented(got); what != "" {
+		return nil, broken("%s", what)
+	}
 	if what := unkept(got); what != "" {
 		return nil, broken("%s", what)
 	}
@@ -146,6 +154,14 @@ func seenOf(got *answers, m *Meta) string {
 		}
 		// A hash takes every write, and strings encode
 		_ = enc.Encode(s) //nolint:errcheck // as above
+	}
+	if got != nil && got.Page == m.ID {
+		for _, c := range got.Comments {
+			_ = enc.Encode(struct { //nolint:errcheck // as above
+				Comment string `json:"comment"`
+				Text    string `json:"text"`
+			}{c.ID, c.Text})
+		}
 	}
 	return hex.EncodeToString(sum.Sum(nil))
 }
@@ -198,7 +214,11 @@ func (s *Store) writeAnswers(slug string, got *answers) error {
 	if len(got.Queries) == 0 {
 		got.Queries = nil // omitzero leaves out nil alone, and a build before queries refuses the key
 	}
-	if len(got.Answers) == 0 && got.Queries == nil && got.Confirmed == nil && got.Read == nil {
+	if len(got.Comments) == 0 {
+		got.Comments = nil // as Queries
+	}
+	if len(got.Answers) == 0 && got.Queries == nil && got.Confirmed == nil && got.Read == nil && got.Comments == nil &&
+		got.LastComment == 0 {
 		if err := files.Remove(file); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return usererr.CannotWrite(file, err) //nolint:wrapcheck // the system's words, at the file
 		}
@@ -222,8 +242,14 @@ func (s *Store) Answers(slug string) (ask.Page, error) {
 	page := ask.Page{
 		Version: m.LastNumber(), Confirmed: false, ConfirmedAt: "", Read: "", ReadAt: "", Seen: seenOf(got, m),
 		WaitAnswers: false, Answered: false,
-		Questions: make([]ask.Asked, 0, len(m.Questions)),
+		Questions: make([]ask.Asked, 0, len(m.Questions)), Comments: nil, Commentable: "",
 	}
+	// The table is read whole for comments to show alone: floe answers --wait reads the answers each second
+	places, commentable, err := s.placesOf(slug, m, got != nil && got.Page == m.ID && len(got.Comments) > 0)
+	if err != nil {
+		return ask.Page{}, err
+	}
+	page.Comments, page.Commentable = commentsOf(got, m, places), commentable
 	left, open := unanswered(got, m)
 	page.Answered = open && left == ""
 	set, err := s.ReadSettings()
@@ -531,6 +557,16 @@ func (s *Store) changeAnswers(slug, id string, version int, change func(ask.Ques
 // them when change changed them: not found for no page, a Conflict for a version not its last, refused for
 // answers.json broken.
 func (s *Store) withAnswers(slug string, version int, change func(*Meta, *answers) error) error {
+	return s.changeOn(slug, version, "answer_version", change)
+}
+
+// withComments is withAnswers for the comments, its Conflict in their words.
+func (s *Store) withComments(slug string, version int, change func(*Meta, *answers) error) error {
+	return s.changeOn(slug, version, "comment_version", change)
+}
+
+// changeOn is withAnswers, a version not the last told by the key stale.
+func (s *Store) changeOn(slug string, version int, stale string, change func(*Meta, *answers) error) error {
 	if _, ok := s.dir(slug); !ok {
 		return ErrNotFound
 	}
@@ -544,14 +580,21 @@ func (s *Store) withAnswers(slug string, version int, change func(*Meta, *answer
 		return ErrNotFound
 	}
 	if last := m.LastNumber(); version != last {
-		return conflict(usererr.New("answer_version", slug, version, last))
+		return conflict(usererr.New(stale, slug, version, last))
 	}
 	got, err := s.readAnswers(slug)
 	if err != nil {
 		return err
 	}
 	if got == nil || got.Page != m.ID {
-		got = &answers{Page: m.ID, Answers: map[string]*ask.Kept{}, Queries: nil, Confirmed: nil, Read: nil}
+		last := 0
+		if got != nil {
+			last = got.LastComment
+		}
+		got = &answers{
+			Page: m.ID, Answers: map[string]*ask.Kept{}, Queries: nil, Confirmed: nil, Read: nil, Comments: nil,
+			LastComment: last,
+		}
 	}
 	before, err := encodeAnswers(got)
 	if err != nil {
@@ -583,14 +626,29 @@ func sameAnswers(before []byte, got *answers) bool {
 }
 
 // keepAnswers removes was, the answers the page slug held before m was saved (nil for none), when m is another page
-// than theirs. Those to an id m no longer asks stay, shown nowhere (Answers), for the id written again to bring them
-// back. A failure leaves them, which no reader shows, for the next publish to tidy: the page is saved.
+// than theirs, but for the number of the last comment's id; else moves its comments from before, the places of the
+// version before, to now, those of m's (moveComments). Those to an id m no longer asks stay, shown nowhere (Answers),
+// for the id written again to bring them back. A failure leaves them, which no reader shows, for the next publish to
+// tidy: the page is saved.
 // LIMIT: answers.json grows by every id a page has asked and answered; prune them if a page's file grows large.
-func (s *Store) keepAnswers(slug string, m *Meta, was *answers) {
-	if was == nil || was.Page == m.ID {
+func (s *Store) keepAnswers(slug string, m *Meta, was *answers, before map[string]ask.Spot, now []ask.Spot) {
+	if was == nil {
 		return
 	}
-	gone := &answers{Page: was.Page, Answers: nil, Queries: nil, Confirmed: nil, Read: nil}
+	if was.Page == m.ID {
+		moved, err := encodeAnswers(was)
+		if err != nil {
+			return
+		}
+		if moveComments(was, before, now); !sameAnswers(moved, was) {
+			_ = s.writeAnswers(slug, was) //nolint:errcheck // as above
+		}
+		return
+	}
+	gone := &answers{
+		Page: was.Page, Answers: map[string]*ask.Kept{}, Queries: nil, Confirmed: nil, Read: nil, Comments: nil,
+		LastComment: was.LastComment,
+	}
 	_ = s.writeAnswers(slug, gone) //nolint:errcheck // shown nowhere
 }
 

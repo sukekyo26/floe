@@ -55,9 +55,18 @@ the text "OK", except in a stale answer, which is printed as it is kept. query i
 there when the reader asked back on the question in place of answering it: text holds their words,
 at when, and reply your reply, "" until you reply.
 
+comments are what the reader wrote on places of the page, oldest first: id (c.1, c.2, ...), pointer,
+the JSON pointer of the value commented on in the data file, line, its line in the data file of the
+last version published (0 when lost), head, the start of the value commented on, text, the reader's
+words, at, version, the version commented on, reply, your reply, "" until you reply, stale, true when
+the value has changed since (read it at line in your data file), and lost, true when the last version
+has the place no more. line is of the file as published: a file changed since may have moved it.
+commentable is yes when the page takes comments, redraw when it would once published again or
+rebuilt, large when it has too many places, and no for a link or a page published as HTML.
+
 With --reply <id>, it keeps the words given after the slug, in quotes as one argument, as your
-reply to what the reader asked back on the question id, which the ` + answersPane + ` shows under it, then
-prints the answers. Words that start with - go after --:
+reply to what the reader asked back on the question id, or to the comment id (c.1), which the
+` + answersPane + ` shows under it, then prints the answers. Words that start with - go after --:
 floe answers <slug> --reply <id> -- "- the first point".
 
 confirmed is whether the reader confirmed the answers on the page's last version, with the button
@@ -67,13 +76,15 @@ the management page shows once every question not decided is answered, only whil
 With --wait, it reads the answers again each second until the reader confirms them, then prints
 them; a page with no question but those decided is printed at once. It waits only while
 ` + waiting + ` is ` + agentsWait + ` in the management page's settings, and for --timeout at most (10m by
-default, 0 for no limit). It ends too once the reader asked back on a question, with no reply yet.
+default, 0 for no limit). It ends too once the reader asked back on a question, or wrote a comment,
+with no reply yet, which it tells before the answers confirmed and a page of no question.
 
 Exit codes: 0 printed, confirmed with --wait; 1 failed; 2 usage error; 3 --timeout passed before the
 answers were confirmed, the answers so far printed; 4 ` + waiting + ` is ` + youTell + `, so the
 user tells you when they answered, the answers so far printed; 5 the reader wrote to you on the page
-and waits for your reply (a query with no reply), the answers so far printed. They are told in
-that order: 0, then 4, then 5, then 3.
+and waits for your reply (a query or a comment with no reply), the answers so far printed. A page of
+no question to answer, or confirmed, with no comment left to reply to, is printed at once with 0;
+else they are told in that order: 4, then 5, then 0, then 3.
 
 floe answers guide prints how to ask the user questions on a page and read their answers; the page named
 guide is read with floe answers -- guide.`,
@@ -116,7 +127,8 @@ guide is read with floe answers -- guide.`,
 	cmd.Flags().BoolVar(&wait, "wait", false, "wait until the reader confirms the answers")
 	cmd.Flags().DurationVar(&timeout, "timeout", defaultAnswersWait, "how long --wait waits, as 90s or 10m; 0 for none")
 	cmd.Flags().StringVar(&replyTo, "reply", "",
-		"keep the words after the slug as your reply to what the reader asked back on the question of this id")
+		"keep the words after the slug as your reply to what the reader asked back on the question of this id, "+
+			"or to the comment of this id")
 	return cmd
 }
 
@@ -130,15 +142,21 @@ func (c client) answers(ctx context.Context, slug string) (ask.Page, error) {
 	return got, err
 }
 
-// replyTo keeps words as the reply to what the reader asked back on the question id of the page slug, read as got,
-// on its version, and reads the answers again. Not found is told of as no question id when got asks none of it, else
-// as no page, removed since.
+// replyTo keeps words as the reply to what the reader asked back on the question id of the page slug, or to its
+// comment id, read as got, on its version, and reads the answers again. Not found is told of as no question or comment
+// id when got has none of it, else as no page, removed since.
 func (c client) replyTo(ctx context.Context, slug, id, words string, got ask.Page) (ask.Page, error) {
-	path := "/api/pages/" + url.PathEscape(slug) + "/queries/" + url.PathEscape(id) + "/reply"
+	kind, unknown := "/queries/", "cli_answers_no_question"
+	known := slices.ContainsFunc(got.Questions, func(q ask.Asked) bool { return q.ID == id })
+	if ask.IsCommentID(id) {
+		kind, unknown = "/comments/", "cli_answers_no_comment"
+		known = slices.ContainsFunc(got.Comments, func(m ask.Comment) bool { return m.ID == id })
+	}
+	path := "/api/pages/" + url.PathEscape(slug) + kind + url.PathEscape(id) + "/reply"
 	err := c.do(ctx, http.MethodPut, path, server.Said{Text: words, Version: got.Version}, nil)
 	if notFound(err) {
-		if !slices.ContainsFunc(got.Questions, func(q ask.Asked) bool { return q.ID == id }) {
-			return got, usererr.New("cli_answers_no_question", slug, id)
+		if !known {
+			return got, usererr.New(unknown, slug, id)
 		}
 		return got, usererr.New("store_no_page", slug)
 	}
@@ -188,7 +206,8 @@ func (a *app) printAnswers(slug string, got ask.Page) error {
 
 // waitAnswers reads the answers of slug again, got the last read, until the reader confirms them, or none is left to
 // answer, and returns the last read: with exitError past timeout (0 for none), once the settings stop agents waiting,
-// or once the reader asked back with no reply yet (waitEnd), past the confirming. A server that does not answer is
+// or once the reader asked back with no reply yet (waitEnd), past the confirming; a comment with no reply ends it as
+// waitEnd says before the confirming, and before a page of no question. A server that does not answer is
 // read again for serverGone before it is told.
 func (a *app) waitAnswers(
 	ctx context.Context, c client, slug string, got ask.Page, timeout time.Duration,
@@ -200,10 +219,7 @@ func (a *app) waitAnswers(
 	}
 	var silentSince time.Time
 	for {
-		if got.Confirmed || !toAnswer(got) {
-			return got, nil
-		}
-		if err := a.waitEnd(slug, got); err != nil {
+		if done, err := a.settled(slug, got); done || err != nil {
 			return got, err
 		}
 		notYet := exitError{code: exitNotYet, err: usererr.New("cli_answers_not_yet", timeout, slug)}
@@ -230,6 +246,19 @@ func (a *app) waitAnswers(
 	}
 }
 
+// settled is whether floe answers --wait ends on got, the answers of slug, as they are: confirmed, or of a page of no
+// question to answer; or why it ends otherwise (waitEnd), told first while the answers are not, or a comment waits for
+// a reply.
+func (a *app) settled(slug string, got ask.Page) (bool, error) {
+	done := got.Confirmed || !toAnswer(got)
+	if !done || unreplied(got) {
+		if err := a.waitEnd(slug, got); err != nil {
+			return true, err
+		}
+	}
+	return done, nil
+}
+
 // silent reports whether err, of a read of c, is of no server of floe answering there: neither an answer nor floe's
 // words of one.
 func silent(ctx context.Context, c client, err error) bool {
@@ -238,7 +267,7 @@ func silent(ctx context.Context, c client, err error) bool {
 }
 
 // waitEnd is why floe answers --wait ends on got, the answers of slug not confirmed, nil for waiting on: the settings
-// no longer have agents wait (exit 4), else the reader asked back with no reply yet (exit 5).
+// no longer have agents wait (exit 4), else the reader asked back or commented with no reply yet (exit 5).
 func (a *app) waitEnd(slug string, got ask.Page) error {
 	set, err := a.settings()
 	if err != nil {
@@ -247,7 +276,7 @@ func (a *app) waitEnd(slug string, got ask.Page) error {
 	if !set.WaitAnswers {
 		return exitError{code: exitNotWaiting, err: usererr.New("cli_answers_not_waiting")}
 	}
-	if askedBack(got) {
+	if askedBack(got) || unreplied(got) {
 		return exitError{code: exitAskedBack, err: usererr.New("cli_answers_asked_back", slug)}
 	}
 	return nil
@@ -256,6 +285,11 @@ func (a *app) waitEnd(slug string, got ask.Page) error {
 // askedBack reports whether the reader asked back on a question of got, which waits for a reply.
 func askedBack(got ask.Page) bool {
 	return slices.ContainsFunc(got.Questions, func(q ask.Asked) bool { return q.Query != nil && q.Query.Reply == "" })
+}
+
+// unreplied reports whether got has a comment with no reply yet.
+func unreplied(got ask.Page) bool {
+	return slices.ContainsFunc(got.Comments, func(c ask.Comment) bool { return c.Reply == "" })
 }
 
 // toAnswer reports whether got has a question without decided, which the reader may answer and confirm.

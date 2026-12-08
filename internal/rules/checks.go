@@ -143,7 +143,8 @@ type item struct {
 // LIMIT: a for of theme, with a theme given to draw with, stops at the theme given but is told at the theme: d writes,
 // as that alone has a place; rework if a for leads to a value drawn with and not written otherwise.
 func (c *Checks) Run(d *doc.Data, at []string) error {
-	whole := item{value: valueAt(d.Values, at), at: at}
+	value, _ := d.ValueAt(at)
+	whole := item{value: value, at: at}
 	var found usererr.List
 	for _, one := range c.list {
 		items, stops := one.items(whole)
@@ -166,25 +167,6 @@ func (c *Checks) Run(d *doc.Data, at []string) error {
 		}
 	}
 	return found.Sorted().Err()
-}
-
-// valueAt returns what the path at leads to in v, nil where it leads nowhere.
-func valueAt(v any, at []string) any {
-	for _, step := range at {
-		switch x := v.(type) {
-		case map[string]any:
-			v = x[step]
-		case []any:
-			i, err := strconv.Atoi(step)
-			if err != nil || i < 0 || i >= len(x) {
-				return nil
-			}
-			v = x[i]
-		default:
-			return nil
-		}
-	}
-	return v
 }
 
 // items returns what c checks under whole: the items of the list at c.For, or without it whole itself, each

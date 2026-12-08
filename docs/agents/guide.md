@@ -11,6 +11,7 @@ floe draws a page from a YAML data file you write, checks it, and serves it at t
 | show a page again after changing its data file | *Publishing a file again* |
 | write a diagram | `floe diagram guide`; it tells of the icons too (`lucide`, built in, for users, servers, databases and other common things, and those of AWS, Google Cloud and Azure, and `simple-icons` for logos of companies and products) |
 | ask the user questions to answer on a page, or read their answers | `floe answers guide` |
+| read and reply to the user's comments on a page | `floe answers guide` |
 | put a page on a task, or read or change the user's tasks, when the user asks | `floe task guide` |
 | make or change a template of your own | `floe template guide` (its commands: `floe template --help`) |
 | make or change a part, a look or a shared schema of your own | `floe part guide` (`floe part --help`) |

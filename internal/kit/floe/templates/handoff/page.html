@@ -12,9 +12,9 @@
 <div class="floe-column">
 <p class="when"><span class="kind" data-floe-part="cell">{{word "kind"}}</span><span class="date">{{.Data.date}}</span>
 {{- if and .Data.from .Data.to}}<span class="hands">{{.Data.from}} → {{.Data.to}}</span>{{else}}{{with or .Data.from .Data.to}}<span class="hands">{{.}}</span>{{end}}{{end}}</p>
-<h1>{{.Title}}</h1>
+<h1{{with index .Data "title"}} {{place "title"}}{{end}}>{{.Title}}</h1>
 {{- with .Data.summary}}
-<p class="summary">{{markdownLine .}}</p>
+<p class="summary" {{place "summary"}}>{{markdownLine .}}</p>
 {{- end}}
 <ul class="counts">
 <li>{{with .Data.done}}<a href="#done"><b>{{len .}}</b> {{word "done"}}</a>{{else}}<b>0</b> {{word "done"}}{{end}}</li>
@@ -34,23 +34,23 @@
 <div class="board">
 {{- with .Data.done}}
 <section data-floe-look="panel"><h2 id="done">{{word "done"}}</h2>
-<ul class="done" data-floe-look="marked">{{range .}}<li><span>{{markdownLine .what}}</span>{{with .ref}}<span class="ref">{{.}}</span>{{end}}</li>{{end}}</ul>
+<ul class="done" data-floe-look="marked">{{range $i, $_ := .}}<li {{place "done" $i}}><span>{{markdownLine .what}}</span>{{with .ref}}<span class="ref">{{.}}</span>{{end}}</li>{{end}}</ul>
 </section>
 {{- end}}
 {{- with .Data.doing}}
 <section data-floe-look="panel"><h2 id="doing">{{word "doing"}}</h2>
-<ul class="doing">{{range .}}<li><b class="who">{{.who}}</b>{{with .state}}<span class="state {{.}}" data-floe-part="cell"{{if eq . "waiting"}} data-floe-tone="warn"{{else if eq . "blocked"}} data-floe-tone="bad"{{end}}>{{word (printf "state_%s" .)}}</span>{{end}}<span class="what">{{markdownLine .what}}</span>{{with .where}}<span class="where">{{markdownLine .}}</span>{{end}}</li>{{end}}</ul>
+<ul class="doing">{{range $i, $_ := .}}<li {{place "doing" $i}}><b class="who">{{.who}}</b>{{with .state}}<span class="state {{.}}" data-floe-part="cell"{{if eq . "waiting"}} data-floe-tone="warn"{{else if eq . "blocked"}} data-floe-tone="bad"{{end}}>{{word (printf "state_%s" .)}}</span>{{end}}<span class="what">{{markdownLine .what}}</span>{{with .where}}<span class="where">{{markdownLine .}}</span>{{end}}</li>{{end}}</ul>
 </section>
 {{- end}}
 {{- with .Data.next}}
 <section data-floe-look="panel"><h2 id="next">{{word "next"}}</h2>
-<ol class="next">{{range .}}<li>{{markdownLine .}}</li>{{end}}</ol>
+<ol class="next">{{range $i, $_ := .}}<li {{place "next" $i}}>{{markdownLine .}}</li>{{end}}</ol>
 </section>
 {{- end}}
 </div>
 {{- end}}
 {{- with .Data.notes}}
-<section class="notes"><h2 id="notes">{{word "notes"}}</h2><ul>{{range .}}<li>{{markdownLine .}}</li>{{end}}</ul></section>
+<section class="notes"><h2 id="notes">{{word "notes"}}</h2><ul>{{range $i, $_ := .}}<li {{place "notes" $i}}>{{markdownLine .}}</li>{{end}}</ul></section>
 {{- end}}
 {{- range $m := .Data.more}}
 <section><h2>{{$m.heading}}</h2>

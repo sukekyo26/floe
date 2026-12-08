@@ -36,14 +36,18 @@ func (c *Compiled) Validate(d *doc.Data) error {
 // as placeOfName does if one comes to.
 func (c *Compiled) ValidateAt(v any) error {
 	return c.leafMistakes(v, "a value", func(e *jsonschema.ValidationError) *usererr.Error {
-		path := instancePath(e)
-		steps := make([]string, len(path))
-		for i, step := range path {
-			steps[i] = escape(step)
-		}
-		at := strings.Join(append([]string{"#"}, steps...), "/")
-		return usererr.LibraryIn("", at, words(e))
+		return usererr.LibraryIn("", Pointer(instancePath(e)), words(e))
 	})
+}
+
+// Pointer returns the JSON pointer of the keys and indexes at, from a value's root, as floe writes one ("#/a/0"): each
+// step with ~ and / escaped alone, which yamlpos reads back.
+func Pointer(at []string) string {
+	steps := make([]string, len(at))
+	for i, step := range at {
+		steps[i] = escape(step)
+	}
+	return strings.Join(append([]string{"#"}, steps...), "/")
 }
 
 // leafMistakes checks v against c and makes each leaf of the library's ValidationError a usererr.Error with mistake,

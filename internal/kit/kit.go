@@ -556,6 +556,7 @@ func has(d Dir, dir, name string) (bool, error) {
 func pageFuncs(file string) template.FuncMap {
 	fns := maps.Clone(funcs)
 	maps.Copy(fns, fileFuncs(file, Markdown))
+	fns["place"] = placeOf
 	return fns
 }
 

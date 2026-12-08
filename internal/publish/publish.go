@@ -158,7 +158,7 @@ func PrepareData(
 	}
 	drew := drawproc.Draw(ctx, dw.Draw, drawproc.Job{
 		File: up.File, Source: up.Source, Theme: themes.Theme, Default: themes.Default, Untitled: slug,
-		CutOff: false, ImagesRoot: "", Sent: sent, ImagesDir: "",
+		CutOff: false, ImagesRoot: "", Sent: sent, ImagesDir: "", Spots: true,
 	})
 	page, warnings, drawErr := drew.Page, drew.Warnings, drew.Err
 	var mistakes usererr.List
@@ -183,6 +183,7 @@ func PrepareData(
 	e.Page = page
 	e.Warnings = warnings
 	e.Questions = drew.Questions
+	e.Spots = drew.Spots
 	e.Images = map[string][]byte{}
 	for _, name := range drew.Read {
 		if b, ok := up.Images[name]; ok {
@@ -284,7 +285,7 @@ func PrepareLink(
 		data = src
 		drew := drawproc.Draw(ctx, dw.Draw, drawproc.Job{
 			File: path, Source: src, Theme: themes.Theme, Default: themes.Default, Untitled: slug,
-			CutOff: false, ImagesRoot: filepath.Dir(path), Sent: nil, ImagesDir: "",
+			CutOff: false, ImagesRoot: filepath.Dir(path), Sent: nil, ImagesDir: "", Spots: false,
 		})
 		warnings, err = drew.Warnings, drew.Err
 		if err != nil {
