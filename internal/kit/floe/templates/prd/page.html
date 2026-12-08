@@ -9,19 +9,19 @@
 <header class="head">
 <div class="floe-column">
 <p class="meta"><span class="kind" data-floe-part="cell">{{word "kind"}}</span>{{with .Data.status}}<span>{{.}}</span>{{end}}{{with .Data.version}}<span>{{word "version"}} {{.}}</span>{{end}}{{with .Data.owner}}<span>{{word "owner"}} {{.}}</span>{{end}}{{with .Data.date}}<span>{{.}}</span>{{end}}</p>
-<h1>{{.Title}}</h1>
-{{- with .Data.summary}}<p class="summary">{{markdownLine .}}</p>{{end}}
+<h1{{with index .Data "title"}} {{place "title"}}{{end}}>{{.Title}}</h1>
+{{- with .Data.summary}}<p class="summary" {{place "summary"}}>{{markdownLine .}}</p>{{end}}
 {{- with .Data.related}}<div class="related"><p class="label">{{word "related"}}</p>{{.}}</div>{{end}}
-<ul class="goals" aria-label="{{word "goals"}}">{{range .Data.goals}}<li>{{with .measure}}<b>{{markdownLine .}}</b>{{end}}<span>{{markdownLine .what}}</span></li>{{end}}</ul>
+<ul class="goals" aria-label="{{word "goals"}}">{{range $i, $_ := .Data.goals}}<li {{place "goals" $i}}>{{with .measure}}<b>{{markdownLine .}}</b>{{end}}<span>{{markdownLine .what}}</span></li>{{end}}</ul>
 </div>
 </header>
 <main class="floe-column">
 <section aria-labelledby="scope"><h2 id="scope">{{word "scope"}}</h2>
 <div class="map">
-<div class="actors"><p class="label">{{word "actors"}}</p><ul>{{range .Data.actors}}<li data-floe-look="panel"><b>{{.name}}</b><span>{{markdownLine .role}}</span></li>{{end}}</ul></div>
+<div class="actors"><p class="label">{{word "actors"}}</p><ul>{{range $i, $_ := .Data.actors}}<li data-floe-look="panel" {{place "actors" $i}}><b>{{.name}}</b><span>{{markdownLine .role}}</span></li>{{end}}</ul></div>
 <div class="arrow" aria-hidden="true"></div>
-<div class="system"><p class="label">{{word "system"}}</p><p data-floe-look="tags">{{range .Data.scope.in}}<span class="chip">{{markdownLine .}}</span>{{end}}</p></div>
-<div class="outside"><p class="label">{{word "out"}}</p><ul>{{range .Data.scope.out}}<li>{{markdownLine .}}</li>{{end}}</ul></div>
+<div class="system"><p class="label">{{word "system"}}</p><p data-floe-look="tags">{{range $i, $_ := .Data.scope.in}}<span class="chip" {{place "scope" "in" $i}}>{{markdownLine .}}</span>{{end}}</p></div>
+<div class="outside"><p class="label">{{word "out"}}</p><ul>{{range $i, $_ := .Data.scope.out}}<li {{place "scope" "out" $i}}>{{markdownLine .}}</li>{{end}}</ul></div>
 </div>
 </section>
 {{- /* LIMIT: two requirements of the same id draw two cards of one id; a reader sees the number twice */}}
@@ -31,8 +31,8 @@
 {{- range $p := .Calc.fr_lanes}}
 <div class="lane" data-floe-tone="{{template "tone" $p}}">
 <h3><span data-floe-part="cell" data-floe-tone="{{template "tone" $p}}">{{word $p}}</span></h3>
-{{- range $.Data.functional}}{{if eq .priority $p}}
-<article class="card" data-floe-look="panel" id="{{.id}}"><p class="top"><span class="id">{{.id}}</span>{{with .actor}}<span class="who">{{.}}</span>{{end}}</p>
+{{- range $i, $_ := $.Data.functional}}{{if eq .priority $p}}
+<article class="card" data-floe-look="panel" id="{{.id}}" {{place "functional" $i}}><p class="top"><span class="id">{{.id}}</span>{{with .actor}}<span class="who">{{.}}</span>{{end}}</p>
 <p class="title">{{markdownLine .title}}</p>{{with .text}}<p class="more">{{markdownLine .}}</p>{{end}}
 {{template "verify" .acceptance}}</article>
 {{- end}}{{end}}
@@ -47,8 +47,8 @@
 {{- range $p := $.Calc.nfr_lanes}}
 <div class="lane" data-floe-tone="{{template "tone" $p}}">
 <h3><span data-floe-part="cell" data-floe-tone="{{template "tone" $p}}">{{word $p}}</span></h3>
-{{- range $.Data.nonfunctional}}{{if eq .priority $p}}
-<article class="card" data-floe-look="panel" id="{{.id}}"><p class="top"><span class="id">{{.id}}</span><span class="who">{{word (printf "kind_%s" .kind)}}</span></p>
+{{- range $i, $_ := $.Data.nonfunctional}}{{if eq .priority $p}}
+<article class="card" data-floe-look="panel" id="{{.id}}" {{place "nonfunctional" $i}}><p class="top"><span class="id">{{.id}}</span><span class="who">{{word (printf "kind_%s" .kind)}}</span></p>
 <p class="title">{{markdownLine .title}}</p>{{with .target}}<p class="target">{{.}}</p>{{end}}
 {{template "verify" .acceptance}}</article>
 {{- end}}{{end}}
@@ -60,9 +60,9 @@
 <section aria-labelledby="background"><h2 id="background">{{word "background"}}</h2>{{.Data.background}}</section>
 {{- if or .Data.constraints .Data.glossary .Data.open}}
 <div class="foot">
-{{- with .Data.constraints}}<section aria-labelledby="constraints"><h2 id="constraints">{{word "constraints"}}</h2><ul>{{range .}}<li>{{markdownLine .}}</li>{{end}}</ul></section>{{end}}
-{{- with .Data.glossary}}<section aria-labelledby="glossary"><h2 id="glossary">{{word "glossary"}}</h2><dl class="glossary">{{range .}}<div><dt>{{.term}}</dt><dd>{{markdownLine .meaning}}</dd></div>{{end}}</dl></section>{{end}}
-{{- with .Data.open}}<section aria-labelledby="open"><h2 id="open">{{word "open"}}</h2><ol>{{range .}}<li>{{markdownLine .question}}{{with .by}}<span class="more">{{word "answers"}}{{.}}</span>{{end}}</li>{{end}}</ol></section>{{end}}
+{{- with .Data.constraints}}<section aria-labelledby="constraints"><h2 id="constraints">{{word "constraints"}}</h2><ul>{{range $i, $_ := .}}<li {{place "constraints" $i}}>{{markdownLine .}}</li>{{end}}</ul></section>{{end}}
+{{- with .Data.glossary}}<section aria-labelledby="glossary"><h2 id="glossary">{{word "glossary"}}</h2><dl class="glossary">{{range $i, $_ := .}}<div {{place "glossary" $i}}><dt>{{.term}}</dt><dd>{{markdownLine .meaning}}</dd></div>{{end}}</dl></section>{{end}}
+{{- with .Data.open}}<section aria-labelledby="open"><h2 id="open">{{word "open"}}</h2><ol>{{range $i, $_ := .}}<li {{place "open" $i}}>{{markdownLine .question}}{{with .by}}<span class="more">{{word "answers"}}{{.}}</span>{{end}}</li>{{end}}</ol></section>{{end}}
 </div>
 {{- end}}
 {{- range $i, $m := .Data.more}}

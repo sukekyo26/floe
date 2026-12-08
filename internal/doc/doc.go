@@ -4,6 +4,7 @@ package doc
 
 import (
 	"math"
+	"strconv"
 	"strings"
 
 	"floe/internal/i18n"
@@ -28,6 +29,31 @@ type Data struct {
 func (d *Data) PosOf(at []string) yamlpos.Pos {
 	pos, _ := yamlpos.Locate(d.Root, at)
 	return pos
+}
+
+// ValueAt returns the value at the path at (keys and indexes, an index as strconv.Itoa writes it) in d's values;
+// false where it leads to none.
+func (d *Data) ValueAt(at []string) (any, bool) {
+	var v any = d.Values
+	for _, step := range at {
+		switch x := v.(type) {
+		case map[string]any:
+			next, ok := x[step]
+			if !ok {
+				return nil, false
+			}
+			v = next
+		case []any:
+			i, err := strconv.Atoi(step)
+			if err != nil || strconv.Itoa(i) != step || i < 0 || i >= len(x) {
+				return nil, false
+			}
+			v = x[i]
+		default:
+			return nil, false
+		}
+	}
+	return v, true
 }
 
 // PlaceItem places the mistakes of the item at the path at in d, a part's value: one of no file and no pointer at the

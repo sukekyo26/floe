@@ -8,6 +8,16 @@ entry that breaks says **BREAKING**.
 
 ## [Unreleased]
 
+### Added
+
+- Add comments on the places of a stored page drawn from a data file, which the reader writes through the server's API: `floe answers` prints them under `comments`, each with the JSON pointer and line of the value commented on and whether it has changed (`stale`) or gone (`lost`) since, and `commentable`, whether the page takes them. `floe answers --reply c.1` replies to one, and `floe answers --wait` ends with exit code 5 on one with no reply, on a page confirmed or of no question too. A publish moves a comment whose value went to one other place.
+- Add comments on the places of a page to the management page: Comments in the bar of a page whole (under 40rem, in its menu; beside the list, a link to the page whole) opens the pane at the comments, where Add a comment lets the reader choose a box of the page, outlined, and write a comment on it. The pane shows each comment with the reply from the agent, whether its place changed or is gone, Show in page and Delete; on a page with questions, the bar's Answers and Comments switch the pane between them.
+
+### Changed
+
+- Change the heading of the agent's reply to a question asked back, on the management page's pane, from Reply to Reply from the agent.
+- Change a page drawn from a data file and stored (by `floe publish`, `floe rebuild` or a theme picked on the management page) to name, on the box of each part and of each Markdown it draws, and on the fields floe's templates draw themselves (the title, a summary and each item of a list such as handoff's done, doing and next), where its value is in the data file, as a JSON pointer (`data-floe-at="#/sections/0/parts/1"`), and its download to hold them. A page `floe render` writes holds none, as before. A template of one's own names its fields so with `{{place "done" $i}}` in an element's start tag in `page.html`.
+
 ## [0.7.2] - 2026-12-07
 
 ### Changed

@@ -28,7 +28,7 @@ func (s *Server) themeSample(w http.ResponseWriter, r *http.Request) {
 			file, src := ui.Sample(lang)
 			return drawproc.Job{
 				File: file, Source: src, Theme: name, Default: "", Untitled: "", CutOff: false, ImagesRoot: "",
-				Sent: nil, ImagesDir: "",
+				Sent: nil, ImagesDir: "", Spots: false,
 			}, nil
 		})
 }
@@ -98,7 +98,7 @@ func (s *Server) serveExample(
 		}
 		return drawproc.Job{
 			File: example.File, Source: example.Source, Theme: "", Default: set.Theme, Untitled: name,
-			CutOff: false, ImagesRoot: "", Sent: sent, ImagesDir: "",
+			CutOff: false, ImagesRoot: "", Sent: sent, ImagesDir: "", Spots: false,
 		}, nil
 	})
 }

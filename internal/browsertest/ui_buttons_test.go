@@ -21,11 +21,11 @@ import (
 // the screens (#screens a, links of a nav in a switch, the screen shown on its thumb: the user's choice) and a page whole's way back to a
 // task's page, a plain link (the user's choice, S422-P10), nor the link of words to a sample larger (the help's cards and
 // the theme cards'), nor the bar's count of the answers, pressed, as the count of the unread is (#answers-show: the user's
-// choice, S597), nor a card's Show in page, a link of words (the user's choice, S422-P8)
+// choice, S597), and its Comments of the same look, nor a card's Show in page, a link of words (the user's choice, S422-P8)
 const notButtons = "#shelf *, #filter-dialog #shelf-more *, [data-testid=settings-item], #settings-back, [data-testid=menu] *, " +
 	"[data-testid=brand], #list li [data-testid=title], #find-list li [data-testid=title], [data-testid=task-tag], #list li [data-testid=tagpill], [data-testid=kin-row], #diff-toc button, [role=tab], #news, " +
 	"#screens a, #back, [data-testid=sample-larger], " +
-	"#answers-show, [data-testid=answer-show]"
+	"#answers-show, #comments-show, [data-testid=answer-show]"
 
 // noIcon are buttons of words on the screen with no icon, though one on the screen has one: the Answers pane's Confirm, and
 // a card's Send and Clear (the user's choice, S597). The rest of the form they keep

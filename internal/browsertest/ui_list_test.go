@@ -1070,7 +1070,7 @@ func TestUIBarActions(t *testing.T) { //nolint:paralleltest // the browser tests
 	defer b.unsize()
 
 	// The bar of the box and its menu, opened and closed, by what each thing is: only what is seen.
-	const named = `const name = (e) => ['diff-open', 'fav-item', 'mark-unread', 'select', 'tag-item', 'theme-item', 'pin-item', 'task-set', 'task-open', 'edit', 'copy', 'download', 'open', 'archive', 'star', 'delete'].find((c) => e.dataset.testid === c);`
+	const named = `const name = (e) => ['diff-open', 'comment-item', 'fav-item', 'mark-unread', 'select', 'tag-item', 'theme-item', 'pin-item', 'task-set', 'task-open', 'edit', 'copy', 'download', 'open', 'archive', 'star', 'delete'].find((c) => e.dataset.testid === c);`
 	// A menu opened and shut as a person does, by its summary.
 	const menuItems = `const menuOf = (more) => { more.querySelector('summary').click();
 		const got = ` + topsJS + `(more.querySelector('[data-testid=menu]')).filter((e) => e.getClientRects().length).map(name).join(' ');
@@ -1252,15 +1252,15 @@ func TestUIBarActions(t *testing.T) { //nolint:paralleltest // the browser tests
 		"1 / Archived “One”Restore / true",
 		"true",
 		"diff-open download open archive star more | mark-unread tag-item theme-item pin-item task-set edit delete",
-		"diff-open more | fav-item mark-unread tag-item theme-item pin-item task-set edit open download archive delete",
+		"diff-open more | comment-item fav-item mark-unread tag-item theme-item pin-item task-set edit open download archive delete",
 		"1 1 true",
 		"Add to favorites / Add Two to favorites",
 		"Remove from favorites / Remove Two from favorites",
 		"Add to favorites / Add Two to favorites",
 		"true", "true",
-		"more | fav-item mark-unread tag-item theme-item pin-item task-set edit open download archive delete",
+		"more | comment-item fav-item mark-unread tag-item theme-item pin-item task-set edit open download archive delete",
 		"more | fav-item tag-item pin-item task-set edit copy open download archive delete",
-		"more | fav-item tag-item theme-item task-set edit open download archive delete",
+		"more | comment-item fav-item tag-item theme-item task-set edit open download archive delete",
 		"on the menu",
 		"copy open | ",
 		"true true",

@@ -62,7 +62,7 @@ func TestRebuild(t *testing.T) {
 	if page := read(t, filepath.Join(dir, "page.html")); !strings.Contains(page, "<body>v2") {
 		t.Errorf("page.html not drawn again:\n%s", page)
 	}
-	if got, want := files(t, dir), []string{"data.yaml", "images/a.png", "images/old.png", "page.html"}; !slices.Equal(got, want) {
+	if got, want := files(t, dir), []string{"data.yaml", "images/a.png", "images/old.png", "items.json", "page.html"}; !slices.Equal(got, want) {
 		t.Errorf("files %v, want %v", got, want)
 	}
 	if n := entries(t, filepath.Join(root, "d")); n != 2 {
@@ -458,7 +458,7 @@ func TestRebuildImagesKept(t *testing.T) {
 	if _, err := s.Rebuild(t.Context(), picKit(t, "v2", "")); err != nil {
 		t.Fatal(told(err, root))
 	}
-	if got, want := files(t, copyOf(t, s, root, "d")), []string{"data.yaml", "images/a.png", "images/sub/c.png", "page.html"}; !slices.Equal(got, want) {
+	if got, want := files(t, copyOf(t, s, root, "d")), []string{"data.yaml", "images/a.png", "images/sub/c.png", "items.json", "page.html"}; !slices.Equal(got, want) {
 		t.Errorf("files %v, want %v", got, want)
 	}
 	t.Run("FIFO", func(t *testing.T) {
@@ -469,7 +469,7 @@ func TestRebuildImagesKept(t *testing.T) {
 		if _, err := s.Rebuild(t.Context(), picKit(t, "v2", "")); err != nil {
 			t.Fatal(told(err, root))
 		}
-		if got, want := files(t, copyOf(t, s, root, "d")), []string{"data.yaml", "images/a.png", "page.html"}; !slices.Equal(got, want) {
+		if got, want := files(t, copyOf(t, s, root, "d")), []string{"data.yaml", "images/a.png", "items.json", "page.html"}; !slices.Equal(got, want) {
 			t.Errorf("files %v, want %v", got, want)
 		}
 	})

@@ -66,7 +66,9 @@ func TestAnswers(t *testing.T) {
       "decided": "Sunday",
       "answer": null
     }
-  ]
+  ],
+  "comments": [],
+  "commentable": "yes"
 }
 `
 	if code, out, errs := runIn(home, env, "answers", "q"); code != 0 || out != want {
@@ -113,9 +115,14 @@ func TestAnswersWait(t *testing.T) {
 			t.Fatalf("publish = %d, %q, %q", code, out, errs)
 		}
 	}
+	var write func(method, path, body string)
 	put := func(path, body string) {
 		t.Helper()
-		req, err := http.NewRequestWithContext(t.Context(), http.MethodPut, s.Base+path, strings.NewReader(body))
+		write(http.MethodPut, path, body)
+	}
+	write = func(method, path, body string) {
+		t.Helper()
+		req, err := http.NewRequestWithContext(t.Context(), method, s.Base+path, strings.NewReader(body))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -125,9 +132,10 @@ func TestAnswersWait(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		b, _ := io.ReadAll(res.Body) //nolint:errcheck // told by the status
 		_ = res.Body.Close()
 		if res.StatusCode >= http.StatusMultipleChoices {
-			t.Fatalf("PUT %s: %d", path, res.StatusCode)
+			t.Fatalf("%s %s: %d %s", method, path, res.StatusCode, b)
 		}
 	}
 	// settings writes Waiting for answers as the management page does: a floe answers --wait reading meanwhile reads it
@@ -245,10 +253,13 @@ func TestAnswersWait(t *testing.T) {
 	settings(true)
 	publish(day)
 	check("nothing to answer", run("--wait"), 0, `"confirmed": false`, "")
+	settings(false)
+	check("nothing to answer while the user tells", run("--wait"), 0, `"confirmed": false`, "")
+	settings(true)
 	publish(pick + "          - {id: two, question: Two, options: [c, d]}\n") // version 4
 	waiting = later("--wait", "--timeout", "1m")
 	put("/api/pages/q/queries/pick", `{"text":"What is a?","version":4}`)
-	check("asked back while it waits", <-waiting, 5, `"text": "What is a?"`, "asked back on the page q and waits for your reply")
+	check("asked back while it waits", <-waiting, 5, `"text": "What is a?"`, "asked back or commented on the page q and waits for your reply")
 	settings(false)
 	check("asked back while the user tells", run("--wait"), 4, `"query": {`, "stop here")
 	settings(true)
@@ -264,6 +275,15 @@ func TestAnswersWait(t *testing.T) {
 	check("another question asked back", run("--wait", "--timeout", "5s"), 5, `"text": "And c?"`, "asked back")
 	check("both replied", run("--reply", "two", "The third"), 0, `"reply": "The third"`, "")
 	check("replies waited on no more", run("--wait", "--timeout", "100ms"), 3, `"reply": "It is the first"`, "not confirmed yet")
+	publish(day) // version 5, nothing to answer
+	write(http.MethodPost, "/api/pages/q/comments", `{"pointer":"#/sections/0/parts/0/asks","text":"Why Sunday?","version":5}`)
+	check("a comment on a page of no question", run("--wait", "--timeout", "5s"), 5, `"text": "Why Sunday?"`, "commented")
+	settings(false)
+	check("a comment while the user tells", run("--wait"), 4, `"id": "c.1"`, "stop here")
+	settings(true)
+	check("a reply to no comment", run("--reply", "c.9", "a"), 1, "", `page q has no comment "c.9"`)
+	check("a comment replied", run("--reply", "c.1", "Ask the team"), 0, `"reply": "Ask the team"`, "")
+	check("a comment replied waited on no more", run("--wait"), 0, `"id": "c.1"`, "")
 	publish(pick)
 	waiting = later("--wait", "--timeout", "1m")
 	if code, out, errs := runIn(home, env, "rm", "q"); code != 0 {

@@ -20,6 +20,10 @@ export interface PageMessageCalls {
   onServed?: (mark: ReadMark) => void;
   onAskOpen?: (id: string) => void;
   onAskLeft?: () => void;
+  // choosing tells the reader is choosing a place to comment on (pageMessage takes commentOpen and Escape then alone)
+  choosing?: () => boolean;
+  onCommentOpen?: (pointer: string) => void;
+  onCommentEnd?: () => void;
 }
 
 // usePageMessages takes the messages of the page in frame (pageMessage decides), and tells the page, each time it is
@@ -40,6 +44,7 @@ export function usePageMessages(
       modalOpen: !freeToOpen(),
       keys: calls.keys,
       here: here().origin,
+      choosing: calls.choosing?.() ?? false,
     });
     for (const action of actions) {
       if (action.kind === 'key') {
@@ -55,6 +60,8 @@ export function usePageMessages(
       else if (action.kind === 'hash') calls.onHash?.(action.hash);
       else if (action.kind === 'askOpen') calls.onAskOpen?.(action.id);
       else if (action.kind === 'askLeft') calls.onAskLeft?.();
+      else if (action.kind === 'commentOpen') calls.onCommentOpen?.(action.pointer);
+      else if (action.kind === 'commentEnd') calls.onCommentEnd?.();
       else calls.onServed?.(action.mark);
     }
   });
