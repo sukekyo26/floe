@@ -51,6 +51,8 @@ type items struct {
 	// spots are the places of the items drawn in a box of their own, by pointer (spotted); nil for a drawing that
 	// keeps none.
 	spots map[string]ask.Spot
+	// pagePlaces are the pointers page.html's place named (items.place), each true.
+	pagePlaces map[string]bool
 }
 
 // drawnPart is a part drawn: its path and its value ready.
@@ -73,7 +75,7 @@ func newItems(images fs.FS, imagesDir string, imageAt func(name string, line, co
 	return &items{
 		secret: secret, edge: secret + "p", html: nil, texts: nil, images: images, imagesDir: imagesDir,
 		imageAt: imageAt, read: map[string]image{}, icons: icons, diagrams: 0, warnings: nil, asked: nil,
-		options: nil, spots: nil,
+		options: nil, spots: nil, pagePlaces: map[string]bool{},
 	}
 }
 

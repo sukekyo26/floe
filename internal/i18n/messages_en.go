@@ -182,6 +182,8 @@ var messagesEN = map[string]string{
 	"comment_no_place":   "page %[2]s has no place %[1]q to comment on: comment on a part or a text of its last version",
 	"comment_many":       "the page has %d comments, the most it keeps: delete one first",
 	"draw_text_fence":    "this text holds a fenced block of code on its line %d, drawn as plain code: write code in a code part and commands in a terminal part, which show them under their file or prompt with a copy button",
+	"draw_place_step":    "place takes the keys and the indexes from the data file's root to a value, as {{place \"done\" $i}} does, not %s",
+	"draw_place_none":    "place names %s, where the data file holds no value: name a value written, and only where it is written, as {{with .Data.summary}}<p {{place \"summary\"}}>…{{end}} does",
 	"draw_not_text":      "an item of format %s takes text: write it as text, in quotes where YAML would read a number, true, false or null",
 	"draw_html_whole":    "HTML changes the page around it at %s: close in it each element and comment it opens, and close no element it did not open",
 	"draw_page_cut":      "the page drawn was cut short: HTML's reader leaves out the rest of a page past a <template> inside an <svg> or a <math>; take the <template> out of it (page.html, a part.html or an item of format html)",

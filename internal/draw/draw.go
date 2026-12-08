@@ -73,6 +73,7 @@ func Page(
 	if err != nil {
 		return nil, nil, nil, nil, err //nolint:wrapcheck // floe's failure, which says what failed
 	}
+	page.Funcs(template.FuncMap{"place": s.place(d)})
 	var b bytes.Buffer
 	if err = page.Execute(&b, map[string]any{"Title": title, "Lang": d.Lang, "Data": data, "Calc": calc}); err != nil {
 		return nil, nil, nil, nil, s.pageMistakes(t, err)

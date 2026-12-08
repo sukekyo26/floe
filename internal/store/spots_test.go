@@ -40,7 +40,7 @@ func TestPlacesKept(t *testing.T) {
 
 	s, root := newStore(t)
 	dw := floeDrawing(t)
-	want := "[#/sections/0/parts/0/text]"
+	want := "[#/title #/sections/0/parts/0/text]"
 	check := func(step string) {
 		t.Helper()
 		if got, over := placesOf(t, s, root, "a"); strings.Join(got, " ") != strings.Trim(want, "[]") || over {

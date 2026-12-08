@@ -16,7 +16,7 @@ entry that breaks says **BREAKING**.
 ### Changed
 
 - Change the heading of the agent's reply to a question asked back, on the management page's pane, from Reply to Reply from the agent.
-- Change a page drawn from a data file and stored (by `floe publish`, `floe rebuild` or a theme picked on the management page) to name, on the box of each part and of each Markdown it draws, where its value is in the data file, as a JSON pointer (`data-floe-at="#/sections/0/parts/1"`), and its download to hold them. A page `floe render` writes holds none, as before.
+- Change a page drawn from a data file and stored (by `floe publish`, `floe rebuild` or a theme picked on the management page) to name, on the box of each part and of each Markdown it draws, and on the fields floe's templates draw themselves (the title, a summary and each item of a list such as handoff's done, doing and next), where its value is in the data file, as a JSON pointer (`data-floe-at="#/sections/0/parts/1"`), and its download to hold them. A page `floe render` writes holds none, as before. A template of one's own names its fields so with `{{place "done" $i}}` in an element's start tag in `page.html`.
 
 ## [0.7.2] - 2026-12-07
 

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"html/template"
 	"maps"
 	"slices"
@@ -17,6 +18,7 @@ import (
 	"floe/internal/ask"
 	"floe/internal/doc"
 	"floe/internal/schema"
+	"floe/internal/usererr"
 	"floe/internal/yamlpos"
 )
 
@@ -36,8 +38,8 @@ var boxMarks = []string{"data-floe-part", "data-floe-text", "data-floe-markdown"
 // a part text) puts it there first, and the other finds it put.
 // LIMIT: data-floe-at goes on the box an item's output starts with alone: a part of no box (script, one's own
 // part.html without data-floe-part), or whose output starts with a comment, gets none, and is commented on as the
-// part around it; a template's own field
-// that is no item (a title, a list of texts) has no place at all. Mark them if readers come to need them.
+// part around it; a template's own field that is no item (a title, a list of texts) has a place only where page.html
+// names it (place). Mark them if readers come to need them.
 func (s *items) spotted(d *doc.Data, it schema.Item, drawn template.HTML) template.HTML {
 	if s.spots == nil {
 		return drawn
@@ -58,7 +60,7 @@ func (s *items) spotted(d *doc.Data, it schema.Item, drawn template.HTML) templa
 	if !box {
 		return drawn
 	}
-	spot, ok := spotOf(d, it, drawn)
+	spot, ok := spotOf(d, it.At, it.Value, drawn)
 	if !ok {
 		return drawn
 	}
@@ -67,19 +69,20 @@ func (s *items) spotted(d *doc.Data, it schema.Item, drawn template.HTML) templa
 	return template.HTML(tag.String() + string(drawn[raw:])) //nolint:gosec // G203: drawn, a start tag written again
 }
 
-// spotOf is the place of the item it of d: its pointer, the mark of its value, its line and its head; false for a
-// value encoding/json refuses, which a data file cannot hold (.inf and .nan are refused as it is read).
+// spotOf is the place of v, the value at the path at of d, drawn so: its pointer, the mark of its value, its line and
+// its head; false for a value encoding/json refuses, which a data file cannot hold (.inf and .nan are refused as it is
+// read).
 // LIMIT: -0 and 0 get other marks (encoding/json writes -0): a comment on one is told stale when the value is written
 // as the other. Write them alike if readers come to meet it.
-func spotOf(d *doc.Data, it schema.Item, drawn template.HTML) (ask.Spot, bool) {
-	b, err := json.Marshal(it.Value)
+func spotOf(d *doc.Data, at []string, v any, drawn template.HTML) (ask.Spot, bool) {
+	b, err := json.Marshal(v)
 	if err != nil {
 		return ask.Spot{Pointer: "", Mark: "", Line: 0, Head: ""}, false
 	}
 	sum := sha256.Sum256(b)
 	return ask.Spot{
-		Pointer: schema.Pointer(it.At), Mark: hex.EncodeToString(sum[:]), Line: d.PosOf(it.At).Line,
-		Head: cmp.Or(shownText(drawn), head(firstText(d, it.At, it.Value))),
+		Pointer: schema.Pointer(at), Mark: hex.EncodeToString(sum[:]), Line: d.PosOf(at).Line,
+		Head: cmp.Or(shownText(drawn), head(firstText(d, at, v))),
 	}, true
 }
 
@@ -117,8 +120,9 @@ func firstText(d *doc.Data, at []string, v any) string {
 // shownText is the text drawn shows, out of script and style, on one line, cut at headMax characters as head cuts
 // it; "" for none.
 // LIMIT: a head is the text drawn, so it holds the words for screen readers and what a closed details holds too, and a
-// space at each tag (`A <em>b</em>.` heads "A b ."); a comment keeps the head of when it was written, which a theme
-// picked since may draw otherwise. Leave them out if readers come to be misled.
+// space at each tag (`A <em>b</em>.` heads "A b ."), and words a template draws before the value in its element (a
+// design's screen "1 / 4", a meeting's action done "Done"); a comment keeps the head of when it was written, which a
+// theme picked since may draw otherwise. Leave them out if readers come to be misled.
 func shownText(drawn template.HTML) string {
 	z := html.NewTokenizer(strings.NewReader(string(drawn)))
 	var b strings.Builder
@@ -157,12 +161,18 @@ func head(text string) string {
 }
 
 // spotsIn returns the places of the page tree that s kept, in the order of the page, each once: those whose pointer
-// an element's spotAt holds, none (not nil) for none; nil when s keeps no places. An item part.html did not draw, and
-// a pointer the page's author wrote, are none.
+// an element's spotAt holds, none (not nil) for none, a place page.html named headed by the text of its element; nil
+// when s keeps no places, the attributes place wrote taken out of tree. An item part.html did not draw, and a pointer
+// the page's author wrote, are none.
 // LIMIT: a pointer the author wrote that is one of an item's is counted as the item's, and the page holds it twice; a
 // comment chosen there goes to the item. Tell them apart if authors come to write floe's pointers.
 func (s *items) spotsIn(tree *html.Node) []ask.Spot {
 	if s.spots == nil {
+		for n := range tree.Descendants() {
+			n.Attr = slices.DeleteFunc(n.Attr, func(a html.Attribute) bool {
+				return n.Type == html.ElementNode && a.Key == spotAt && a.Namespace == "" && s.pagePlaces[a.Val]
+			})
+		}
 		return nil
 	}
 	seen := map[string]bool{}
@@ -174,9 +184,75 @@ func (s *items) spotsIn(tree *html.Node) []ask.Spot {
 		for _, a := range n.Attr {
 			if spot, ok := s.spots[a.Val]; ok && a.Key == spotAt && a.Namespace == "" && !seen[a.Val] {
 				seen[a.Val] = true
+				if s.pagePlaces[a.Val] {
+					spot.Head = cmp.Or(nodeText(n), spot.Head)
+				}
 				found = append(found, spot)
 			}
 		}
 	}
 	return found
+}
+
+// nodeText is the text of the element n as shownText reads it (out of script and style, on one line, cut at headMax),
+// read no further than the head needs.
+func nodeText(n *html.Node) string {
+	var b strings.Builder
+	for c := range n.Descendants() {
+		if utf8.RuneCountInString(b.String()) > 2*headMax {
+			break
+		}
+		if c.Type == html.TextNode && !inside(c, n, "script", "style") {
+			b.WriteString(" " + c.Data)
+		}
+	}
+	return head(b.String())
+}
+
+// inside reports whether c, a node under top, is inside an element of one of names below top.
+func inside(c, top *html.Node, names ...string) bool {
+	for p := c.Parent; p != nil && p != top; p = p.Parent {
+		if p.Type == html.ElementNode && slices.Contains(names, p.Data) {
+			return true
+		}
+	}
+	return false
+}
+
+// place is page.html's place for d: the attribute that names, in the start tag it is written in, the value at the
+// path of keys and indexes path, kept in s as a place of the page when s keeps places; a drawing that keeps none
+// writes it too, for spotsIn to take out, so that place is refused alike and a place written out of a start tag
+// shows alike in both.
+// LIMIT: place is not refused out of a start tag (it shows as text), nor for a pointer two elements name (the frame
+// lights the first alone); and a data-floe-at page.html writes by hand of a pointer place names is taken out too
+// when no table is kept. Refuse them, or mark place's own, if authors come to write them.
+func (s *items) place(d *doc.Data) func(path ...any) (template.HTMLAttr, error) {
+	return func(path ...any) (template.HTMLAttr, error) {
+		at := make([]string, len(path))
+		for i, step := range path {
+			switch step := step.(type) {
+			case string:
+				at[i] = step
+			case int:
+				at[i] = strconv.Itoa(step)
+			default:
+				return "", usererr.New("draw_place_step", fmt.Sprintf("%T", step))
+			}
+		}
+		if len(path) == 0 {
+			return "", usererr.New("draw_place_step", "nothing")
+		}
+		v, ok := d.ValueAt(at)
+		if !ok {
+			return "", usererr.New("draw_place_none", schema.Pointer(at))
+		}
+		pointer := schema.Pointer(at)
+		s.pagePlaces[pointer] = true
+		if s.spots != nil {
+			if spot, ok := spotOf(d, at, v, ""); ok {
+				s.spots[pointer] = spot
+			}
+		}
+		return template.HTMLAttr(spotAt + `="` + html.EscapeString(pointer) + `"`), nil //nolint:gosec // G203: escaped
+	}
 }

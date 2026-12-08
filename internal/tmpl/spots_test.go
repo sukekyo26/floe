@@ -183,7 +183,7 @@ func TestSpotMarks(t *testing.T) {
 
 	marks := func(values string) []string {
 		t.Helper()
-		_, spots := spotted(t, "template: report\nlang: en\ntitle: x\nsections:\n  - parts:\n"+values, none)
+		_, spots := spotted(t, "template: report\nlang: en\nsections:\n  - parts:\n"+values, none)
 		got := make([]string, len(spots))
 		for i, s := range spots {
 			got[i] = s.Mark
@@ -216,7 +216,7 @@ func TestSpotHeads(t *testing.T) {
 	})
 	o := none
 	o.Images = images
-	_, spots := spotted(t, "template: report\nlang: en\ntitle: x\nsections:\n  - parts:\n"+
+	_, spots := spotted(t, "template: report\nlang: en\nsections:\n  - parts:\n"+
 		"      - details:\n          title: Zed first\n          parts: [{text: \"alpha  beta\\ngamma\"}]\n"+
 		"      - text: abcdefghijklmnopqrstuvwxyz\n      - image: {file: shots/moved.png, alt: Zed}\n"+
 		"      - text: '&amp;lt;b&amp;gt; shown'\n", o)
@@ -230,5 +230,116 @@ func TestSpotHeads(t *testing.T) {
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("heads %q, want %q", got, want)
+	}
+}
+
+// Each of floe's templates names, by place, the fields page.html draws itself: its title, a line of text and each item
+// of a list. Drawn with no table, a page keeps none of them.
+func TestTemplatesPlaceFields(t *testing.T) {
+	t.Parallel()
+
+	want := map[string][]string{
+		"adr":        {"title", "alternatives/0", "consequences/good/0", "consequences/bad/0"},
+		"design":     {"title", "summary", "users/0", "flow/0", "screens/0", "colors/0", "type/0", "components/0", "copy/0", "accessibility/0", "open/0"},
+		"handoff":    {"title", "summary", "done/0", "doing/0", "next/0", "notes/0"},
+		"meeting":    {"title", "decided/0", "actions/0"},
+		"postmortem": {"title", "summary", "lessons/good/0", "lessons/bad/0", "lessons/lucky/0", "actions/0"},
+		"prd":        {"title", "summary", "goals/0", "scope/in/0", "scope/out/0", "actors/0", "functional/0", "nonfunctional/0", "constraints/0", "glossary/0", "open/0"},
+		"report":     {"title", "eyebrow", "lead"},
+		"runbook":    {"title", "summary", "needs/0", "caution"},
+		"slides":     {"title", "subtitle"},
+		"tech-spec":  {"title", "summary", "goals/0", "non_goals/0", "decided/0", "impact/0", "security/0", "testing/0", "monitoring/0", "risks/0", "open/0"},
+	}
+	dir := filepath.Join("..", "corpus", "testdata", "example")
+	images := files.NewRoot(dir)
+	t.Cleanup(func() {
+		if closed := images.Close(); closed != nil {
+			t.Error(closed)
+		}
+	})
+	for name, fields := range want {
+		src, err := os.ReadFile(filepath.Join(dir, name+".yaml"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		o := none
+		o.Images = images
+		page, spots := spotted(t, string(src), o)
+		tree := parsed(t, page)
+		for _, field := range fields {
+			pointer := "#/" + field
+			if !slices.ContainsFunc(spots, func(s ask.Spot) bool { return s.Pointer == pointer && s.Head != "" }) {
+				t.Errorf("%s: no place %s with a head", name, pointer)
+			}
+			found := false
+			for n := range tree.Descendants() {
+				found = found || n.Type == html.ElementNode && attr(n, "data-floe-at") == pointer
+			}
+			if !found {
+				t.Errorf("%s: no element names %s", name, pointer)
+			}
+		}
+		plain, _, err := tmpl.Draw(floeKit(t), "d.yaml", src, o)
+		if err != nil {
+			t.Fatal(told(err))
+		}
+		if strings.Contains(string(plain), "data-floe-at") {
+			t.Errorf("%s: a page drawn with no table names a place", name)
+		}
+	}
+}
+
+// place names a value in its element's start tag, its pointer escaped as the attribute's value, kept by the drawing
+// that keeps places alone, and headed by the element's text; it is refused, in both drawings, at its line in page.html,
+// for a path to no value or a step of a key or an index of neither kind.
+func TestPlace(t *testing.T) {
+	t.Parallel()
+
+	schema := `{"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "properties": {
+"list": {"type": "array", "items": {"type": "string"}}, "a\"b": {"type": "string"}}}`
+	draw := func(body string, spots bool) ([]byte, []ask.Spot, error) {
+		t.Helper()
+		page := "<!doctype html>\n<html lang=\"{{.Lang}}\"><head><title>{{.Title}}</title></head>\n<body>\n" + body +
+			"\n</body></html>\n"
+		var got []ask.Spot
+		o := none
+		if spots {
+			o.Spots = func(s []ask.Spot) { got = s }
+		}
+		drawn, _, err := tmpl.Draw(ownKit(t, nil, mine(page, schema, nil)), "d.yaml",
+			[]byte("lang: en\ntemplate: mine\nlist: [one, two]\n'a\"b': <q>\n"), o)
+		return drawn, got, err
+	}
+	body := `{{range $i, $_ := .Data.list}}<li {{place "list" $i}}><b>{{.}}</b> said</li>{{end}}<p {{place "a\"b"}}>x</p>`
+	drawn, spots, err := draw(body, true)
+	if err != nil {
+		t.Fatal(told(err))
+	}
+	pointers := make([]string, len(spots))
+	for i, s := range spots {
+		pointers[i] = s.Pointer + " " + s.Head
+	}
+	if want := []string{"#/list/0 one said", "#/list/1 two said", `#/a"b x`}; !slices.Equal(pointers, want) {
+		t.Errorf("places %q, want %q", pointers, want)
+	}
+	if !strings.Contains(string(drawn), `<p data-floe-at="#/a&#34;b">`) {
+		t.Errorf("a pointer not escaped:\n%s", drawn)
+	}
+	if plain, _, err := draw(body, false); err != nil || strings.Contains(string(plain), "data-floe-at") ||
+		!strings.Contains(string(plain), "<li><b>one</b>") {
+		t.Errorf("drawn with no table:\n%s", plain)
+	}
+	for _, c := range []struct{ body, want string }{
+		{`<p {{place "lists" 0}}>x</p>`, "templates/mine/page.html:4:6: place names #/lists/0, where the data file holds no value"},
+		{`<p {{place "list" 2}}>x</p>`, "place names #/list/2, where"},
+		{`<p {{place}}>x</p>`, "place takes the keys and the indexes from the data file's root to a value, as {{place \"done\" $i}} does, not nothing"},
+		{`<p {{place "list" "01"}}>x</p>`, "place names #/list/01, where"},
+		{`<p {{place "list" 1.5}}>x</p>`, "place takes the keys and the indexes from the data file's root to a value, as {{place \"done\" $i}} does, not float64"},
+	} {
+		for _, spots := range []bool{true, false} {
+			if _, _, err := draw(c.body, spots); err == nil || !strings.Contains(told(err), c.want) {
+				t.Errorf("%s (table %v): %v, want %q", c.body, spots, err, c.want)
+			}
+		}
 	}
 }

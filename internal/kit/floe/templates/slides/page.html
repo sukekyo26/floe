@@ -7,8 +7,8 @@
 </head>
 <body>
 <header class="slide cover" data-floe-look="band">
-<h1>{{.Title}}</h1>
-{{- with .Data.subtitle}}<p class="subtitle">{{markdownLine .}}</p>{{end}}
+<h1{{with index .Data "title"}} {{place "title"}}{{end}}>{{.Title}}</h1>
+{{- with .Data.subtitle}}<p class="subtitle" {{place "subtitle"}}>{{markdownLine .}}</p>{{end}}
 <p class="hint">{{if eq (or .Data.direction "down") "across"}}{{word "hint_across"}}{{else}}{{word "hint_down"}}{{end}}</p>
 </header>
 {{- /* Each slide's number and the count of them are text, its / hidden from a screen reader, which reads the words

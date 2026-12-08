@@ -27,6 +27,13 @@ var partFuncs = template.FuncMap{
 	"copyButton": copyButtonOf, "diff": diffOf, "linkTo": linkTo, "tree": treeOf,
 }
 
+// placeOf holds the name of page.html's function that names, in an element's start tag, the place of a value of the
+// data file for readers to comment on, which draw binds anew for each page. part.html has none: a part knows its value
+// alone, not where it is in the data file.
+func placeOf(...any) (template.HTMLAttr, error) {
+	return "", fmt.Errorf("%w: place: not bound to a page", ErrFunc)
+}
+
 // copyButtonOf holds the name of the function that draws the copy button of a part, which Part.Page binds anew in
 // the language of the page it draws.
 func copyButtonOf() (template.HTML, error) {
