@@ -1089,7 +1089,7 @@ var messagesEN = map[string]string{
 	"ui_comment_written":           "A comment is begun: send it or cancel it before you add another.",
 	"ui_comment_redraw":            "Publish the page again, or run floe rebuild, to comment on it.",
 	"ui_comment_large":             "This page has too many places to take comments.",
-	"ui_comment_none":              "No comments yet. Press Add a comment and choose a place on the page.",
+	"ui_comment_none":              "No comments yet. Press Add a comment: the place under the pointer on the page gets a blue outline. Click the place to comment on.",
 	"ui_comment_gone":              "The latest version of the page takes no comment at this place.",
 	"ui_comment_place_failed":      "Failed to read the place: %s",
 	"ui_comment_write":             "Comment",
