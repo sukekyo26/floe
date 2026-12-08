@@ -7,6 +7,8 @@ floe の主要な変更を記録します。フォーマットは
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-08
+
 ### 追加
 
 - 追加：データファイルから描いて保存したページの場所へのコメント。読み手はサーバーの API で書く。`floe answers` は `comments` にコメントを出し、それぞれにコメントした値の JSON ポインタと行、その後に値が変わったか（`stale`）・場所が無くなったか（`lost`）を付け、ページがコメントを受けるかを `commentable` に出す。`floe answers --reply c.1` で返事をし、`floe answers --wait` は返事の無いコメントで終了コード 5（「回答の待ち方」が「ユーザーが伝える」の間は 4）で終わる（確定済みのページと問いの無いページでも）。publish で値がほかの 1 か所へ動いたコメントは、そこへ移る。一度コメントされたページは、`answers.json` がコメントと最後の番号を持つので、そのファイルを手で直すか新しい版に戻すまで、前の版の floe では答えを読めず、publish もできない。
@@ -363,7 +365,8 @@ floe の主要な変更を記録します。フォーマットは
 - 追加：ページの CSP とサンドボックス。ページの script を floe のものだけにする。
 - 追加：`floe licenses`。floe と、floe に入っているもののライセンスを出す。
 
-[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.7.2...HEAD
+[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.7.3...HEAD
+[0.7.3]: https://github.com/sukekyo26/floe/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/sukekyo26/floe/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/sukekyo26/floe/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/sukekyo26/floe/compare/v0.6.2...v0.7.0

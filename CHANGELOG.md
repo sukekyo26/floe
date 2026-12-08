@@ -8,6 +8,8 @@ entry that breaks says **BREAKING**.
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-08
+
 ### Added
 
 - Add comments on the places of a stored page drawn from a data file, which the reader writes through the server's API: `floe answers` prints them under `comments`, each with the JSON pointer and line of the value commented on and whether it has changed (`stale`) or gone (`lost`) since, and `commentable`, whether the page takes them. `floe answers --reply c.1` replies to one, and `floe answers --wait` ends on one with no reply with exit code 5 (4 while Waiting for answers is You tell), on a page confirmed or of no question too. A publish moves a comment whose value went to one other place. A page once commented on cannot have its answers read or be published again by an earlier floe, as its `answers.json` keeps the comments and the number of the last, till that file is mended by hand or a newer floe is back.
@@ -364,7 +366,8 @@ entry that breaks says **BREAKING**.
 - Add a page's CSP and sandbox, which keep its scripts to floe's own.
 - Add `floe licenses`, which prints the licenses of floe and of what is built into it.
 
-[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.7.2...HEAD
+[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.7.3...HEAD
+[0.7.3]: https://github.com/sukekyo26/floe/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/sukekyo26/floe/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/sukekyo26/floe/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/sukekyo26/floe/compare/v0.6.2...v0.7.0
