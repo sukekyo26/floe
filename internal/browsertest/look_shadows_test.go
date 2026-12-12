@@ -36,8 +36,8 @@ const shadowsInQuotes = `  - heading: Boxes in quotes
 
 // quotesOpen names the theme whose quote leaves a table in it no room for its shadow, which draws every-part without
 // shadowsInQuotes.
-// LIMIT: cyber's quote has no padding above, below and at the right, where a table's glow leaves it (floe-issues
-// S617); take it off once its quote holds the glow
+// LIMIT: cyber's quote has no padding above, below and at the right, where a table's glow leaves it; take it off
+// once its quote holds the glow
 var quotesOpen = map[string]bool{"cyber": true}
 
 // shadowsEnds is a section added to every-part: each part that holds Markdown with a quote or a table alone in it, at
