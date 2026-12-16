@@ -107,15 +107,16 @@ func TestReadKeptByPublish(t *testing.T) {
 	if now := p.told("published since", "read"); now != at {
 		t.Errorf("a publish moved the read's time from %s to %s", at, now)
 	}
-	p.publish(strings.Replace(readAsks, "Which day?, options: [a, b]", "Which day?, options: [a, b], decided: a", 1), readText)
+	decided := strings.Replace(readAsks, "Which day?, options: [a, b]", "Which day?, options: [a, b], decided: a", 1)
+	p.publish(decided, readText)
 	p.told("the question asked back on decided", "read")
 
 	p.answer("pick", 1)
 	p.told("changed", "changed")
-	p.publish(readAsks, readText)
+	p.publish(decided, "Five codes are shown once.")
 	p.told("changed, then published", "")
 	p.answer("pick", 0)
-	p.publish(readAsks, "Five codes are shown once.")
+	p.publish(decided, readText)
 	p.told("changed back on a version not read, then published", "")
 }
 
