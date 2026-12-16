@@ -46,8 +46,9 @@ type confirmed struct {
 	At      string `json:"at"`
 }
 
-// read is floe answers' read of the answers: on the page's version, which it holds for alone, when, and the mark of
-// the answers it printed (seenOf), which tells whether they changed since.
+// read is floe answers' read of the answers: on the page's version, which it holds for alone (a publish moves one that
+// still holds to the version published, keepRead), when, and the mark of the answers it printed (seenOf), which tells
+// whether they changed since.
 type read struct {
 	Version int    `json:"version"`
 	At      string `json:"at"`
@@ -129,24 +130,27 @@ func unkept(got *answers) string {
 // seenOf is the mark of the answers got holds to the questions of the page m, as floe answers prints them: each
 // question's id, its options picked, in their order on the question, and the words written, as kept, or the words
 // asked back in place of them. The time and the version an answer was given on are left out, so that one sent again
-// the same is no change, and so is the agent's reply, its own words.
+// the same is no change, and so is the agent's reply, its own words. An answer to the question as it was is marked
+// stale, so that the same one given again to the question as it is tells of a change.
 func seenOf(got *answers, m *Meta) string {
 	type seen struct {
 		ID     string   `json:"id"`
 		Picked []string `json:"picked"`
 		Text   string   `json:"text"`
-		// Left out when "", so that the mark of answers without a query is the one builds before queries made
+		// Left out when "", so that the mark of answers without a query is the one builds before queries made, as is
+		// stale when false
 		Query string `json:"query,omitzero"`
+		Stale bool   `json:"stale,omitzero"`
 	}
 	sum := sha256.New()
 	enc := json.NewEncoder(sum)
 	for _, q := range m.Questions {
-		s := seen{ID: q.ID, Picked: nil, Text: "", Query: ""}
+		s := seen{ID: q.ID, Picked: nil, Text: "", Query: "", Stale: false}
 		switch a, asked := answerOf(got, m, q), queryOf(got, m, q); {
 		case a != nil:
 			s.Picked = slices.Clone(a.Picked)
 			slices.SortFunc(s.Picked, func(x, y string) int { return slices.Index(q.Options, x) - slices.Index(q.Options, y) })
-			s.Text = a.Text
+			s.Text, s.Stale = a.Text, a.Stale
 		case asked != nil:
 			s.Query = asked.Text
 		default:
@@ -259,7 +263,7 @@ func (s *Store) Answers(slug string) (ask.Page, error) {
 	page.WaitAnswers = set.WaitAnswers
 	page.Confirmed = set.WaitAnswers && got != nil && got.Page == m.ID && got.Confirmed != nil &&
 		got.Confirmed.Version == page.Version
-	page.Read = readOf(got, m.ID, page)
+	page.Read = readOf(got, m.ID, page, open)
 	if page.Confirmed {
 		page.ConfirmedAt = got.Confirmed.At
 	}
@@ -276,23 +280,28 @@ func (s *Store) Answers(slug string) (ask.Page, error) {
 // readOf is what the management page tells of floe answers' read of the answers of page, of the id id, got holding
 // them: "read" when it read them as they are, "changed" when they changed since, "" for no read of this page on its
 // version, or of none.
-// While agents wait for answers it tells of a read of the answers confirmed alone, after the confirming: one changed
-// since takes the confirming away, and the question before it tells the reader.
-func readOf(got *answers, id string, page ask.Page) string {
+// While agents wait for answers and the page has a question left to answer (open), it tells of a read of the answers
+// confirmed alone, after the confirming: an answer changed since takes the confirming away, so that what changed is a
+// comment. With none left to answer there is nothing to confirm, and a read is told of as while the user tells agents.
+func readOf(got *answers, id string, page ask.Page, open bool) string {
 	if got == nil || got.Page != id || got.Read == nil || got.Read.Version != page.Version || got.Read.Seen == noneSeen {
 		return ""
 	}
-	same := got.Read.Seen == page.Seen
-	if page.WaitAnswers {
-		if page.Confirmed && same && !timeOf(got.Read.At).Before(timeOf(got.Confirmed.At)) {
-			return ask.Read
-		}
+	if page.WaitAnswers && open && (!page.Confirmed || timeOf(got.Read.At).Before(timeOf(got.Confirmed.At))) {
 		return ""
 	}
-	if same {
+	if got.Read.Seen == page.Seen {
 		return ask.Read
 	}
 	return ask.Changed
+}
+
+// keepRead moves floe answers' read of got to what got holds now on the page m, its time as it was, when it read what
+// was there before the change: seen, the mark of it, on version. A read of less stays, and no longer holds.
+func keepRead(got *answers, version int, seen string, m *Meta) {
+	if r := got.Read; r != nil && r.Version == version && r.Seen == seen {
+		got.Read = &read{Version: m.LastNumber(), At: r.At, Seen: seenOf(got, m)}
+	}
 }
 
 // unanswered is the first question of the page m left to answer (not decided) that got holds no answer to as it is
@@ -627,11 +636,14 @@ func sameAnswers(before []byte, got *answers) bool {
 
 // keepAnswers removes was, the answers the page slug held before m was saved (nil for none), when m is another page
 // than theirs, but for the number of the last comment's id; else moves its comments from before, the places of the
-// version before, to now, those of m's (moveComments). Those to an id m no longer asks stay, shown nowhere (Answers),
+// version before, to now, those of m's (moveComments), and floe answers' read of them on prev, the page before the
+// save, to m (keepRead): a publish changes nothing the reader wrote. Those to an id m no longer asks stay, shown nowhere (Answers),
 // for the id written again to bring them back. A failure leaves them, which no reader shows, for the next publish to
 // tidy: the page is saved.
 // LIMIT: answers.json grows by every id a page has asked and answered; prune them if a page's file grows large.
-func (s *Store) keepAnswers(slug string, m *Meta, was *answers, before map[string]ask.Spot, now []ask.Spot) {
+func (s *Store) keepAnswers(
+	slug string, prev, m *Meta, was *answers, before map[string]ask.Spot, now []ask.Spot,
+) {
 	if was == nil {
 		return
 	}
@@ -640,7 +652,11 @@ func (s *Store) keepAnswers(slug string, m *Meta, was *answers, before map[strin
 		if err != nil {
 			return
 		}
-		if moveComments(was, before, now); !sameAnswers(moved, was) {
+		moveComments(was, before, now)
+		if prev != nil {
+			keepRead(was, prev.LastNumber(), seenOf(was, prev), m)
+		}
+		if !sameAnswers(moved, was) {
 			_ = s.writeAnswers(slug, was) //nolint:errcheck // as above
 		}
 		return
