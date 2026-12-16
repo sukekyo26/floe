@@ -8,6 +8,10 @@ entry that breaks says **BREAKING**.
 
 ## [Unreleased]
 
+### Removed
+
+- **BREAKING**: Remove floe's theme `cyber`: a page drawn in it can no longer be drawn. The stored pages drawn in it stay as they are and can be opened, and `floe rebuild` tells them and keeps them. A data file of `theme: cyber` is refused (`there is no theme "cyber" (from the page's theme:, --theme, the page's theme or the theme for new pages set on the management page); use …`): write another theme there and publish it again. Publishing a page whose theme is `cyber` with no `theme:` in its data is refused too: choose another theme for it from Theme in its menu on the management page, or publish it with `--theme`. Where the theme for new pages is `cyber`, new pages that name no theme are refused until another is chosen in the management page's settings.
+
 ## [0.7.3] - 2026-12-08
 
 ### Added
