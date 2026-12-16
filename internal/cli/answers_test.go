@@ -24,7 +24,7 @@ import (
 )
 
 // floe answers prints the page's questions as JSON, indented, with the slug and without the words the management page
-// shows, each with a null answer before any, then with what was answered, the words under Other too; a slug of no page
+// shows, each with a null answer before any, then with what was answered, the words under Another answer too; a slug of no page
 // is refused in the CLI's words.
 func TestAnswers(t *testing.T) {
 	t.Parallel()

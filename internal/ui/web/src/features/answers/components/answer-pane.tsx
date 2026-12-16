@@ -8,7 +8,6 @@ import { NoteBox } from '@/components/note-box';
 import { AnswerCard } from '@/features/answers/components/answer-card';
 import { AnswerConfirm } from '@/features/answers/components/answer-confirm';
 import { CommentCard, inSight, NewComment } from '@/features/answers/components/comment-card';
-import { TellAgent } from '@/features/answers/components/tell-agent';
 import {
   askFirst,
   clampPane,
@@ -18,7 +17,6 @@ import {
   paneMax,
   paneTab,
   unconfirmAsk,
-  tellAgent,
   type Answers,
   type PaneTab,
 } from '@/features/answers/stores/answers';
@@ -290,8 +288,8 @@ export function AnswerPane({
             <CloseIcon />
           </IconButton>
         </div>
-        {/* Over the cards, kept in sight as they scroll */}
-        {page && tab === 'answers' ? (
+        {/* Over the cards, the questions' and the comments', kept in sight as they scroll */}
+        {page ? (
           <AnswerConfirm page={page} slug={slug} held={newer !== null} onConfirm={() => answers.confirm()} />
         ) : null}
         {tab === 'comments' && able === 'yes' ? (
@@ -329,13 +327,6 @@ export function AnswerPane({
               <NoteBox id="comments-cannot" tone="info" unmarked>
                 {t(able === 'redraw' ? 'ui_comment_redraw' : 'ui_comment_large')}
               </NoteBox>
-            ) : null}
-            {tellAgent(page) ? (
-              <p id="comments-tell" className="m-0 text-small text-muted">
-                {t('ui_answer_state_tell')}
-                <br />
-                <TellAgent id="comments-say" slug={slug} comment />
-              </p>
             ) : null}
             {able === 'yes' && comments.length === 0 && !draft ? (
               <p id="comments-none" className="m-0 text-small text-muted">

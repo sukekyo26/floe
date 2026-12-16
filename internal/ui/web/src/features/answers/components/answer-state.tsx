@@ -4,8 +4,8 @@ import { AlertIcon, DoneIcon } from '@/components/icons';
 import { NoteBox } from '@/components/note-box';
 
 // Mark is the sign of a state beside its name, each of its own shape, not of colour alone: a ring of nothing yet, a
-// dot that breathes while waiting for the agent, a tick once it read the answers, a triangle once they changed since
-export type Mark = 'none' | 'waiting' | 'read' | 'changed';
+// dot that breathes while waiting for the agent, a tick once it read them, a triangle while the user is to tell it
+export type Mark = 'none' | 'waiting' | 'read' | 'untold';
 
 const MARKS: Record<Mark, ReactNode> = {
   none: <span className="size-3.5 rounded-full border-2 border-faint" />,
@@ -20,20 +20,21 @@ const MARKS: Record<Mark, ReactNode> = {
       <DoneIcon />
     </span>
   ),
-  changed: (
+  untold: (
     <span className="grid place-items-center text-chg [&_svg]:size-4.5">
       <AlertIcon />
     </span>
   ),
 };
 
-interface AnswerStateProps {
+export interface AnswerStateProps {
   readonly mark: Mark;
   readonly name: string;
   // side is at the line's end: a time, or the button to act by
   readonly side?: ReactNode;
-  // about is words under the line, of what to do next; box is a warning under it, of what to tell the agent
-  readonly about?: string;
+  // about is words under the line, of what comes next or what to do if nothing does; box is a warning under it, of what
+  // to do now
+  readonly about?: ReactNode;
   readonly box?: ReactNode;
 }
 
@@ -55,7 +56,7 @@ export function AnswerState({ mark, name, side, about, box }: AnswerStateProps) 
       </div>
       {about === undefined ? null : <p className="m-0 mt-0.5 ps-7 text-label text-muted">{about}</p>}
       {box === undefined ? null : (
-        <NoteBox id="answers-changed" tone="warning" unmarked place="mt-1.5">
+        <NoteBox id="answers-tell" tone="warning" unmarked place="mt-1.5">
           {box}
         </NoteBox>
       )}

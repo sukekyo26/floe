@@ -87,7 +87,7 @@ func waitGone(t *testing.T, port int) {
 }
 
 // floe answers prints an answer by OK, of a question with no options, as the text "OK", and leaves the others as
-// they are: words under Other, none picked of many, a stale answer, and no answer.
+// they are: words under Another answer, none picked of many, a stale answer, and no answer.
 func TestAnswersPrintOK(t *testing.T) {
 	t.Parallel()
 

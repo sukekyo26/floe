@@ -29,64 +29,77 @@ const draw = (p: AnswerPage, held = false) => {
   testBoot();
   return renderToString(<AnswerConfirm page={p} slug="s" held={held} onConfirm={() => Promise.resolve(true)} />);
 };
-// shown is the state's name, the words at its end and under it, and whether the button and the box to tell are
+// shown is the state's name and the words at its end and under it, whether the button is, and where the words to tell
+// the agent are: in the box, under the line, or nowhere
 const shown = (html: string) => {
-  const keys = [...html.matchAll(/ui_answer_state_[a-z_]+|ui_wait_answers_tell_about/g)].map((m) => m[0]);
-  return [keys.join(' '), html.includes('id="answers-confirm-button"'), html.includes('id="answers-changed"')];
+  const keys = [...html.matchAll(/ui_answer_state_([a-z_]+)/g)].map((m) => m[1]);
+  const say = html.indexOf('id="answers-say"');
+  const box = html.indexOf('id="answers-tell"');
+  return [
+    keys.join(' '),
+    html.includes('id="answers-confirm-button"') ? 'button' : '',
+    say < 0 ? '' : box < 0 ? 'under' : 'box',
+  ];
 };
 const at = '2020-01-02T03:04:05Z';
 
+const done1 = question('a', { answer: done });
+const asking = question('b', { query: { text: 'Why?', at, reply: '' } });
+
 describe(AnswerConfirm, () => {
-  it('shows nothing once no question is left to answer', () => {
+  it('shows nothing once no question is left to answer and there is no comment', () => {
     expect.assertions(1);
-    expect(draw(page({ questions: [question('c', { decided: 'One' })] }))).toBe('');
+    expect(draw(page({ questions: [question('c', { decided: 'One', answer: done })] }))).toBe('');
   });
 
-  it('says the state of the answers in one line, the button once the server says every question is answered', () => {
+  it('says, while agents wait, the state in one line, the button once the server says every question is answered', () => {
     expect.assertions(2);
-    const tell = { waitAnswers: false, answered: false };
+    const confirmed = { questions: [done1], confirmed: true, confirmedAt: at };
     expect(
       [
-        page({ answered: false }),
         page(),
-        page({ confirmed: true, confirmedAt: at }),
-        page({ confirmed: true, confirmedAt: at, read: 'read', readAt: at }),
-        page({ ...tell }),
-        page({ ...tell, read: 'read', readAt: at }),
-        page({ ...tell, read: 'changed', readAt: at }),
+        page({ questions: [done1, asking, question('d')] }),
+        page({ questions: [done1, asking] }),
+        page({ questions: [done1] }),
+        page({ questions: [done1], answered: false }),
+        page(confirmed),
+        page({ ...confirmed, read: 'read', readAt: at }),
+        page({ ...confirmed, questions: [done1, asking], read: 'read', readAt: at }),
+        page({ ...confirmed, read: 'changed', readAt: at }),
       ].map((p) => shown(draw(p))),
     ).toStrictEqual([
-      ['ui_answer_state_todo ui_answer_state_todo_about', false, false],
-      ['ui_answer_state_ready ui_answer_state_ready_about', true, false],
-      ['ui_answer_state_waiting ui_answer_state_confirmed_at', false, false],
-      ['ui_answer_state_read', false, false],
-      ['ui_answer_state_unread ui_wait_answers_tell_about', false, false],
-      ['ui_answer_state_read', false, false],
-      ['ui_answer_state_changed ui_answer_state_read_at ui_answer_state_tell', false, true],
+      ['todo todo_about', '', ''],
+      ['todo todo_about', '', ''],
+      ['replying reply_tell', '', 'under'],
+      ['ready ready_about', 'button', ''],
+      ['ready ready_about', '', ''],
+      ['waiting confirmed_at waiting_tell', '', 'under'],
+      ['read read_about', '', ''],
+      ['replying read_at read_about', '', ''],
+      ['untold tell', '', 'box'],
     ]);
     expect(draw(page(), true)).toMatch(/<fieldset[^>]*disabled=""/);
   });
 
-  it('tells, once the answers changed since the agent read them, what to tell it in bold, the page slug in it', () => {
-    expect.assertions(1);
-    expect(draw(page({ waitAnswers: false, read: 'changed', readAt: at }))).toMatch(
-      /<strong id="answers-changed-say"[^>]*>ui_answer_unconfirm_say:s</,
-    );
-  });
-
-  it('tells, while the user tells the agent and a question asked back waits for its reply, to ask it for the reply', () => {
-    expect.assertions(3);
-    const asking = (reply: string) => [question('a', { query: { text: 'Why?', at, reply } }), question('b')];
+  it('says, while the user tells the agent, the words to tell it once every question is answered or asked back on', () => {
+    expect.assertions(2);
     const tell = { waitAnswers: false, answered: false };
-    for (const p of [
-      page({ ...tell, questions: asking('') }),
-      page({ ...tell, questions: asking(''), read: 'changed' }),
-    ])
-      expect(draw(p)).toMatch(/<strong id="answers-query-say"[^>]*>ui_answer_query_say:s</);
-    expect(
-      [page({ ...tell, questions: asking('So.') }), page({ questions: asking(''), answered: false })].map((p) =>
-        draw(p).includes('answers-query-say'),
-      ),
-    ).toStrictEqual([false, false]);
+    const pages = [
+      page(tell),
+      page({ ...tell, questions: [done1] }),
+      page({ ...tell, questions: [question('d'), asking] }),
+      page({ ...tell, questions: [done1, asking] }),
+      page({ ...tell, questions: [done1, asking], read: 'read', readAt: at }),
+      page({ ...tell, questions: [done1], read: 'read', readAt: at }),
+    ].map((p) => draw(p));
+    expect(pages.map(shown)).toStrictEqual([
+      ['todo todo_tell', '', ''],
+      ['untold tell', '', 'box'],
+      ['todo todo_tell', '', ''],
+      ['untold tell', '', 'box'],
+      ['replying read_at read_about', '', ''],
+      ['read read_about', '', ''],
+    ]);
+    expect(pages[1]).toMatch(/<strong id="answers-say"[^>]*>ui_answer_say:s</);
   });
 });

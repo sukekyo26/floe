@@ -481,7 +481,7 @@ func (s *Store) commit(e *Entry, mark string, pre *pressed) error {
 		_ = files.RemoveAll(dir) //nolint:errcheck // the error is the save's
 	}
 	if err == nil {
-		s.keepAnswers(e.Slug, &e.Meta, answered, before, e.Spots)
+		s.keepAnswers(e.Slug, prev, &e.Meta, answered, before, e.Spots)
 	}
 	return err
 }
