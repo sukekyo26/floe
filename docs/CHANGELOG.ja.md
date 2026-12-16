@@ -7,6 +7,10 @@ floe の主要な変更を記録します。フォーマットは
 
 ## [Unreleased]
 
+### 削除
+
+- **BREAKING**: 削除：floe のテーマ `cyber` を消した。`cyber` のページは、もう描けない。`cyber` で描いて保存したページは描いたままで残って開け、`floe rebuild` はそれを言って前のページを残す。`theme: cyber` のデータファイルは断られる（`there is no theme "cyber" (from the page's theme:, --theme, the page's theme or the theme for new pages set on the management page); use …`）ので、別のテーマを書いて publish し直す。ページのテーマが `cyber` で、データに `theme:` が無いときも publish は断られるので、管理ページのページのメニューの「テーマ」で別のテーマを選ぶか、`--theme` を付けて publish する。新しいページのテーマが `cyber` のままだと、テーマを書いていない新しいページは断られるので、管理ページの設定で別のテーマを選ぶ。
+
 ## [0.7.3] - 2026-12-08
 
 ### 追加

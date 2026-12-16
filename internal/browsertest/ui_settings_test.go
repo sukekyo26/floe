@@ -57,7 +57,7 @@ func TestUISettings(t *testing.T) { //nolint:paralleltest // the browser tests s
 	b.eval("document.getElementById('settings-back').click()")
 	out = append(out, b.eval(seen), b.eval(focused))
 	b.eval("document.querySelector('[data-testid=settings-item][data-panel=theme]').click()")
-	b.until("the cards", "document.querySelectorAll('#theme-grid [data-testid=theme-card]').length >= 12")
+	b.until("the cards", "document.querySelectorAll('#theme-grid [data-testid=theme-card]').length >= 11")
 	out = append(out, b.eval(seen), b.eval(focused),
 		b.eval("document.getElementById('settings').open"),
 		b.eval("document.getElementById('theme-now').textContent"),
@@ -131,7 +131,7 @@ func TestUISettings(t *testing.T) { //nolint:paralleltest // the browser tests s
 	b.eval("window.held()")
 	// Read by the opening before; what it does after comes in the same task, before this is read again
 	b.until("the old read answered", "window.staleRead === true")
-	out = append(out, b.eval("[document.getElementById('settings-theme-now').textContent, document.getElementById('settings-mode-now').textContent, document.querySelectorAll('#theme-grid [data-testid=theme-card]').length >= 12].join(' / ')"))
+	out = append(out, b.eval("[document.getElementById('settings-theme-now').textContent, document.getElementById('settings-mode-now').textContent, document.querySelectorAll('#theme-grid [data-testid=theme-card]').length >= 11].join(' / ')"))
 	b.eval("window.fetch = window.realFetch")
 	closeSettings(b)
 	// A save held: the modal holds still, nothing closes it nor goes back to the list, till it is answered and told
@@ -167,7 +167,7 @@ func TestUISettings(t *testing.T) { //nolint:paralleltest // the browser tests s
 		t.Fatal(err)
 	}
 	b.eval("document.getElementById('settings-open').click()")
-	b.until("the cards again", "document.getElementById('settings').open && document.querySelectorAll('#theme-grid [data-testid=theme-card]').length >= 12")
+	b.until("the cards again", "document.getElementById('settings').open && document.querySelectorAll('#theme-grid [data-testid=theme-card]').length >= 11")
 	out = append(out, b.eval("[document.getElementById('settings-broken').textContent, document.getElementById('settings-theme-now').textContent].join(' / ')"))
 	b.eval("document.querySelector('[data-testid=settings-item][data-panel=theme]').click()")
 	// Said in the box in the line's place
@@ -214,7 +214,7 @@ func TestUIPageTheme(t *testing.T) { //nolint:paralleltest // the browser tests 
 	open := func() {
 		t.Helper()
 		openPageThemes(b, "p")
-		b.until("the cards", "document.querySelectorAll('#theme-grid [data-testid=theme-card]').length >= 12")
+		b.until("the cards", "document.querySelectorAll('#theme-grid [data-testid=theme-card]').length >= 11")
 	}
 	// The icon seen at the head of the modal
 	const icon = "[...document.querySelectorAll('#settings [data-testid=modal-head] svg')].filter((e) => e.getClientRects().length).map((e) => e.dataset.testid).join()"
@@ -307,7 +307,7 @@ func TestUIThemesFit(t *testing.T) { //nolint:paralleltest // the browser tests 
 			func() { openPageThemes(b, "p") },
 		} {
 			open()
-			b.until("the cards", "document.querySelectorAll('#theme-grid [data-testid=theme-card]').length >= 12")
+			b.until("the cards", "document.querySelectorAll('#theme-grid [data-testid=theme-card]').length >= 11")
 			out = append(out, b.settled(fits))
 			closeSettings(b)
 			left = append(left, b.eval("document.querySelectorAll('#settings iframe').length"))
@@ -328,7 +328,7 @@ func TestUIThemeCardEdge(t *testing.T) { //nolint:paralleltest // the browser te
 	b.eval("document.getElementById('settings-open').click()")
 	b.until("the list", "document.getElementById('settings').open")
 	b.eval("document.querySelector('[data-testid=settings-item][data-panel=theme]').click()")
-	b.until("the cards", "document.querySelectorAll('#theme-grid [data-testid=theme-card]').length >= 12")
+	b.until("the cards", "document.querySelectorAll('#theme-grid [data-testid=theme-card]').length >= 11")
 	// at is a point of the card of the theme name, as "x y": where says where in it
 	at := func(name, where string) (float64, float64) {
 		t.Helper()

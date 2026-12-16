@@ -561,7 +561,6 @@ var messagesEN = map[string]string{
 	// The descriptions of floe's themes the management page shows, in English as each theme.yaml has it (TestThemeAbouts)
 	"theme_about_app":          "An app's screen: cool grey ground, white cards raised by soft shadows, a raspberry accent",
 	"theme_about_aurora":       "A dawn sky behind frosted glass: a wash of violets, frosted white panels, a violet accent and fine lines of light",
-	"theme_about_cyber":        "A street terminal at night: a gunmetal ground, hologram-like cards with a rainbow edge and cut corners, green and yellow light",
 	"theme_about_default":      "floe's own, which every theme starts from: a warm grey background, white cards in thin frames, a teal accent",
 	"theme_about_editorial":    "A magazine in ink and yellow: sections open on yellow bands, a short yellow rule over cards and figures, large heavy figures",
 	"theme_about_ink":          "Ink on paper: near black, an indigo ink for emphasis, its sections ruled in the ink",

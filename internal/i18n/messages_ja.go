@@ -548,7 +548,6 @@ var messagesJA = map[string]string{
 	// The descriptions of floe's themes the management page shows
 	"theme_about_app":          "アプリの画面：青みがかった灰色の背景、やわらかい影で浮いた白いカード、ラズベリー色のアクセントカラー",
 	"theme_about_aurora":       "すりガラス越しの夜明けの空：紫の濃淡のにじみ、くもりガラスの白いパネル、すみれ色のアクセントカラーと細い光の線",
-	"theme_about_cyber":        "夜の街の端末：ガンメタルの背景、虹色の縁と角を落としたホログラム風のカード、緑と黄色の光",
 	"theme_about_default":      "floe 標準のテーマで、どのテーマもこれを元にする：暖かみのある灰色の背景、細い枠の白いカード、青緑のアクセントカラー",
 	"theme_about_editorial":    "墨と黄色の雑誌：セクションは黄色の帯から始まり、カードと数値の上に短い黄色の罫線、数値は大きく太い字",
 	"theme_about_ink":          "紙にインク：黒に近い色、強調には藍色のインク、セクションの区切り線もそのインク",
