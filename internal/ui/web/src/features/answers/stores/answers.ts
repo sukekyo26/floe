@@ -181,8 +181,8 @@ export const unreplied = (comments: readonly Comment[]): boolean => comments.som
 
 // Standing is how what the reader wrote stands with the agent, the one state the pane's head says over the questions and
 // the comments alike: todo, questions are left to answer or to ask back on, before which nothing is told; untold, the
-// user is to tell the agent now; ready, the answers
-// can be confirmed; waiting, confirmed and not read yet; replying, read, a reply to come; read, nothing to do
+// user is to tell the agent now; ready, the answers can be confirmed; waiting, confirmed and not read yet; replying, a
+// reply to come; read, nothing to do
 export interface Standing {
   readonly state: 'untold' | 'todo' | 'ready' | 'waiting' | 'replying' | 'read';
   // left is how many questions are left to answer: not decided, with no answer to them as they are, and not asked back

@@ -167,7 +167,7 @@ func (s *Store) Uncomment(slug, id string, version int) error {
 				seen := seenOf(got, m)
 				got.Comments = append(got.Comments[:i], got.Comments[i+1:]...)
 				if c.Reply != "" {
-					keepRead(got, version, seen, m)
+					keepRead(got, m, seen, m)
 				}
 				return nil
 			}

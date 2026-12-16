@@ -297,11 +297,31 @@ func readOf(got *answers, id string, page ask.Page, open bool) string {
 }
 
 // keepRead moves floe answers' read of got to what got holds now on the page m, its time as it was, when it read what
-// was there before the change: seen, the mark of it, on version. A read of less stays, and no longer holds.
-func keepRead(got *answers, version int, seen string, m *Meta) {
-	if r := got.Read; r != nil && r.Version == version && r.Seen == seen {
+// was there before the change: seen, the mark of it, on the page prev, and m shows nothing written that prev did not.
+// A read of less stays, and no longer holds.
+func keepRead(got *answers, prev *Meta, seen string, m *Meta) {
+	if r := got.Read; r != nil && r.Version == prev.LastNumber() && r.Seen == seen && !showsMore(got, prev, m) {
 		got.Read = &read{Version: m.LastNumber(), At: r.At, Seen: seenOf(got, m)}
 	}
+}
+
+// showsMore is whether the page m shows an answer or a query got holds that the page prev did not, its question asked
+// again or no longer decided, or shows as one to the question as it is an answer that was stale on prev.
+func showsMore(got *answers, prev, m *Meta) bool {
+	stale := map[string]bool{}
+	for _, q := range prev.Questions {
+		if a := answerOf(got, prev, q); a != nil || queryOf(got, prev, q) != nil {
+			stale[q.ID] = a != nil && a.Stale
+		}
+	}
+	return slices.ContainsFunc(m.Questions, func(q ask.Question) bool {
+		a := answerOf(got, m, q)
+		if a == nil && queryOf(got, m, q) == nil {
+			return false
+		}
+		was, shown := stale[q.ID]
+		return !shown || was && !a.Stale
+	})
 }
 
 // unanswered is the first question of the page m left to answer (not decided) that got holds no answer to as it is
@@ -637,9 +657,9 @@ func sameAnswers(before []byte, got *answers) bool {
 // keepAnswers removes was, the answers the page slug held before m was saved (nil for none), when m is another page
 // than theirs, but for the number of the last comment's id; else moves its comments from before, the places of the
 // version before, to now, those of m's (moveComments), and floe answers' read of them on prev, the page before the
-// save, to m (keepRead): a publish changes nothing the reader wrote. Those to an id m no longer asks stay, shown
-// nowhere (Answers), for the id written again to bring them back. A failure leaves them, which no reader shows, for
-// the next publish to tidy: the page is saved.
+// save, to m (keepRead): a publish changes nothing the reader wrote, but may show again what prev did not. Those to an
+// id m no longer asks stay, shown nowhere (Answers), for the id written again to bring them back. A failure leaves
+// them, which no reader shows, for the next publish to tidy: the page is saved.
 // LIMIT: answers.json grows by every id a page has asked and answered; prune them if a page's file grows large.
 func (s *Store) keepAnswers(
 	slug string, prev, m *Meta, was *answers, before map[string]ask.Spot, now []ask.Spot,
@@ -654,7 +674,7 @@ func (s *Store) keepAnswers(
 		}
 		moveComments(was, before, now)
 		if prev != nil {
-			keepRead(was, prev.LastNumber(), seenOf(was, prev), m)
+			keepRead(was, prev, seenOf(was, prev), m)
 		}
 		if !sameAnswers(moved, was) {
 			_ = s.writeAnswers(slug, was) //nolint:errcheck // as above

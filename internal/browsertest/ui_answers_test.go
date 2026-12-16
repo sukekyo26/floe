@@ -524,8 +524,8 @@ func TestUIAnswersTold(t *testing.T) { //nolint:paralleltest // the browser test
 
 // TestUIAnswersConfirm confirms the answers while agents wait for them: the head over the cards asks for every
 // question to be answered, shows the button once they are, then Confirmed. A change before floe answers reads them
-// takes the confirming away unasked; after, it asks first. An answer changed after asks first: No keeps the confirming and the card's choice, Yes writes
-// it and takes the confirming away.
+// takes the confirming away unasked; after, it asks first: No keeps the confirming and the card's choice, Yes writes it
+// and takes the confirming away.
 func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := answersSite(t)
 	b := s.b

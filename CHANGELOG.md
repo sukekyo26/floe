@@ -20,7 +20,7 @@ entry that breaks says **BREAKING**.
 
 - Fix a page the agent had read being told as not read once it was published again, though the reader wrote nothing more: `floe publish` keeps the read. An answer the publish makes stale is left to answer again, and one given again after the read is to be told again, though it is the same.
 - Fix a comment the agent replied to, deleted, telling that the reader changed something since the agent read it.
-- Fix a comment written after the agent read the confirmed answers, while agents wait for them, being told nothing of, and a page with no question left to answer never told as read while agents wait: the pane gives the words to tell the agent for both.
+- Fix a comment written after the agent read the confirmed answers, while agents wait for them, being told nothing of on the pane's questions: the words to tell the agent show over both. Fix a page with no question left to answer never told as read while agents wait: once the agent read it, the pane says so.
 
 ### Removed
 

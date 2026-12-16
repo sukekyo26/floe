@@ -120,6 +120,35 @@ func TestReadKeptByPublish(t *testing.T) {
 	p.told("changed back on a version not read, then published", "")
 }
 
+// A publish that shows again what the version read did not (a question taken off and asked again, one no longer decided,
+// one whose words are back as an answer to it has them) keeps no read: the agent has not read it.
+func TestReadOfShownAgain(t *testing.T) {
+	t.Parallel()
+
+	day := "          - {id: day, question: Which day?, options: [a, b]}\n"
+	decided := strings.Replace(readAsks, "Which day?, options: [a, b]", "Which day?, options: [a, b], decided: a", 1)
+	for _, c := range []struct {
+		what, hidden string
+		write        func(p *readPage)
+	}{
+		{"an answer, its question taken off", strings.Replace(readAsks, day, "", 1), func(p *readPage) { p.answer("day", 0) }},
+		{"a question asked back, then decided", decided, func(p *readPage) { p.query("day") }},
+		{"an answer stale", strings.Replace(readAsks, "Which day?", "What day?", 1), func(p *readPage) { p.answer("day", 0) }},
+	} {
+		p := newReadPage(t, false)
+		p.answer("pick", 0)
+		p.read()
+		c.write(p)
+		p.publish(c.hidden, readText)
+		p.read()
+		p.told(c.what, "read")
+		p.publish(readAsks, readText)
+		p.told(c.what+", shown again", "")
+		p.read()
+		p.told(c.what+", shown again and read", "read")
+	}
+}
+
 // The same answer given again to a question changed since is told of as a change, whether the agent read the answers
 // on the version that changed it or not.
 func TestReadOfStaleAnswer(t *testing.T) {

@@ -338,8 +338,9 @@ func TestUICommentsAlone(t *testing.T) { //nolint:paralleltest // the browser te
 	b.until("the focus on the card sent", "document.activeElement?.dataset.comment !== undefined")
 	b.until("the words to tell the agent", "document.getElementById('answers-confirm')?.dataset.state === 'untold' && document.getElementById('answers-say') !== null")
 
-	// In a window low enough for the pane to scroll under its head, the words to tell the agent in it, a card begun or sent comes whole in sight, its fields and buttons
-	// too, the pane scrolled the least for it: not at all where it is in sight, the cards above it staying
+	// In a window low enough for the pane to scroll under its head, the words to tell the agent in it, a card begun or
+	// sent comes whole in sight, its fields and buttons too, the pane scrolled the least for it: not at all where it is
+	// in sight, the cards above it staying
 	b.size(1280, 520, false)
 	whole := func(card string) string {
 		return "(() => { const p = document.getElementById('answers-panel').getBoundingClientRect(), r = " + card + ".getBoundingClientRect(); return r.top >= p.top - 1 && r.bottom <= p.bottom + 1; })()"
