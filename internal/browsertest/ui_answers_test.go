@@ -486,45 +486,46 @@ func never(t *testing.T, what string, happened func() bool) {
 	}
 }
 
+// TestUIAnswersTold gives, while the user tells the agent, no words to tell it before every question is answered or
+// asked back on, though one is asked back on already; then in a box, in bold, with the page's slug; and none
+// once floe answers read them, a reply to come or not.
+func TestUIAnswersTold(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
+	s := answersSite(t)
+	b := s.b
+	s.put(t, "/api/pages/asks/queries/screens", `{"text":"Which ones?","version":1}`)
+	s.put(t, "/api/pages/asks/answers/colors", `{"picked":[],"version":1}`)
+	state := "document.getElementById('answers-confirm')?.dataset.state"
+	say := "document.getElementById('answers-say')"
+	b.navigate("/a/asks/")
+	b.until("a question left", state+" === 'todo'")
+	if got := b.eval("String(" + say + " === null)"); got != "true" {
+		t.Errorf("the words to tell the agent show with a question left")
+	}
+	sel := "document.querySelector('#answer-layout label:nth-of-type(2)')"
+	b.until("the option", sel+" !== null")
+	b.eval(sel + ".scrollIntoView({ block: 'center' })")
+	b.still()
+	r := b.rect(sel)
+	b.click(r.X+r.Width/2, r.Y+r.Height/2)
+	b.pressIn("answer-layout", "Send")
+	b.until("not told yet", state+" === 'untold' && document.getElementById('answers-tell').contains("+say+")")
+	if got := b.eval(say + ".textContent + ' ' + getComputedStyle(" + say + ").fontWeight"); got != "“I wrote on the floe page asks; read it and act on it” 700" {
+		t.Errorf("what to tell the agent: %q", got)
+	}
+	s.floe(t, "answers", "asks")
+	b.until("waiting for the reply", state+" === 'replying' && "+say+" === null")
+	// Answered in place of asked back on: to be told again
+	s.put(t, "/api/pages/asks/answers/screens", `{"picked":[0],"version":1}`)
+	b.navigate("/a/asks/")
+	b.until("changed since", state+" === 'untold'")
+	s.floe(t, "answers", "asks")
+	b.until("read by the agent", state+" === 'read' && "+say+" === null")
+}
+
 // TestUIAnswersConfirm confirms the answers while agents wait for them: the head over the cards asks for every
 // question to be answered, shows the button once they are, then Confirmed. A change before floe answers reads them
 // takes the confirming away unasked; after, it asks first. An answer changed after asks first: No keeps the confirming and the card's choice, Yes writes
 // it and takes the confirming away.
-// TestUIAnswersTold shows, while the user tells the agent, nothing of a read before floe answers reads the answers,
-// then that the agent read them, which the pane sees as it reads them again, and once one changed since, what to tell
-// the agent, the page's slug in bold.
-func TestUIAnswersTold(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
-	s := answersSite(t)
-	b := s.b
-	pick := func(n string) {
-		sel := "#answer-layout label:nth-of-type(" + n + ")"
-		b.until(sel, "document.querySelector("+js(sel)+") !== null")
-		b.eval("document.querySelector(" + js(sel) + ").scrollIntoView({ block: 'center' })")
-		b.still()
-		r := b.rect("document.querySelector(" + js(sel) + ")")
-		b.click(r.X+r.Width/2, r.Y+r.Height/2)
-		b.pressIn("answer-layout", "Send")
-		b.until("sent", "!document.querySelector('#answer-layout').dataset.changed")
-	}
-	row := "document.getElementById('answers-confirm')"
-	b.navigate("/a/asks/")
-	b.until("the head", row+" !== null")
-	pick("2")
-	if got := b.eval(row + ".dataset.read + ' ' + String(document.getElementById('answers-changed') === null)"); got != " true" {
-		t.Errorf("before floe answers reads the answers: read %q", got)
-	}
-	s.floe(t, "answers", "asks")
-	b.until("read by the agent", row+".dataset.read === 'read'")
-	pick("1")
-	b.until("changed since", row+".dataset.read === 'changed' && document.getElementById('answers-changed') !== null")
-	say := "document.getElementById('answers-changed-say')"
-	if got := b.eval(say + ".textContent + ' ' + getComputedStyle(" + say + ").fontWeight"); got != "“I changed my answers on the floe page asks; read them again” 700" {
-		t.Errorf("what to tell the agent: %q", got)
-	}
-	s.floe(t, "answers", "asks")
-	b.until("read again", row+".dataset.read === 'read' && document.getElementById('answers-changed') === null")
-}
-
 func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser tests share one Chrome, one at a time
 	s := answersSite(t)
 	b := s.b
@@ -592,7 +593,7 @@ func TestUIAnswersConfirm(t *testing.T) { //nolint:paralleltest // the browser t
 	b.until("the question", dialog)
 	// What the change does, then what to do after it
 	if got := b.eval("document.getElementById('unconfirm-lead').innerText"); got != "The agent has read these answers already. An answer changed after this reaches the agent only when it next reads the answers. "+
-		"Once you have changed it, confirm again, then tell the agent:\n\n“I changed my answers on the floe page asks; read them again”" {
+		"Once you have changed it, confirm again, then tell the agent:\n\n“I wrote on the floe page asks; read it and act on it”" {
 		t.Errorf("the question says %q", got)
 	}
 	// The words to tell stand out, and are read out as a part of the question

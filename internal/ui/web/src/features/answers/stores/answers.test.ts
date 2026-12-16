@@ -8,8 +8,8 @@ import {
   createAnswers,
   keepOpen,
   PANE_MIN,
+  standing,
   takeOpen,
-  tellAgent,
   type AnswerPage,
   type AnswersState,
   type Question,
@@ -88,38 +88,94 @@ describe(answered, () => {
   });
 });
 
-describe(tellAgent, () => {
-  it('tells of a comment waiting for its reply while no agent waits', () => {
+describe(standing, () => {
+  const kept1 = { picked: ['A'], text: '', at: 'now', version: 1, stale: false };
+  const none = { ...asked, id: 'none' };
+  const done = { ...asked, id: 'done', answer: kept1 };
+  const stale = { ...asked, id: 'stale', answer: { ...kept1, stale: true } };
+  const asking = { ...asked, id: 'asking', query: { text: 'Why?', at: 'now', reply: '' } };
+  const replied = { ...asked, id: 'replied', query: { text: 'Why?', at: 'now', reply: 'So.' } };
+  const decided = { ...done, id: 'decided', decided: 'A' };
+  const commented = (reply = '') => [
+    { id: 'c.1', pointer: '/a', line: 1, head: 'a', text: 'w', at: 'now', version: 1, reply, lost: false },
+  ];
+  // at is the state of a page of change, the questions left to answer, and whether a reply is to come
+  const at = (change: Partial<AnswerPage>) => {
+    const got = standing({ ...page(1), ...change });
+    return got && [got.state, got.left, got.reply].join(' ');
+  };
+
+  it('tells, while the user tells the agent, what is not told once every question is answered or asked back on', () => {
     expect.assertions(1);
-    const comment = {
-      id: 'c.1',
-      pointer: '/a',
-      line: 1,
-      head: 'a',
-      text: 'w',
-      at: '',
-      version: 1,
-      reply: '',
-      stale: false,
-      lost: false,
-    };
-    const page = (waitAnswers: boolean, confirmed: boolean, questions: Question[], reply = ''): AnswerPage => ({
-      version: 1,
-      waitAnswers,
-      confirmed,
-      questions,
-      comments: [{ ...comment, reply }],
-    });
-    const decided = { ...asked, decided: 'A' };
     expect([
-      tellAgent(page(true, false, [asked])),
-      tellAgent(page(true, true, [asked])),
-      tellAgent(page(true, false, [decided])),
-      tellAgent(page(true, false, [])),
-      tellAgent(page(false, false, [asked])),
-      tellAgent(page(false, false, [asked], 'Done')),
-      tellAgent(null),
-    ]).toStrictEqual([false, true, true, true, true, false, false]);
+      at({ questions: [done] }),
+      at({ questions: [done], read: 'changed' }),
+      at({ questions: [none, asking] }),
+      at({ questions: [done, asking] }),
+      at({ questions: [none], comments: commented() }),
+      at({ questions: [none, done] }),
+      at({ questions: [none, done], read: 'changed' }),
+      at({ questions: [none, none] }),
+      at({ questions: [stale, done], read: 'read' }),
+      at({ questions: [replied], read: 'read' }),
+      at({ questions: [none, asking], read: 'read' }),
+      at({ questions: [done, asking], read: 'read' }),
+      at({ questions: [done], comments: commented(), read: 'read' }),
+      at({ questions: [done], comments: commented('So.'), read: 'read' }),
+    ]).toStrictEqual([
+      'untold 0 false',
+      'untold 0 false',
+      'todo 1 true',
+      'untold 0 true',
+      'todo 1 true',
+      'todo 1 false',
+      'todo 1 false',
+      'todo 2 false',
+      'todo 1 false',
+      'todo 1 false',
+      'todo 1 true',
+      'replying 0 true',
+      'replying 0 true',
+      'read 0 false',
+    ]);
+  });
+
+  it('has the answers confirmed while agents wait for them, what is written after the read told by the user', () => {
+    expect.assertions(1);
+    const wait = { waitAnswers: true };
+    const confirmed = { ...wait, confirmed: true, questions: [done] };
+    expect([
+      at({ ...confirmed, comments: commented(), read: 'changed' }),
+      at({ ...confirmed }),
+      at({ ...confirmed, comments: commented(), read: 'read' }),
+      at({ ...confirmed, read: 'read' }),
+      at({ ...wait, questions: [none, asking] }),
+      at({ ...wait, questions: [done, asking] }),
+      at({ ...wait, questions: [done] }),
+      at({ ...wait, questions: [done], comments: commented() }),
+    ]).toStrictEqual([
+      'untold 0 true',
+      'waiting 0 false',
+      'replying 0 true',
+      'read 0 false',
+      'todo 1 true',
+      'replying 0 true',
+      'ready 0 false',
+      'ready 0 true',
+    ]);
+  });
+
+  it('says nothing of a page with no question to answer and no comment, and is told by the user of its comments', () => {
+    expect.assertions(1);
+    const alone = (waitAnswers: boolean) => [
+      at({ waitAnswers, questions: [decided] }),
+      at({ waitAnswers, questions: [decided], comments: commented() }),
+      at({ waitAnswers, questions: [decided], comments: commented(), read: 'read' }),
+      at({ waitAnswers, questions: [], comments: commented('So.'), read: 'read' }),
+      at({ waitAnswers, questions: [], comments: commented('So.') }),
+    ];
+    const told = [null, 'untold 0 true', 'replying 0 true', 'read 0 false', 'read 0 false'];
+    expect([alone(false), alone(true)]).toStrictEqual([told, told]);
   });
 });
 
@@ -387,7 +443,7 @@ describe(createAnswers, () => {
     testBoot();
     const sent: string[] = [];
     const c = { id: 'c.1', pointer: '/more/0', line: 3, head: 'Head', text: 'Too long', at: 'now', version: 1 };
-    const comment = { ...c, reply: '', stale: false, lost: false };
+    const comment = { ...c, reply: '', lost: false };
     const replies = [json(comment), () => Promise.resolve(new Response(null, { status: 204 }))];
     const a = createAnswers({
       kept,
@@ -405,6 +461,27 @@ describe(createAnswers, () => {
       `POST ${PAGES_API}/s/comments {"pointer":"/more/0","text":"Too long","version":1}`,
       `DELETE ${PAGES_API}/s/comments/c.1?version=1 `,
     ]);
+  });
+
+  it('reads what the server tells after a comment is written or taken away, not waited for', async () => {
+    expect.assertions(2);
+    testBoot();
+    const comment = { id: 'c.1', pointer: '/a', line: 1, head: 'a', text: 'w', at: 'now', version: 1, reply: '' };
+    const read = { ...page(1), read: 'read' as const, comments: [] };
+    const replies = [json({ ...comment, lost: false }), () => Promise.resolve(new Response(null, { status: 204 }))];
+    const a = createAnswers({
+      kept,
+      client: server([json(read), json({ ...read, read: 'changed', comments: [comment] }), json(read)], () =>
+        (replies.shift() as () => Promise<Response>)(),
+      ),
+    });
+    await a.load('s');
+    await a.comment('/a', 'w');
+    await vi.waitUntil(() => a.state.get().page?.read === 'changed');
+    expect(a.state.get().page?.comments).toHaveLength(1);
+    await a.uncomment('c.1');
+    await vi.waitUntil(() => a.state.get().page?.read === 'read');
+    expect(a.state.get().page?.comments).toHaveLength(0);
   });
 
   it('reads the newer version when a comment is refused as of an older one, and keeps the comments as they were', async () => {
@@ -456,7 +533,6 @@ describe(createAnswers, () => {
             at: 'now',
             version: 1,
             reply,
-            stale: false,
             lost: false,
           },
         ],
@@ -760,7 +836,7 @@ describe(createAnswers, () => {
 
 describe(askFirst, () => {
   // asking is a write and a question that log what they were asked, the question answered yes
-  function asking(confirmed: boolean, read: '' | 'read', yes: boolean) {
+  function asking(confirmed: boolean, read: '' | 'read' | 'changed', yes: boolean) {
     const log: string[] = [];
     const state = createStore<AnswersState>({
       slug: 's',
@@ -781,6 +857,12 @@ describe(askFirst, () => {
     };
     return { log, run: () => askFirst({ state }, ask, write) };
   }
+
+  it('asks before a write too once a comment was written after the agent read the answers confirmed', async () => {
+    expect.assertions(1);
+    const since = asking(true, 'changed', false);
+    expect([await since.run(), since.log]).toStrictEqual([false, ['asked of s']]);
+  });
 
   it('asks before a write once the agent read the answers confirmed, and writes nothing for no', async () => {
     expect.assertions(5);

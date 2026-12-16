@@ -437,9 +437,9 @@ func (s *Store) Reply(slug, id, text string, version int) (ask.Query, error) {
 	return kept, nil
 }
 
-// Answer keeps picked, the indexes of the options picked, with text, the words written under Other, trimmed, as the
-// answer to the question id of the page slug, on its version version, which must be its last (else Conflict): the
-// options are those of that version. It removes a query on the question with its reply. It refuses a question
+// Answer keeps picked, the indexes of the options picked, with text, the words written under Another answer, trimmed,
+// as the answer to the question id of the page slug, on its version version, which must be its last (else Conflict):
+// the options are those of that version. It removes a query on the question with its reply. It refuses a question
 // decided, and picked with text that is no answer to it (ask.Check).
 func (s *Store) Answer(slug, id string, picked []int, text string, version int) (ask.Answer, error) {
 	text = strings.TrimSpace(text)
@@ -637,9 +637,9 @@ func sameAnswers(before []byte, got *answers) bool {
 // keepAnswers removes was, the answers the page slug held before m was saved (nil for none), when m is another page
 // than theirs, but for the number of the last comment's id; else moves its comments from before, the places of the
 // version before, to now, those of m's (moveComments), and floe answers' read of them on prev, the page before the
-// save, to m (keepRead): a publish changes nothing the reader wrote. Those to an id m no longer asks stay, shown nowhere (Answers),
-// for the id written again to bring them back. A failure leaves them, which no reader shows, for the next publish to
-// tidy: the page is saved.
+// save, to m (keepRead): a publish changes nothing the reader wrote. Those to an id m no longer asks stay, shown
+// nowhere (Answers), for the id written again to bring them back. A failure leaves them, which no reader shows, for
+// the next publish to tidy: the page is saved.
 // LIMIT: answers.json grows by every id a page has asked and answered; prune them if a page's file grows large.
 func (s *Store) keepAnswers(
 	slug string, prev, m *Meta, was *answers, before map[string]ask.Spot, now []ask.Spot,

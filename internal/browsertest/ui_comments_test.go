@@ -120,6 +120,8 @@ func TestUIComments(t *testing.T) { //nolint:paralleltest // the browser tests s
 		t.Errorf("kept %q", got)
 	}
 	b.untilInFrame("the outline gone", "!"+noteBox+".hasAttribute('data-floe-at-picked')")
+	// The head is the questions' too: one is left to answer, before which nothing is to be told
+	b.until("the question left, told over the comments", "document.getElementById('answers-confirm')?.dataset.state === 'todo' && document.getElementById('answers-say') === null")
 
 	b.inFrame("scrollTo(0, document.body.scrollHeight)")
 	b.eval("document.querySelector('[data-testid=comment-show]').click()")
@@ -334,10 +336,11 @@ func TestUICommentsAlone(t *testing.T) { //nolint:paralleltest // the browser te
 	b.pressIn("comment-new", "Send")
 	b.until("the count", "document.getElementById('comments-show').textContent.includes('1') && "+expanded+" === 'true'")
 	b.until("the focus on the card sent", "document.activeElement?.dataset.comment !== undefined")
+	b.until("the words to tell the agent", "document.getElementById('answers-confirm')?.dataset.state === 'untold' && document.getElementById('answers-say') !== null")
 
-	// In a window low enough for the pane to scroll, a card begun or sent comes whole in sight, its fields and buttons
+	// In a window low enough for the pane to scroll under its head, the words to tell the agent in it, a card begun or sent comes whole in sight, its fields and buttons
 	// too, the pane scrolled the least for it: not at all where it is in sight, the cards above it staying
-	b.size(1280, 420, false)
+	b.size(1280, 520, false)
 	whole := func(card string) string {
 		return "(() => { const p = document.getElementById('answers-panel').getBoundingClientRect(), r = " + card + ".getBoundingClientRect(); return r.top >= p.top - 1 && r.bottom <= p.bottom + 1; })()"
 	}

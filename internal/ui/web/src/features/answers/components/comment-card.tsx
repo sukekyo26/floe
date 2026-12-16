@@ -168,7 +168,7 @@ interface CommentCardProps {
 }
 
 // CommentCard is a comment sent: its place's head, the words, the version and time it was written on, whether it
-// waits for the agent's reply, the reply, and whether its place changed since or is gone from the latest version
+// waits for the agent's reply, the reply, and whether its place is gone from the latest version
 export function CommentCard({ c, held, onDelete, onShow }: CommentCardProps) {
   const part = (name: string) => `comment-${c.id}_${name}`;
   return (
@@ -176,7 +176,6 @@ export function CommentCard({ c, held, onDelete, onShow }: CommentCardProps) {
       id={`comment-${c.id}`}
       data-comment={c.id}
       data-reply={c.reply === '' ? 'waiting' : 'replied'}
-      data-stale={c.stale ? 'true' : undefined}
       data-lost={c.lost ? 'true' : undefined}
       aria-labelledby={part('head')}
       tabIndex={-1}
@@ -193,10 +192,10 @@ export function CommentCard({ c, held, onDelete, onShow }: CommentCardProps) {
         </div>
         <p className="m-0 text-small wrap-anywhere whitespace-pre-wrap text-fg">{c.text}</p>
         <p className="m-0 text-label text-muted">{clock(c.at)}</p>
-        {c.lost || c.stale ? (
-          <NoteBox id={part('note')} tone="warning" unmarked>
-            {t(c.lost ? 'ui_comment_lost' : 'ui_comment_stale')}
-          </NoteBox>
+        {c.lost ? (
+          <p id={part('note')} className="m-0 text-small text-muted">
+            {t('ui_comment_lost')}
+          </p>
         ) : null}
         {c.reply === '' ? null : (
           <NoteBox id={part('reply')} tone="info" unmarked title={t('ui_answer_reply')} quote={c.reply} />
