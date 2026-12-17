@@ -156,7 +156,7 @@ jobs:
       # CHANGELOG's section says what changed; GitHub's generated list below it names each PR and its author, which
       # GitHub shows as the release's contributors (.github/release.yml leaves Dependabot out).
       - name: Publish GitHub release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: ${{ needs.check-version.outputs.tag }}
           name: ${{ needs.check-version.outputs.tag }}
