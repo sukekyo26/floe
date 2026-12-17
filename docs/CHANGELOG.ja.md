@@ -7,6 +7,8 @@ floe の主要な変更を記録します。フォーマットは
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-12-18
+
 ### 変更
 
 - 変更：管理ページの回答の欄で、書いたことがエージェントに伝わったかを 1 行で、その下に次にすることを出すようにした。問いの上にもコメントの上にも同じものが出る。まず未回答の問いの数、全ての問いに回答か質問を送信すると、エージェントに伝える文を囲みで（エージェントが待つ設定では、これまでどおり、全ての問いに回答すると「確定」ボタンを）、その後はエージェントが読んだか、返事を待っているかを出す。これまでは、初めて回答したときは伝える文が出ず、質問やコメントは 1 つ送るとすぐに出て、文もそれぞれ違った。
@@ -385,7 +387,8 @@ floe の主要な変更を記録します。フォーマットは
 - 追加：ページの CSP とサンドボックス。ページの script を floe のものだけにする。
 - 追加：`floe licenses`。floe と、floe に入っているもののライセンスを出す。
 
-[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.7.3...HEAD
+[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.7.4...HEAD
+[0.7.4]: https://github.com/sukekyo26/floe/compare/v0.7.3...v0.7.4
 [0.7.3]: https://github.com/sukekyo26/floe/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/sukekyo26/floe/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/sukekyo26/floe/compare/v0.7.0...v0.7.1
