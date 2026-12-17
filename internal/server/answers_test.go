@@ -162,7 +162,8 @@ func TestAnswersConfirmed(t *testing.T) {
 	want(t, e.do(t, http.MethodPut, "/api/pages/q/answers-read", `{"version":1,"seen":"`+got.Seen+`"}`, "Origin", origin, "Content-Type", jsonType), http.StatusNoContent, "")
 	confirmed("read by the agent", `"confirmed":true,"confirmedAt":"…","read":"read","readAt":"…","waitAnswers":true,"answered":true,`)
 	want(t, e.do(t, http.MethodPut, "/api/pages/q/answers-read", `{"version":1,"seen":"x"}`, "Origin", origin, "Content-Type", jsonType), http.StatusBadRequest, "is not 64 lowercase hex digits")
-	answer("1", "one")
+	// Another option: the same answer written again in the same millisecond changes nothing, and stays confirmed.
+	want(t, e.write(t, http.MethodPut, "/api/pages/q/answers/one", json.RawMessage(`{"picked":[1],"version":1}`)), http.StatusOK, "picked")
 	confirmed("an answer since", `"confirmed":false`)
 	want(t, confirm("1"), http.StatusNoContent, "")
 	want(t, e.do(t, http.MethodDelete, "/api/pages/q/answers/one?version=1", "", "Origin", origin), http.StatusNoContent, "")
