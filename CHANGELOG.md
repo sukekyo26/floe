@@ -10,7 +10,7 @@ entry that breaks says **BREAKING**.
 
 ### Changed
 
-- Change the management page's pane of answers to say over the questions and over the comments alike, in one line, how what the reader wrote stands with the agent, and under it what to do: what is left to answer, then, once every question is answered or asked back on, the words to tell the agent in a box, then that the agent read it, or that its reply is to come. Until now a first answer gave no words to tell, one question asked back or commented on gave them at once, and each gave words of its own.
+- Change the management page's pane of answers to say over the questions and over the comments alike, in one line, how what the reader wrote stands with the agent, and under it what to do: what is left to answer, then, once every question is answered or asked back on, the words to tell the agent in a box (while agents wait for answers, the button Confirm once every one is answered, as before), then that the agent read it, or that its reply is to come. Until now a first answer gave no words to tell, one question asked back or commented on gave them at once, and each gave words of its own.
 - Change the words to tell the agent to one for an answer, a question asked back and a comment: “I wrote on the floe page design; read it and act on it”, in place of the three for answers changed, a question and a comment.
 - Change the management page's words in Japanese for the answers, the comments and the diff to plainer ones, and in English those for choosing a place to comment on and for one gone.
 - Change the choice Other of a question, on the management page, to Another answer.
@@ -18,14 +18,15 @@ entry that breaks says **BREAKING**.
 
 ### Fixed
 
+- **Security**: Fix six vulnerabilities of the Go standard library that `govulncheck` reports of floe 0.7.3's binary (GO-2026-7037, GO-2026-7038, GO-2026-7039, GO-2026-7049, GO-2026-7051 and GO-2026-7052), by building floe with Go 1.27.5 and golang.org/x/net 0.65.0.
 - Fix a page the agent had read being told as not read once it was published again, though the reader wrote nothing more: `floe publish` keeps the read. An answer the publish makes stale is left to answer again, and one given again after the read is to be told again, though it is the same.
 - Fix a comment the agent replied to, deleted, telling that the reader changed something since the agent read it.
-- Fix a comment written after the agent read the confirmed answers, while agents wait for them, being told nothing of on the pane's questions: the words to tell the agent show over both. Fix a page with no question left to answer never told as read while agents wait: once the agent read it, the pane says so.
+- Fix a comment written after the agent read the confirmed answers, while agents wait for them, putting the pane's questions back to “Waiting for the agent to read”, with nothing told of the comment: the words to tell the agent show over both. Fix a page with no question left to answer never told as read: once the agent read it, the pane says so.
 
 ### Removed
 
+- **BREAKING**: Remove floe's theme `cyber`: a page drawn in it can no longer be drawn. The stored pages drawn in it stay as they are and can be opened, and `floe rebuild` tells them and keeps them. A data file of `theme: cyber` is refused, by `floe check`, `floe render` and, in a repository (its CI too), `floe repository check` as well (`there is no theme "cyber" (from the page's theme:, --theme, the page's theme or the theme for new pages set on the management page); use …`): write another theme there, and publish it again or, in a repository, draw it again with `floe repository render`. Publishing a page whose theme is `cyber` with no `theme:` in its data is refused too: choose another theme for it from Theme in its menu on the management page, or publish it with `--theme`. Where the theme for new pages is `cyber`, new pages that name no theme are refused until another is chosen in the management page's settings.
 - Remove from a comment's card, on the management page, the notice that its place changed since; `floe answers` still prints `stale`, for the agent. One whose place is gone from the latest version says so in quiet words.
-- **BREAKING**: Remove floe's theme `cyber`: a page drawn in it can no longer be drawn. The stored pages drawn in it stay as they are and can be opened, and `floe rebuild` tells them and keeps them. A data file of `theme: cyber` is refused (`there is no theme "cyber" (from the page's theme:, --theme, the page's theme or the theme for new pages set on the management page); use …`): write another theme there and publish it again. Publishing a page whose theme is `cyber` with no `theme:` in its data is refused too: choose another theme for it from Theme in its menu on the management page, or publish it with `--theme`. Where the theme for new pages is `cyber`, new pages that name no theme are refused until another is chosen in the management page's settings.
 
 ## [0.7.3] - 2026-12-08
 
