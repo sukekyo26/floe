@@ -117,8 +117,8 @@ type Query struct {
 }
 
 // Answer is what the reader answered a question: the options picked, as written (none for a question answered by
-// OK), the words written under Other ("" for none), when, on which version of the page, and whether the question has
-// changed since (stale).
+// OK), the words written under Another answer ("" for none), when, on which version of the page, and whether the
+// question has changed since (stale).
 type Answer struct {
 	Picked  []string `json:"picked"`
 	Text    string   `json:"text"`
@@ -140,9 +140,9 @@ func (q Question) Words() Words {
 	return Words{Question: q.Question, Options: q.Options, Many: q.Many}
 }
 
-// Kept is an answer as the store keeps it: the options picked, as written, the words written under Other, when, on
-// which version of the page, and the words of the question it answered. A file kept before the words has none, read
-// as "".
+// Kept is an answer as the store keeps it: the options picked, as written, the words written under Another answer,
+// when, on which version of the page, and the words of the question it answered. A file kept before the words has
+// none, read as "".
 type Kept struct {
 	Picked  []string `json:"picked"`
 	Text    string   `json:"text"`
@@ -180,9 +180,9 @@ const (
 	Untrimmed                // words with blanks before or after them, which a write takes off
 )
 
-// Check tells what makes picked, the options picked as written, with text, the words written under Other, no answer
-// to a question of w, Fits for none. Each option is one of its options, once; a question of options takes one, or
-// the words in place of them; one of many takes any number beside the words; one answered by OK none, the words in
+// Check tells what makes picked, the options picked as written, with text, the words written under Another answer, no
+// answer to a question of w, Fits for none. Each option is one of its options, once; a question of options takes one,
+// or the words in place of them; one of many takes any number beside the words; one answered by OK none, the words in
 // place of OK. The words are trimmed, and TextMax characters at most.
 func Check(w Words, picked []string, text string) Fault {
 	if f := CheckText(text); f != Fits {

@@ -54,7 +54,7 @@ const asking = "lang: en\ntemplate: report\ntitle: T\nsections:\n  - parts:\n   
 	"          - {id: many, question: Mark, options: [x, y, z], many: true}\n" +
 	"          - {id: done, question: Done, options: [p, q], decided: p}\n"
 
-// An answer is kept as the texts of the options picked, with the words written under Other, trimmed, on the page's last
+// An answer is kept as the texts of the options picked, with the words written under Another answer, trimmed, on the page's last
 // version alone, to a question not decided, and shown with the page's questions; it is removed on the same terms. A
 // write is the whole answer: words left out are gone. What no answer is, is refused.
 func TestAnswerWrites(t *testing.T) {
@@ -162,7 +162,8 @@ func TestAnswersConfirmed(t *testing.T) {
 	want(t, e.do(t, http.MethodPut, "/api/pages/q/answers-read", `{"version":1,"seen":"`+got.Seen+`"}`, "Origin", origin, "Content-Type", jsonType), http.StatusNoContent, "")
 	confirmed("read by the agent", `"confirmed":true,"confirmedAt":"…","read":"read","readAt":"…","waitAnswers":true,"answered":true,`)
 	want(t, e.do(t, http.MethodPut, "/api/pages/q/answers-read", `{"version":1,"seen":"x"}`, "Origin", origin, "Content-Type", jsonType), http.StatusBadRequest, "is not 64 lowercase hex digits")
-	answer("1", "one")
+	// Another option: the same answer written again in the same millisecond changes nothing, and stays confirmed.
+	want(t, e.write(t, http.MethodPut, "/api/pages/q/answers/one", json.RawMessage(`{"picked":[1],"version":1}`)), http.StatusOK, "picked")
 	confirmed("an answer since", `"confirmed":false`)
 	want(t, confirm("1"), http.StatusNoContent, "")
 	want(t, e.do(t, http.MethodDelete, "/api/pages/q/answers/one?version=1", "", "Origin", origin), http.StatusNoContent, "")
@@ -174,7 +175,7 @@ func TestAnswersConfirmed(t *testing.T) {
 	answer("2", "one")
 	want(t, confirm("2"), http.StatusNoContent, "")
 	wait(false)
-	confirmed("the user tells", `{"version":2,"confirmed":false,"answered":true,"questions":`)
+	confirmed("the user tells, an answer given again since the agent read them", `{"version":2,"confirmed":false,"read":"changed","readAt":"…","answered":true,"questions":`)
 }
 
 // A publish keeps the answers, stale where their words changed. Those to a question the page no longer asks are shown

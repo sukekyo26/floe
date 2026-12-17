@@ -25,20 +25,14 @@ const shadowsExtra = `  - heading: Nested boxes
             - text: "An answer.\n\n> A quote at the end of an answer."
 `
 
-// shadowsInQuotes is a section added to every-part but in quotesOpen: a quote and a table in a quote, after its words
-// and at either end of it, where a box's shadow meets the words or leaves the quote.
+// shadowsInQuotes is a section added to every-part: a quote and a table in a quote, after its words and at either end
+// of it, where a box's shadow meets the words or leaves the quote.
 const shadowsInQuotes = `  - heading: Boxes in quotes
     parts:
       - text: "> Words first.\n>\n> > A quote last in a quote."
       - text: "> | Name |\n> | --- |\n> | alpha |\n>\n> Words last."
       - text: "> Words first.\n>\n> | Name |\n> | --- |\n> | alpha |"
 `
-
-// quotesOpen names the theme whose quote leaves a table in it no room for its shadow, which draws every-part without
-// shadowsInQuotes.
-// LIMIT: cyber's quote has no padding above, below and at the right, where a table's glow leaves it (floe-issues
-// S617); take it off once its quote holds the glow
-var quotesOpen = map[string]bool{"cyber": true}
 
 // shadowsEnds is a section added to every-part: each part that holds Markdown with a quote or a table alone in it, at
 // both ends of the room the part leaves its Markdown.
@@ -267,8 +261,8 @@ func exampleWidths(tmpl string) []int64 {
 	return []int64{480, 1600}
 }
 
-// shadowPages visits every-part with shadowsExtra, shadowsEnds and, but in quotesOpen, shadowsInQuotes in every theme and in
-// shadowsKit, and floe's templates' examples with
+// shadowPages visits every-part with shadowsExtra, shadowsEnds and shadowsInQuotes in every theme and in shadowsKit, and
+// floe's templates' examples with
 // their parts one after another at the least room floe leaves between parts (shadowsQuote, shadowsMore) too when
 // examples, telling each page and the widths to measure it at.
 func shadowPages(t *testing.T, s *site, examples bool, visit func(what string, widths []int64)) {
@@ -282,13 +276,8 @@ func shadowPages(t *testing.T, s *site, examples bool, visit func(what string, w
 	_, _, names, _ := k.Names()
 	names = append(names, "edge")
 	file := s.write(t, "every.yaml", s.everyPart(t)+shadowsExtra+shadowsEnds+shadowsInQuotes)
-	openFile := s.write(t, "every-open.yaml", s.everyPart(t)+shadowsExtra+shadowsEnds)
 	for _, name := range names {
-		f := file
-		if quotesOpen[name] {
-			f = openFile
-		}
-		s.floe(t, "publish", f, "--slug", "shadows-"+name, "--theme", name)
+		s.floe(t, "publish", file, "--slug", "shadows-"+name, "--theme", name)
 		s.b.navigate("/a/shadows-" + name + "/?raw")
 		visit("every-part in "+name, []int64{480, 1100, 1600, 2560})
 	}

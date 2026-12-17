@@ -42,8 +42,8 @@ export interface Question {
 }
 
 // A reader's comment on a place of the page (ask.Comment): the place's pointer, its line and head as the server names
-// it, the words, the version commented on, the agent's reply ('' till it replies), whether the value changed since
-// (stale) and whether the latest version has the place no more (lost)
+// it, the words, the version commented on, the agent's reply ('' till it replies), and whether the latest version has
+// the place no more (lost). The server tells too whether the value changed since (stale), for agents alone
 export interface Comment {
   id: string;
   pointer: string;
@@ -53,7 +53,6 @@ export interface Comment {
   at: string;
   version: number;
   reply: string;
-  stale: boolean;
   lost: boolean;
 }
 
@@ -75,8 +74,8 @@ export interface AnswerPage {
   waitAnswers?: boolean;
   // answered: every question left to answer has an answer to it as it is, which the button to confirm by waits for
   answered?: boolean;
-  // read is what the server tells of the agent's read of the answers (floe answers): read as they are, after which a
-  // change to one confirmed is asked first, or changed since, while the user tells the agent; '' for none
+  // read is what the server tells of the agent's read of what the reader wrote (floe answers): read as it is, or
+  // changed since, after either of which a change to an answer confirmed is asked first; '' for none
   read?: 'read' | 'changed' | '';
   // confirmedAt and readAt are when the answers were confirmed and read, absent while they are not
   confirmedAt?: string | undefined;
@@ -126,8 +125,8 @@ export interface Answers {
   place: (pointer: string) => Promise<Place | null>;
   // tab is the pane's tab shown, kept nowhere
   tab: Store<PaneTab>;
-  // watch reads the answers again every pollMs, and as the tab shows again, while they are confirmed and not read by
-  // the agent, the tab shows and no newer version waits: to see the agent read them. It returns what stops that
+  // watch reads the answers again every pollMs, and as the tab shows again, while the agent is to read or reply, the
+  // tab shows and no newer version waits: to see it do so. It returns what stops that
   watch: () => () => void;
   reread: () => void;
   // pane is the pane's width and whether it is open beside the page, kept in the browser (ui.md)
@@ -180,12 +179,52 @@ export const commentsOf = (page: AnswerPage | null): Comment[] => page?.comments
 // unreplied tells whether a comment waits for the agent's reply
 export const unreplied = (comments: readonly Comment[]): boolean => comments.some((c) => c.reply === '');
 
-// tellAgent tells the user is to tell the agent of a comment waiting for its reply: no agent waits, as the settings do
-// not have it wait, or the page has nothing left to answer (floe answers --wait's done)
-export const tellAgent = (page: AnswerPage | null): boolean =>
-  page !== null &&
-  unreplied(commentsOf(page)) &&
-  (page.waitAnswers !== true || page.confirmed || open(page).length === 0);
+// Standing is how what the reader wrote stands with the agent, the one state the pane's head says over the questions and
+// the comments alike: todo, questions are left to answer or to ask back on, before which nothing is told; untold, the
+// user is to tell the agent now; ready, the answers can be confirmed; waiting, confirmed and not read yet; replying, a
+// reply to come; read, nothing to do
+export interface Standing {
+  readonly state: 'untold' | 'todo' | 'ready' | 'waiting' | 'replying' | 'read';
+  // left is how many questions are left to answer: not decided, with no answer to them as they are, and not asked back
+  // on with no reply yet
+  readonly left: number;
+  // reply is whether a question asked back or a comment waits for the agent's reply
+  readonly reply: boolean;
+}
+
+// standing is the state of page, null for nothing to say: no question to answer and no comment. A page with a question
+// to answer has its answers confirmed while agents wait for them; any other is one the user tells the agent of, as
+// floe answers --wait ends at once on a page with no question to answer
+export const standing = (page: AnswerPage): Standing | null => {
+  const questions = open(page);
+  const comments = commentsOf(page);
+  if (questions.length === 0 && comments.length === 0) return null;
+  const left = questions.filter((q) => (!q.answer || q.answer.stale) && q.query?.reply !== '').length;
+  const reply = awaiting(questions) || unreplied(comments);
+  const of = (state: Standing['state']): Standing => ({ state, left, reply });
+  const read = page.read ?? '';
+  if (page.waitAnswers === true && questions.length > 0) {
+    if (page.confirmed) {
+      if (read === 'changed') return of('untold');
+      if (read === '') return of('waiting');
+      return of(reply ? 'replying' : 'read');
+    }
+    if (left > 0) return of('todo');
+    return of(awaiting(questions) ? 'replying' : 'ready');
+  }
+  // What the agent replied to it has read, though its read is not kept (of a version before)
+  const written = reply || questions.some((q) => q.answer !== null);
+  const untold = read === 'changed' || (read === '' && written);
+  if (left > 0) return of('todo');
+  if (untold) return of('untold');
+  return of(reply ? 'replying' : 'read');
+};
+
+// agentNext tells whether the agent is the next to change what the pane shows of page: by reading, or by replying
+const agentNext = (page: AnswerPage): boolean => {
+  const at = standing(page);
+  return at !== null && (at.reply || at.state === 'untold' || at.state === 'waiting');
+};
 
 // PLACE is the path, under a page's, that names a place not commented on yet
 const PLACE = 'place';
@@ -324,7 +363,7 @@ export function createAnswers({
       // Said by the next read
     }
   };
-  // settled reads, after an answer written, what the server tells of the answers, not waited for
+  // settled reads, after an answer or a comment written, what the server tells of them, not waited for
   const settled = (written: boolean): boolean => {
     if (written) void look();
     return written;
@@ -412,21 +451,25 @@ export function createAnswers({
     },
     comment: async (pointer, text) => {
       const version = state.get().page?.version ?? 0;
-      return write('comments', jsonRequest('POST', { pointer, text, version }), 'ui_comment_failed', (page, body) => ({
-        page: { ...page, comments: [...commentsOf(page), JSON.parse(body) as Comment] },
-        done: t('ui_answer_saved'),
-      }));
+      return settled(
+        await write('comments', jsonRequest('POST', { pointer, text, version }), 'ui_comment_failed', (page, body) => ({
+          page: { ...page, comments: [...commentsOf(page), JSON.parse(body) as Comment] },
+          done: t('ui_answer_saved'),
+        })),
+      );
     },
     uncomment: async (id) => {
       const version = state.get().page?.version ?? 0;
-      return write(
-        `comments/${encodeURIComponent(id)}?version=${String(version)}`,
-        { method: 'DELETE' },
-        'ui_comment_failed',
-        (page) => ({
-          page: { ...page, comments: commentsOf(page).filter((c) => c.id !== id) },
-          done: t('ui_comment_deleted'),
-        }),
+      return settled(
+        await write(
+          `comments/${encodeURIComponent(id)}?version=${String(version)}`,
+          { method: 'DELETE' },
+          'ui_comment_failed',
+          (page) => ({
+            page: { ...page, comments: commentsOf(page).filter((c) => c.id !== id) },
+            done: t('ui_comment_deleted'),
+          }),
+        ),
       );
     },
     place: async (pointer) => {
@@ -439,19 +482,12 @@ export function createAnswers({
     },
     tab,
     watch: () => {
-      // poll reads the answers again while the agent is to read them: some answered, not read as they are, and, while
-      // it waits for them, confirmed; and while a question asked back or a comment waits for its reply
+      // poll reads the answers again while the agent is the next to change what the pane shows
       // LIMIT: a pane left open while the user tells the agent nothing reads on every pollMs till it is closed
       // A tab shown again reads once whatever it waits for: the setting may have changed in another tab meanwhile
       const poll = (always: boolean) => {
         const { page, newer } = state.get();
-        const toRead =
-          page !== null &&
-          (always ||
-            awaiting(open(page)) ||
-            unreplied(commentsOf(page)) ||
-            (page.read !== 'read' &&
-              (page.waitAnswers === true ? page.confirmed : page.questions.some((q) => q.answer !== null))));
+        const toRead = page !== null && (always || agentNext(page));
         if (!shown().hidden && toRead && newer === null) void look();
       };
       const back = () => {
@@ -490,7 +526,7 @@ export const askFirst = async (
   write: () => Promise<boolean>,
 ): Promise<boolean> => {
   const { page, slug } = answers.state.get();
-  return page?.confirmed === true && page.read === 'read' && !(await ask.ask(slug)) ? false : write();
+  return page?.confirmed === true && (page.read ?? '') !== '' && !(await ask.ask(slug)) ? false : write();
 };
 
 // unconfirmAsk is the question asked, of the page's slug, before an answer is written or taken away while the answers

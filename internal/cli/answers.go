@@ -49,7 +49,7 @@ reader answered each on the management page, writing nothing but that it read th
 which the ` + answersPane + ` shows. A question is an item of the part
 asks that has an id; question and options are as the data file writes them. answer is null for a
 question not answered yet; picked holds the options picked, as written; text holds what the reader
-wrote under Other, in their own words, "" for none: the answer in place of the options, or of OK, and
+wrote under Another answer, in their own words, "" for none: the answer in place of the options, or of OK, and
 beside the options checked of a question with many. A question with no options answered by OK has
 the text "OK", except in a stale answer, which is printed as it is kept. query is
 there when the reader asked back on the question in place of answering it: text holds their words,

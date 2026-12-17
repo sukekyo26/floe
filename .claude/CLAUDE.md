@@ -32,7 +32,3 @@ floe が入力を断る検査は、次の 4 つのどれかに当たるものだ
 - **CSS は字句と括弧の入れ子だけで読む**：tdewolff の字句と CSS Syntax の括弧の入れ子（`{`・`(`・関数・`[`）だけで読み、セレクタや値の意味を自前で読まない（`css.Parser` も使わない）。文字列・url・コメントの外のエスケープ（`\`）は断り、解かない。
 - **保存先を書くのはサーバーだけ**：CLI は API で頼む。publish・link・rm・rebuild・管理ページの変更はどれも API
 - docs の決まり・コマンド・鍵を変える PR は、docs の要約 docs/agents/guide.md（`floe guide` が出す）も直す。部品やテンプレートの品揃えは書き写さず list・show を教え、スキルは `floe guide` を指すだけにする。
-
-## floe の不具合や困ったこと
-
-floe を使っていて、または直していて困ったこと（直し方を言わない誤りの文、検査の漏れ、書きづらさなど）は、気付いた時点で報告し（回避したときも）、聞かずにページ `floe-issues`（データは `~/.local/share/floe-plans/floe-issues.yaml`）に載せる。書き方・番号・直った後の扱いはページの注と `floe template show floe-issues schema.json` に従い、`floe check` を通してから publish する。直すか、いつ直すかはユーザーに聞く（今の PR に混ぜない）。

@@ -158,12 +158,17 @@ func (s *Store) Comment(slug, pointer, text string, version int) (ask.Comment, e
 	return kept, nil
 }
 
-// Uncomment removes the comment id of the page slug, on its version version, its last: none is nothing to remove.
+// Uncomment removes the comment id of the page slug, on its version version, its last: none is nothing to remove. One
+// the agent replied to is tidied away, and tells of no change since the agent's read.
 func (s *Store) Uncomment(slug, id string, version int) error {
-	return s.withComments(slug, version, func(_ *Meta, got *answers) error {
+	return s.withComments(slug, version, func(m *Meta, got *answers) error {
 		for i, c := range got.Comments {
 			if c.ID == id {
+				seen := seenOf(got, m)
 				got.Comments = append(got.Comments[:i], got.Comments[i+1:]...)
+				if c.Reply != "" {
+					keepRead(got, m, seen, m)
+				}
 				return nil
 			}
 		}

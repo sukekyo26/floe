@@ -9,8 +9,8 @@ import (
 )
 
 // Pick is the body of PUT /api/pages/{slug}/answers/{id}: the indexes of the options picked, from 0, none for a
-// question answered by OK, the words written under Other ("" or left out for none: the answer is written whole, so
-// they replace the words written before), and the version of the page they are options of, its last.
+// question answered by OK, the words written under Another answer ("" or left out for none: the answer is written
+// whole, so they replace the words written before), and the version of the page they are options of, its last.
 type Pick struct {
 	Picked  []int  `json:"picked"`
 	Text    string `json:"text"`
