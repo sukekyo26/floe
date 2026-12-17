@@ -8,6 +8,8 @@ entry that breaks says **BREAKING**.
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-12-18
+
 ### Changed
 
 - Change the management page's pane of answers to say over the questions and over the comments alike, in one line, how what the reader wrote stands with the agent, and under it what to do: what is left to answer, then, once every question is answered or asked back on, the words to tell the agent in a box (while agents wait for answers, the button Confirm once every one is answered, as before), then that the agent read it, or that its reply is to come. Until now a first answer gave no words to tell, one question asked back or commented on gave them at once, and each gave words of its own.
@@ -386,7 +388,8 @@ entry that breaks says **BREAKING**.
 - Add a page's CSP and sandbox, which keep its scripts to floe's own.
 - Add `floe licenses`, which prints the licenses of floe and of what is built into it.
 
-[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.7.3...HEAD
+[Unreleased]: https://github.com/sukekyo26/floe/compare/v0.7.4...HEAD
+[0.7.4]: https://github.com/sukekyo26/floe/compare/v0.7.3...v0.7.4
 [0.7.3]: https://github.com/sukekyo26/floe/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/sukekyo26/floe/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/sukekyo26/floe/compare/v0.7.0...v0.7.1
