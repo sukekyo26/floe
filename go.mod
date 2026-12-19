@@ -3,7 +3,7 @@ module floe
 go 1.27.5
 
 require (
-	github.com/chromedp/cdproto v0.161.6
+	github.com/chromedp/cdproto v0.162.0
 	github.com/chromedp/chromedp v0.24.8
 	github.com/expr-lang/expr v1.18.2
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
@@ -12,7 +12,7 @@ require (
 	github.com/spf13/pflag v1.1.0
 	github.com/tats-u/goldmark-cjk-friendly/v2 v2.0.3
 	github.com/tdewolff/parse/v2 v2.25.0
-	github.com/yuin/goldmark v1.8.7
+	github.com/yuin/goldmark v1.8.8
 	go.yaml.in/yaml/v4 v4.0.0
 	golang.org/x/net v0.65.0
 	golang.org/x/sys v0.51.0
